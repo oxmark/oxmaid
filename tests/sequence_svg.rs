@@ -94,3 +94,25 @@ fn sequence_svg_matches_mermaid() {
         failures.join("\n\n")
     );
 }
+
+#[test]
+fn sequence_font_styles_require_valid_values() {
+    let render = |size: &str, weight: &str, family: &str| {
+        let src = format!(
+            "---\nconfig:\n  fontSize: '{size}'\n  fontWeight: '{weight}'\n  fontFamily: '{family}'\n---\nsequenceDiagram\nA->>B: hello"
+        );
+        oxmaid::parse(&src)
+            .unwrap()
+            .to_svg(&RenderOptions::default())
+    };
+    let valid = render("18px", "600", "\"Open Sans\", Arial");
+    assert!(valid.contains("font-size: 18px;"));
+    assert!(valid.contains("font-weight: 600;"));
+    assert!(valid.contains("font-family: &quot;Open Sans&quot;, Arial;"));
+
+    let invalid = render("18px; invalid", "600; invalid", "Arial,");
+    assert!(invalid.contains("font-size: 16px;"));
+    assert!(invalid.contains("font-weight: 400;"));
+    assert!(!invalid.contains("font-family: Arial,;"));
+    assert!(!invalid.contains("invalid"));
+}

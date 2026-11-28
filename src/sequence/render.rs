@@ -15,6 +15,7 @@ use super::{LineType, Placement, SequenceDiagram};
 use crate::config::Value;
 use crate::dom::{js_num, Dom, NodeId};
 use crate::options::RenderOptions;
+use crate::source::{ENTITY_CLOSE, ENTITY_OPEN};
 use crate::text::{has_breaks, split_breaks, svg_text_height, text_dimensions, SvgFont, TextDims};
 
 const CSS: &str = include_str!("neo.css");
@@ -98,28 +99,54 @@ struct Conf {
     theme: String,
 }
 
-/// Resolves a CSS `font-family` list to one of the fonts with metrics.
-/// `None` when the value is not valid CSS.
+/// Resolves a list of font names to one of the fonts with metrics.
 fn resolve_family(family: &str) -> Option<SvgFont> {
-    if family.contains(';') || family.contains('{') || family.contains('}') {
+    if family.contains(ENTITY_OPEN)
+        || family.contains(ENTITY_CLOSE)
+        || family.contains([';', '{', '}', '\\'])
+        || family.chars().any(char::is_control)
+    {
         return None;
     }
-    for f in family.split(',') {
-        let name = f
-            .trim()
-            .trim_matches(|c| c == '"' || c == '\'')
-            .to_ascii_lowercase();
-        match name.as_str() {
+    let mut quote = None;
+    let names = family.split(|c| {
+        if quote == Some(c) {
+            quote = None;
+        } else if quote.is_none() && matches!(c, '"' | '\'') {
+            quote = Some(c);
+        }
+        c == ',' && quote.is_none()
+    });
+    let mut resolved = None;
+    for name in names {
+        let name = name.trim();
+        let first = name.chars().next()?;
+        let name = if matches!(first, '"' | '\'') {
+            let quoted = name[1..].strip_suffix(first)?;
+            if quoted.is_empty() || quoted.contains(first) {
+                return None;
+            }
+            quoted
+        } else {
+            if !name
+                .chars()
+                .all(|c| c.is_alphanumeric() || " -_".contains(c))
+            {
+                return None;
+            }
+            name
+        };
+        resolved = resolved.or_else(|| match name.to_ascii_lowercase().as_str() {
             "arial" | "helvetica" | "sans-serif" | "liberation sans" | "arimo" => {
-                return Some(SvgFont::Arial)
+                Some(SvgFont::Arial)
             }
             "times new roman" | "times" | "serif" | "liberation serif" | "tinos" => {
-                return Some(SvgFont::Times)
+                Some(SvgFont::Times)
             }
-            _ => {}
-        }
+            _ => None,
+        });
     }
-    Some(SvgFont::Times)
+    Some(resolved.unwrap_or(SvgFont::Times))
 }
 
 fn value_str(v: &Value) -> Option<String> {
@@ -131,27 +158,51 @@ fn value_str(v: &Value) -> Option<String> {
     }
 }
 
-/// Mermaid's `parseFontSize`.
+/// Accepts numeric font sizes and CSS lengths or percentages.
 fn parse_font_size(v: &Value) -> Option<(f64, String)> {
-    match v {
-        Value::Num(n) => Some((*n, format!("{}px", js_num(*n)))),
-        Value::Str(s) => {
-            let t = s.trim_start();
-            let digits: String = t
-                .chars()
-                .enumerate()
-                .take_while(|(i, c)| c.is_ascii_digit() || (*i == 0 && (*c == '-' || *c == '+')))
-                .map(|(_, c)| c)
-                .collect();
-            let n: i64 = digits.parse().ok()?;
-            if s == &n.to_string() {
-                Some((n as f64, format!("{s}px")))
-            } else {
-                Some((n as f64, s.clone()))
-            }
-        }
-        _ => None,
+    let value = value_str(v)?;
+    let value = value.trim();
+    let number = value.trim_end_matches(|c: char| c.is_ascii_alphabetic() || c == '%');
+    let size = number.parse::<f64>().ok()?;
+    if !size.is_finite() || size < 0.0 {
+        return None;
     }
+    let unit = &value[number.len()..];
+    if unit.is_empty() {
+        return Some((size, format!("{}px", js_num(size))));
+    }
+    const UNITS: &[&str] = &[
+        "px", "%", "em", "rem", "ex", "rex", "cap", "rcap", "ch", "rch", "ic", "ric", "lh", "rlh",
+        "cm", "mm", "q", "in", "pc", "pt", "vh", "vw", "vi", "vb", "vmin", "vmax", "svh", "svw",
+        "svi", "svb", "svmin", "svmax", "lvh", "lvw", "lvi", "lvb", "lvmin", "lvmax", "dvh", "dvw",
+        "dvi", "dvb", "dvmin", "dvmax", "cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax",
+    ];
+    // Mermaid uses parseInt for layout when the size includes a unit.
+    let measured_size = size.trunc();
+    UNITS
+        .contains(&unit.to_ascii_lowercase().as_str())
+        .then(|| (measured_size, value.to_string()))
+}
+
+fn parse_font_weight(v: &Value) -> Option<String> {
+    let value = value_str(v)?;
+    let value = value.trim();
+    let keyword = matches!(
+        value.to_ascii_lowercase().as_str(),
+        "normal"
+            | "bold"
+            | "bolder"
+            | "lighter"
+            | "inherit"
+            | "initial"
+            | "unset"
+            | "revert"
+            | "revert-layer"
+    );
+    let numeric = value
+        .parse::<f64>()
+        .is_ok_and(|n| (1.0..=1000.0).contains(&n));
+    (keyword || numeric).then(|| value.to_string())
 }
 
 impl Conf {
@@ -198,7 +249,7 @@ impl Conf {
             .unwrap_or_else(|| def_family.to_string());
             let weight = top("fontWeight")
                 .or_else(|| seq(&format!("{kind}FontWeight")))
-                .and_then(value_str)
+                .and_then(parse_font_weight)
                 .unwrap_or_else(|| "400".into());
             let resolved = resolve_family(&family);
             Font {
