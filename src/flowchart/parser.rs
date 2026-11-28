@@ -599,6 +599,7 @@ struct Parser {
     index: HashMap<String, usize>,
     edge_indices: HashMap<String, usize>,
     edge_counts: HashMap<(usize, usize), usize>,
+    edge_id_collisions: usize,
     frames: Vec<Frame>,
     subgraphs: Vec<SubgraphDef>,
     sub_count: usize,
@@ -1049,16 +1050,28 @@ impl Parser {
                         && !self.edge_indices.contains_key(*id)
                 });
                 let count = self.edge_counts.entry((from, to)).or_default();
-                let id = user_id.cloned().unwrap_or_else(|| {
-                    format!(
+                let id = if let Some(id) = user_id {
+                    id.clone()
+                } else {
+                    let base = format!(
                         "L_{start_id}_{end_id}_{}",
                         if *count == 0 { 0 } else { *count + 1 }
-                    )
-                });
+                    );
+                    if self.edge_indices.contains_key(&base) {
+                        // A hyphen keeps these suffixes separate from Mermaid's `_N` IDs.
+                        loop {
+                            self.edge_id_collisions += 1;
+                            let id = format!("{base}-{}", self.edge_id_collisions);
+                            if !self.edge_indices.contains_key(&id) {
+                                break id;
+                            }
+                        }
+                    } else {
+                        base
+                    }
+                };
                 *count += 1;
-                self.edge_indices
-                    .entry(id.clone())
-                    .or_insert(self.chart.edges.len());
+                self.edge_indices.insert(id.clone(), self.chart.edges.len());
                 let (label, label_type) = match &link.label {
                     Some((l, t)) => (Some(l.clone()), *t),
                     None => (None, LabelType::Text),

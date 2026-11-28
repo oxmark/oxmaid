@@ -103,6 +103,30 @@ fn edge_ids_keep_pair_order_and_address_annotations() {
 }
 
 #[test]
+fn edge_ids_are_unique_across_pairs_and_explicit_ids() {
+    let src = "flowchart TD\nA_B --> C\nU L_A_B_C_0-1@--> V\nA --> B_C\nW L_A_B_C_0@--> X\nP L_Y_Z_0@--> Q\nY --> Z\nL_A_B_C_0@{ animate: true }\nL_A_B_C_0-2@{ animation: fast }";
+    let f = chart(src);
+    let ids: Vec<_> = f.edges.iter().map(|e| e.id.as_str()).collect();
+    assert_eq!(
+        ids,
+        [
+            "L_A_B_C_0",
+            "L_A_B_C_0-1",
+            "L_A_B_C_0-2",
+            "L_W_X_0",
+            "L_Y_Z_0",
+            "L_Y_Z_0-3"
+        ]
+    );
+    assert!(f.edges[0].animate);
+    assert_eq!(f.edges[2].animation.as_deref(), Some("fast"));
+    let svg = oxmaid::render(src).unwrap();
+    for id in ids {
+        assert_eq!(svg.matches(&format!(r#"data-id="{id}""#)).count(), 1);
+    }
+}
+
+#[test]
 fn ids_with_dashes_and_redefinition() {
     let f = chart("graph TD\nmy-node-->other.node\nmy-node[Label<br>two lines]");
     assert_eq!(f.nodes.len(), 2);
