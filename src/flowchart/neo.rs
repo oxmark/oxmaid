@@ -111,10 +111,10 @@ const INLINE_TAGS: &[&str] = &[
     "b", "strong", "i", "em", "u", "s", "del", "ins", "sub", "sup", "small", "mark", "code", "span",
 ];
 
-fn tag_style(stack: &[String]) -> FontStyle {
-    if stack.iter().any(|t| t == "b" || t == "strong") {
+fn tag_style(stack: &[&str]) -> FontStyle {
+    if stack.iter().any(|&t| t == "b" || t == "strong") {
         FontStyle::Bold
-    } else if stack.iter().any(|t| t == "i" || t == "em") {
+    } else if stack.iter().any(|&t| t == "i" || t == "em") {
         FontStyle::Italic
     } else {
         FontStyle::Regular
@@ -170,7 +170,7 @@ fn find_icon(s: &str) -> Option<(usize, (usize, usize))> {
 
 fn parse_plain(text: &str) -> Vec<Seg> {
     let mut segs = Vec::new();
-    let mut stack: Vec<String> = Vec::new();
+    let mut stack = Vec::new();
     let mut buf = String::new();
     let mut rest = text;
     while !rest.is_empty() {
@@ -187,13 +187,14 @@ fn parse_plain(text: &str) -> Vec<Seg> {
                     Some(n) => (true, n.trim()),
                     None => (false, inner),
                 };
-                let name = name.to_ascii_lowercase();
-                if INLINE_TAGS.contains(&name.as_str()) {
+                if let Some(&name) = INLINE_TAGS
+                    .iter()
+                    .find(|tag| tag.eq_ignore_ascii_case(name))
+                {
                     push_text(&mut segs, &std::mem::take(&mut buf), tag_style(&stack));
                     if closing {
-                        if let Some(i) = stack.iter().rposition(|t| *t == name) {
-                            stack.truncate(i);
-                            segs.push(Seg::Tag(format!("</{name}>")));
+                        if let Some(i) = stack.iter().rposition(|&t| t == name) {
+                            close_tags(&mut segs, stack.drain(i..).rev());
                         }
                     } else {
                         segs.push(Seg::Tag(format!("<{name}>")));
@@ -209,28 +210,23 @@ fn parse_plain(text: &str) -> Vec<Seg> {
         rest = &rest[c.len_utf8()..];
     }
     push_text(&mut segs, &buf, tag_style(&stack));
-    for name in stack.iter().rev() {
-        segs.push(Seg::Tag(format!("</{name}>")));
-    }
+    close_tags(&mut segs, stack.into_iter().rev());
     segs
+}
+
+fn close_tags<'a>(segs: &mut Vec<Seg>, tags: impl Iterator<Item = &'a str>) {
+    for tag in tags {
+        segs.push(Seg::Tag(format!("</{tag}>")));
+    }
 }
 
 /// `**bold**`, `__bold__`, `*italic*` and `_italic_`, as Mermaid's markdown
 /// labels support them.
 fn parse_markdown(text: &str) -> Vec<Seg> {
     let mut segs = Vec::new();
-    let (mut bold, mut italic) = (false, false);
+    let mut stack = Vec::new();
     let mut buf = String::new();
     let chars: Vec<char> = text.chars().collect();
-    let style = |b: bool, i: bool| {
-        if b {
-            FontStyle::Bold
-        } else if i {
-            FontStyle::Italic
-        } else {
-            FontStyle::Regular
-        }
-    };
     let closes = |from: usize, marker: &[char]| {
         let n = marker.len();
         (from..chars.len().saturating_sub(n - 1)).any(|j| chars[j..j + n] == *marker)
@@ -239,38 +235,45 @@ fn parse_markdown(text: &str) -> Vec<Seg> {
     while i < chars.len() {
         let c = chars[i];
         if c == '\n' {
-            push_text(&mut segs, &std::mem::take(&mut buf), style(bold, italic));
+            push_text(&mut segs, &std::mem::take(&mut buf), tag_style(&stack));
             segs.push(Seg::Break);
             i += 1;
             continue;
         }
-        if (c == '*' || c == '_')
-            && chars.get(i + 1) == Some(&c)
-            && (bold || closes(i + 2, &[c, c]))
-        {
-            push_text(&mut segs, &std::mem::take(&mut buf), style(bold, italic));
-            segs.push(Seg::Tag(if bold { "</strong>" } else { "<strong>" }.into()));
-            bold = !bold;
-            i += 2;
-            continue;
-        }
-        if (c == '*' || c == '_') && (italic || closes(i + 1, &[c])) {
-            push_text(&mut segs, &std::mem::take(&mut buf), style(bold, italic));
-            segs.push(Seg::Tag(if italic { "</em>" } else { "<em>" }.into()));
-            italic = !italic;
-            i += 1;
-            continue;
+        if c == '*' || c == '_' {
+            let single_close = stack.last() == Some(&"em")
+                && (chars.get(i + 1) != Some(&c) || chars.get(i + 2) == Some(&c));
+            let (tag, size) = if !single_close
+                && chars.get(i + 1) == Some(&c)
+                && (stack.contains(&"strong") || closes(i + 2, &[c, c]))
+            {
+                ("strong", 2)
+            } else {
+                ("em", 1)
+            };
+            let open = stack.iter().rposition(|&t| t == tag);
+            if open.is_some() || closes(i + size, &chars[i..i + size]) {
+                push_text(&mut segs, &std::mem::take(&mut buf), tag_style(&stack));
+                if let Some(j) = open {
+                    // Reopen overlapping styles so the XHTML stays nested.
+                    close_tags(&mut segs, stack[j..].iter().rev().copied());
+                    stack.remove(j);
+                    for tag in &stack[j..] {
+                        segs.push(Seg::Tag(format!("<{tag}>")));
+                    }
+                } else {
+                    segs.push(Seg::Tag(format!("<{tag}>")));
+                    stack.push(tag);
+                }
+                i += size;
+                continue;
+            }
         }
         buf.push(c);
         i += 1;
     }
-    push_text(&mut segs, &buf, style(bold, italic));
-    if italic {
-        segs.push(Seg::Tag("</em>".into()));
-    }
-    if bold {
-        segs.push(Seg::Tag("</strong>".into()));
-    }
+    push_text(&mut segs, &buf, tag_style(&stack));
+    close_tags(&mut segs, stack.into_iter().rev());
     segs
 }
 
@@ -2063,6 +2066,23 @@ mod tests {
         );
         let l = build_label("**md** *it*", LabelType::Markdown, NODE_WRAP, 0.0);
         assert_eq!(l.html, "<strong>md</strong> <em>it</em>");
+    }
+
+    #[test]
+    fn overlapping_inline_markup_stays_nested() {
+        let html = |text, ty| build_label(text, ty, NODE_WRAP, 0.0).html;
+        assert_eq!(
+            html("<b><i>both</b> later</i>", LabelType::Text),
+            "<b><i>both</i></b> later"
+        );
+        assert_eq!(
+            html("*first **both***", LabelType::Markdown),
+            "<em>first <strong>both</strong></em>"
+        );
+        assert_eq!(
+            html("**bold _both** italic_", LabelType::Markdown),
+            "<strong>bold <em>both</em></strong><em> italic</em>"
+        );
     }
 
     #[test]

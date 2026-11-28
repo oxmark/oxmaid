@@ -118,6 +118,97 @@ pub(crate) const ENTITY_NUM_OPEN: &str = "\u{FB02}\u{B0}\u{B0}";
 /// Marks the end of an entity.
 pub(crate) const ENTITY_CLOSE: &str = "\u{B6}\u{DF}";
 
+/// Decodes sequence entity markers to text before it is escaped for SVG.
+pub(crate) fn decode_entity_markers(s: &str) -> std::borrow::Cow<'_, str> {
+    if !s.contains(ENTITY_OPEN) {
+        return s.into();
+    }
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some((before, after)) = rest.split_once(ENTITY_OPEN) {
+        out.push_str(before);
+        let (numeric, name_and_tail) = after
+            .strip_prefix('°')
+            .map_or((false, after), |tail| (true, tail));
+        let name_end = name_and_tail
+            .bytes()
+            .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_')
+            .count();
+        let (name, tail) = name_and_tail.split_at(name_end);
+        let Some(tail) = tail.strip_prefix(ENTITY_CLOSE).filter(|_| !name.is_empty()) else {
+            out.push_str(ENTITY_OPEN);
+            rest = after;
+            continue;
+        };
+        if numeric {
+            out.push(
+                name.parse::<u32>()
+                    .ok()
+                    .and_then(char::from_u32)
+                    .filter(|&c| crate::svg::is_xml_char(c))
+                    .unwrap_or('�'),
+            );
+        } else if let Some(c) = named_entity(name) {
+            out.push(c);
+        } else {
+            out.push('&');
+            out.push_str(name);
+            out.push(';');
+        }
+        rest = tail;
+    }
+    out.push_str(rest);
+    out.into()
+}
+
+pub(crate) fn named_entity(name: &str) -> Option<char> {
+    Some(match name {
+        "quot" => '"',
+        "amp" => '&',
+        "lt" => '<',
+        "gt" => '>',
+        "apos" => '\'',
+        "colon" => ':',
+        "Tab" => '\t',
+        "NewLine" => '\n',
+        "sol" => '/',
+        "bsol" => '\\',
+        "num" => '#',
+        "percnt" => '%',
+        "semi" => ';',
+        "commat" => '@',
+        "equals" => '=',
+        "nbsp" => '\u{a0}',
+        "copy" => '©',
+        "reg" => '®',
+        "trade" => '™',
+        "hellip" => '…',
+        "mdash" => '—',
+        "ndash" => '–',
+        "laquo" => '«',
+        "raquo" => '»',
+        "lsquo" => '‘',
+        "rsquo" => '’',
+        "ldquo" => '“',
+        "rdquo" => '”',
+        "deg" => '°',
+        "euro" => '€',
+        "larr" => '←',
+        "rarr" => '→',
+        "uarr" => '↑',
+        "darr" => '↓',
+        "harr" => '↔',
+        "times" => '×',
+        "divide" => '÷',
+        "plusmn" => '±',
+        "middot" => '·',
+        "bull" => '•',
+        "sect" => '§',
+        "para" => '¶',
+        _ => return None,
+    })
+}
+
 impl Prepared {
     pub fn new(src: &str) -> Self {
         let raw: Vec<char> = src.chars().collect();

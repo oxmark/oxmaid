@@ -2886,7 +2886,7 @@ fn insert_defs(dom: &mut Dom, root: NodeId, id: &str) {
     // The icon symbols are constant but for the id: one pre-escaped
     // fragment instead of three escaped 10 kB paths.
     let mut eid = String::new();
-    crate::dom::escape_text(id, &mut eid);
+    crate::dom::escape_attr(id, &mut eid);
     let eid = eid.replace('"', "&quot;");
     dom.append_raw(
         root,
@@ -2992,18 +2992,6 @@ fn insert_markers(dom: &mut Dom, root: NodeId, id: &str) {
         .attr(p, "stroke", "black")
         .attr(p, "stroke-width", "1.5")
         .attr(p, "fill", "none");
-}
-
-/// Undoes Mermaid's entity encoding (`decodeEntities`).
-fn decode_entities(s: String) -> String {
-    // Both placeholders start with a non-ASCII character, so most diagrams
-    // skip the copy.
-    if !s.contains(['\u{FB02}', '\u{B6}']) {
-        return s;
-    }
-    s.replace("\u{FB02}\u{B0}\u{B0}", "&#")
-        .replace("\u{FB02}\u{B0}", "&")
-        .replace("\u{B6}\u{DF}", ";")
 }
 
 /// Renders a sequence diagram to SVG.
@@ -3121,7 +3109,7 @@ pub fn render(d: &SequenceDiagram, o: &RenderOptions) -> String {
     r.draw();
     let mut out = String::with_capacity(32 * 1024);
     r.dom.serialize(root, &mut out);
-    decode_entities(out)
+    out
 }
 
 impl<'a> R<'a> {
@@ -3444,5 +3432,25 @@ trait JsRound {
 impl JsRound for f64 {
     fn js_round(self) -> f64 {
         (self + 0.5).floor()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn serializes_standalone_xml_references() {
+        let svg = crate::render(concat!(
+            "sequenceDiagram\n",
+            "participant A as A#nbsp;B\n",
+            "properties A: {\"icon\": \"https://example.test/icon.svg\"}\n",
+            "link A: Docs @ https://example.test/docs\n",
+            "A->>B: #lt;#copy; #169; #unknown; #0;"
+        ))
+        .unwrap();
+        assert!(svg.contains(r#"xmlns:xlink="http://www.w3.org/1999/xlink""#));
+        assert!(svg.contains(r#"xlink:href="https://example.test/icon.svg""#));
+        assert!(svg.contains(r#"xlink:href="https://example.test/docs""#));
+        assert!(svg.contains("A&#160;B"));
+        assert!(svg.contains("&lt;© © &amp;unknown; �"));
     }
 }

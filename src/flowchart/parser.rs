@@ -1665,7 +1665,7 @@ fn decode_entities(s: &str) -> String {
         let decoded = if numeric {
             name.parse::<u32>().ok().and_then(char::from_u32)
         } else {
-            named_entity(name)
+            source::named_entity(name)
         };
         match decoded {
             Some(c) => out.push(c),
@@ -1683,44 +1683,6 @@ pub(crate) fn restore_entities(s: &str) -> String {
     s.replace(ENTITY_NUM, "&#")
         .replace(ENTITY, "&")
         .replace(ENTITY_END, ";")
-}
-
-fn named_entity(name: &str) -> Option<char> {
-    Some(match name {
-        "quot" => '"',
-        "amp" => '&',
-        "lt" => '<',
-        "gt" => '>',
-        "apos" => '\'',
-        "nbsp" => '\u{a0}',
-        "copy" => '©',
-        "reg" => '®',
-        "trade" => '™',
-        "hellip" => '…',
-        "mdash" => '—',
-        "ndash" => '–',
-        "laquo" => '«',
-        "raquo" => '»',
-        "lsquo" => '‘',
-        "rsquo" => '’',
-        "ldquo" => '“',
-        "rdquo" => '”',
-        "deg" => '°',
-        "euro" => '€',
-        "larr" => '←',
-        "rarr" => '→',
-        "uarr" => '↑',
-        "darr" => '↓',
-        "harr" => '↔',
-        "times" => '×',
-        "divide" => '÷',
-        "plusmn" => '±',
-        "middot" => '·',
-        "bull" => '•',
-        "sect" => '§',
-        "para" => '¶',
-        _ => return None,
-    })
 }
 
 #[cfg(test)]
