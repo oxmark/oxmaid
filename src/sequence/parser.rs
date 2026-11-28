@@ -1573,22 +1573,12 @@ impl Db {
             }
             Op::Link(actor, text) => {
                 let s = sanitize_text(&text.text);
-                let sep = s.find('@');
-                let s = s.replace("&equals;", "=").replace("&amp;", "&");
-                // `slice(0, sep - 1)` and `slice(sep + 1)`, with `sep` from
-                // before the replacements, as Mermaid does.
-                let chars: Vec<char> = s.chars().collect();
-                let sep_i = sep.map_or(-1, |b| s[..b.min(s.len())].chars().count() as i64);
-                let label_end = if sep_i - 1 < 0 {
-                    (chars.len() as i64 + sep_i - 1).max(0) as usize
-                } else {
-                    ((sep_i - 1) as usize).min(chars.len())
-                };
-                let label = js_trim(&chars[..label_end].iter().collect::<String>());
-                let link_start = ((sep_i + 1).max(0) as usize).min(chars.len());
-                let link = js_trim(&chars[link_start..].iter().collect::<String>());
-                if let Some(a) = self.get_mut(&actor) {
-                    insert_link(&mut a.links, label, link);
+                if let Some((label, link)) = s.split_once('@') {
+                    let decode =
+                        |part: &str| js_trim(&part.replace("&equals;", "=").replace("&amp;", "&"));
+                    if let Some(a) = self.get_mut(&actor) {
+                        insert_link(&mut a.links, decode(label), decode(link));
+                    }
                 }
             }
             Op::Properties(actor, text) => {
@@ -1955,6 +1945,21 @@ mod tests {
         assert_eq!(d.participants[0].description, "Alice");
         assert_eq!(d.messages.len(), 4);
         assert_eq!(d.messages[1].kind, LineType::ActiveStart);
+    }
+
+    #[test]
+    fn splits_link_at_the_separator_before_unescaping() {
+        let d = parse(
+            "sequenceDiagram\nlink A: R&D @ https://example.test/日本語?a=1&b=2\nlink A: Été@mailto:hello@example.test",
+        )
+        .unwrap();
+        assert_eq!(
+            d.participants[0].links,
+            [
+                ("R&D".into(), "https://example.test/日本語?a=1&b=2".into()),
+                ("Été".into(), "mailto:hello@example.test".into()),
+            ]
+        );
     }
 
     #[test]
