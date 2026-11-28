@@ -69,22 +69,6 @@ fn trim_start(pts: &mut Vec<Point>, r: &Rect) {
     pts.splice(0..k, [b]);
 }
 
-/// Nodes inside subgraph `s` or any of its descendants, in definition order.
-fn members(fc: &Flowchart, s: usize) -> Vec<usize> {
-    let inside = |mut sg: Option<usize>| {
-        while let Some(k) = sg {
-            if k == s {
-                return true;
-            }
-            sg = fc.subgraphs[k].parent;
-        }
-        false
-    };
-    (0..fc.nodes.len())
-        .filter(|&i| inside(fc.nodes[i].subgraph))
-        .collect()
-}
-
 struct NodeBox {
     w: f64,
     h: f64,
@@ -424,7 +408,7 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     // A link to a subgraph is laid out as a link to one of its nodes (the
     // last one for a source, the first one for a target), then cut at the
     // subgraph border once the boxes are known.
-    let sg_members: Vec<Vec<usize>> = (0..fc.subgraphs.len()).map(|s| members(fc, s)).collect();
+    let sg_members = fc.subgraph_members();
     let layout_end = |end: EdgeEnd, source: bool| match end {
         EdgeEnd::Node(i) => Some(i),
         EdgeEnd::Subgraph(s) => {

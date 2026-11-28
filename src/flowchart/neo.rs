@@ -1105,22 +1105,6 @@ impl Rect {
     }
 }
 
-/// Every node inside subgraph `s`, nested ones included.
-fn members(fc: &Flowchart, s: usize) -> Vec<usize> {
-    let inside = |mut sub: Option<usize>| {
-        while let Some(k) = sub {
-            if k == s {
-                return true;
-            }
-            sub = fc.subgraphs[k].parent;
-        }
-        false
-    };
-    (0..fc.nodes.len())
-        .filter(|&i| inside(fc.nodes[i].subgraph))
-        .collect()
-}
-
 /// An end of a link once laid out: a node or a subgraph box.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 enum Boxed {
@@ -1222,7 +1206,7 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
             }
         })
         .collect();
-    let sg_members: Vec<Vec<usize>> = (0..fc.subgraphs.len()).map(|s| members(fc, s)).collect();
+    let sg_members = fc.subgraph_members();
     let layout_end = |end: EdgeEnd, source: bool| match end {
         EdgeEnd::Node(i) => Some(i),
         EdgeEnd::Subgraph(s) => {
@@ -1307,14 +1291,7 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     let mut cluster_box: Vec<Option<Rect>> = vec![None; fc.subgraphs.len()];
     // Inner clusters first: a parent closes after its children.
     let mut order: Vec<usize> = (0..fc.subgraphs.len()).collect();
-    let depth = |mut s: usize| {
-        let mut d = 0;
-        while let Some(p) = fc.subgraphs[s].parent {
-            d += 1;
-            s = p;
-        }
-        d
-    };
+    let depth = |s: usize| fc.subgraph_ancestors(fc.subgraphs[s].parent).count();
     order.sort_by_key(|&s| std::cmp::Reverse(depth(s)));
     for &s in &order {
         let mut rects: Vec<Rect> = sg_members[s].iter().map(|&i| node_box[i]).collect();

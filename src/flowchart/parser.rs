@@ -66,7 +66,7 @@ pub fn parse(src: &str) -> Result<Flowchart> {
             ),
         ));
     }
-    Ok(p.finish())
+    p.finish()
 }
 
 /// A logical line: one or more source lines joined when a string, a
@@ -582,6 +582,7 @@ struct Frame {
     id: Option<String>,
     title: String,
     label_type: LabelType,
+    position: (usize, usize),
     /// Ids mentioned in the block, in Mermaid's order.
     items: Vec<String>,
     direction: Option<Direction>,
@@ -591,6 +592,7 @@ struct Frame {
 struct SubgraphDef {
     sg: Subgraph,
     members: Vec<String>,
+    position: (usize, usize),
 }
 
 #[derive(Default)]
@@ -675,8 +677,9 @@ impl Parser {
     fn statement(&mut self, cur: &mut Cursor) -> Result<()> {
         let start = cur.pos;
         if cur.starts_with_word("subgraph") {
+            let position = cur.chunk.pos[start];
             cur.pos += "subgraph".len();
-            return self.subgraph(cur);
+            return self.subgraph(cur, position);
         }
         if cur.starts_with_word("end") {
             cur.pos += 3;
@@ -729,12 +732,13 @@ impl Parser {
         Ok(())
     }
 
-    fn subgraph(&mut self, cur: &mut Cursor) -> Result<()> {
+    fn subgraph(&mut self, cur: &mut Cursor, position: (usize, usize)) -> Result<()> {
         cur.skip_ws();
         let mut frame = Frame {
             id: None,
             title: String::new(),
             label_type: LabelType::Text,
+            position,
             items: Vec::new(),
             direction: None,
         };
@@ -831,6 +835,7 @@ impl Parser {
                     ..Subgraph::default()
                 },
                 members,
+                position: frame.position,
             }),
         }
         if let Some(parent) = self.frames.last_mut() {
@@ -1345,7 +1350,7 @@ impl Parser {
         i
     }
 
-    fn finish(mut self) -> Flowchart {
+    fn finish(mut self) -> Result<Flowchart> {
         // Subgraphs, in closing order, and their members.
         let defs = std::mem::take(&mut self.subgraphs);
         let sg_index: HashMap<String, usize> = defs
@@ -1367,9 +1372,33 @@ impl Parser {
                 }
             }
         }
+        // A revisit from this walk is a cycle; earlier walks were already checked.
+        let mut visited_from = vec![None; subgraphs.len()];
+        for start in 0..subgraphs.len() {
+            let mut current = Some(start);
+            while let Some(s) = current {
+                if visited_from[s] == Some(start) {
+                    let (line, column) = defs[s].position;
+                    return Err(Error::new(
+                        ErrorKind::Syntax,
+                        line,
+                        column,
+                        format!(
+                            "cyclic subgraph containment involving `{}`",
+                            subgraphs[s].id
+                        ),
+                    ));
+                }
+                if visited_from[s].is_some() {
+                    break;
+                }
+                visited_from[s] = Some(start);
+                current = subgraphs[s].parent;
+            }
+        }
         self.chart.subgraphs = subgraphs;
         self.link_subgraphs(&sg_index);
-        self.chart
+        Ok(self.chart)
     }
 
     /// A node whose id is a subgraph id is the subgraph itself: retarget its
@@ -1702,6 +1731,32 @@ pub(crate) fn restore_entities(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finish_rejects_cyclic_subgraph_relationships() {
+        let defs = [("first", "second"), ("second", "third"), ("third", "first")];
+        let parser = Parser {
+            subgraphs: defs
+                .into_iter()
+                .enumerate()
+                .map(|(i, (id, member))| SubgraphDef {
+                    sg: Subgraph {
+                        id: id.into(),
+                        ..Subgraph::default()
+                    },
+                    members: vec![member.into()],
+                    position: (i + 2, 1),
+                })
+                .collect(),
+            ..Parser::default()
+        };
+        let err = parser.finish().unwrap_err();
+        assert_eq!(
+            (err.kind(), err.line(), err.column()),
+            (ErrorKind::Syntax, 2, 1)
+        );
+        assert!(err.message().contains("cyclic subgraph containment"));
+    }
 
     #[test]
     fn labels() {

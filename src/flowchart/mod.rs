@@ -289,6 +289,30 @@ pub struct Flowchart {
 }
 
 impl Flowchart {
+    /// The given subgraph followed by its parents, bounded by the graph size.
+    fn subgraph_ancestors(&self, subgraph: Option<usize>) -> impl Iterator<Item = usize> + '_ {
+        let count = self.subgraphs.len();
+        let valid = move |&s: &usize| s < count;
+        std::iter::successors(subgraph.filter(valid), move |&s| {
+            self.subgraphs[s].parent.filter(valid)
+        })
+        .take(count)
+    }
+
+    /// Members of each subgraph and its descendants, in node definition order.
+    fn subgraph_members(&self) -> Vec<Vec<usize>> {
+        let mut members = vec![Vec::new(); self.subgraphs.len()];
+        for (i, node) in self.nodes.iter().enumerate() {
+            for s in self.subgraph_ancestors(node.subgraph) {
+                if members[s].last() == Some(&i) {
+                    break;
+                }
+                members[s].push(i);
+            }
+        }
+        members
+    }
+
     /// Finds a node by its id.
     pub fn node(&self, id: &str) -> Option<&Node> {
         self.nodes.iter().find(|n| n.id == id)
@@ -305,5 +329,33 @@ impl Flowchart {
             EdgeEnd::Node(i) => &self.nodes[i].id,
             EdgeEnd::Subgraph(i) => &self.subgraphs[i].id,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn subgraph_members_follow_parent_order_without_duplicates() {
+        let chart = Flowchart {
+            subgraphs: [Some(1), Some(0), None]
+                .into_iter()
+                .map(|parent| Subgraph {
+                    parent,
+                    ..Subgraph::default()
+                })
+                .collect(),
+            nodes: [Some(0), Some(1), Some(2), None]
+                .into_iter()
+                .map(|subgraph| Node {
+                    subgraph,
+                    ..Node::default()
+                })
+                .collect(),
+            ..Flowchart::default()
+        };
+        assert_eq!(chart.subgraph_ancestors(Some(0)).count(), 3);
+        assert_eq!(chart.subgraph_members(), [vec![0, 1], vec![0, 1], vec![2]]);
     }
 }
