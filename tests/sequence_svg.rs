@@ -11,24 +11,14 @@
 
 use oxmaid::RenderOptions;
 
-/// Cases that still differ from Mermaid, by the hash of Mermaid's SVG.
-const KNOWN: &[(&str, &str)] = &[
-    // `themeCSS` is not supported.
-    (
-        "34be7e615feb0a09",
-        "should-render-alt-else-section-titles-with-label-box-backgrounds",
-    ),
-    // Classic-look database labels sit on Chromium's float32 bounding box of
-    // the cylinder path (e.g. `y="229.00000381469727"`).
-    ("14ce16b3f19755c0", "v2-classic-boxes-around-groups"),
-    (
-        "cfdc5f9fd264b5a5",
-        "v2-classic-participant-creation-and-destruction",
-    ),
-    (
-        "5362cf650e6d9cb0",
-        "should-render-stereotypes-with-aliases-in-boxes",
-    ),
+/// Mermaid hash, oxmaid hash and byte count for the four known differences.
+const KNOWN: &[(&str, &str, usize)] = &[
+    // Theme overrides on the alt/else label boxes.
+    ("34be7e615feb0a09", "aab7178bfc2b783e", 24803),
+    // Classic database label positions differ by Chromium's float32 rounding.
+    ("14ce16b3f19755c0", "25f0e4a4ae4f175b", 28407),
+    ("cfdc5f9fd264b5a5", "91857a8197a2857f", 35889),
+    ("5362cf650e6d9cb0", "001898c6d5b43e93", 32936),
 ];
 
 fn unesc(s: &str) -> String {
@@ -162,8 +152,10 @@ fn sequence_svg_matches_mermaid() {
         }
         let oracle_svg = mermaid_actor_ids(&svg);
         let got = format!("{:016x}", fnv1a64(oracle_svg.as_bytes()));
-        let known = KNOWN.iter().any(|(h, _)| *h == hash);
-        if (got != hash || oracle_svg.len().to_string() != len) && !known {
+        let known = KNOWN.iter().any(|&(mermaid, local, local_len)| {
+            hash == mermaid && got == local && oracle_svg.len() == local_len
+        });
+        if (got != hash || oracle_svg.len() != len.parse::<usize>().unwrap()) && !known {
             failures.push(format!(
                 "case {total}: {} bytes, expected {len}\n{}",
                 oracle_svg.len(),
