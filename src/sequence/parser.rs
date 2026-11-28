@@ -50,9 +50,9 @@ pub fn parse(src: &str) -> Result<SequenceDiagram> {
         ..Db::default()
     };
     let ops = std::mem::take(&mut p.ops);
-    for op in ops {
+    for (pos, op) in ops {
         db.apply(op).map_err(|m| {
-            let (l, c) = prepared.line_col(0);
+            let (l, c) = prepared.line_col(pos);
             Error::new(ErrorKind::Syntax, l, c, m)
         })?;
     }
@@ -876,7 +876,7 @@ struct Parser<'a> {
     toks: &'a [Tok],
     i: usize,
     src: &'a Prepared,
-    ops: Vec<Op>,
+    ops: Vec<(usize, Op)>,
     title: Option<String>,
     acc_title: Option<String>,
     acc_descr: Option<String>,
@@ -961,46 +961,51 @@ impl Parser<'_> {
         self.expect(T::Newline, "end of line").map(|_| ())
     }
 
+    fn emit(&mut self, pos: usize, op: Op) {
+        self.ops.push((pos, op));
+    }
+
     fn statement(&mut self) -> Result<()> {
+        let pos = self.toks[self.i].pos;
         match self.peek() {
-            T::Participant | T::ParticipantActor | T::Destroy => self.participant(false),
+            T::Participant | T::ParticipantActor | T::Destroy => self.participant(pos, false),
             T::Create => {
                 self.bump();
-                self.participant(true)
+                self.participant(pos, true)
             }
             T::Box => {
                 self.bump();
                 let rest = self.expect(T::RestOfLine, "a box title")?.text;
-                self.ops.push(Op::BoxStart(rest));
+                self.emit(pos, Op::BoxStart(rest));
                 loop {
                     match self.peek() {
                         T::Newline => {
                             self.bump();
                         }
                         T::Participant | T::ParticipantActor | T::Destroy => {
-                            self.participant(false)?
+                            self.participant(self.toks[self.i].pos, false)?
                         }
                         T::End => break,
                         _ => return Err(self.error("a participant or `end`")),
                     }
                 }
-                self.bump();
-                self.ops.push(Op::BoxEnd);
+                let end = self.bump();
+                self.emit(end.pos, Op::BoxEnd);
                 Ok(())
             }
-            T::Actor => self.signal(),
+            T::Actor => self.signal(pos),
             T::Link => {
                 // `link actor: text`, or a signal from a participant named `link`.
                 let next = self.toks.get(self.i + 1).map(|t| t.t);
                 if matches!(next, Some(T::Signal(_) | T::Central)) {
-                    self.signal()
+                    self.signal(pos)
                 } else {
                     self.bump();
                     let a = self.actor()?;
                     let text = self.text2()?;
                     self.newline()?;
-                    self.ops.push(participant(&a));
-                    self.ops.push(Op::Link(a, text));
+                    self.emit(pos, participant(&a));
+                    self.emit(pos, Op::Link(a, text));
                     Ok(())
                 }
             }
@@ -1039,7 +1044,7 @@ impl Parser<'_> {
                     },
                 };
                 self.newline()?;
-                self.ops.push(Op::Autonumber(auto));
+                self.emit(pos, Op::Autonumber(auto));
                 Ok(())
             }
             T::Activate | T::Deactivate => {
@@ -1050,7 +1055,7 @@ impl Parser<'_> {
                 };
                 let a = self.actor()?;
                 self.newline()?;
-                self.ops.push(Op::Signal(a, kind));
+                self.emit(pos, Op::Signal(a, kind));
                 Ok(())
             }
             T::Note => {
@@ -1071,19 +1076,22 @@ impl Parser<'_> {
                 };
                 let text = self.text2()?;
                 self.newline()?;
-                self.ops.push(participant(&a));
+                self.emit(pos, participant(&a));
                 if let Some(b) = &b {
-                    self.ops.push(participant(b));
+                    self.emit(pos, participant(b));
                 }
                 let actors = match b {
                     Some(b) => (a, b),
                     None => (a.clone(), a),
                 };
-                self.ops.push(Op::Note {
-                    placement,
-                    actors,
-                    text,
-                });
+                self.emit(
+                    pos,
+                    Op::Note {
+                        placement,
+                        actors,
+                        text,
+                    },
+                );
                 Ok(())
             }
             T::Links | T::Properties | T::Details => {
@@ -1091,10 +1099,10 @@ impl Parser<'_> {
                 let a = self.actor()?;
                 let text = self.text2()?;
                 self.newline()?;
-                self.ops.push(participant(&a));
+                self.emit(pos, participant(&a));
                 match kw {
-                    T::Links => self.ops.push(Op::Links(a, text)),
-                    T::Properties => self.ops.push(Op::Properties(a, text)),
+                    T::Links => self.emit(pos, Op::Links(a, text)),
+                    T::Properties => self.emit(pos, Op::Properties(a, text)),
                     // `details` reads an HTML element by id from the page,
                     // which never exists here.
                     _ => {}
@@ -1137,10 +1145,10 @@ impl Parser<'_> {
                     T::Opt => (LineType::OptStart, LineType::OptEnd),
                     _ => (LineType::BreakStart, LineType::BreakEnd),
                 };
-                self.ops.push(Op::Block(start, Some(parse_message(&rest))));
+                self.emit(pos, Op::Block(start, Some(parse_message(&rest))));
                 self.document(&[T::End])?;
-                self.expect(T::End, "`end`")?;
-                self.ops.push(Op::Block(end, None));
+                let tok = self.expect(T::End, "`end`")?;
+                self.emit(tok.pos, Op::Block(end, None));
                 Ok(())
             }
             T::Alt | T::Par | T::ParOver | T::Critical => {
@@ -1172,26 +1180,26 @@ impl Parser<'_> {
                         LineType::CriticalEnd,
                     ),
                 };
-                self.ops.push(Op::Block(start, Some(parse_message(&rest))));
+                self.emit(pos, Op::Block(start, Some(parse_message(&rest))));
                 loop {
                     self.document(&[T::End, sep_tok])?;
                     if self.peek() == sep_tok {
-                        self.bump();
+                        let tok = self.bump();
                         let rest = self.expect(T::RestOfLine, "text")?.text;
-                        self.ops.push(Op::Block(sep, Some(parse_message(&rest))));
+                        self.emit(tok.pos, Op::Block(sep, Some(parse_message(&rest))));
                     } else {
                         break;
                     }
                 }
-                self.expect(T::End, "`end`")?;
-                self.ops.push(Op::Block(end, None));
+                let tok = self.expect(T::End, "`end`")?;
+                self.emit(tok.pos, Op::Block(end, None));
                 Ok(())
             }
             _ => Err(self.error("a statement")),
         }
     }
 
-    fn participant(&mut self, create: bool) -> Result<()> {
+    fn participant(&mut self, pos: usize, create: bool) -> Result<()> {
         let kw = self.bump().t;
         let actor = match self.peek() {
             T::Actor => self.bump().text,
@@ -1199,17 +1207,20 @@ impl Parser<'_> {
         };
         if kw == T::Destroy {
             self.newline()?;
-            self.ops.push(if create {
-                Op::Participant {
-                    actor,
-                    draw: None,
-                    description: None,
-                    config: None,
-                    create,
-                }
-            } else {
-                Op::Destroy(actor)
-            });
+            self.emit(
+                pos,
+                if create {
+                    Op::Participant {
+                        actor,
+                        draw: None,
+                        description: None,
+                        config: None,
+                        create,
+                    }
+                } else {
+                    Op::Destroy(actor)
+                },
+            );
             return Ok(());
         }
         let mut config = None;
@@ -1226,17 +1237,20 @@ impl Parser<'_> {
             description = Some(parse_message(&rest));
         }
         self.newline()?;
-        self.ops.push(Op::Participant {
-            actor,
-            draw: Some(if kw == T::Participant {
-                "participant"
-            } else {
-                "actor"
-            }),
-            description,
-            config,
-            create,
-        });
+        self.emit(
+            pos,
+            Op::Participant {
+                actor,
+                draw: Some(if kw == T::Participant {
+                    "participant"
+                } else {
+                    "actor"
+                }),
+                description,
+                config,
+                create,
+            },
+        );
         Ok(())
     }
 
@@ -1250,7 +1264,7 @@ impl Parser<'_> {
         }
     }
 
-    fn signal(&mut self) -> Result<()> {
+    fn signal(&mut self, pos: usize) -> Result<()> {
         let from = self.actor()?;
         let mut central_from = false;
         if self.peek() == T::Central {
@@ -1282,8 +1296,8 @@ impl Parser<'_> {
         let to = self.actor()?;
         let msg = self.text2()?;
         self.newline()?;
-        self.ops.push(participant(&from));
-        self.ops.push(participant(&to));
+        self.emit(pos, participant(&from));
+        self.emit(pos, participant(&to));
         let message = |activate: bool, central: Option<LineType>| Op::Message {
             from: from.clone(),
             to: to.clone(),
@@ -1294,34 +1308,36 @@ impl Parser<'_> {
         };
         match (central_from, m) {
             (false, Mod::Plus) => {
-                self.ops.push(message(true, None));
-                self.ops.push(Op::Signal(to.clone(), LineType::ActiveStart));
+                self.emit(pos, message(true, None));
+                self.emit(pos, Op::Signal(to.clone(), LineType::ActiveStart));
             }
             (false, Mod::Minus) => {
-                self.ops.push(message(false, None));
-                self.ops.push(Op::Signal(from.clone(), LineType::ActiveEnd));
+                self.emit(pos, message(false, None));
+                self.emit(pos, Op::Signal(from.clone(), LineType::ActiveEnd));
             }
             (false, Mod::Central) => {
-                self.ops
-                    .push(message(true, Some(LineType::CentralConnection)));
-                self.ops
-                    .push(Op::Signal(to.clone(), LineType::CentralConnection));
+                self.emit(pos, message(true, Some(LineType::CentralConnection)));
+                self.emit(pos, Op::Signal(to.clone(), LineType::CentralConnection));
             }
             (true, Mod::None) => {
-                self.ops
-                    .push(message(false, Some(LineType::CentralConnectionReverse)));
-                self.ops
-                    .push(Op::Signal(from.clone(), LineType::CentralConnectionReverse));
+                self.emit(
+                    pos,
+                    message(false, Some(LineType::CentralConnectionReverse)),
+                );
+                self.emit(
+                    pos,
+                    Op::Signal(from.clone(), LineType::CentralConnectionReverse),
+                );
             }
             (true, Mod::Central) => {
-                self.ops
-                    .push(message(true, Some(LineType::CentralConnectionDual)));
-                self.ops
-                    .push(Op::Signal(to.clone(), LineType::CentralConnection));
-                self.ops
-                    .push(Op::Signal(from.clone(), LineType::CentralConnectionReverse));
+                self.emit(pos, message(true, Some(LineType::CentralConnectionDual)));
+                self.emit(pos, Op::Signal(to.clone(), LineType::CentralConnection));
+                self.emit(
+                    pos,
+                    Op::Signal(from.clone(), LineType::CentralConnectionReverse),
+                );
             }
-            _ => self.ops.push(message(false, None)),
+            _ => self.emit(pos, message(false, None)),
         }
         Ok(())
     }
@@ -1960,6 +1976,29 @@ mod tests {
                 ("Été".into(), "mailto:hello@example.test".into()),
             ]
         );
+    }
+
+    #[test]
+    fn reports_semantic_errors_at_their_statement() {
+        let cases = [
+            ("sequenceDiagram\n  deactivate A", (2, 3)),
+            (
+                "sequenceDiagram\n  loop retry\n    A->>-B: reply\n  end",
+                (3, 5),
+            ),
+            (
+                "---\ntitle: Reassign\n---\nsequenceDiagram\nparticipant A\n  create participant A",
+                (6, 3),
+            ),
+            (
+                "sequenceDiagram\nbox First\n  participant A\nend\nbox Second\n  participant A\nend",
+                (6, 3),
+            ),
+        ];
+        for (source, expected) in cases {
+            let error = parse(source).unwrap_err();
+            assert_eq!((error.line(), error.column()), expected, "{error}");
+        }
     }
 
     #[test]
