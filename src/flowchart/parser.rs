@@ -597,6 +597,8 @@ struct SubgraphDef {
 struct Parser {
     chart: Flowchart,
     index: HashMap<String, usize>,
+    edge_indices: HashMap<String, usize>,
+    edge_counts: HashMap<(usize, usize), usize>,
     frames: Vec<Frame>,
     subgraphs: Vec<SubgraphDef>,
     sub_count: usize,
@@ -1041,23 +1043,22 @@ impl Parser {
                 let (Some(from), Some(to)) = (*from, *to) else {
                     continue;
                 };
-                let user_id = link.id.clone().filter(|id| {
+                let user_id = link.id.as_ref().filter(|id| {
                     Some(start_id) == last_start
                         && Some(end_id) == first_end
-                        && !self.chart.edges.iter().any(|e| &e.id == id)
+                        && !self.edge_indices.contains_key(*id)
                 });
-                let id = user_id.unwrap_or_else(|| {
-                    let same = self
-                        .chart
-                        .edges
-                        .iter()
-                        .filter(|e| e.from == EdgeEnd::Node(from) && e.to == EdgeEnd::Node(to))
-                        .count();
+                let count = self.edge_counts.entry((from, to)).or_default();
+                let id = user_id.cloned().unwrap_or_else(|| {
                     format!(
                         "L_{start_id}_{end_id}_{}",
-                        if same == 0 { 0 } else { same + 1 }
+                        if *count == 0 { 0 } else { *count + 1 }
                     )
                 });
+                *count += 1;
+                self.edge_indices
+                    .entry(id.clone())
+                    .or_insert(self.chart.edges.len());
                 let (label, label_type) = match &link.label {
                     Some((l, t)) => (Some(l.clone()), *t),
                     None => (None, LabelType::Text),
@@ -1143,17 +1144,17 @@ impl Parser {
         };
 
         // `e1@{ animate: true }` sets options of the edge `e1`.
-        if shape.is_none() && !self.index.contains_key(&id) {
-            if let (Some(data), Some(edge)) =
-                (&data, self.chart.edges.iter_mut().find(|e| e.id == id))
-            {
-                apply_edge_data(edge, data);
-                return Ok((id, None));
-            }
-            if data.is_some() && self.subgraphs.iter().any(|s| s.sg.id == id) {
-                // Mermaid's first addVertex call (without the data) still counts.
-                self.vertex_counter += 1;
-                return Ok((id, None));
+        if let Some(data) = &data {
+            if shape.is_none() && !self.index.contains_key(&id) {
+                if let Some(&i) = self.edge_indices.get(&id) {
+                    apply_edge_data(&mut self.chart.edges[i], data);
+                    return Ok((id, None));
+                }
+                if self.subgraphs.iter().any(|s| s.sg.id == id) {
+                    // Mermaid's first addVertex call (without the data) still counts.
+                    self.vertex_counter += 1;
+                    return Ok((id, None));
+                }
             }
         }
 

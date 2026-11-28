@@ -89,6 +89,20 @@ fn chains_and_groups() {
 }
 
 #[test]
+fn edge_ids_keep_pair_order_and_address_annotations() {
+    let f = chart(
+        "flowchart TD\nA & B custom@--> C & D\nB --> C\nB again@--> C\nB --> C\nC --> B\ncustom@{ animate: true }\nL_B_C_2@{ animation: fast }",
+    );
+    let ids: Vec<_> = f.edges.iter().map(|e| e.id.as_str()).collect();
+    assert_eq!(
+        ids,
+        ["L_A_C_0", "L_A_D_0", "custom", "L_B_D_0", "L_B_C_2", "again", "L_B_C_4", "L_C_B_0"]
+    );
+    assert!(f.edges[2].animate);
+    assert_eq!(f.edges[4].animation.as_deref(), Some("fast"));
+}
+
+#[test]
 fn ids_with_dashes_and_redefinition() {
     let f = chart("graph TD\nmy-node-->other.node\nmy-node[Label<br>two lines]");
     assert_eq!(f.nodes.len(), 2);
