@@ -220,6 +220,28 @@ fn renders_classic_look() {
 }
 
 #[test]
+fn classic_renders_click_links_and_accessibility_metadata() {
+    let svg = oxmaid::render(concat!(
+        "---\nconfig:\n  look: classic\n---\n",
+        "flowchart TD\n",
+        "accTitle: Diagram & links\n",
+        "accDescr: Steps <1> and 2\n",
+        "A --> B\n",
+        "click A href \"https://example.test/path?a=1&b=2\" \"Open & read\" _blank\n",
+    ))
+    .unwrap();
+    assert!(svg.contains(r#"aria-labelledby="chart-title-oxmaid""#));
+    assert!(svg.contains(r#"aria-describedby="chart-desc-oxmaid""#));
+    assert!(svg.contains(r#"<title id="chart-title-oxmaid">Diagram &amp; links</title>"#));
+    assert!(svg.contains(r#"<desc id="chart-desc-oxmaid">Steps &lt;1&gt; and 2</desc>"#));
+    assert!(svg.contains(concat!(
+        r#"<a href="https://example.test/path?a=1&amp;b=2" target="_blank">"#,
+        r#"<g class="node" id="oxmaid-node-A"><title>Open &amp; read</title>"#,
+    )));
+    assert!(svg.contains(r#"</g></a><g class="node" id="oxmaid-node-B">"#));
+}
+
+#[test]
 fn classic_draws_parent_subgraphs_behind_and_around_children() {
     for dir in ["TD", "BT", "LR", "RL"] {
         let svg = oxmaid::render(&format!(

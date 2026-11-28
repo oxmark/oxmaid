@@ -1703,8 +1703,6 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
 
     // SVG.
     let mut out = String::with_capacity(32 * 1024);
-    let acc_title = fc.acc_title.as_deref().filter(|t| !t.is_empty());
-    let acc_descr = fc.acc_descr.as_deref().filter(|t| !t.is_empty());
     let _ = write!(
         out,
         r#"<svg id="{id}" width="100%" xmlns="http://www.w3.org/2000/svg" class="flowchart" style="max-width: {}px;" viewBox="{} {} {} {}" role="graphics-document document" aria-roledescription="flowchart-v2""#,
@@ -1714,19 +1712,7 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         js(vw),
         js(vh)
     );
-    if acc_title.is_some() {
-        let _ = write!(out, r#" aria-labelledby="chart-title-{id}""#);
-    }
-    if acc_descr.is_some() {
-        let _ = write!(out, r#" aria-describedby="chart-desc-{id}""#);
-    }
-    out.push('>');
-    if let Some(t) = acc_title {
-        let _ = write!(out, r#"<title id="chart-title-{id}">{}</title>"#, esc(t));
-    }
-    if let Some(d) = acc_descr {
-        let _ = write!(out, r#"<desc id="chart-desc-{id}">{}</desc>"#, esc(d));
-    }
+    super::finish_svg_header(&mut out, fc, &id);
     out.push_str("<style>");
     out.push_str(&CSS.replace("#ID", &format!("#{id}")));
     out.push_str(&class_css(fc, &id));
@@ -1962,14 +1948,7 @@ fn write_node(
     c: Point,
 ) {
     let classes: String = n.classes.iter().map(|c| format!(" {}", esc(c))).collect();
-    if let Some(link) = &n.link {
-        let target = n
-            .link_target
-            .as_deref()
-            .map(|t| format!(r#" target="{}""#, esc(t)))
-            .unwrap_or_default();
-        let _ = write!(out, r#"<a href="{}"{target}>"#, esc(link));
-    }
+    let linked = super::write_link_open(out, n);
     let _ = write!(
         out,
         r#"<g class="node default{classes}" id="{id}-flowchart-{}-{}" data-look="neo" transform="translate({}, {})">"#,
@@ -1998,7 +1977,7 @@ fn write_node(
         js(label.height),
         label_div(label, Some(NODE_WRAP), min, "", "nodeLabel")
     );
-    if n.link.is_some() {
+    if linked {
         out.push_str("</a>");
     }
 }

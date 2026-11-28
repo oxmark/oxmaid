@@ -682,16 +682,23 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         if let Some(d) = &p.dash {
             let _ = write!(attrs, r#" stroke-dasharray="{}""#, esc(d));
         }
+        let linked = super::write_link_open(&mut nodes, n);
         let _ = write!(
             nodes,
             r#"<g class="node" id="{}">"#,
             esc(&format!("{prefix}-node-{}", n.id))
         );
+        if let Some(tooltip) = &n.tooltip {
+            let _ = write!(nodes, "<title>{}</title>", esc(tooltip));
+        }
         nodes.push_str(&shape_svg(
             n.shape, centers[i], boxes[i].w, boxes[i].h, &attrs,
         ));
         text_block(&mut nodes, centers[i], &boxes[i].text.lines, lh, &p.color);
         nodes.push_str("</g>");
+        if linked {
+            nodes.push_str("</a>");
+        }
     }
 
     let pad = o.padding;
@@ -701,16 +708,17 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         bounds.y1 - bounds.y0 + 2.0 * pad,
     );
     let mut svg = String::new();
+    let id = esc(prefix);
     let _ = write!(
         svg,
-        r#"<svg xmlns="http://www.w3.org/2000/svg" id="{id}" class="oxmaid flowchart" width="100%" viewBox="{} {} {} {}" style="max-width: {}px;" role="graphics-document document" aria-roledescription="flowchart">"#,
+        r#"<svg xmlns="http://www.w3.org/2000/svg" id="{id}" class="oxmaid flowchart" width="100%" viewBox="{} {} {} {}" style="max-width: {}px;" role="graphics-document document" aria-roledescription="flowchart""#,
         num(vx),
         num(vy),
         num(vw),
         num(vh),
         num(vw),
-        id = esc(prefix)
     );
+    super::finish_svg_header(&mut svg, fc, &id);
     let marker = |name: &str, body: &str| {
         format!(
             r#"<marker id="{}-{name}" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse">{body}</marker>"#,

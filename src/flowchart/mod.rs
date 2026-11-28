@@ -2,6 +2,10 @@
 //!
 //! The syntax follows Mermaid 12.3 (`flow.jison` and `flowDb.ts`).
 
+use std::fmt::Write;
+
+use crate::svg::esc;
+
 mod neo;
 mod parser;
 mod render;
@@ -15,6 +19,37 @@ pub(crate) fn render(fc: &Flowchart, o: &crate::RenderOptions) -> String {
         render::render(fc, o)
     } else {
         neo::render(fc, o)
+    }
+}
+
+fn write_link_open(out: &mut String, node: &Node) -> bool {
+    let Some(url) = node.link.as_deref().and_then(parser::format_url) else {
+        return false;
+    };
+    let _ = write!(out, r#"<a href="{}""#, esc(&url));
+    if let Some(target) = &node.link_target {
+        let _ = write!(out, r#" target="{}""#, esc(target));
+    }
+    out.push('>');
+    true
+}
+
+/// Completes the SVG opening tag and writes its accessible name and description.
+fn finish_svg_header(out: &mut String, fc: &Flowchart, id: &str) {
+    let title = fc.acc_title.as_deref().filter(|t| !t.is_empty());
+    let desc = fc.acc_descr.as_deref().filter(|t| !t.is_empty());
+    if title.is_some() {
+        let _ = write!(out, r#" aria-labelledby="chart-title-{id}""#);
+    }
+    if desc.is_some() {
+        let _ = write!(out, r#" aria-describedby="chart-desc-{id}""#);
+    }
+    out.push('>');
+    if let Some(t) = title {
+        let _ = write!(out, r#"<title id="chart-title-{id}">{}</title>"#, esc(t));
+    }
+    if let Some(d) = desc {
+        let _ = write!(out, r#"<desc id="chart-desc-{id}">{}</desc>"#, esc(d));
     }
 }
 
