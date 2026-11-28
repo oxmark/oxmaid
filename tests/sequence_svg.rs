@@ -55,6 +55,68 @@ fn fnv1a64(b: &[u8]) -> u64 {
     })
 }
 
+// Mermaid's actor IDs are document-global and its mirrored glyphs reuse IDs.
+// Undo only the deliberate ID changes for comparison with the frozen oracle.
+fn mermaid_actor_ids(svg: &str) -> String {
+    let last_actor = svg
+        .split(" id=\"d-actor")
+        .skip(1)
+        .filter_map(|suffix| suffix.split_once('"')?.0.parse::<usize>().ok())
+        .max();
+    let mut out = String::with_capacity(svg.len());
+    for part in svg.split_inclusive('>') {
+        let id = part.split_once(" id=\"d-").and_then(|(head, tail)| {
+            let (id, suffix) = tail.split_once('"')?;
+            let legacy = if id.starts_with("root-")
+                || id
+                    .strip_prefix("actor")
+                    .is_some_and(|n| n.parse::<usize>().is_ok())
+            {
+                id.to_string()
+            } else if let Some(id) = id.strip_prefix("filled-head-control-") {
+                id.split('-').next()?.parse::<usize>().ok()?;
+                "d-filled-head-control".into()
+            } else if let Some((role, count)) = ["actor-man-torso", "actor-man-arms"]
+                .into_iter()
+                .find_map(|role| id.strip_prefix(role).map(|count| (role, count)))
+            {
+                if let Some(n) = count.strip_suffix("-bottom") {
+                    n.parse::<usize>().ok()?;
+                    format!("{role}{}", last_actor?)
+                } else {
+                    count.parse::<usize>().ok()?;
+                    id.to_string()
+                }
+            } else {
+                return None;
+            };
+            Some((head, " id=\"", legacy, '"', suffix))
+        });
+        let attr = id.or_else(|| {
+            let (head, tail) = part.split_once(" marker-end=\"url(#d-filled-head-control-")?;
+            let (count, suffix) = tail.split_once(')')?;
+            count.split('-').next()?.parse::<usize>().ok()?;
+            Some((
+                head,
+                " marker-end=\"url(#",
+                "d-filled-head-control".into(),
+                ')',
+                suffix,
+            ))
+        });
+        if let Some((head, attribute, legacy_id, end, suffix)) = attr {
+            out.push_str(head);
+            out.push_str(attribute);
+            out.push_str(&legacy_id);
+            out.push(end);
+            out.push_str(suffix);
+        } else {
+            out.push_str(part);
+        }
+    }
+    out
+}
+
 #[test]
 fn sequence_hrefs_validate_decoded_entity_values() {
     let src = r#"sequenceDiagram
@@ -98,12 +160,13 @@ fn sequence_svg_matches_mermaid() {
             std::fs::create_dir_all(dir).unwrap();
             std::fs::write(dir.join(format!("{total}.svg")), &svg).unwrap();
         }
-        let got = format!("{:016x}", fnv1a64(svg.as_bytes()));
+        let oracle_svg = mermaid_actor_ids(&svg);
+        let got = format!("{:016x}", fnv1a64(oracle_svg.as_bytes()));
         let known = KNOWN.iter().any(|(h, _)| *h == hash);
-        if (got != hash || svg.len().to_string() != len) && !known {
+        if (got != hash || oracle_svg.len().to_string() != len) && !known {
             failures.push(format!(
                 "case {total}: {} bytes, expected {len}\n{}",
-                svg.len(),
+                oracle_svg.len(),
                 src.lines().take(12).collect::<Vec<_>>().join("\n")
             ));
         }

@@ -881,7 +881,7 @@ impl<'a> R<'a> {
         let name = self.actors[ai].name.clone();
         let l = self.dom.append(parent, "line");
         self.dom
-            .attr(l, "id", format!("actor{cnt}"))
+            .attr(l, "id", format!("{}-actor{cnt}", self.id))
             .num(l, "x1", center)
             .num(l, "y1", center_y)
             .num(l, "x2", center)
@@ -898,19 +898,28 @@ impl<'a> R<'a> {
         l
     }
 
+    fn popup_id(&self, ai: usize) -> String {
+        format!("{}-actor{ai}_popup", self.id)
+    }
+
     fn popup_toggle(&mut self, g: NodeId, ai: usize) {
         if !self.actors[ai].links.is_empty() && !self.c.force_menus {
-            let id = format!("actor{}_popup", self.actor_cnt + 1);
+            let id = self.popup_id(ai);
             self.dom
                 .attr(
                     g,
                     "onclick",
-                    format!(
-                        "var pu = document.getElementById('{id}'); if (pu != null) {{ pu.style.display = pu.style.display == 'block' ? 'none' : 'block'; }}"
-                    ),
+                    "var pu = this.ownerSVGElement.getElementById(this.getAttribute('aria-controls')); if (pu != null) { pu.style.display = pu.style.display == 'block' ? 'none' : 'block'; }",
                 )
+                .attr(g, "aria-controls", id)
                 .attr(g, "cursor", "pointer");
         }
+    }
+
+    fn glyph_id(&self, ai: usize, footer: bool, role: &str) -> String {
+        let cnt = self.actors[ai].actor_cnt.expect("header has a lifeline");
+        let suffix = if footer { "-bottom" } else { "" };
+        format!("{}-{role}{cnt}{suffix}", self.id)
     }
 
     fn bands(&self, ai: usize, footer: bool, actor_y: f64) -> Option<(f64, f64, f64)> {
@@ -989,7 +998,8 @@ impl<'a> R<'a> {
         self.popup_toggle(outer, ai);
         self.lifeline(outer, ai, center, center_y);
         let g = self.dom.append(outer, "g");
-        self.dom.attr(g, "id", format!("root-{}", self.actor_cnt));
+        self.dom
+            .attr(g, "id", format!("{}-root-{}", self.id, self.actor_cnt));
         if self.c.neo {
             self.dom.attr(g, "data-look", "neo");
         }
@@ -1260,8 +1270,9 @@ impl<'a> R<'a> {
         let r = 22.0;
         let defs = self.dom.append(e, "defs");
         let m = self.dom.append(defs, "marker");
+        let marker_id = self.glyph_id(ai, footer, "filled-head-control-");
         self.dom
-            .attr(m, "id", format!("{}-filled-head-control", self.id))
+            .attr(m, "id", marker_id.clone())
             .attr(m, "refX", "11")
             .attr(m, "refY", "5.8")
             .attr(m, "markerWidth", "20")
@@ -1284,11 +1295,7 @@ impl<'a> R<'a> {
             .attr(c, "filter", filter);
         let l = self.dom.append(e, "line");
         self.dom
-            .attr(
-                l,
-                "marker-end",
-                format!("url(#{}-filled-head-control)", self.id),
-            )
+            .attr(l, "marker-end", format!("url(#{marker_id})"))
             .attr(
                 l,
                 "transform",
@@ -1455,17 +1462,18 @@ impl<'a> R<'a> {
             self.lifeline(line, ai, center, center_y);
         }
         let e = self.man_group(ai, footer, "actor-man");
-        let cnt = self.actor_cnt;
+        let torso_id = self.glyph_id(ai, footer, "actor-man-torso");
+        let arms_id = self.glyph_id(ai, footer, "actor-man-arms");
         let l1 = self.dom.append(e, "line");
         self.dom
-            .attr(l1, "id", format!("actor-man-torso{cnt}"))
+            .attr(l1, "id", torso_id)
             .num(l1, "x1", center - radius * 2.5)
             .num(l1, "y1", icy)
             .num(l1, "x2", center - 15.0)
             .num(l1, "y2", icy);
         let l2 = self.dom.append(e, "line");
         self.dom
-            .attr(l2, "id", format!("actor-man-arms{cnt}"))
+            .attr(l2, "id", arms_id)
             .num(l2, "x1", center - radius * 2.5)
             .num(l2, "y1", icy - 10.0)
             .num(l2, "x2", center - radius * 2.5)
@@ -1532,17 +1540,18 @@ impl<'a> R<'a> {
             None => actor_y + o,
         };
         let gx = |o: f64| center + o * scale;
-        let cnt = self.actor_cnt;
+        let torso_id = self.glyph_id(ai, footer, "actor-man-torso");
+        let arms_id = self.glyph_id(ai, footer, "actor-man-arms");
         let torso = self.dom.append(e, "line");
         self.dom
-            .attr(torso, "id", format!("actor-man-torso{cnt}"))
+            .attr(torso, "id", torso_id)
             .num(torso, "x1", center)
             .num(torso, "y1", gy(25.0))
             .num(torso, "x2", center)
             .num(torso, "y2", gy(45.0));
         let arms = self.dom.append(e, "line");
         self.dom
-            .attr(arms, "id", format!("actor-man-arms{cnt}"))
+            .attr(arms, "id", arms_id)
             .num(arms, "x1", gx(-ACTOR_TYPE_WIDTH / 2.0))
             .num(arms, "y1", gy(33.0))
             .num(arms, "x2", gx(ACTOR_TYPE_WIDTH / 2.0))
@@ -2772,11 +2781,9 @@ impl<'a> R<'a> {
             }
             let root = self.root;
             let g = self.dom.append(root, "g");
-            let cnt = self.actors[ai]
-                .actor_cnt
-                .map_or("undefined".to_string(), |c| c.to_string());
+            let id = self.popup_id(ai);
             self.dom
-                .attr(g, "id", format!("actor{cnt}_popup"))
+                .attr(g, "id", id)
                 .attr(g, "class", "actorPopupMenu")
                 .attr(
                     g,
@@ -3435,6 +3442,49 @@ impl JsRound for f64 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn participant_ids_and_references_are_unique_across_diagrams() {
+        let diagram = crate::parse(concat!(
+            "sequenceDiagram\n",
+            "participant A\n",
+            "actor B\n",
+            "participant C@{ type: boundary }\n",
+            "participant D@{ type: control }\n",
+            "participant E@{ type: control }\n",
+            "link A: Docs @ https://example.test/\n",
+            "A->>B: msg\n",
+        ))
+        .unwrap();
+        let mut ids = std::collections::HashSet::new();
+        for prefix in ["first", "second"] {
+            let svg = diagram.to_svg(&crate::RenderOptions {
+                id_prefix: prefix.into(),
+                ..crate::RenderOptions::default()
+            });
+            for attr in svg.split(" id=\"").skip(1) {
+                let id = attr.split_once('"').unwrap().0;
+                assert!(ids.insert(id.to_owned()), "duplicate id {id}");
+            }
+            for id in [
+                "actor0",
+                "root-0",
+                "actor0_popup",
+                "actor-man-torso1-bottom",
+            ] {
+                assert!(svg.contains(&format!(r#"id="{prefix}-{id}""#)));
+            }
+            assert!(svg.contains(&format!(r#"aria-controls="{prefix}-actor0_popup""#)));
+            assert!(svg.contains("this.ownerSVGElement.getElementById"));
+            for count in [3, 4] {
+                for suffix in ["", "-bottom"] {
+                    let id = format!("{prefix}-filled-head-control-{count}{suffix}");
+                    assert!(ids.contains(&id));
+                    assert!(svg.contains(&format!(r#"marker-end="url(#{id})""#)));
+                }
+            }
+        }
+    }
+
     #[test]
     fn serializes_standalone_xml_references() {
         let svg = crate::render(concat!(
