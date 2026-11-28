@@ -15,7 +15,7 @@ use super::{LineType, Placement, SequenceDiagram};
 use crate::config::Value;
 use crate::dom::{js_num, Dom, NodeId};
 use crate::options::RenderOptions;
-use crate::source::{ENTITY_CLOSE, ENTITY_OPEN};
+use crate::source::{decode_entity_markers, ENTITY_CLOSE, ENTITY_OPEN};
 use crate::text::{has_breaks, split_breaks, svg_text_height, text_dimensions, SvgFont, TextDims};
 
 const CSS: &str = include_str!("neo.css");
@@ -941,20 +941,16 @@ impl<'a> R<'a> {
     fn draw_icon(&mut self, g: NodeId, ai: usize, x: f64, y: f64) {
         if let Some(icon) = self.actors[ai].icon.clone() {
             let src = icon.trim();
-            if let Some(rest) = src.strip_prefix('@') {
-                let e = self.dom.append(g, "use");
-                self.dom.num(e, "x", x).num(e, "y", y).attr(
-                    e,
-                    "xlink:href",
-                    format!("#{}", sanitize_url(rest)),
-                );
+            let (tag, href) = if let Some(rest) = src.strip_prefix('@') {
+                ("use", sanitize_url(&format!("#{}", rest.trim())))
             } else {
-                let e = self.dom.append(g, "image");
-                self.dom
-                    .num(e, "x", x)
-                    .num(e, "y", y)
-                    .attr(e, "xlink:href", sanitize_url(src));
-            }
+                ("image", sanitize_url(src))
+            };
+            let e = self.dom.append(g, tag);
+            self.dom
+                .num(e, "x", x)
+                .num(e, "y", y)
+                .attr(e, "xlink:href", href);
         }
     }
 
@@ -2863,23 +2859,25 @@ struct TextObj {
     baseline: bool,
 }
 
-/// `@braintree/sanitize-url`, reduced to its scheme check.
+/// Resolves Mermaid entities before checking the URL stored in an SVG attribute.
 fn sanitize_url(url: &str) -> String {
-    let u = url.trim();
-    if u.is_empty() {
+    let decoded = decode_entity_markers(url);
+    let url = decoded
+        .trim_matches(|c: char| c.is_whitespace() || c <= ' ')
+        .replace(['\t', '\n', '\r'], "");
+    if url.is_empty() || url.chars().any(char::is_control) {
         return "about:blank".into();
     }
-    let lower: String = u
-        .chars()
-        .filter(|c| !c.is_control() && !c.is_whitespace())
-        .collect::<String>()
-        .to_ascii_lowercase();
-    for bad in ["javascript:", "data:", "vbscript:"] {
-        if lower.starts_with(bad) {
+    let first = url.split(['/', '?', '#']).next().unwrap_or_default();
+    if let Some((scheme, _)) = first.split_once(':') {
+        if !matches!(
+            scheme.to_ascii_lowercase().as_str(),
+            "http" | "https" | "ftp" | "mailto" | "tel" | "sms"
+        ) {
             return "about:blank".into();
         }
     }
-    u.to_string()
+    url
 }
 
 fn insert_defs(dom: &mut Dom, root: NodeId, id: &str) {

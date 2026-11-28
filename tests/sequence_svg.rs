@@ -56,6 +56,29 @@ fn fnv1a64(b: &[u8]) -> u64 {
 }
 
 #[test]
+fn sequence_hrefs_validate_decoded_entity_values() {
+    let src = r#"sequenceDiagram
+participant A
+participant B
+participant C
+link A: Guide @ https#58;//example.test/guide?a=1#amp;b=2
+links A: {"Email":"mailto#colon;hello@example.test","Custom":"sample#58;palette"}
+properties A: {"icon":"https#colon;//example.test/icon.png"}
+properties B: {"icon":"sample#58;palette"}
+properties C: {"icon":"@shape#45;id"}
+A->>B: Hello
+B->>C: Bye"#;
+    let svg = oxmaid::parse(src)
+        .unwrap()
+        .to_svg(&RenderOptions::default());
+    assert!(svg.contains(r#"xlink:href="https://example.test/guide?a=1&amp;b=2""#));
+    assert!(svg.contains(r#"xlink:href="mailto:hello@example.test""#));
+    assert!(svg.contains(r#"xlink:href="https://example.test/icon.png""#));
+    assert!(svg.contains(r##"xlink:href="#shape-id""##));
+    assert!(svg.matches(r#"xlink:href="about:blank""#).count() >= 2);
+}
+
+#[test]
 fn sequence_svg_matches_mermaid() {
     let fixture = include_str!("fixtures/sequence-svg-mermaid-12.3.txt");
     let out_dir = std::env::var_os("OXMAID_CONFORMANCE_OUT").map(std::path::PathBuf::from);
