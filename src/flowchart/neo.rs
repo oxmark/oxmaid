@@ -1828,27 +1828,13 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
             };
             let _ = write!(style, "stroke-dasharray: {dash}; stroke-dashoffset: 0;");
         }
-        let edge_styles: Vec<String> = fc
-            .default_link_styles
-            .iter()
-            .chain(e.styles.iter())
-            .filter(|(_, v)| !v.is_empty())
-            .filter_map(|(k, v)| safe_css_value(v).map(|v| format!("{k}:{v}")))
-            .filter(|s| {
-                s.split(':')
-                    .next()
-                    .is_some_and(|k| k.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'))
-            })
-            .collect();
-        let joined: String = edge_styles.iter().map(|s| format!("{s};")).collect();
-        style.push_str(&joined);
-        style.push(';');
-        style.push_str(
-            &edge_styles
-                .iter()
-                .map(|s| format!(";{s}"))
-                .collect::<String>(),
-        );
+        for (key, value) in fc.default_link_styles.iter().chain(&e.styles) {
+            if key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+                if let Some(value) = safe_css_value(value) {
+                    let _ = write!(style, "{key}:{value};");
+                }
+            }
+        }
         let _ = write!(
             out,
             r#"<path d="{d}" id="{id}-{}" class="edge-thickness-{thickness} edge-pattern-{pattern} edge-thickness-normal edge-pattern-solid flowchart-link{animation_class}" style="{}" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="neo""#,

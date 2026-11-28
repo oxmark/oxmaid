@@ -292,6 +292,36 @@ fn neo_layout_keeps_chains_straight() {
 }
 
 #[test]
+fn neo_writes_each_edge_style_once_in_precedence_order() {
+    let svg = oxmaid::render(concat!(
+        "flowchart TD\nA --> B\n",
+        "linkStyle default stroke:#f00,opacity:0.5\n",
+        "linkStyle 0 stroke:#00f,stroke-width:3px\n",
+    ))
+    .unwrap();
+    let edge = svg
+        .split('<')
+        .find(|tag| tag.starts_with("path ") && tag.contains(r#"data-edge="true""#))
+        .unwrap();
+    let style = edge
+        .split_once(r#" style=""#)
+        .unwrap()
+        .1
+        .split('"')
+        .next()
+        .unwrap();
+    assert!(style.ends_with("stroke:#f00;opacity:0.5;stroke:#00f;stroke-width:3px;fill:none;"));
+    for declaration in [
+        "stroke:#f00",
+        "opacity:0.5",
+        "stroke:#00f",
+        "stroke-width:3px",
+    ] {
+        assert_eq!(style.matches(declaration).count(), 1, "{style}");
+    }
+}
+
+#[test]
 fn escapes_text_and_drops_unsafe_styles() {
     let svg =
         oxmaid::render("graph TD\nA[\"<script>&\"]\nstyle A fill:url(javascript:x),stroke:#f00")
