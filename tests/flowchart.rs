@@ -220,6 +220,43 @@ fn renders_classic_look() {
 }
 
 #[test]
+fn classic_draws_parent_subgraphs_behind_and_around_children() {
+    for dir in ["TD", "BT", "LR", "RL"] {
+        let svg = oxmaid::render(&format!(
+            "---\nconfig:\n  look: classic\n---\nflowchart {dir}\n\
+             subgraph outer\nsubgraph middle\nsubgraph inner\nA\nend\nend\nend"
+        ))
+        .unwrap();
+        let cluster = |id: &str| {
+            let marker = format!(r#"class="cluster" id="oxmaid-{id}"><rect "#);
+            let start = svg.find(&marker).unwrap();
+            let attrs = &svg[start + marker.len()..];
+            let attr = |name| {
+                attrs
+                    .split_once(&format!("{name}=\""))
+                    .unwrap()
+                    .1
+                    .split_once('"')
+                    .unwrap()
+                    .0
+                    .parse::<f64>()
+                    .unwrap()
+            };
+            let (x, y) = (attr("x"), attr("y"));
+            (start, [x, y, x + attr("width"), y + attr("height")])
+        };
+        let (outer_start, outer) = cluster("outer");
+        let (middle_start, middle) = cluster("middle");
+        let (inner_start, inner) = cluster("inner");
+        assert!(outer_start < middle_start && middle_start < inner_start);
+        for (parent, child) in [(outer, middle), (middle, inner)] {
+            assert!(parent[0] < child[0] && parent[1] < child[1]);
+            assert!(parent[2] > child[2] && parent[3] > child[3]);
+        }
+    }
+}
+
+#[test]
 fn neo_layout_keeps_chains_straight() {
     // Brandes-Köpf placement lines a simple chain up on one column.
     let svg = oxmaid::render("flowchart TD\nA --> B --> C --> D").unwrap();
