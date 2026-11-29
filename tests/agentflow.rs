@@ -203,3 +203,40 @@ end"#;
     assert!(!svg.contains("<script"));
     assert!(!svg.contains("width=\"100%\""));
 }
+
+#[test]
+fn cross_flow_links_do_not_create_containment_cycles() {
+    let source = r#"agentflow-beta TB
+flow A["Alpha"]
+    a["Task A"]
+    a --> B
+end
+flow B["Beta"]
+    b["Task B"]
+    b --> A
+end"#;
+    let agent = model(source);
+    let a = agent
+        .graph
+        .subgraphs
+        .iter()
+        .position(|flow| flow.id == "A")
+        .unwrap();
+    let b = agent
+        .graph
+        .subgraphs
+        .iter()
+        .position(|flow| flow.id == "B")
+        .unwrap();
+    assert_eq!(agent.graph.subgraphs[a].parent, Some(b));
+    assert_eq!(agent.graph.subgraphs[b].parent, None);
+    assert_eq!(agent.graph.node("a").unwrap().subgraph, Some(a));
+    assert_eq!(agent.graph.node("b").unwrap().subgraph, Some(b));
+    assert_eq!(agent.graph.edges.len(), 2);
+    assert_eq!(agent.graph.edges[0].to, EdgeEnd::Subgraph(b));
+    assert_eq!(agent.graph.edges[1].to, EdgeEnd::Subgraph(a));
+    let svg = render(source).unwrap();
+    for label in ["Alpha", "Beta", "Task A", "Task B"] {
+        assert!(svg.contains(label), "missing {label} in SVG");
+    }
+}

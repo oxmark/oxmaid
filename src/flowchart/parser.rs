@@ -22,6 +22,14 @@ const MAX_LINK_LENGTH: usize = 10;
 
 /// Parses a flowchart source (front matter and header included).
 pub fn parse(src: &str) -> Result<Flowchart> {
+    parse_graph(src, false)
+}
+
+pub(crate) fn parse_agentflow(src: &str) -> Result<Flowchart> {
+    parse_graph(src, true)
+}
+
+fn parse_graph(src: &str, agentflow: bool) -> Result<Flowchart> {
     let source = source::split(src);
     let swimlane = source.lines.first().is_some_and(|line| {
         line.text
@@ -82,7 +90,7 @@ pub fn parse(src: &str) -> Result<Flowchart> {
             ),
         ));
     }
-    p.finish()
+    p.finish(agentflow)
 }
 
 /// A logical line: one or more source lines joined when a string, a
@@ -1433,7 +1441,7 @@ impl Parser {
         i
     }
 
-    fn finish(mut self) -> Result<Flowchart> {
+    fn finish(mut self, agentflow: bool) -> Result<Flowchart> {
         // Subgraphs, in closing order, and their members.
         let defs = std::mem::take(&mut self.subgraphs);
         let sg_index: HashMap<String, usize> = defs
@@ -1445,12 +1453,30 @@ impl Parser {
         for (s, def) in defs.iter().enumerate() {
             for m in &def.members {
                 if let Some(&child) = sg_index.get(m) {
-                    if child != s && subgraphs[child].parent.is_none() {
+                    if !agentflow && child != s && subgraphs[child].parent.is_none() {
                         subgraphs[child].parent = Some(s);
                     }
                 } else if let Some(&n) = self.index.get(m) {
                     if self.chart.nodes[n].subgraph.is_none() {
                         self.chart.nodes[n].subgraph = Some(s);
+                    }
+                }
+            }
+        }
+        if agentflow {
+            // Agentflow considers closing-order membership in reverse and drops
+            // an inferred assignment if it would close a containment cycle.
+            for (parent, def) in defs.iter().enumerate().rev() {
+                for &child in def.members.iter().filter_map(|id| sg_index.get(id)) {
+                    let mut ancestor = Some(parent);
+                    while let Some(i) = ancestor {
+                        if i == child {
+                            break;
+                        }
+                        ancestor = subgraphs[i].parent;
+                    }
+                    if ancestor.is_none() {
+                        subgraphs[child].parent = Some(parent);
                     }
                 }
             }
@@ -1841,7 +1867,7 @@ mod tests {
                 .collect(),
             ..Parser::default()
         };
-        let err = parser.finish().unwrap_err();
+        let err = parser.finish(false).unwrap_err();
         assert_eq!(
             (err.kind(), err.line(), err.column()),
             (ErrorKind::Syntax, 2, 1)

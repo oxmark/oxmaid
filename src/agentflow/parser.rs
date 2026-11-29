@@ -82,7 +82,7 @@ pub fn parse(src: &str) -> Result<Agentflow> {
         ));
     }
     let adapted = adapter.statements.join("\n");
-    let mut graph = flowchart::parse(&adapted)?;
+    let mut graph = flowchart::parse_agentflow(&adapted)?;
     graph.config = DiagramConfig::from_source(
         source.front_matter.as_deref(),
         &source.directives,
@@ -369,7 +369,7 @@ impl Adapter {
                 shadow.push('\n');
             }
         }
-        let graph = flowchart::parse(&shadow)?;
+        let graph = flowchart::parse_agentflow(&shadow)?;
         let is_global_parent = |i: usize| graph.subgraphs[i].id.starts_with(&self.prefix);
         let is_global_member = |p: Option<usize>| p.is_some_and(is_global_parent);
         Ok(graph
