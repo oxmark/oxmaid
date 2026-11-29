@@ -548,3 +548,11 @@ fn wide_zenuml_annotations_fit_the_canvas() {
     };
     assert!(outer >= &(inner + 10.0), "nested frame escapes its parent");
 }
+
+#[test]
+fn accepts_zenuml_participant_widths_before_aliases() {
+    let svg = render("zenuml\nA 250 as \"Billing\"\nB 200\nA->B: hello").unwrap();
+    assert!(svg.contains(">Billing</text>"));
+    assert!(svg.contains(">B</text>"));
+    assert!(svg.contains(">hello</text>"));
+}

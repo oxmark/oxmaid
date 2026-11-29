@@ -618,15 +618,17 @@ fn declaration(mut text: &str) -> Option<Declaration> {
     }
     let (name, label) = split_once_outside(text, " as ")
         .map_or((text, None), |(name, label)| (name, Some(label.trim())));
-    let name = if let Some((p, width)) = name.trim_end_matches(']').rsplit_once('[') {
-        if name.ends_with(']') && width.bytes().all(|c| c.is_ascii_digit()) {
-            p.trim_end()
-        } else {
-            name
-        }
-    } else {
-        name
-    };
+    let name = name.trim_end();
+    let width = |text: &str| text.bytes().all(|c| c.is_ascii_digit());
+    let name = name
+        .rsplit_once(char::is_whitespace)
+        .filter(|(_, value)| !value.is_empty() && width(value))
+        .or_else(|| {
+            name.strip_suffix(']')?
+                .rsplit_once('[')
+                .filter(|(_, value)| width(value))
+        })
+        .map_or(name, |(participant, _)| participant.trim_end());
     let id = participant_name(name)?;
     let label = label.map(unquote).unwrap_or(&id).to_string();
     Some(Declaration { id, label, details })
