@@ -1,5 +1,10 @@
 //! Small SVG writing helpers.
 
+/// XML 1.0 characters permitted in SVG text and attribute values.
+pub(crate) fn is_xml_char(c: char) -> bool {
+    matches!(c, '\t' | '\n' | '\r' | ' '..='\u{d7ff}' | '\u{e000}'..='\u{fffd}' | '\u{10000}'..='\u{10ffff}')
+}
+
 /// Escapes text for an XML text node or attribute.
 pub(crate) fn esc(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
@@ -10,7 +15,8 @@ pub(crate) fn esc(s: &str) -> String {
             '>' => out.push_str("&gt;"),
             '"' => out.push_str("&quot;"),
             '\'' => out.push_str("&#39;"),
-            _ => out.push(c),
+            _ if is_xml_char(c) => out.push(c),
+            _ => out.push('�'),
         }
     }
     out

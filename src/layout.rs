@@ -592,17 +592,30 @@ fn sort_layer(
 
 fn crossings(layers: &[Vec<usize>], down: &[Vec<usize>], pos: &[usize]) -> usize {
     let mut total = 0;
-    for layer in layers {
-        let es: Vec<(usize, usize)> = layer
-            .iter()
-            .flat_map(|&u| down[u].iter().map(move |&v| (pos[u], pos[v])))
-            .collect();
-        for i in 0..es.len() {
-            for j in i + 1..es.len() {
-                let ((a, b), (c, d)) = (es[i], es[j]);
-                if (a < c && b > d) || (a > c && b < d) {
-                    total += 1;
+    // Fenwick tree of target positions from earlier sources in this rank.
+    let mut counts = Vec::<usize>::new();
+    for pair in layers.windows(2) {
+        let mut seen = 0;
+        counts.resize(pair[1].len() + 1, 0);
+        counts.fill(0);
+        for &source in &pair[0] {
+            for &target in &down[source] {
+                let mut index = pos[target] + 1;
+                let mut to_left_or_equal = 0;
+                while index != 0 {
+                    to_left_or_equal += counts[index];
+                    index &= index - 1;
                 }
+                total += seen - to_left_or_equal;
+            }
+            // Targets of the same source cannot cross each other.
+            for &target in &down[source] {
+                let mut index = pos[target] + 1;
+                while index < counts.len() {
+                    counts[index] += 1;
+                    index += index & index.wrapping_neg();
+                }
+                seen += 1;
             }
         }
     }
@@ -970,6 +983,10 @@ fn separate_clusters(
     for &k in &children {
         separate_clusters(vs, x, Some(k), cfg, tree);
     }
+    // Only a padded child can produce a shift at this level.
+    if !children.iter().any(|&k| tree.clusters[k].padding > 0.0) {
+        return;
+    }
     struct Item {
         members: Vec<usize>,
         pad: f64,
@@ -1145,6 +1162,14 @@ mod tests {
             from_any: Vec::new(),
             to_any: Vec::new(),
         }
+    }
+
+    #[test]
+    fn crossings_ignore_shared_endpoints_and_count_parallel_links() {
+        let ranks = [vec![0, 1, 2], vec![3, 4, 5]];
+        let down = [vec![4, 5, 4], vec![3, 4], vec![3], vec![], vec![], vec![]];
+        let pos = [0, 1, 2, 0, 1, 2];
+        assert_eq!(crossings(&ranks, &down, &pos), 8);
     }
 
     #[test]

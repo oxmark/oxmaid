@@ -66,7 +66,7 @@ pub fn parse(src: &str) -> Result<Flowchart> {
             ),
         ));
     }
-    Ok(p.finish())
+    p.finish()
 }
 
 /// A logical line: one or more source lines joined when a string, a
@@ -177,7 +177,7 @@ fn style_semicolon(chars: &[(char, usize)], keyword: &str) -> Option<usize> {
 /// runs `@braintree/sanitize-url`: script-like schemes become `about:blank`,
 /// absolute URLs are normalized like `new URL()` does (`http://x` gives
 /// `http://x/`), relative ones are kept.
-fn format_url(url: &str) -> Option<String> {
+pub(super) fn format_url(url: &str) -> Option<String> {
     let url = url.trim();
     if url.is_empty() {
         return None;
@@ -582,6 +582,7 @@ struct Frame {
     id: Option<String>,
     title: String,
     label_type: LabelType,
+    position: (usize, usize),
     /// Ids mentioned in the block, in Mermaid's order.
     items: Vec<String>,
     direction: Option<Direction>,
@@ -591,12 +592,16 @@ struct Frame {
 struct SubgraphDef {
     sg: Subgraph,
     members: Vec<String>,
+    position: (usize, usize),
 }
 
 #[derive(Default)]
 struct Parser {
     chart: Flowchart,
     index: HashMap<String, usize>,
+    edge_indices: HashMap<String, usize>,
+    edge_counts: HashMap<(usize, usize), usize>,
+    edge_id_collisions: usize,
     frames: Vec<Frame>,
     subgraphs: Vec<SubgraphDef>,
     sub_count: usize,
@@ -672,8 +677,9 @@ impl Parser {
     fn statement(&mut self, cur: &mut Cursor) -> Result<()> {
         let start = cur.pos;
         if cur.starts_with_word("subgraph") {
+            let position = cur.chunk.pos[start];
             cur.pos += "subgraph".len();
-            return self.subgraph(cur);
+            return self.subgraph(cur, position);
         }
         if cur.starts_with_word("end") {
             cur.pos += 3;
@@ -726,12 +732,13 @@ impl Parser {
         Ok(())
     }
 
-    fn subgraph(&mut self, cur: &mut Cursor) -> Result<()> {
+    fn subgraph(&mut self, cur: &mut Cursor, position: (usize, usize)) -> Result<()> {
         cur.skip_ws();
         let mut frame = Frame {
             id: None,
             title: String::new(),
             label_type: LabelType::Text,
+            position,
             items: Vec::new(),
             direction: None,
         };
@@ -828,6 +835,7 @@ impl Parser {
                     ..Subgraph::default()
                 },
                 members,
+                position: frame.position,
             }),
         }
         if let Some(parent) = self.frames.last_mut() {
@@ -1041,23 +1049,34 @@ impl Parser {
                 let (Some(from), Some(to)) = (*from, *to) else {
                     continue;
                 };
-                let user_id = link.id.clone().filter(|id| {
+                let user_id = link.id.as_ref().filter(|id| {
                     Some(start_id) == last_start
                         && Some(end_id) == first_end
-                        && !self.chart.edges.iter().any(|e| &e.id == id)
+                        && !self.edge_indices.contains_key(*id)
                 });
-                let id = user_id.unwrap_or_else(|| {
-                    let same = self
-                        .chart
-                        .edges
-                        .iter()
-                        .filter(|e| e.from == EdgeEnd::Node(from) && e.to == EdgeEnd::Node(to))
-                        .count();
-                    format!(
+                let count = self.edge_counts.entry((from, to)).or_default();
+                let id = if let Some(id) = user_id {
+                    id.clone()
+                } else {
+                    let base = format!(
                         "L_{start_id}_{end_id}_{}",
-                        if same == 0 { 0 } else { same + 1 }
-                    )
-                });
+                        if *count == 0 { 0 } else { *count + 1 }
+                    );
+                    if self.edge_indices.contains_key(&base) {
+                        // A hyphen keeps these suffixes separate from Mermaid's `_N` IDs.
+                        loop {
+                            self.edge_id_collisions += 1;
+                            let id = format!("{base}-{}", self.edge_id_collisions);
+                            if !self.edge_indices.contains_key(&id) {
+                                break id;
+                            }
+                        }
+                    } else {
+                        base
+                    }
+                };
+                *count += 1;
+                self.edge_indices.insert(id.clone(), self.chart.edges.len());
                 let (label, label_type) = match &link.label {
                     Some((l, t)) => (Some(l.clone()), *t),
                     None => (None, LabelType::Text),
@@ -1143,17 +1162,17 @@ impl Parser {
         };
 
         // `e1@{ animate: true }` sets options of the edge `e1`.
-        if shape.is_none() && !self.index.contains_key(&id) {
-            if let (Some(data), Some(edge)) =
-                (&data, self.chart.edges.iter_mut().find(|e| e.id == id))
-            {
-                apply_edge_data(edge, data);
-                return Ok((id, None));
-            }
-            if data.is_some() && self.subgraphs.iter().any(|s| s.sg.id == id) {
-                // Mermaid's first addVertex call (without the data) still counts.
-                self.vertex_counter += 1;
-                return Ok((id, None));
+        if let Some(data) = &data {
+            if shape.is_none() && !self.index.contains_key(&id) {
+                if let Some(&i) = self.edge_indices.get(&id) {
+                    apply_edge_data(&mut self.chart.edges[i], data);
+                    return Ok((id, None));
+                }
+                if self.subgraphs.iter().any(|s| s.sg.id == id) {
+                    // Mermaid's first addVertex call (without the data) still counts.
+                    self.vertex_counter += 1;
+                    return Ok((id, None));
+                }
             }
         }
 
@@ -1331,7 +1350,7 @@ impl Parser {
         i
     }
 
-    fn finish(mut self) -> Flowchart {
+    fn finish(mut self) -> Result<Flowchart> {
         // Subgraphs, in closing order, and their members.
         let defs = std::mem::take(&mut self.subgraphs);
         let sg_index: HashMap<String, usize> = defs
@@ -1353,9 +1372,33 @@ impl Parser {
                 }
             }
         }
+        // A revisit from this walk is a cycle; earlier walks were already checked.
+        let mut visited_from = vec![None; subgraphs.len()];
+        for start in 0..subgraphs.len() {
+            let mut current = Some(start);
+            while let Some(s) = current {
+                if visited_from[s] == Some(start) {
+                    let (line, column) = defs[s].position;
+                    return Err(Error::new(
+                        ErrorKind::Syntax,
+                        line,
+                        column,
+                        format!(
+                            "cyclic subgraph containment involving `{}`",
+                            subgraphs[s].id
+                        ),
+                    ));
+                }
+                if visited_from[s].is_some() {
+                    break;
+                }
+                visited_from[s] = Some(start);
+                current = subgraphs[s].parent;
+            }
+        }
         self.chart.subgraphs = subgraphs;
         self.link_subgraphs(&sg_index);
-        self.chart
+        Ok(self.chart)
     }
 
     /// A node whose id is a subgraph id is the subgraph itself: retarget its
@@ -1665,7 +1708,7 @@ fn decode_entities(s: &str) -> String {
         let decoded = if numeric {
             name.parse::<u32>().ok().and_then(char::from_u32)
         } else {
-            named_entity(name)
+            source::named_entity(name)
         };
         match decoded {
             Some(c) => out.push(c),
@@ -1685,47 +1728,35 @@ pub(crate) fn restore_entities(s: &str) -> String {
         .replace(ENTITY_END, ";")
 }
 
-fn named_entity(name: &str) -> Option<char> {
-    Some(match name {
-        "quot" => '"',
-        "amp" => '&',
-        "lt" => '<',
-        "gt" => '>',
-        "apos" => '\'',
-        "nbsp" => '\u{a0}',
-        "copy" => '©',
-        "reg" => '®',
-        "trade" => '™',
-        "hellip" => '…',
-        "mdash" => '—',
-        "ndash" => '–',
-        "laquo" => '«',
-        "raquo" => '»',
-        "lsquo" => '‘',
-        "rsquo" => '’',
-        "ldquo" => '“',
-        "rdquo" => '”',
-        "deg" => '°',
-        "euro" => '€',
-        "larr" => '←',
-        "rarr" => '→',
-        "uarr" => '↑',
-        "darr" => '↓',
-        "harr" => '↔',
-        "times" => '×',
-        "divide" => '÷',
-        "plusmn" => '±',
-        "middot" => '·',
-        "bull" => '•',
-        "sect" => '§',
-        "para" => '¶',
-        _ => return None,
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finish_rejects_cyclic_subgraph_relationships() {
+        let defs = [("first", "second"), ("second", "third"), ("third", "first")];
+        let parser = Parser {
+            subgraphs: defs
+                .into_iter()
+                .enumerate()
+                .map(|(i, (id, member))| SubgraphDef {
+                    sg: Subgraph {
+                        id: id.into(),
+                        ..Subgraph::default()
+                    },
+                    members: vec![member.into()],
+                    position: (i + 2, 1),
+                })
+                .collect(),
+            ..Parser::default()
+        };
+        let err = parser.finish().unwrap_err();
+        assert_eq!(
+            (err.kind(), err.line(), err.column()),
+            (ErrorKind::Syntax, 2, 1)
+        );
+        assert!(err.message().contains("cyclic subgraph containment"));
+    }
 
     #[test]
     fn labels() {

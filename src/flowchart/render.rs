@@ -69,22 +69,6 @@ fn trim_start(pts: &mut Vec<Point>, r: &Rect) {
     pts.splice(0..k, [b]);
 }
 
-/// Nodes inside subgraph `s` or any of its descendants, in definition order.
-fn members(fc: &Flowchart, s: usize) -> Vec<usize> {
-    let inside = |mut sg: Option<usize>| {
-        while let Some(k) = sg {
-            if k == s {
-                return true;
-            }
-            sg = fc.subgraphs[k].parent;
-        }
-        false
-    };
-    (0..fc.nodes.len())
-        .filter(|&i| inside(fc.nodes[i].subgraph))
-        .collect()
-}
-
 struct NodeBox {
     w: f64,
     h: f64,
@@ -405,17 +389,15 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
             }
         })
         .collect();
-    let title_height = |s: usize| {
-        if fc.subgraphs[s].title.is_empty() {
-            0.0
-        } else {
-            lh
-        }
-    };
+    let titles: Vec<TextBox> = fc
+        .subgraphs
+        .iter()
+        .map(|sg| text::measure(&sg.title, fs, lh))
+        .collect();
     let lclusters: Vec<LayoutCluster> = (0..fc.subgraphs.len())
         .map(|s| LayoutCluster {
             parent: fc.subgraphs[s].parent,
-            padding: CLUSTER_PADDING + title_height(s),
+            padding: CLUSTER_PADDING + titles[s].height,
             extra_top: 0.0,
             extra_bottom: 0.0,
             extra_left: 0.0,
@@ -424,7 +406,7 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     // A link to a subgraph is laid out as a link to one of its nodes (the
     // last one for a source, the first one for a target), then cut at the
     // subgraph border once the boxes are known.
-    let sg_members: Vec<Vec<usize>> = (0..fc.subgraphs.len()).map(|s| members(fc, s)).collect();
+    let sg_members = fc.subgraph_members();
     let layout_end = |end: EdgeEnd, source: bool| match end {
         EdgeEnd::Node(i) => Some(i),
         EdgeEnd::Subgraph(s) => {
@@ -491,26 +473,38 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         y1: height,
     };
 
-    // Clusters: children are always created after their parent.
-    let mut cluster_rects: Vec<Option<Rect>> = vec![None; fc.subgraphs.len()];
-    for s in (0..fc.subgraphs.len()).rev() {
-        let mut r: Option<Rect> = None;
-        for (i, n) in fc.nodes.iter().enumerate() {
-            if n.subgraph == Some(s) {
-                let nr = Rect::around(centers[i], boxes[i].w, boxes[i].h);
-                r = Some(r.map_or(nr, |r| r.union(nr)));
-            }
+    // Subgraph indices are assigned when a subgraph closes. Follow parent
+    // links so a reopened subgraph also gets the right geometry and paint order.
+    let nclusters = fc.subgraphs.len();
+    let mut children = vec![Vec::new(); nclusters + 1];
+    for (s, sg) in fc.subgraphs.iter().enumerate() {
+        let parent = sg.parent.filter(|&p| p < nclusters).unwrap_or(nclusters);
+        children[parent].push(s);
+    }
+    let mut cluster_order = Vec::with_capacity(nclusters);
+    let mut pending: Vec<usize> = children[nclusters].iter().rev().copied().collect();
+    while let Some(s) = pending.pop() {
+        cluster_order.push(s);
+        pending.extend(children[s].iter().rev().copied());
+    }
+
+    let mut cluster_rects: Vec<Option<Rect>> = vec![None; nclusters];
+    for (i, n) in fc.nodes.iter().enumerate() {
+        if let Some(s) = n.subgraph.filter(|&s| s < nclusters) {
+            let r = Rect::around(centers[i], boxes[i].w, boxes[i].h);
+            cluster_rects[s] = Some(cluster_rects[s].map_or(r, |b| b.union(r)));
         }
-        for (c, sg) in fc.subgraphs.iter().enumerate() {
-            if sg.parent == Some(s) {
-                if let Some(cr) = cluster_rects[c] {
-                    r = Some(r.map_or(cr, |r| r.union(cr)));
-                }
-            }
-        }
+    }
+    for &s in cluster_order.iter().rev() {
+        let r = children[s]
+            .iter()
+            .filter_map(|&c| cluster_rects[c])
+            .fold(cluster_rects[s], |outer, child| {
+                Some(outer.map_or(child, |b| b.union(child)))
+            });
         cluster_rects[s] = r.map(|r| Rect {
             x0: r.x0 - CLUSTER_PADDING,
-            y0: r.y0 - CLUSTER_PADDING - title_height(s),
+            y0: r.y0 - CLUSTER_PADDING - titles[s].height,
             x1: r.x1 + CLUSTER_PADDING,
             y1: r.y1 + CLUSTER_PADDING,
         });
@@ -522,8 +516,8 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     let prefix = &o.id_prefix;
     let line = esc(&o.theme.line);
     let mut clusters = String::new();
-    for (s, r) in cluster_rects.iter().enumerate() {
-        let Some(r) = r else { continue };
+    for &s in &cluster_order {
+        let Some(r) = cluster_rects[s] else { continue };
         let _ = write!(
             clusters,
             r#"<g class="cluster" id="{}"><rect x="{}" y="{}" width="{}" height="{}" fill="{}" stroke="{}"/>"#,
@@ -535,7 +529,7 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
             esc(&o.theme.cluster_fill),
             esc(&o.theme.cluster_stroke)
         );
-        let title = text::measure(&fc.subgraphs[s].title, fs, lh);
+        let title = &titles[s];
         let top = Point {
             x: (r.x0 + r.x1) / 2.0,
             y: r.y0 + 4.0 + title.height / 2.0,
@@ -688,16 +682,23 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         if let Some(d) = &p.dash {
             let _ = write!(attrs, r#" stroke-dasharray="{}""#, esc(d));
         }
+        let linked = super::write_link_open(&mut nodes, n);
         let _ = write!(
             nodes,
             r#"<g class="node" id="{}">"#,
             esc(&format!("{prefix}-node-{}", n.id))
         );
+        if let Some(tooltip) = &n.tooltip {
+            let _ = write!(nodes, "<title>{}</title>", esc(tooltip));
+        }
         nodes.push_str(&shape_svg(
             n.shape, centers[i], boxes[i].w, boxes[i].h, &attrs,
         ));
         text_block(&mut nodes, centers[i], &boxes[i].text.lines, lh, &p.color);
         nodes.push_str("</g>");
+        if linked {
+            nodes.push_str("</a>");
+        }
     }
 
     let pad = o.padding;
@@ -707,16 +708,17 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         bounds.y1 - bounds.y0 + 2.0 * pad,
     );
     let mut svg = String::new();
+    let id = esc(prefix);
     let _ = write!(
         svg,
-        r#"<svg xmlns="http://www.w3.org/2000/svg" id="{id}" class="oxmaid flowchart" width="100%" viewBox="{} {} {} {}" style="max-width: {}px;" role="graphics-document document" aria-roledescription="flowchart">"#,
+        r#"<svg xmlns="http://www.w3.org/2000/svg" id="{id}" class="oxmaid flowchart" width="100%" viewBox="{} {} {} {}" style="max-width: {}px;" role="graphics-document document" aria-roledescription="flowchart""#,
         num(vx),
         num(vy),
         num(vw),
         num(vh),
         num(vw),
-        id = esc(prefix)
     );
+    super::finish_svg_header(&mut svg, fc, &id);
     let marker = |name: &str, body: &str| {
         format!(
             r#"<marker id="{}-{name}" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse">{body}</marker>"#,

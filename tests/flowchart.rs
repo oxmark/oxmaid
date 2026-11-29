@@ -89,6 +89,44 @@ fn chains_and_groups() {
 }
 
 #[test]
+fn edge_ids_keep_pair_order_and_address_annotations() {
+    let f = chart(
+        "flowchart TD\nA & B custom@--> C & D\nB --> C\nB again@--> C\nB --> C\nC --> B\ncustom@{ animate: true }\nL_B_C_2@{ animation: fast }",
+    );
+    let ids: Vec<_> = f.edges.iter().map(|e| e.id.as_str()).collect();
+    assert_eq!(
+        ids,
+        ["L_A_C_0", "L_A_D_0", "custom", "L_B_D_0", "L_B_C_2", "again", "L_B_C_4", "L_C_B_0"]
+    );
+    assert!(f.edges[2].animate);
+    assert_eq!(f.edges[4].animation.as_deref(), Some("fast"));
+}
+
+#[test]
+fn edge_ids_are_unique_across_pairs_and_explicit_ids() {
+    let src = "flowchart TD\nA_B --> C\nU L_A_B_C_0-1@--> V\nA --> B_C\nW L_A_B_C_0@--> X\nP L_Y_Z_0@--> Q\nY --> Z\nL_A_B_C_0@{ animate: true }\nL_A_B_C_0-2@{ animation: fast }";
+    let f = chart(src);
+    let ids: Vec<_> = f.edges.iter().map(|e| e.id.as_str()).collect();
+    assert_eq!(
+        ids,
+        [
+            "L_A_B_C_0",
+            "L_A_B_C_0-1",
+            "L_A_B_C_0-2",
+            "L_W_X_0",
+            "L_Y_Z_0",
+            "L_Y_Z_0-3"
+        ]
+    );
+    assert!(f.edges[0].animate);
+    assert_eq!(f.edges[2].animation.as_deref(), Some("fast"));
+    let svg = oxmaid::render(src).unwrap();
+    for id in ids {
+        assert_eq!(svg.matches(&format!(r#"data-id="{id}""#)).count(), 1);
+    }
+}
+
+#[test]
 fn ids_with_dashes_and_redefinition() {
     let f = chart("graph TD\nmy-node-->other.node\nmy-node[Label<br>two lines]");
     assert_eq!(f.nodes.len(), 2);
@@ -182,6 +220,65 @@ fn renders_classic_look() {
 }
 
 #[test]
+fn classic_renders_click_links_and_accessibility_metadata() {
+    let svg = oxmaid::render(concat!(
+        "---\nconfig:\n  look: classic\n---\n",
+        "flowchart TD\n",
+        "accTitle: Diagram & links\n",
+        "accDescr: Steps <1> and 2\n",
+        "A --> B\n",
+        "click A href \"https://example.test/path?a=1&b=2\" \"Open & read\" _blank\n",
+    ))
+    .unwrap();
+    assert!(svg.contains(r#"aria-labelledby="chart-title-oxmaid""#));
+    assert!(svg.contains(r#"aria-describedby="chart-desc-oxmaid""#));
+    assert!(svg.contains(r#"<title id="chart-title-oxmaid">Diagram &amp; links</title>"#));
+    assert!(svg.contains(r#"<desc id="chart-desc-oxmaid">Steps &lt;1&gt; and 2</desc>"#));
+    assert!(svg.contains(concat!(
+        r#"<a href="https://example.test/path?a=1&amp;b=2" target="_blank">"#,
+        r#"<g class="node" id="oxmaid-node-A"><title>Open &amp; read</title>"#,
+    )));
+    assert!(svg.contains(r#"</g></a><g class="node" id="oxmaid-node-B">"#));
+}
+
+#[test]
+fn classic_draws_parent_subgraphs_behind_and_around_children() {
+    for dir in ["TD", "BT", "LR", "RL"] {
+        let svg = oxmaid::render(&format!(
+            "---\nconfig:\n  look: classic\n---\nflowchart {dir}\n\
+             subgraph outer\nsubgraph middle\nsubgraph inner\nA\nend\nend\nend"
+        ))
+        .unwrap();
+        let cluster = |id: &str| {
+            let marker = format!(r#"class="cluster" id="oxmaid-{id}"><rect "#);
+            let start = svg.find(&marker).unwrap();
+            let attrs = &svg[start + marker.len()..];
+            let attr = |name| {
+                attrs
+                    .split_once(&format!("{name}=\""))
+                    .unwrap()
+                    .1
+                    .split_once('"')
+                    .unwrap()
+                    .0
+                    .parse::<f64>()
+                    .unwrap()
+            };
+            let (x, y) = (attr("x"), attr("y"));
+            (start, [x, y, x + attr("width"), y + attr("height")])
+        };
+        let (outer_start, outer) = cluster("outer");
+        let (middle_start, middle) = cluster("middle");
+        let (inner_start, inner) = cluster("inner");
+        assert!(outer_start < middle_start && middle_start < inner_start);
+        for (parent, child) in [(outer, middle), (middle, inner)] {
+            assert!(parent[0] < child[0] && parent[1] < child[1]);
+            assert!(parent[2] > child[2] && parent[3] > child[3]);
+        }
+    }
+}
+
+#[test]
 fn neo_layout_keeps_chains_straight() {
     // Brandes-Köpf placement lines a simple chain up on one column.
     let svg = oxmaid::render("flowchart TD\nA --> B --> C --> D").unwrap();
@@ -192,6 +289,36 @@ fn neo_layout_keeps_chains_straight() {
         .collect();
     assert_eq!(xs.len(), 4);
     assert!(xs.iter().all(|x| *x == xs[0]), "{xs:?}");
+}
+
+#[test]
+fn neo_writes_each_edge_style_once_in_precedence_order() {
+    let svg = oxmaid::render(concat!(
+        "flowchart TD\nA --> B\n",
+        "linkStyle default stroke:#f00,opacity:0.5\n",
+        "linkStyle 0 stroke:#00f,stroke-width:3px\n",
+    ))
+    .unwrap();
+    let edge = svg
+        .split('<')
+        .find(|tag| tag.starts_with("path ") && tag.contains(r#"data-edge="true""#))
+        .unwrap();
+    let style = edge
+        .split_once(r#" style=""#)
+        .unwrap()
+        .1
+        .split('"')
+        .next()
+        .unwrap();
+    assert!(style.ends_with("stroke:#f00;opacity:0.5;stroke:#00f;stroke-width:3px;fill:none;"));
+    for declaration in [
+        "stroke:#f00",
+        "opacity:0.5",
+        "stroke:#00f",
+        "stroke-width:3px",
+    ] {
+        assert_eq!(style.matches(declaration).count(), 1, "{style}");
+    }
 }
 
 #[test]

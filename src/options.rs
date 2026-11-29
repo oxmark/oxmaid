@@ -25,6 +25,11 @@ impl Default for Theme {
 }
 
 /// SVG rendering options.
+///
+/// All renderers use [`Self::id_prefix`]. The font, spacing, padding and theme
+/// fields apply to classic flowcharts (`config.look: classic`). Neo flowcharts
+/// and sequence diagrams use their own drawing defaults and supported source
+/// configuration.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RenderOptions {
     pub font_family: String,

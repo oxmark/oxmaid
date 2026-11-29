@@ -31,7 +31,17 @@ pub(crate) fn split(src: &str) -> Source<'_> {
     };
     let mut seen_content = false;
     let mut front: Option<Vec<&str>> = None;
-    for (i, raw) in src.lines().enumerate() {
+    let mut offset = 0;
+    let mut directive_end = 0;
+    for (i, line) in src.split_inclusive('\n').enumerate() {
+        let line_start = offset;
+        offset += line.len();
+        if directive_end >= offset {
+            continue;
+        }
+        let line_end = line_start + line.lines().next().unwrap_or_default().len();
+        let mut start = line_start.max(directive_end);
+        let mut raw = src.get(start..line_end).unwrap_or_default();
         let text = raw.trim();
         if let Some(fm) = front.as_mut() {
             if text == "---" {
@@ -51,18 +61,32 @@ pub(crate) fn split(src: &str) -> Source<'_> {
             continue;
         }
         seen_content = true;
-        if let Some(body) = text.strip_prefix("%%{").and_then(|t| t.strip_suffix("}%%")) {
-            out.directives.push(body);
-            continue;
+        while raw.trim_start().starts_with("%%{") {
+            let body_start = start + raw.len() - raw.trim_start().len() + 3;
+            let rest = &src[body_start..];
+            if !starts_directive(rest.chars()) {
+                break;
+            }
+            let Some(end) = directive_length(rest.chars()) else {
+                // A started directive without a terminator owns the rest of the source.
+                directive_end = src.len();
+                raw = "";
+                break;
+            };
+            let len = rest.char_indices().nth(end).map_or(rest.len(), |(i, _)| i);
+            out.directives.push(&rest[..len - 3]);
+            directive_end = body_start + len;
+            start = directive_end;
+            raw = src.get(start..line_end).unwrap_or_default();
         }
-        if text.starts_with("%%") {
+        if raw.trim().is_empty() || raw.trim_start().starts_with("%%") {
             continue;
         }
         let lead = raw.len() - raw.trim_start().len();
         out.lines.push(Line {
             number: i + 1,
             text: raw.trim_start(),
-            offset: raw[..lead].chars().count(),
+            offset: src[line_start..start + lead].chars().count(),
         });
     }
     out
@@ -93,6 +117,97 @@ pub(crate) const ENTITY_OPEN: &str = "\u{FB02}\u{B0}";
 pub(crate) const ENTITY_NUM_OPEN: &str = "\u{FB02}\u{B0}\u{B0}";
 /// Marks the end of an entity.
 pub(crate) const ENTITY_CLOSE: &str = "\u{B6}\u{DF}";
+
+/// Decodes sequence entity markers to text before it is escaped for SVG.
+pub(crate) fn decode_entity_markers(s: &str) -> std::borrow::Cow<'_, str> {
+    if !s.contains(ENTITY_OPEN) {
+        return s.into();
+    }
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some((before, after)) = rest.split_once(ENTITY_OPEN) {
+        out.push_str(before);
+        let (numeric, name_and_tail) = after
+            .strip_prefix('°')
+            .map_or((false, after), |tail| (true, tail));
+        let name_end = name_and_tail
+            .bytes()
+            .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_')
+            .count();
+        let (name, tail) = name_and_tail.split_at(name_end);
+        let Some(tail) = tail.strip_prefix(ENTITY_CLOSE).filter(|_| !name.is_empty()) else {
+            out.push_str(ENTITY_OPEN);
+            rest = after;
+            continue;
+        };
+        if numeric {
+            out.push(
+                name.parse::<u32>()
+                    .ok()
+                    .and_then(char::from_u32)
+                    .filter(|&c| crate::svg::is_xml_char(c))
+                    .unwrap_or('�'),
+            );
+        } else if let Some(c) = named_entity(name) {
+            out.push(c);
+        } else {
+            out.push('&');
+            out.push_str(name);
+            out.push(';');
+        }
+        rest = tail;
+    }
+    out.push_str(rest);
+    out.into()
+}
+
+pub(crate) fn named_entity(name: &str) -> Option<char> {
+    Some(match name {
+        "quot" => '"',
+        "amp" => '&',
+        "lt" => '<',
+        "gt" => '>',
+        "apos" => '\'',
+        "colon" => ':',
+        "Tab" => '\t',
+        "NewLine" => '\n',
+        "sol" => '/',
+        "bsol" => '\\',
+        "num" => '#',
+        "percnt" => '%',
+        "semi" => ';',
+        "commat" => '@',
+        "equals" => '=',
+        "nbsp" => '\u{a0}',
+        "copy" => '©',
+        "reg" => '®',
+        "trade" => '™',
+        "hellip" => '…',
+        "mdash" => '—',
+        "ndash" => '–',
+        "laquo" => '«',
+        "raquo" => '»',
+        "lsquo" => '‘',
+        "rsquo" => '’',
+        "ldquo" => '“',
+        "rdquo" => '”',
+        "deg" => '°',
+        "euro" => '€',
+        "larr" => '←',
+        "rarr" => '→',
+        "uarr" => '↑',
+        "darr" => '↓',
+        "harr" => '↔',
+        "times" => '×',
+        "divide" => '÷',
+        "plusmn" => '±',
+        "middot" => '·',
+        "bull" => '•',
+        "sect" => '§',
+        "para" => '¶',
+        _ => return None,
+    })
+}
 
 impl Prepared {
     pub fn new(src: &str) -> Self {
@@ -247,31 +362,48 @@ fn strip_front_matter(cs: Chars) -> Chars {
     cs
 }
 
+fn starts_directive(mut body: impl Iterator<Item = char>) -> bool {
+    body.find(|&c| !is_js_space(c))
+        .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// Number of characters through the first directive terminator outside a string.
+fn directive_length(body: impl Iterator<Item = char>) -> Option<usize> {
+    let mut chars = body.enumerate();
+    let mut quote = None;
+    let mut previous = ['\0'; 2];
+    while let Some((i, c)) = chars.next() {
+        if let Some(open) = quote {
+            match c {
+                '\\' => {
+                    chars.next();
+                }
+                c if c == open => quote = None,
+                _ => {}
+            }
+            continue;
+        }
+        if matches!(c, '"' | '\'') {
+            quote = Some(c);
+            previous = ['\0'; 2];
+        } else if previous == ['}', '%'] && c == '%' {
+            return Some(i + 1);
+        } else {
+            previous = [previous[1], c];
+        }
+    }
+    None
+}
+
 /// Removes `%%{ ... }%%` directives.
 fn remove_directives(cs: Chars) -> Chars {
     let mut out = Vec::with_capacity(cs.len());
     let mut i = 0;
     while i < cs.len() {
-        if cs[i].0 == '%'
-            && cs.get(i + 1).map(|c| c.0) == Some('%')
-            && cs.get(i + 2).map(|c| c.0) == Some('{')
-        {
-            let mut j = i + 3;
-            while j < cs.len() && is_js_space(cs[j].0) {
-                j += 1;
-            }
-            if j < cs.len() && (cs[j].0.is_ascii_alphanumeric() || cs[j].0 == '_') {
-                // Up to and including the next `}%%`, or to the end.
-                let mut k = j;
-                let mut end = cs.len();
-                while k + 2 < cs.len() {
-                    if cs[k].0 == '}' && cs[k + 1].0 == '%' && cs[k + 2].0 == '%' {
-                        end = k + 3;
-                        break;
-                    }
-                    k += 1;
-                }
-                i = end;
+        if cs[i..].iter().take(3).map(|&(c, _)| c).eq(['%', '%', '{']) {
+            let body = cs[i + 3..].iter().map(|&(c, _)| c);
+            if starts_directive(body.clone()) {
+                i = directive_length(body).map_or(cs.len(), |length| i + 3 + length);
                 continue;
             }
         }
