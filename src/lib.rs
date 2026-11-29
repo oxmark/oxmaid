@@ -20,6 +20,7 @@ mod error;
 pub mod flowchart;
 mod font_metrics;
 mod font_metrics_svg;
+pub mod gantt;
 pub mod info;
 mod jison;
 pub mod journey;
@@ -51,6 +52,7 @@ pub enum DiagramKind {
     Flowchart,
     Sequence,
     Class,
+    Gantt,
     Venn,
     Timeline,
     Journey,
@@ -70,6 +72,7 @@ pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
+    Gantt(gantt::Gantt),
     Venn(venn::Venn),
     Timeline(timeline::Timeline),
     Journey(journey::Journey),
@@ -88,6 +91,7 @@ impl Diagram {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::Gantt(_) => DiagramKind::Gantt,
             Diagram::Venn(_) => DiagramKind::Venn,
             Diagram::Timeline(_) => DiagramKind::Timeline,
             Diagram::Journey(_) => DiagramKind::Journey,
@@ -107,6 +111,7 @@ impl Diagram {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::Gantt(d) => gantt::render(d, options),
             Diagram::Venn(d) => venn::render(d, options),
             Diagram::Timeline(d) => timeline::render(d, options),
             Diagram::Journey(d) => journey::render(d, options),
@@ -126,7 +131,6 @@ const NOT_YET_PORTED: &[&str] = &[
     "stateDiagram",
     "stateDiagram-v2",
     "erDiagram",
-    "gantt",
     "requirementDiagram",
     "gitGraph",
     "C4Context",
@@ -153,6 +157,8 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        "gantt" => Ok(DiagramKind::Gantt),
+        k if k.starts_with("gantt%%") => Ok(DiagramKind::Gantt),
         "venn-beta" => Ok(DiagramKind::Venn),
         k if k.starts_with("venn-beta%%") => Ok(DiagramKind::Venn),
         "timeline" => Ok(DiagramKind::Timeline),
@@ -199,6 +205,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::Gantt => gantt::parse(src).map(Diagram::Gantt),
         DiagramKind::Venn => venn::parse(src).map(Diagram::Venn),
         DiagramKind::Timeline => timeline::parse(src).map(Diagram::Timeline),
         DiagramKind::Journey => journey::parse(src).map(Diagram::Journey),
