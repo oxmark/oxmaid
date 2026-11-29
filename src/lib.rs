@@ -28,6 +28,7 @@ pub mod packet;
 pub mod pie;
 mod purify;
 pub mod quadrant_chart;
+pub mod radar;
 pub mod sequence;
 mod source;
 mod svg;
@@ -45,6 +46,7 @@ pub enum DiagramKind {
     Flowchart,
     Sequence,
     Class,
+    Radar,
     Quadrant,
     Packet,
     Info,
@@ -58,6 +60,7 @@ pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
+    Radar(radar::Radar),
     Quadrant(quadrant_chart::Quadrant),
     Packet(packet::Packet),
     Info(info::Info),
@@ -70,6 +73,7 @@ impl Diagram {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::Radar(_) => DiagramKind::Radar,
             Diagram::Quadrant(_) => DiagramKind::Quadrant,
             Diagram::Packet(_) => DiagramKind::Packet,
             Diagram::Info(_) => DiagramKind::Info,
@@ -83,6 +87,7 @@ impl Diagram {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::Radar(d) => radar::render(d, options),
             Diagram::Quadrant(d) => quadrant_chart::render(d, options),
             Diagram::Packet(d) => packet::render(d, options),
             Diagram::Info(d) => info::render(d, options),
@@ -113,7 +118,6 @@ const NOT_YET_PORTED: &[&str] = &[
     "block-beta",
     "kanban",
     "architecture-beta",
-    "radar-beta",
 ];
 
 /// Detects the diagram type from its header.
@@ -128,6 +132,10 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        "radar-beta" => Ok(DiagramKind::Radar),
+        k if k.starts_with("radar-beta:") || k.starts_with("radar-beta%%") => {
+            Ok(DiagramKind::Radar)
+        }
         "quadrantChart" => Ok(DiagramKind::Quadrant),
         k if k.starts_with("quadrantChart%%") => Ok(DiagramKind::Quadrant),
         "packet" | "packet-beta" => Ok(DiagramKind::Packet),
@@ -158,6 +166,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::Radar => radar::parse(src).map(Diagram::Radar),
         DiagramKind::Quadrant => quadrant_chart::parse(src).map(Diagram::Quadrant),
         DiagramKind::Packet => packet::parse(src).map(Diagram::Packet),
         DiagramKind::Info => info::parse(src).map(Diagram::Info),
