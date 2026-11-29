@@ -109,3 +109,38 @@ a -- "A long relationship label that exceeds the entire width of this grid" --> 
     assert!(bounds[2] > 90.0 && bounds[3] > 65.0, "{bounds:?}");
     assert!(styled.contains(r#"font-size="32""#));
 }
+
+#[test]
+fn named_composites_reserve_a_title_band() {
+    let input = r#"block
+block:outer["Top<br>Title"]
+    block:inner
+        leaf["Inside"]
+    end
+end
+style outer font-size:24px"#;
+    let svg = render(input).unwrap();
+    let piece = |id| {
+        let attr = format!(r#"data-id="{id}""#);
+        svg.split_once(&attr)
+            .unwrap()
+            .1
+            .split_once("</g>")
+            .unwrap()
+            .0
+    };
+    let positions = |piece: &str| {
+        piece
+            .split(" y=\"")
+            .skip(1)
+            .map(|attr| attr.split_once('"').unwrap().0.parse::<f64>().unwrap())
+            .collect::<Vec<_>>()
+    };
+    let outer = positions(piece("outer"));
+    let inner = positions(piece("inner"));
+    let leaf = positions(piece("leaf"));
+    assert_eq!(outer.len(), 3);
+    assert_eq!(inner.len(), 1, "unlabeled composite reserves no title");
+    assert!(outer[2] + 12.0 < inner[0], "{outer:?} / {inner:?}");
+    assert!(inner[0] < leaf[0], "{inner:?} / {leaf:?}");
+}

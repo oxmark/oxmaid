@@ -129,6 +129,18 @@ pub fn render(diagram: &Block, options: &RenderOptions) -> String {
         .zip(&fonts)
         .map(|(node, &size)| natural_size(node, size, padding, measure))
         .collect();
+    let title_bands: Vec<_> = diagram
+        .nodes
+        .iter()
+        .zip(&fonts)
+        .map(|(node, &font)| {
+            if node.shape == Shape::Composite && !node.label.is_empty() {
+                label_lines(&node.label).len() as f64 * 1.5 * font
+            } else {
+                0.0
+            }
+        })
+        .collect();
     let mut grids: Vec<Grid> = (0..children.len()).map(|_| Grid::default()).collect();
     for index in (0..children.len()).rev() {
         let columns = if index == 0 {
@@ -140,7 +152,9 @@ pub fn render(diagram: &Block, options: &RenderOptions) -> String {
         if index > 0 && diagram.nodes[index - 1].shape == Shape::Composite {
             let size = &mut sizes[index - 1];
             size.w = size.w.max(grid.size.w + padding * 2.0);
-            size.h = size.h.max(grid.size.h + padding * 2.0);
+            size.h = size
+                .h
+                .max(grid.size.h + padding * 2.0 + title_bands[index - 1]);
         }
         grids[index] = grid;
     }
@@ -149,7 +163,10 @@ pub fn render(diagram: &Block, options: &RenderOptions) -> String {
         let (x, y) = if index == 0 {
             (0.0, 0.0)
         } else {
-            (rects[index - 1].x + padding, rects[index - 1].y + padding)
+            (
+                rects[index - 1].x + padding,
+                rects[index - 1].y + padding + title_bands[index - 1],
+            )
         };
         for &(child, mut rect) in &grid.placements {
             rect.x += x;
@@ -265,7 +282,7 @@ pub fn render(diagram: &Block, options: &RenderOptions) -> String {
         if !node.label.is_empty() {
             let font = fonts[index];
             let y = if node.shape == Shape::Composite {
-                rect.y + font / 2.0 + padding / 2.0
+                rect.y + padding + title_bands[index] / 2.0
             } else {
                 rect.cy()
             };

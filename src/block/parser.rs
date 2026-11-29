@@ -97,8 +97,7 @@ pub fn parse(src: &str) -> Result<Block> {
         }
         let parent = stack.last().copied();
         if cursor.take("block:") {
-            let mut node = cursor.node(parent)?;
-            node.shape = Shape::Composite;
+            let node = cursor.node(parent, true)?;
             let index = insert(&mut diagram, &mut ids, node, true);
             stack.push(index);
             continue;
@@ -135,7 +134,7 @@ pub fn parse(src: &str) -> Result<Block> {
             });
             continue;
         }
-        let node = cursor.node(parent)?;
+        let node = cursor.node(parent, false)?;
         let mut from = node.id.clone();
         insert(&mut diagram, &mut ids, node, false);
         while let Some(operator) = cursor.operator() {
@@ -150,7 +149,7 @@ pub fn parse(src: &str) -> Result<Block> {
                     .ok_or_else(|| cursor.error("expected link tail after label"))?
                     .to_owned();
             }
-            let to = cursor.node(parent)?;
+            let to = cursor.node(parent, false)?;
             diagram.edges.push(Edge {
                 from,
                 to: to.id.clone(),
@@ -331,7 +330,7 @@ impl<'a> Cursor<'a> {
             .unwrap_or(text)
             .to_owned())
     }
-    fn node(&mut self, parent: Option<usize>) -> Result<Node> {
+    fn node(&mut self, parent: Option<usize>, composite: bool) -> Result<Node> {
         self.whitespace();
         let len = self
             .input
@@ -399,13 +398,13 @@ impl<'a> Cursor<'a> {
                 .map_or(Shape::Rect, |(_, _, kind)| *kind);
         } else {
             shape = Shape::Rect;
-            label = id.clone();
+            label = if composite { String::new() } else { id.clone() };
         }
         let span = self.span()?;
         Ok(Node {
             id,
             label: crate::purify::sanitize(&label),
-            shape,
+            shape: if composite { Shape::Composite } else { shape },
             parent,
             span,
             columns: None,
