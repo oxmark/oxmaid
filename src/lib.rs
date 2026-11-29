@@ -20,6 +20,7 @@ mod error;
 pub mod flowchart;
 mod font_metrics;
 mod font_metrics_svg;
+pub mod info;
 mod jison;
 pub mod layout;
 mod options;
@@ -41,6 +42,7 @@ pub enum DiagramKind {
     Flowchart,
     Sequence,
     Class,
+    Info,
 }
 
 /// A parsed diagram.
@@ -50,6 +52,7 @@ pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
+    Info(info::Info),
 }
 
 impl Diagram {
@@ -58,6 +61,7 @@ impl Diagram {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::Info(_) => DiagramKind::Info,
         }
     }
 
@@ -67,6 +71,7 @@ impl Diagram {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::Info(d) => info::render(d, options),
         }
     }
 }
@@ -111,6 +116,8 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        "info" => Ok(DiagramKind::Info),
+        k if k.starts_with("info%%") => Ok(DiagramKind::Info),
         k if k.starts_with("classDiagram") => Ok(DiagramKind::Class),
         k if NOT_YET_PORTED.contains(&k) => Err(Error::new(
             ErrorKind::UnsupportedDiagram,
@@ -133,6 +140,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::Info => info::parse(src).map(Diagram::Info),
     }
 }
 
