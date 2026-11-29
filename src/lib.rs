@@ -33,6 +33,7 @@ pub mod sequence;
 mod source;
 mod svg;
 pub mod text;
+pub mod xychart;
 
 pub use error::{Error, ErrorKind};
 pub use options::{RenderOptions, Theme};
@@ -46,6 +47,7 @@ pub enum DiagramKind {
     Flowchart,
     Sequence,
     Class,
+    XYChart,
     Radar,
     Quadrant,
     Packet,
@@ -60,6 +62,7 @@ pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
+    XYChart(xychart::XYChart),
     Radar(radar::Radar),
     Quadrant(quadrant_chart::Quadrant),
     Packet(packet::Packet),
@@ -73,6 +76,7 @@ impl Diagram {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::XYChart(_) => DiagramKind::XYChart,
             Diagram::Radar(_) => DiagramKind::Radar,
             Diagram::Quadrant(_) => DiagramKind::Quadrant,
             Diagram::Packet(_) => DiagramKind::Packet,
@@ -87,6 +91,7 @@ impl Diagram {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::XYChart(d) => xychart::render(d, options),
             Diagram::Radar(d) => radar::render(d, options),
             Diagram::Quadrant(d) => quadrant_chart::render(d, options),
             Diagram::Packet(d) => packet::render(d, options),
@@ -114,7 +119,6 @@ const NOT_YET_PORTED: &[&str] = &[
     "timeline",
     "zenuml",
     "sankey-beta",
-    "xychart-beta",
     "block-beta",
     "kanban",
     "architecture-beta",
@@ -132,6 +136,10 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        "xychart" | "xychart-beta" => Ok(DiagramKind::XYChart),
+        k if k.starts_with("xychart%%") || k.starts_with("xychart-beta%%") => {
+            Ok(DiagramKind::XYChart)
+        }
         "radar-beta" => Ok(DiagramKind::Radar),
         k if k.starts_with("radar-beta:") || k.starts_with("radar-beta%%") => {
             Ok(DiagramKind::Radar)
@@ -166,6 +174,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::XYChart => xychart::parse(src).map(Diagram::XYChart),
         DiagramKind::Radar => radar::parse(src).map(Diagram::Radar),
         DiagramKind::Quadrant => quadrant_chart::parse(src).map(Diagram::Quadrant),
         DiagramKind::Packet => packet::parse(src).map(Diagram::Packet),
