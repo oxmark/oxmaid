@@ -619,14 +619,14 @@ struct R<'a> {
     dom: Dom,
     root: NodeId,
     actors: Vec<Actor>,
-    index: HashMap<String, usize>,
+    index: HashMap<&'a str, usize>,
     keys: Vec<usize>,
     /// Position of each drawn participant, for its palette color.
     palette_index: HashMap<String, usize>,
     boxes: Vec<BoxModel>,
     msgs: Vec<Msg>,
-    created: Vec<(String, usize)>,
-    destroyed: Vec<(String, usize)>,
+    created: &'a [(String, usize)],
+    destroyed: &'a [(String, usize)],
     b: Bounds,
     box_models: Vec<usize>,
     actor_cnt: i64,
@@ -803,8 +803,8 @@ impl<'a> R<'a> {
             if let Some(f) = &t.font.family {
                 self.dom.style(e, "font-family", f);
             }
-            self.dom.style(e, "font-size", &t.font.size_px.clone());
-            self.dom.style(e, "font-weight", &t.font.weight.clone());
+            self.dom.style(e, "font-size", &t.font.size_px);
+            self.dom.style(e, "font-weight", &t.font.weight);
             if let Some(c) = &t.class {
                 self.dom.attr(e, "class", c.clone());
             }
@@ -844,7 +844,7 @@ impl<'a> R<'a> {
         y: f64,
         width: f64,
         height: f64,
-        class: &str,
+        class: &'static str,
     ) {
         let font = self.c.actor_font.clone();
         let lines = split_breaks(content);
@@ -1776,7 +1776,7 @@ impl<'a> R<'a> {
             };
             a.margin = Some(margin);
             max_height = js_max(max_height, a.height);
-            if map_get(&self.created, &a.name).is_some_and(|v| v != 0) {
+            if map_get(self.created, &a.name).is_some_and(|v| v != 0) {
                 prev_margin += a.width / 2.0;
             }
             a.x = prev_width + prev_margin;
@@ -2228,7 +2228,7 @@ impl<'a> R<'a> {
                 mm.stopx -= adj;
             }
         };
-        if map_get(&self.created, &to) == Some(index) {
+        if map_get(self.created, &to) == Some(index) {
             let ai = self.ai(&to).expect("created actor");
             let a = &self.actors[ai];
             let adj = if glyphs.contains(&a.kind.as_str()) {
@@ -2240,7 +2240,7 @@ impl<'a> R<'a> {
             let h = self.actors[ai].height;
             self.actors[ai].starty = line_start_y - h / 2.0;
             self.b.bump(h / 2.0);
-        } else if map_get(&self.destroyed, &from) == Some(index) {
+        } else if map_get(self.destroyed, &from) == Some(index) {
             let ai = self.ai(&from).expect("destroyed actor");
             if self.c.mirror_actors {
                 let a = &self.actors[ai];
@@ -2273,7 +2273,7 @@ impl<'a> R<'a> {
             let h = self.actors[ai].height;
             self.actors[ai].stopy = Some(line_start_y - h / 2.0);
             self.b.bump(h / 2.0);
-        } else if map_get(&self.destroyed, &to) == Some(index) {
+        } else if map_get(self.destroyed, &to) == Some(index) {
             let ai = self.ai(&to).expect("destroyed actor");
             if self.c.mirror_actors {
                 let a = &self.actors[ai];
@@ -3054,10 +3054,11 @@ pub fn render(d: &SequenceDiagram, o: &RenderOptions) -> String {
             rect: None,
         })
         .collect();
-    let index: HashMap<String, usize> = actors
+    let index = d
+        .participants
         .iter()
         .enumerate()
-        .map(|(i, a)| (a.id.clone(), i))
+        .map(|(i, a)| (a.id.as_str(), i))
         .collect();
     let msgs: Vec<Msg> = d
         .messages
@@ -3103,8 +3104,8 @@ pub fn render(d: &SequenceDiagram, o: &RenderOptions) -> String {
         palette_index: HashMap::new(),
         boxes,
         msgs,
-        created: d.created.clone(),
-        destroyed: d.destroyed.clone(),
+        created: &d.created,
+        destroyed: &d.destroyed,
         b: Bounds::default(),
         box_models: Vec::new(),
         actor_cnt: -1,

@@ -36,3 +36,16 @@ fn quoted_terminators_remain_part_of_the_config() {
         Some("ends }%% here")
     );
 }
+
+#[test]
+fn detects_the_header_after_an_inline_directive_with_unicode() {
+    let src = "\r\n---\r\nconfig: {}\r\n---\r\n\u{2003}%%{init: {note: 'é'}}%% 未知\r\n";
+    let err = oxmaid::detect(src).unwrap_err();
+    assert_eq!(err.kind(), oxmaid::ErrorKind::UnknownDiagram);
+    assert_eq!((err.line(), err.column()), (5, 26));
+    let flow = src.replace("未知", "graph LR");
+    assert_eq!(
+        oxmaid::detect(&flow).unwrap(),
+        oxmaid::DiagramKind::Flowchart
+    );
+}

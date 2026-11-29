@@ -30,11 +30,10 @@ pub fn parse(src: &str) -> Result<Flowchart> {
         "flowchart",
     );
     p.chart.title = p.chart.config.title.clone();
-    let chunks = logical_lines(&source.lines);
     let mut header = false;
-    for chunk in &chunks {
+    for_each_chunk(&source.lines, |chunk| {
         if header && p.accessibility(chunk)? {
-            continue;
+            return Ok(());
         }
         for (start, end) in split_statements(&chunk.text) {
             let mut cur = Cursor::new(chunk, start, end);
@@ -50,7 +49,8 @@ pub fn parse(src: &str) -> Result<Flowchart> {
                 header = true;
             }
         }
-    }
+        Ok(())
+    })?;
     if !header {
         return Err(Error::new(ErrorKind::Empty, 0, 0, "diagram is empty"));
     }
@@ -77,12 +77,14 @@ struct Chunk {
     pos: Vec<(usize, usize)>,
 }
 
-fn logical_lines(lines: &[Line<'_>]) -> Vec<Chunk> {
-    let mut out: Vec<Chunk> = Vec::new();
+fn for_each_chunk(lines: &[Line<'_>], mut visit: impl FnMut(&Chunk) -> Result<()>) -> Result<()> {
+    let mut chunk = Chunk {
+        text: Vec::new(),
+        pos: Vec::new(),
+    };
     let mut open = false;
     for line in lines {
         if open {
-            let chunk = out.last_mut().expect("an open chunk exists");
             chunk.text.push('\n');
             chunk.pos.push((line.number, line.offset + 1));
             // Keep the indentation: YAML in `@{ ... }` depends on it.
@@ -90,20 +92,28 @@ fn logical_lines(lines: &[Line<'_>]) -> Vec<Chunk> {
                 chunk.text.push(' ');
                 chunk.pos.push((line.number, col + 1));
             }
-        } else {
-            out.push(Chunk {
-                text: Vec::new(),
-                pos: Vec::new(),
-            });
         }
-        let chunk = out.last_mut().expect("chunk was just pushed");
-        for (c, i) in encode_entities(line.text) {
+        let chars = line.text.chars().zip(0..);
+        let mut push = |(c, i)| {
             chunk.text.push(c);
             chunk.pos.push((line.number, line.offset + i + 1));
+        };
+        if line.text.contains('#') {
+            encode_entities(chars.collect()).into_iter().for_each(push);
+        } else {
+            chars.for_each(&mut push);
         }
         open = is_unclosed(&chunk.text);
+        if !open {
+            visit(&chunk)?;
+            chunk.text.clear();
+            chunk.pos.clear();
+        }
     }
-    out
+    if open {
+        visit(&chunk)?;
+    }
+    Ok(())
 }
 
 /// Marks the start of a named entity (`#quot;` in the source).
@@ -118,8 +128,7 @@ const ENTITY_END: char = '\u{E002}';
 /// `#word;` becomes an entity. Entities are kept as one-char markers so
 /// columns do not move; labels decode them, and anywhere else they are a
 /// syntax error, as in Mermaid. Returns each char with its column.
-fn encode_entities(line: &str) -> Vec<(char, usize)> {
-    let mut chars: Vec<(char, usize)> = line.chars().zip(0..).collect();
+fn encode_entities(mut chars: Vec<(char, usize)>) -> Vec<(char, usize)> {
     for keyword in ["style", "classDef"] {
         if let Some(last) = style_semicolon(&chars, keyword) {
             chars.remove(last);
@@ -229,27 +238,43 @@ fn is_node_string_char(c: char) -> bool {
 /// Mermaid lexes a whole statement as a direction when it contains
 /// `direction` followed by whitespace and an upper-case direction, trying
 /// `TB`, `BT`, `RL`, `LR` and `TD` in that order.
-fn direction_statement(s: &str) -> Option<Direction> {
-    ["TB", "BT", "RL", "LR", "TD"].into_iter().find_map(|d| {
-        s.match_indices("direction")
-            .any(|(i, _)| {
-                let after = &s[i + "direction".len()..];
-                let trimmed = after.trim_start();
-                trimmed.len() < after.len() && trimmed.starts_with(d)
-            })
-            .then(|| Direction::from_keyword(d).expect("a known direction"))
-    })
+fn direction_statement(text: &[char]) -> Option<Direction> {
+    const PREFIX: [char; 9] = ['d', 'i', 'r', 'e', 'c', 't', 'i', 'o', 'n'];
+    let order = [
+        (['T', 'B'], Direction::TopBottom),
+        (['B', 'T'], Direction::BottomTop),
+        (['R', 'L'], Direction::RightLeft),
+        (['L', 'R'], Direction::LeftRight),
+        (['T', 'D'], Direction::TopBottom),
+    ];
+    let mut best = order.len();
+    for (i, window) in text.windows(PREFIX.len()).enumerate() {
+        if window == PREFIX {
+            let after = &text[i + PREFIX.len()..];
+            if after.first().is_some_and(|c| c.is_whitespace()) {
+                let lead = after.iter().take_while(|c| c.is_whitespace()).count();
+                if let Some(k) = order[..best]
+                    .iter()
+                    .position(|(d, _)| after[lead..].starts_with(d))
+                {
+                    best = k;
+                    if best == 0 {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    order.get(best).map(|&(_, d)| d)
 }
 
 /// True when the text ends inside a string, a `@{` block or an `accDescr {` block.
 fn is_unclosed(text: &[char]) -> bool {
-    let s: String = text.iter().collect();
-    let trimmed = s.trim_start();
-    if trimmed.starts_with("accDescr") && !trimmed.starts_with("accDescr:") {
-        let after = trimmed["accDescr".len()..].trim_start();
-        if after.starts_with('{') {
-            return !after.contains('}');
-        }
+    let mut trimmed = text.iter().copied().skip_while(|c| c.is_whitespace());
+    if trimmed.by_ref().take(8).eq("accDescr".chars())
+        && trimmed.by_ref().find(|c| !c.is_whitespace()) == Some('{')
+    {
+        return !trimmed.any(|c| c == '}');
     }
     let mut quoted = false;
     let mut data = false;
@@ -270,25 +295,28 @@ fn is_unclosed(text: &[char]) -> bool {
 
 /// Splits a chunk on `;` outside strings, brackets, `|text|` and `@{ }`.
 /// Returns (start, end) char ranges.
-fn split_statements(text: &[char]) -> Vec<(usize, usize)> {
-    let mut out = Vec::new();
+fn split_statements(text: &[char]) -> impl Iterator<Item = (usize, usize)> + '_ {
     let (mut start, mut depth, mut quoted, mut piped) = (0, 0i32, false, false);
-    for (i, &c) in text.iter().enumerate() {
-        match c {
-            '"' => quoted = !quoted,
-            _ if quoted => {}
-            '[' | '(' | '{' => depth += 1,
-            ']' | ')' | '}' => depth = (depth - 1).max(0),
-            '|' if depth == 0 => piped = !piped,
-            ';' if depth == 0 && !piped => {
-                out.push((start, i));
-                start = i + 1;
+    text.iter()
+        .copied()
+        .map(Some)
+        .chain([None])
+        .enumerate()
+        .filter_map(move |(i, c)| {
+            match c {
+                None => return Some((start, i)),
+                Some('"') => quoted = !quoted,
+                _ if quoted => {}
+                Some('[' | '(' | '{') => depth += 1,
+                Some(']' | ')' | '}') => depth = (depth - 1).max(0),
+                Some('|') if depth == 0 => piped = !piped,
+                Some(';') if depth == 0 && !piped => {
+                    return Some((std::mem::replace(&mut start, i + 1), i))
+                }
+                _ => {}
             }
-            _ => {}
-        }
-    }
-    out.push((start, text.len()));
-    out
+            None
+        })
 }
 
 /// Characters allowed in a node id (Mermaid's `NODE_STRING` and the other
@@ -646,6 +674,16 @@ impl Parser {
     /// `accTitle: ...`, `accDescr: ...` and `accDescr { ... }` take the
     /// whole logical line, `;` included.
     fn accessibility(&mut self, chunk: &Chunk) -> Result<bool> {
+        if !chunk
+            .text
+            .iter()
+            .copied()
+            .skip_while(|c| c.is_whitespace())
+            .take(3)
+            .eq("acc".chars())
+        {
+            return Ok(false);
+        }
         let text: String = chunk.text.iter().collect();
         let t = text.trim_start();
         if let Some(rest) = t.strip_prefix("accTitle") {
@@ -689,7 +727,7 @@ impl Parser {
             }
             cur.pos = start;
         }
-        if let Some(d) = direction_statement(&cur.rest()) {
+        if let Some(d) = direction_statement(&cur.chunk.text[cur.pos..cur.end]) {
             match self.frames.last_mut() {
                 Some(frame) => frame.direction = Some(d),
                 None => self.chart.direction = d,
@@ -1021,7 +1059,8 @@ impl Parser {
     /// (last group first), for subgraph membership.
     fn chain(&mut self, cur: &mut Cursor) -> Result<Vec<String>> {
         let mut left = self.node_group(cur)?;
-        let mut groups = vec![left.clone()];
+        let mut groups = Vec::new();
+        let in_subgraph = !self.frames.is_empty();
         loop {
             cur.skip_ws();
             if cur.at_end() {
@@ -1030,8 +1069,13 @@ impl Parser {
             let link = self.link(cur)?;
             let right = self.node_group(cur)?;
             self.add_links(&left, &right, &link);
-            groups.push(right.clone());
+            if in_subgraph {
+                groups.push(left);
+            }
             left = right;
+        }
+        if in_subgraph {
+            groups.push(left);
         }
         Ok(groups.into_iter().rev().flatten().map(|g| g.0).collect())
     }
@@ -1764,10 +1808,15 @@ mod tests {
             clean_label(" a<br>b<BR/>c <br />d ", LabelType::Text),
             "a\nb\nc \nd"
         );
-        let encoded: String = encode_entities("say #quot;hi#quot; #35;1 #x #zz;")
-            .into_iter()
-            .map(|c| c.0)
-            .collect();
+        let encoded: String = encode_entities(
+            "say #quot;hi#quot; #35;1 #x #zz;"
+                .chars()
+                .zip(0..)
+                .collect(),
+        )
+        .into_iter()
+        .map(|c| c.0)
+        .collect();
         assert_eq!(
             clean_label(&encoded, LabelType::Text),
             "say \"hi\" #1 #x &zz;"
@@ -1780,7 +1829,6 @@ mod tests {
     fn statements_split_outside_brackets() {
         let chars: Vec<char> = "A[a;b]-->|x;y|B; C".chars().collect();
         let parts: Vec<String> = split_statements(&chars)
-            .into_iter()
             .map(|(s, e)| chars[s..e].iter().collect())
             .collect();
         assert_eq!(parts, ["A[a;b]-->|x;y|B", " C"]);

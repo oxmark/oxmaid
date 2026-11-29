@@ -12,7 +12,7 @@
 use super::{Arrow, Direction, EdgeEnd, Flowchart, LabelType, Node, NodeShape, Stroke};
 use crate::layout::{self, LayoutCluster, LayoutConfig, LayoutEdge, LayoutNode, Point};
 use crate::options::RenderOptions;
-use crate::svg::{esc, safe_css_value};
+use crate::svg::{esc, safe_css_value, Decimal};
 use crate::text::{arial_width, layout_units, FontStyle};
 use std::fmt::Write;
 
@@ -56,12 +56,8 @@ const CLUSTER_COLORS: usize = 12;
 // Numbers
 
 /// Formats a number like JavaScript's `Number.prototype.toString`.
-fn js(v: f64) -> String {
-    if !v.is_finite() {
-        return "0".into();
-    }
-    let v = if v == 0.0 { 0.0 } else { v };
-    format!("{v}")
+fn js(v: f64) -> Decimal {
+    Decimal(if v.is_finite() { v } else { 0.0 })
 }
 
 fn base64(data: &[u8]) -> String {
@@ -1666,22 +1662,24 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     }
 
     // Bounds and the optional title.
-    let mut all: Vec<Rect> = node_rects.clone();
-    all.extend(cluster_rects.iter().flatten());
-    all.extend(label_rects.iter().flatten());
-    all.extend(polylines.iter().flatten().flatten().map(|p| Rect {
-        x: p.x,
-        y: p.y,
-        w: 0.0,
-        h: 0.0,
-    }));
+    let all = node_rects
+        .iter()
+        .chain(cluster_rects.iter().flatten())
+        .chain(label_rects.iter().flatten())
+        .copied()
+        .chain(polylines.iter().flatten().flatten().map(|p| Rect {
+            x: p.x,
+            y: p.y,
+            w: 0.0,
+            h: 0.0,
+        }));
     let (mut x0, mut y0, mut x1, mut y1) = (
         f64::INFINITY,
         f64::INFINITY,
         f64::NEG_INFINITY,
         f64::NEG_INFINITY,
     );
-    for r in &all {
+    for r in all {
         x0 = x0.min(r.x);
         y0 = y0.min(r.y);
         x1 = x1.max(r.x + r.w);
@@ -1714,7 +1712,13 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     );
     super::finish_svg_header(&mut out, fc, &id);
     out.push_str("<style>");
-    out.push_str(&CSS.replace("#ID", &format!("#{id}")));
+    let mut css = CSS.split("#ID");
+    out.push_str(css.next().unwrap_or_default());
+    for part in css {
+        out.push('#');
+        out.push_str(&id);
+        out.push_str(part);
+    }
     out.push_str(&class_css(fc, &id));
     out.push_str("</style><g>");
     out.push_str(&MARKERS.replace("id=\"ID_", &format!("id=\"{id}_")));
@@ -2046,8 +2050,8 @@ mod tests {
     #[test]
     fn base64_and_numbers() {
         assert_eq!(base64(b"[{\"x\":1}]"), "W3sieCI6MX1d");
-        assert_eq!(js(88.0), "88");
-        assert_eq!(js(-0.0), "0");
+        assert_eq!(js(88.0).to_string(), "88");
+        assert_eq!(js(-0.0).to_string(), "0");
         assert_eq!(css_color("#f96"), "rgb(255, 153, 102)");
     }
 }

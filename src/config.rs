@@ -100,6 +100,9 @@ impl DiagramConfig {
         directives: &[&str],
         diagram: &str,
     ) -> Self {
+        if front_matter.is_none() && directives.is_empty() {
+            return Self::default();
+        }
         let mut cfg = DiagramConfig::default();
         let mut raw = Value::Map(BTreeMap::new());
         if let Some(fm) = front_matter {

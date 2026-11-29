@@ -95,9 +95,7 @@ const NOT_YET_PORTED: &[&str] = &[
 
 /// Detects the diagram type from its header.
 pub fn detect(src: &str) -> Result<DiagramKind> {
-    let lines = source::lines(src);
-    let first = lines
-        .first()
+    let first = source::first_line(src)
         .ok_or_else(|| Error::new(ErrorKind::Empty, 0, 0, "diagram is empty"))?;
     let keyword = first
         .text
@@ -132,7 +130,8 @@ pub fn parse(src: &str) -> Result<Diagram> {
 
 /// Parses and renders a Mermaid source to SVG with default options.
 pub fn render(src: &str) -> Result<String> {
-    render_with(src, &RenderOptions::default())
+    static DEFAULTS: std::sync::OnceLock<RenderOptions> = std::sync::OnceLock::new();
+    render_with(src, DEFAULTS.get_or_init(RenderOptions::default))
 }
 
 /// Parses and renders a Mermaid source to SVG.
