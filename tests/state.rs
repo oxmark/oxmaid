@@ -201,3 +201,53 @@ fn reports_malformed_state_statements_and_escapes_svg() {
     assert!(svg.contains("A &lt;tag&gt;"));
     assert!(!svg.contains("javascript:"));
 }
+
+#[test]
+fn parses_composite_opening_braces_on_the_following_line() {
+    let src = r#"stateDiagram-v2
+state Outer
+%% Whole-line comments are stripped before parsing.
+{
+  state "Readable" as Inner
+  { A --> B }
+  B --> C
+}
+Outer --> [*]"#;
+    let Diagram::State(chart) = parse(src).unwrap() else {
+        panic!("expected State diagram");
+    };
+    let outer = chart.nodes.iter().position(|n| n.id == "Outer").unwrap();
+    let inner = chart.nodes.iter().position(|n| n.id == "Inner").unwrap();
+    assert_eq!(chart.nodes[outer].kind, StateKind::Composite);
+    assert_eq!(chart.nodes[inner].kind, StateKind::Composite);
+    assert_eq!(chart.nodes[inner].parent, Some(outer));
+    assert_eq!(chart.nodes[inner].descriptions, ["Readable"]);
+    assert_eq!(chart.node("A").unwrap().parent, Some(inner));
+    assert_eq!(chart.node("C").unwrap().parent, Some(outer));
+    assert!(render(src).unwrap().contains(">Readable</tspan>"));
+    assert!(parse("stateDiagram-v2\nstate A\n\n{\nB\n}").is_err());
+    assert!(parse("stateDiagram-v2\nstate A\n# comment\n{\nB\n}").is_err());
+}
+
+#[test]
+fn ignores_mermaids_bare_tokens_in_prefixed_state_declarations() {
+    let src = r#"stateDiagram-v2
+state A &lt;&lt;fork&gt;&gt;
+state A: Ignored description
+state Orphan : Also ignored
+A --> B
+A: Kept description
+state Fork <<fork>>
+B --> Fork"#;
+    let Diagram::State(chart) = parse(src).unwrap() else {
+        panic!("expected State diagram");
+    };
+    assert_eq!(chart.node("A").unwrap().kind, StateKind::Normal);
+    assert_eq!(chart.node("A").unwrap().descriptions, ["Kept description"]);
+    assert_eq!(chart.node("Fork").unwrap().kind, StateKind::Fork);
+    assert!(chart.node("Orphan").is_none());
+    let svg = render(src).unwrap();
+    assert!(svg.contains(">Kept description</tspan>"));
+    assert!(!svg.contains("Ignored description"));
+    assert_eq!(svg.matches("fork-join fork").count(), 1);
+}

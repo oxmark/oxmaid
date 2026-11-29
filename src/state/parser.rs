@@ -101,16 +101,24 @@ impl Parser<'_> {
             if let Some(value) = keyword(text, "state") {
                 let brace = find_unquoted(value, '{');
                 let decl = brace.map_or(value, |b| value[..b].trim_end());
+                if brace.is_none() && ignored_state_declaration(decl) {
+                    continue;
+                }
                 let (endpoint, descriptions, kind) = declaration(decl)
                     .ok_or_else(|| self.error(offset, "invalid state declaration"))?;
-                let document = if let Some(brace) = brace {
+                let body = brace
+                    .map(|b| {
+                        let start = text.len() - value.len() + b + 1;
+                        offset + text[..start].chars().count()
+                    })
+                    .or_else(|| self.next_composite_body());
+                let document = if let Some(body) = body {
                     if kind != StateKind::Normal {
                         return Err(
                             self.error(offset, "a special state cannot contain a composite body")
                         );
                     }
-                    let start = text.len() - value.len() + brace + 1;
-                    self.pos = offset + text[..start].chars().count();
+                    self.pos = body;
                     Some(self.document(true, depth + 1)?)
                 } else {
                     None
@@ -305,6 +313,18 @@ impl Parser<'_> {
         Ok(statements)
     }
 
+    fn next_composite_body(&mut self) -> Option<usize> {
+        let saved = self.pos;
+        let next = self.next_line();
+        self.pos = saved;
+        let (pos, line) = next?;
+        let trimmed = line.trim_start();
+        trimmed.starts_with('{').then(|| {
+            let indent = line[..line.len() - trimmed.len()].chars().count();
+            pos + indent + 1
+        })
+    }
+
     fn multiline_note(&mut self, start: usize) -> Result<String> {
         let mut lines = Vec::new();
         while let Some((_, line)) = self.next_line() {
@@ -397,6 +417,24 @@ fn parse_ids(ids: &str) -> Option<Vec<String>> {
     ids.split(',')
         .map(|id| valid_id(id.trim()).then(|| id.trim().to_owned()))
         .collect()
+}
+
+/// Jison accepts these forms as bare tokens in the state-declaration lexer.
+/// The database ignores the tokens, leaving any independently declared node alone.
+fn ignored_state_declaration(text: &str) -> bool {
+    if text.starts_with('"') {
+        return false;
+    }
+    if let Some(colon) = description_start(text) {
+        return endpoint(text[..colon].trim_end()).is_some();
+    }
+    let Some((name, marker)) = text.split_once("&lt;&lt;") else {
+        return false;
+    };
+    matches!(
+        marker.to_ascii_lowercase().as_str(),
+        "fork&gt;&gt;" | "join&gt;&gt;" | "choice&gt;&gt;"
+    ) && endpoint(name.trim_end()).is_some()
 }
 
 fn declaration(text: &str) -> Option<(Endpoint, Vec<String>, StateKind)> {
