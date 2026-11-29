@@ -13,6 +13,7 @@
 #![forbid(unsafe_code)]
 
 pub mod architecture;
+pub mod block;
 pub mod c4;
 pub mod class;
 pub mod config;
@@ -65,6 +66,7 @@ pub enum DiagramKind {
     Flowchart,
     Sequence,
     Class,
+    Block,
     Railroad,
     GitGraph,
     UseCase,
@@ -98,6 +100,7 @@ pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
+    Block(block::Block),
     Railroad(railroad::Railroad),
     GitGraph(gitgraph::GitGraph),
     UseCase(usecase::UseCase),
@@ -130,6 +133,7 @@ impl Diagram {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::Block(_) => DiagramKind::Block,
             Diagram::Railroad(_) => DiagramKind::Railroad,
             Diagram::GitGraph(_) => DiagramKind::GitGraph,
             Diagram::UseCase(_) => DiagramKind::UseCase,
@@ -163,6 +167,7 @@ impl Diagram {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::Block(d) => block::render(d, options),
             Diagram::Railroad(d) => railroad::render(d, options),
             Diagram::GitGraph(d) => gitgraph::render(d, options),
             Diagram::UseCase(d) => usecase::render(d, options),
@@ -206,6 +211,8 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        "block" | "block-beta" => Ok(DiagramKind::Block),
+        k if k.starts_with("block%%") || k.starts_with("block-beta%%") => Ok(DiagramKind::Block),
         "railroad-beta" | "railroad-ebnf-beta" | "railroad-abnf-beta" | "railroad-peg-beta" => {
             Ok(DiagramKind::Railroad)
         }
@@ -304,6 +311,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::Block => block::parse(src).map(Diagram::Block),
         DiagramKind::Railroad => railroad::parse(src).map(Diagram::Railroad),
         DiagramKind::GitGraph => gitgraph::parse(src).map(Diagram::GitGraph),
         DiagramKind::UseCase => usecase::parse(src).map(Diagram::UseCase),
