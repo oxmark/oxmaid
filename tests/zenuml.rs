@@ -315,3 +315,12 @@ fn declared_participants_still_have_creation_messages() {
             .contains(r#"class="creation-message""#));
     }
 }
+
+#[test]
+fn group_outline_uses_positioned_participant_bounds() {
+    let source = "zenuml\nA\nB\ngroup Swapped {\n B\n A\n}\nA->B: hello";
+    let svg = render(source).unwrap();
+    assert!(svg.contains(
+        r#"<rect x="8" y="9.5" width="184" height="135.5" rx="4" class="group-outline"/>"#
+    ));
+}

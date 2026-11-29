@@ -133,15 +133,15 @@ pub(crate) fn render(model: &ZenUml, options: &RenderOptions) -> String {
         js(11.0 + padding)
     );
     for group in &model.sequence.boxes {
-        let mut cols = group
+        let bounds = group
             .participants
             .iter()
             .filter_map(|id| drawing.index.get(id.as_str()))
-            .map(|&i| &drawing.columns[i]);
-        if let Some(first) = cols.next() {
-            let last = cols.next_back().unwrap_or(first);
-            let x = first.x - first.width / 2.0 - 2.0;
-            let w = last.x + last.width / 2.0 + 2.0 - x;
+            .map(|&i| &drawing.columns[i])
+            .map(|c| (c.x - c.width / 2.0 - 2.0, c.x + c.width / 2.0 + 2.0))
+            .reduce(|(left, right), (x1, x2)| (left.min(x1), right.max(x2)));
+        if let Some((x, right)) = bounds {
+            let w = right - x;
             let _ = write!(svg, "<rect x=\"{}\" y=\"9.5\" width=\"{}\" height=\"{}\" rx=\"4\" class=\"group-outline\"/>", js(x), js(w), js(height + 3.5));
             if let Some(name) = &group.name {
                 let _ = write!(svg, "<text x=\"{}\" y=\"14\" text-anchor=\"middle\" class=\"group-title-text\">{}</text>", js(x + w / 2.0), esc(name));
