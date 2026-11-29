@@ -29,6 +29,7 @@ struct Fragment<'a> {
     depth: usize,
     number: String,
     sections: Vec<(&'a str, f64)>,
+    child_right: f64,
 }
 
 struct Activation {
@@ -48,6 +49,7 @@ struct Drawing<'a> {
     frames: String,
     annotations: String,
     width: f64,
+    horizontal_bounds: (f64, f64),
     y: f64,
 }
 
@@ -59,7 +61,7 @@ pub(crate) fn render(model: &ZenUml, options: &RenderOptions) -> String {
     } else {
         drawing.y + 28.0
     };
-    let padding = if model
+    let padding: f64 = if model
         .sequence
         .messages
         .iter()
@@ -73,7 +75,32 @@ pub(crate) fn render(model: &ZenUml, options: &RenderOptions) -> String {
     } else {
         0.0
     };
-    let width = drawing.width + 22.0 + 2.0 * padding;
+    let mut groups = String::new();
+    for group in &model.sequence.boxes {
+        let bounds = group
+            .participants
+            .iter()
+            .filter_map(|id| drawing.index.get(id.as_str()))
+            .map(|&i| &drawing.columns[i])
+            .map(|c| (c.x - c.width / 2.0 - 2.0, c.x + c.width / 2.0 + 2.0))
+            .reduce(|(left, right), (x1, x2)| (left.min(x1), right.max(x2)));
+        if let Some((x, right)) = bounds {
+            let w = right - x;
+            let _ = write!(groups, "<rect x=\"{}\" y=\"9.5\" width=\"{}\" height=\"{}\" rx=\"4\" class=\"group-outline\"/>", js(x), js(w), js(height + 3.5));
+            if let Some(name) = &group.name {
+                let center = x + w / 2.0;
+                let half_label = text_width(name, 13.0) / 2.0;
+                drawing.include_horizontal(center - half_label, center + half_label);
+                let _ = write!(groups, "<text x=\"{}\" y=\"14\" text-anchor=\"middle\" class=\"group-title-text\">{}</text>", js(center), esc(name));
+            }
+        }
+    }
+    let left = (-11.0 - padding).min(drawing.horizontal_bounds.0 - 1.0);
+    let right = (drawing.width + 11.0 + padding).max(drawing.horizontal_bounds.1 + 4.0);
+    let title_width = model.sequence.title.as_deref().map_or(0.0, |title| {
+        arial_width(title, 16.0, FontStyle::Bold).ceil() + 10.0
+    });
+    let width = (right - left).max(title_width);
     let view_height = height + 47.0;
     let id = esc(&options.id_prefix);
     let mut svg = format!(
@@ -127,27 +154,8 @@ pub(crate) fn render(model: &ZenUml, options: &RenderOptions) -> String {
     if let Some(title) = &model.sequence.title {
         let _ = write!(svg, "<text x=\"5\" y=\"16.75\" dominant-baseline=\"central\" class=\"frame-title\">{}</text>", esc(title));
     }
-    let _ = write!(
-        svg,
-        "<g transform=\"translate({}, 34)\">",
-        js(11.0 + padding)
-    );
-    for group in &model.sequence.boxes {
-        let bounds = group
-            .participants
-            .iter()
-            .filter_map(|id| drawing.index.get(id.as_str()))
-            .map(|&i| &drawing.columns[i])
-            .map(|c| (c.x - c.width / 2.0 - 2.0, c.x + c.width / 2.0 + 2.0))
-            .reduce(|(left, right), (x1, x2)| (left.min(x1), right.max(x2)));
-        if let Some((x, right)) = bounds {
-            let w = right - x;
-            let _ = write!(svg, "<rect x=\"{}\" y=\"9.5\" width=\"{}\" height=\"{}\" rx=\"4\" class=\"group-outline\"/>", js(x), js(w), js(height + 3.5));
-            if let Some(name) = &group.name {
-                let _ = write!(svg, "<text x=\"{}\" y=\"14\" text-anchor=\"middle\" class=\"group-title-text\">{}</text>", js(x + w / 2.0), esc(name));
-            }
-        }
-    }
+    let _ = write!(svg, "<g transform=\"translate({}, 34)\">", js(-left));
+    svg.push_str(&groups);
     for c in &drawing.columns {
         let x = js(c.x + 0.5);
         let _ = write!(svg, "<line x1=\"{x}\" y1=\"{}\" x2=\"{x}\" y2=\"{}\" class=\"lifeline\" stroke-dasharray=\"5,5\" stroke-dashoffset=\"5\"/>", js(c.y + 40.0), js(height + 12.0));
@@ -179,18 +187,21 @@ impl<'a> Drawing<'a> {
             } else {
                 0.0
             };
-            let emoji = if detail.and_then(|p| p.emoji.as_ref()).is_some() {
-                24.0
-            } else {
-                0.0
-            };
-            let label = text_width(&actor.description, 16.0);
+            let emoji = detail
+                .and_then(|p| p.emoji.as_deref())
+                .map_or(0.0, |emoji| (text_width(emoji, 16.0) + 5.0).max(24.0));
+            let stereotype = detail
+                .and_then(|p| p.stereotype.as_deref())
+                .map_or(0.0, |label| {
+                    text_width(label, 16.0) + text_width("«»", 16.0)
+                });
+            let label = (text_width(&actor.description, 16.0) + emoji).max(stereotype);
             let phantom = actor.id == "_STARTER_";
-            widths.push((label + icon + emoji).max(80.0) + 20.0);
+            widths.push((label + icon).max(80.0) + 20.0);
             let width = if phantom {
                 80.0
             } else {
-                (label + icon - icon.min(12.0) + emoji + 16.0).clamp(80.0, 250.0)
+                (label + icon - icon.min(12.0) + 16.0).max(80.0)
             };
             columns.push(Column {
                 actor,
@@ -244,6 +255,11 @@ impl<'a> Drawing<'a> {
             columns[i].x = x;
             width = width.max(x + (widths[i] / 2.0).max(self_widths[i]));
         }
+        for (&i, marker) in &model.markers {
+            if let (Marker::Divider, Some(message)) = (marker, model.sequence.messages.get(i)) {
+                width = width.max(text_width(&message.text, 14.0) + 32.0);
+            }
+        }
         Self {
             columns,
             index,
@@ -255,6 +271,7 @@ impl<'a> Drawing<'a> {
             frames: String::new(),
             annotations: String::new(),
             width: width.max(100.0),
+            horizontal_bounds: (0.0, 0.0),
             y: 72.0,
         }
     }
@@ -281,6 +298,7 @@ impl<'a> Drawing<'a> {
                     depth: self.fragments.len(),
                     number,
                     sections: Vec::new(),
+                    child_right: 0.0,
                 });
                 self.numbering.push(0);
                 self.y += 42.0 + if message.text.is_empty() { 0.0 } else { 20.0 };
@@ -341,6 +359,11 @@ impl<'a> Drawing<'a> {
                 _ => {}
             }
         }
+    }
+
+    fn include_horizontal(&mut self, left: f64, right: f64) {
+        self.horizontal_bounds.0 = self.horizontal_bounds.0.min(left);
+        self.horizontal_bounds.1 = self.horizontal_bounds.1.max(right);
     }
 
     fn number(&mut self) -> String {
@@ -457,10 +480,12 @@ impl<'a> Drawing<'a> {
             head(&mut self.arrows, x2, line_y, dir, sync);
             let _ = write!(self.arrows, "<text x=\"{}\" y=\"{}\" text-anchor=\"middle\" class=\"{label_class}\">{text}</text>", js((x1 + x2) / 2.0 - dir * 3.5 + 0.5), js(line_y - 3.0));
         }
+        let number_x = x1.min(x2) - 3.0;
+        self.include_horizontal(number_x - text_width(&number, 12.0), number_x);
         let _ = write!(
             self.arrows,
             "<text x=\"{}\" y=\"{}\" text-anchor=\"end\" class=\"seq-number\">{number}</text></g>",
-            js(x1.min(x2) - 3.0),
+            js(number_x),
             js(line_y - 3.0)
         );
         if create {
@@ -486,14 +511,33 @@ impl<'a> Drawing<'a> {
             -10.0 + fragment.depth as f64 * 10.0,
             self.width + 20.0 - fragment.depth as f64 * 20.0,
         ));
-        let width = width.max(100.0);
+        let caption_width = if fragment.caption.is_empty() {
+            0.0
+        } else {
+            text_width(fragment.caption, 14.0) + text_width("[]", 14.0)
+        };
+        let section_width = fragment
+            .sections
+            .iter()
+            .map(|(label, _)| text_width(label, 14.0))
+            .fold(0.0, f64::max);
+        let width = width
+            .max(100.0)
+            .max(caption_width.max(section_width) + 10.0)
+            .max(fragment.child_right - x + 10.0);
+        let right = x + width;
+        if let Some(parent) = self.fragments.last_mut() {
+            parent.child_right = parent.child_right.max(right);
+        }
+        let number_x = x - 3.0;
+        self.include_horizontal(number_x - text_width(&fragment.number, 12.0), right);
         let y = fragment.top;
         let _ = write!(
             self.frames,
             "<g class=\"fragment\" data-kind=\"{}\"><rect class=\"fragment-border\" x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\"4\"/><rect class=\"fragment-header\" x=\"{}\" y=\"{}\" width=\"{}\" height=\"25\"/><path class=\"fragment-icon\" d=\"M{} {}l6 -6 6 6-6 6Z\"/><text class=\"fragment-label\" x=\"{}\" y=\"{}\" dominant-baseline=\"central\">{}</text><text class=\"seq-number\" x=\"{}\" y=\"{}\" text-anchor=\"end\">{}</text>",
             fragment.name.to_lowercase(), js(x + 0.5), js(y + 0.5), js(width - 1.0), js(bottom - y - 1.0),
             js(x + 1.0), js(y + 1.0), js(width - 2.0), js(x + 8.0), js(y + 13.0),
-            js(x + 27.0), js(y + 13.0), fragment.name, js(x - 3.0), js(y + 11.0), fragment.number
+            js(x + 27.0), js(y + 13.0), fragment.name, js(number_x), js(y + 11.0), fragment.number
         );
         if !fragment.caption.is_empty() {
             let _ = write!(
@@ -557,6 +601,7 @@ impl<'a> Drawing<'a> {
                     depth: 0,
                     number,
                     sections: Vec::new(),
+                    child_right: 0.0,
                 };
                 self.draw_fragment(&f, self.y + 55.0, Some((left, right - left)));
                 self.y += 71.0;
@@ -579,8 +624,10 @@ impl<'a> Drawing<'a> {
                 js(x),
                 js(self.y + 15.0)
             );
+            let mut width = 0.0;
             for segment in parse_markdown(line) {
                 if let Seg::Text(text, style) = segment {
+                    width += arial_width(&text, 14.0, style);
                     let attrs = match style {
                         FontStyle::Bold => " font-weight=\"bold\"",
                         FontStyle::Italic => " font-style=\"italic\"",
@@ -589,6 +636,7 @@ impl<'a> Drawing<'a> {
                     let _ = write!(self.annotations, "<tspan{attrs}>{}</tspan>", esc(&text));
                 }
             }
+            self.include_horizontal(x, x + width);
             self.annotations.push_str("</text>");
             self.y += 20.0;
         }

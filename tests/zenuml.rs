@@ -478,3 +478,73 @@ fn rejects_unbalanced_constructor_arguments() {
         assert!(render(source).unwrap().contains("creation-message"));
     }
 }
+
+#[test]
+fn wide_zenuml_annotations_fit_the_canvas() {
+    let text = "Inventory reconciliation results follow after external accounting validation";
+    let condition =
+        "requestCanBeProcessedWithoutReauthentication && profileAllowsCrossRegionOperations";
+    let cases = [
+        ("title", format!("title {text}\nA->B: go")),
+        ("divider", format!("A->B: go\n== {text} ==")),
+        ("fragment", format!("if ({condition}) {{\nA->B: go\n}}")),
+        (
+            "branch",
+            format!("if (ok) {{\nA->B: go\n}} else if ({condition}) {{\nB->A: stop\n}}"),
+        ),
+        ("comment", format!("A->B: go\n// **{text}**\nB->A: stop")),
+        ("reference", format!("A->B: go\nref(\"{text}\",B)")),
+        ("group", format!("group \"{text}\" {{\nA\nB\n}}\nA->B: go")),
+        ("stereotype", format!("<<{text}>> B\nA->B: go")),
+        ("participant", format!("B as \"{text} {text}\"\nA->B: go")),
+    ];
+    for (kind, source) in cases {
+        let svg = render(&format!("zenuml\n{source}")).unwrap();
+        let width: f64 = svg
+            .split_once(r#"viewBox="0 0 "#)
+            .unwrap()
+            .1
+            .split_whitespace()
+            .next()
+            .unwrap()
+            .parse()
+            .unwrap();
+        assert!(width > 400.0, "{kind} was clipped to {width}px");
+        if kind == "group" {
+            let translation: f64 = svg
+                .split_once(r#"<g transform="translate("#)
+                .unwrap()
+                .1
+                .split_once(',')
+                .unwrap()
+                .0
+                .parse()
+                .unwrap();
+            assert!(translation > 100.0, "the centered group title was clipped");
+        }
+    }
+
+    let nested = render(&format!(
+        "zenuml\nif (ready) {{\nwhile ({condition}) {{\nA->B: go\n}}\n}}"
+    ))
+    .unwrap();
+    let right_edges: Vec<_> = nested
+        .split(r#"<rect class="fragment-border" x=""#)
+        .skip(1)
+        .map(|rect| {
+            let (x, rest) = rect.split_once('"').unwrap();
+            let width = rest
+                .split_once(r#" width=""#)
+                .unwrap()
+                .1
+                .split_once('"')
+                .unwrap()
+                .0;
+            x.parse::<f64>().unwrap() + width.parse::<f64>().unwrap()
+        })
+        .collect();
+    let [inner, outer] = right_edges.as_slice() else {
+        panic!("expected two nested frames");
+    };
+    assert!(outer >= &(inner + 10.0), "nested frame escapes its parent");
+}
