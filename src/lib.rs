@@ -24,6 +24,7 @@ pub mod info;
 mod jison;
 pub mod layout;
 mod options;
+pub mod pie;
 mod purify;
 pub mod sequence;
 mod source;
@@ -43,6 +44,7 @@ pub enum DiagramKind {
     Sequence,
     Class,
     Info,
+    Pie,
 }
 
 /// A parsed diagram.
@@ -53,6 +55,7 @@ pub enum Diagram {
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
     Info(info::Info),
+    Pie(pie::Pie),
 }
 
 impl Diagram {
@@ -62,6 +65,7 @@ impl Diagram {
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
             Diagram::Info(_) => DiagramKind::Info,
+            Diagram::Pie(_) => DiagramKind::Pie,
         }
     }
 
@@ -72,6 +76,7 @@ impl Diagram {
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
             Diagram::Info(d) => info::render(d, options),
+            Diagram::Pie(d) => pie::render(d, options),
         }
     }
 }
@@ -83,7 +88,6 @@ const NOT_YET_PORTED: &[&str] = &[
     "erDiagram",
     "journey",
     "gantt",
-    "pie",
     "quadrantChart",
     "requirementDiagram",
     "gitGraph",
@@ -118,6 +122,8 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
         "info" => Ok(DiagramKind::Info),
         k if k.starts_with("info%%") => Ok(DiagramKind::Info),
+        "pie" => Ok(DiagramKind::Pie),
+        k if k.starts_with("pie%%") => Ok(DiagramKind::Pie),
         k if k.starts_with("classDiagram") => Ok(DiagramKind::Class),
         k if NOT_YET_PORTED.contains(&k) => Err(Error::new(
             ErrorKind::UnsupportedDiagram,
@@ -141,6 +147,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
         DiagramKind::Info => info::parse(src).map(Diagram::Info),
+        DiagramKind::Pie => pie::parse(src).map(Diagram::Pie),
     }
 }
 
