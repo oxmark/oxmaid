@@ -23,8 +23,19 @@ pub fn parse(src: &str) -> Result<Quadrant> {
         ..Quadrant::default()
     };
     let mut description: Option<(usize, String)> = None;
+    let mut description_open = None;
     let first = std::iter::once((header, rest));
     for (line, mut text) in first.chain(lines.map(|line| (line, line.text))) {
+        if let Some(opening_line) = description_open.take() {
+            text = text.strip_prefix('{').ok_or_else(|| {
+                syntax(
+                    opening_line,
+                    0,
+                    "expected `{` after accessibility description",
+                )
+            })?;
+            description = Some((opening_line, String::new()));
+        }
         if let Some((_, body)) = description.as_mut() {
             if let Some((end, after)) = text.split_once('}') {
                 body.push_str(end);
@@ -45,7 +56,12 @@ pub fn parse(src: &str) -> Result<Quadrant> {
             let byte = offset + text.len() - start.len();
             let column = line.offset + line.text[..byte].chars().count();
             let error = |message| syntax(line.number, column, message);
-            if let Some(body) = keyword(start, "accDescr").and_then(|tail| tail.strip_prefix('{')) {
+            let description_tail = keyword(start, "accDescr");
+            if description_tail.is_some_and(str::is_empty) {
+                description_open = Some(line.number);
+                break;
+            }
+            if let Some(body) = description_tail.and_then(|tail| tail.strip_prefix('{')) {
                 if let Some((desc, after)) = body.split_once('}') {
                     chart.acc_description = decode_source_entities(desc.trim()).into_owned();
                     rest = after;
@@ -69,7 +85,7 @@ pub fn parse(src: &str) -> Result<Quadrant> {
             }
         }
     }
-    if let Some((line, _)) = description {
+    if let Some(line) = description.map(|(line, _)| line).or(description_open) {
         return Err(syntax(line, 0, "unclosed accessibility description"));
     }
     // Mermaid's builder puts later points earlier in the SVG stacking order.

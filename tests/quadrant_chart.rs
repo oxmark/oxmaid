@@ -70,3 +70,12 @@ fn decodes_quadrant_point_entities() {
     let input = "quadrantChart\nclassDef a color:#abc; A:::a: [0.2, 0.7]";
     assert!(render(input).unwrap().contains("fill=\"#abc\""));
 }
+
+#[test]
+fn accepts_quadrant_description_brace_on_next_line() {
+    let input = "quadrantChart\naccDescr\n\n%% metadata\n{\nQuarter one\n}\nA: [0.2, 0.3]";
+    let svg = render(input).unwrap();
+    assert!(svg.contains("<desc>Quarter one</desc>"));
+    assert!(svg.contains(">A</text>"));
+    assert!(parse("quadrantChart\naccDescr\nA: [0.2, 0.3]").is_err());
+}
