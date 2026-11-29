@@ -156,27 +156,29 @@ impl Tree<'_> {
     }
 
     /// `c` and its ancestors, innermost first.
-    fn chain(&self, c: Option<usize>) -> Vec<usize> {
-        std::iter::successors(c, |&k| self.parent(k)).collect()
+    fn chain(&self, c: Option<usize>) -> impl Iterator<Item = usize> + '_ {
+        std::iter::successors(c, |&k| self.parent(k))
     }
 
     fn lca(&self, a: Option<usize>, b: Option<usize>) -> Option<usize> {
-        let pa = self.chain(a);
-        self.chain(b).into_iter().find(|k| pa.contains(k))
+        if a == b {
+            return a;
+        }
+        a?;
+        b?;
+        let pa: Vec<_> = self.chain(a).collect();
+        self.chain(b).find(|k| pa.contains(k))
     }
 
     /// The child of `c` on the way down to `x`, or `None` when `x` is `c`.
     fn child_toward(&self, c: Option<usize>, x: Option<usize>) -> Option<usize> {
-        self.chain(x)
-            .into_iter()
-            .find(|&k| self.parent(k) == c && Some(k) != c)
+        self.chain(x).find(|&k| self.parent(k) == c && Some(k) != c)
     }
 
     /// Padding crossed when going from `c` up to (but excluding) `top`,
     /// leaving through the right side, or the left side when `left`.
     fn padding_up_to(&self, c: Option<usize>, top: Option<usize>, left: bool) -> f64 {
         self.chain(c)
-            .into_iter()
             .take_while(|&k| Some(k) != top)
             .map(|k| {
                 self.clusters[k].padding
@@ -193,6 +195,41 @@ impl Tree<'_> {
 /// (source, target, min length) after cycle breaking; `None` for self loops.
 type EffEdge = Option<(usize, usize, usize)>;
 
+/// Adjacency lists stored contiguously in edge insertion order.
+struct Neighbours {
+    offsets: Vec<usize>,
+    nodes: Vec<usize>,
+}
+
+impl Neighbours {
+    fn new(n: usize, edges: impl Iterator<Item = (usize, usize)> + Clone) -> Self {
+        let mut offsets = vec![0; n + 1];
+        for (a, _) in edges.clone() {
+            offsets[a + 1] += 1;
+        }
+        let mut total = 0;
+        for count in &mut offsets[1..] {
+            let start = total;
+            total += *count;
+            *count = start;
+        }
+        let mut nodes = vec![0; total];
+        for (a, b) in edges {
+            nodes[offsets[a + 1]] = b;
+            offsets[a + 1] += 1;
+        }
+        Self { offsets, nodes }
+    }
+}
+
+impl std::ops::Index<usize> for Neighbours {
+    type Output = [usize];
+
+    fn index(&self, v: usize) -> &[usize] {
+        &self.nodes[self.offsets[v]..self.offsets[v + 1]]
+    }
+}
+
 pub fn layout(
     nodes: &[LayoutNode],
     edges: &[LayoutEdge],
@@ -200,13 +237,6 @@ pub fn layout(
     cfg: &LayoutConfig,
 ) -> Layout {
     let tree = Tree { clusters };
-    let nodes: Vec<LayoutNode> = nodes
-        .iter()
-        .map(|nd| LayoutNode {
-            cluster: nd.cluster.filter(|&c| c < clusters.len()),
-            ..*nd
-        })
-        .collect();
     let n = nodes.len();
     if n == 0 {
         return Layout {
@@ -217,7 +247,7 @@ pub fn layout(
     let valid = |e: &LayoutEdge| e.from < n && e.to < n && e.from != e.to;
 
     let reversed = back_edges(n, edges, &valid);
-    let eff: Vec<EffEdge> = edges
+    let mut eff: Vec<EffEdge> = edges
         .iter()
         .zip(&reversed)
         .map(|(e, &rev)| {
@@ -229,30 +259,22 @@ pub fn layout(
         .collect();
     let rank = assign_ranks(n, &eff);
     // Links between groups: pick the facing members now that ranks are known.
-    let eff: Vec<EffEdge> = eff
-        .iter()
-        .zip(edges)
-        .zip(&reversed)
-        .map(|((e, le), &rev)| {
-            let (mut s, mut t, l) = (*e)?;
-            if !rev {
-                let pick = |list: &[usize], last: bool| {
-                    let it = list.iter().copied().filter(|&v| v < n);
-                    if last {
-                        it.max_by_key(|&v| (rank[v], std::cmp::Reverse(v)))
-                    } else {
-                        it.min_by_key(|&v| (rank[v], v))
-                    }
-                };
-                s = pick(&le.from_any, true).unwrap_or(s);
-                t = pick(&le.to_any, false).unwrap_or(t);
-                if s == t || rank[t] <= rank[s] {
-                    return *e;
-                }
+    for ((e, le), &rev) in eff.iter_mut().zip(edges).zip(&reversed) {
+        if let Some((s, t, l)) = *e {
+            if rev || (le.from_any.is_empty() && le.to_any.is_empty()) {
+                continue;
             }
-            Some((s, t, l))
-        })
-        .collect();
+            let from = le.from_any.iter().copied().filter(|&v| v < n);
+            let to = le.to_any.iter().copied().filter(|&v| v < n);
+            let s = from
+                .max_by_key(|&v| (rank[v], std::cmp::Reverse(v)))
+                .unwrap_or(s);
+            let t = to.min_by_key(|&v| (rank[v], v)).unwrap_or(t);
+            if rank[t] > rank[s] {
+                *e = Some((s, t, l));
+            }
+        }
+    }
 
     // Virtual graph with dummy and label nodes.
     let mut vs: Vec<VNode> = nodes
@@ -263,10 +285,10 @@ pub fn layout(
             h: nd.height,
             kind: Kind::Real,
             rank: r,
-            cluster: nd.cluster,
+            cluster: nd.cluster.filter(|&c| c < clusters.len()),
         })
         .collect();
-    let mut chains: Vec<Vec<usize>> = vec![Vec::new(); edges.len()];
+    let mut chains = vec![0..0; edges.len()];
     let mut label_node: Vec<Option<usize>> = vec![None; edges.len()];
     let mut vedges = Vec::new();
     for (i, e) in eff.iter().enumerate() {
@@ -276,7 +298,8 @@ pub fn layout(
         }
         let (rs, rt) = (rank[s], rank[t]);
         let mid = rs + (rt - rs) / 2;
-        let cluster = tree.lca(nodes[s].cluster, nodes[t].cluster);
+        let cluster = tree.lca(vs[s].cluster, vs[t].cluster);
+        let start = vs.len();
         let mut prev = s;
         for r in rs + 1..rt {
             let id = vs.len();
@@ -300,18 +323,14 @@ pub fn layout(
                 }),
             }
             vedges.push((prev, id));
-            chains[i].push(id);
             prev = id;
         }
+        chains[i] = start..vs.len();
         vedges.push((prev, t));
     }
     let nv = vs.len();
-    let mut up = vec![Vec::new(); nv];
-    let mut down = vec![Vec::new(); nv];
-    for &(a, b) in &vedges {
-        down[a].push(b);
-        up[b].push(a);
-    }
+    let up = Neighbours::new(nv, vedges.iter().map(|&(a, b)| (b, a)));
+    let down = Neighbours::new(nv, vedges.iter().copied());
 
     let layers = order(&vs, &up, &down, n, &tree);
     let mut x = if cfg.elk_ranks {
@@ -349,12 +368,9 @@ pub fn layout(
             if edges[i].rank_only {
                 return EdgeRoute::default();
             }
-            let path: Vec<usize> = std::iter::once(s)
-                .chain(chains[i].iter().copied())
-                .chain([t])
-                .collect();
-            let mut points: Vec<Point> = path.iter().map(|&v| pos(v)).collect();
-            let mut ranks: Vec<usize> = path.iter().map(|&v| vs[v].rank).collect();
+            let path = std::iter::once(s).chain(chains[i].clone()).chain([t]);
+            let mut points: Vec<Point> = path.clone().map(pos).collect();
+            let mut ranks: Vec<usize> = path.map(|v| vs[v].rank).collect();
             if reversed[i] {
                 points.reverse();
                 ranks.reverse();
@@ -454,8 +470,8 @@ fn assign_ranks(n: usize, eff: &[EffEdge]) -> Vec<usize> {
 
 fn order(
     vs: &[VNode],
-    up: &[Vec<usize>],
-    down: &[Vec<usize>],
+    up: &Neighbours,
+    down: &Neighbours,
     n_real: usize,
     tree: &Tree,
 ) -> Vec<Vec<usize>> {
@@ -463,9 +479,13 @@ fn order(
     let mut layers: Vec<Vec<usize>> = vec![Vec::new(); max_rank + 1];
     let mut seen = vec![false; vs.len()];
     let mut starts: Vec<usize> = (0..n_real).collect();
-    starts.sort_by_key(|&v| vs[v].rank);
+    starts.sort_unstable_by_key(|&v| (vs[v].rank, v));
+    let mut stack = Vec::new();
     for s in starts.into_iter().chain(n_real..vs.len()) {
-        let mut stack = vec![s];
+        if seen[s] {
+            continue;
+        }
+        stack.push(s);
         while let Some(v) = stack.pop() {
             if std::mem::replace(&mut seen[v], true) {
                 continue;
@@ -480,25 +500,33 @@ fn order(
             pos[v] = i;
         }
     }
+    let mut counts = Vec::new();
+    let mut best_crossings = crossings(&layers, down, &pos, &mut counts);
+    if best_crossings == 0 {
+        if !tree.clusters.is_empty() {
+            consistent_cluster_order(&mut layers, vs, tree);
+        }
+        return layers;
+    }
     let mut best = layers.clone();
-    let mut best_crossings = crossings(&layers, down, &pos);
+    let mut keys = Vec::new();
     for iter in 0..24 {
         if best_crossings == 0 {
             break;
         }
         if iter % 2 == 0 {
             for layer in layers.iter_mut().skip(1) {
-                sort_layer(layer, up, &mut pos, vs, tree);
+                sort_layer(layer, up, &mut pos, vs, tree, &mut keys);
             }
         } else {
             for r in (0..layers.len() - 1).rev() {
-                sort_layer(&mut layers[r], down, &mut pos, vs, tree);
+                sort_layer(&mut layers[r], down, &mut pos, vs, tree, &mut keys);
             }
         }
-        let c = crossings(&layers, down, &pos);
+        let c = crossings(&layers, down, &pos, &mut counts);
         if c < best_crossings {
             best_crossings = c;
-            best = layers.clone();
+            best.clone_from(&layers);
         }
     }
     if !tree.clusters.is_empty() {
@@ -568,11 +596,15 @@ fn consistent_cluster_order(layers: &mut [Vec<usize>], vs: &[VNode], tree: &Tree
 
 fn sort_layer(
     layer: &mut [usize],
-    neighbours: &[Vec<usize>],
+    neighbours: &Neighbours,
     pos: &mut [usize],
     vs: &[VNode],
     tree: &Tree,
+    keys: &mut Vec<(f64, usize)>,
 ) {
+    if layer.len() < 2 {
+        return;
+    }
     let bary = |v: usize| {
         let ns = &neighbours[v];
         if ns.is_empty() {
@@ -581,6 +613,18 @@ fn sort_layer(
             ns.iter().map(|&u| pos[u] as f64).sum::<f64>() / ns.len() as f64
         }
     };
+    if tree.clusters.is_empty() {
+        keys.clear();
+        keys.extend(layer.iter().map(|&v| (bary(v), v)));
+        // The sweep's old slot breaks equal barycenters in the same order
+        // as the stable sort used for clustered layers.
+        keys.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then_with(|| pos[a.1].cmp(&pos[b.1])));
+        for (i, (slot, &(_, v))) in layer.iter_mut().zip(keys.iter()).enumerate() {
+            *slot = v;
+            pos[v] = i;
+        }
+        return;
+    }
     let sorted = arrange(None, layer, vs, tree, &bary, &|_, members| {
         members.iter().map(|&v| bary(v)).sum::<f64>() / members.len() as f64
     });
@@ -590,10 +634,14 @@ fn sort_layer(
     }
 }
 
-fn crossings(layers: &[Vec<usize>], down: &[Vec<usize>], pos: &[usize]) -> usize {
+fn crossings(
+    layers: &[Vec<usize>],
+    down: &Neighbours,
+    pos: &[usize],
+    counts: &mut Vec<usize>,
+) -> usize {
     let mut total = 0;
     // Fenwick tree of target positions from earlier sources in this rank.
-    let mut counts = Vec::<usize>::new();
     for pair in layers.windows(2) {
         let mut seen = 0;
         counts.resize(pair[1].len() + 1, 0);
@@ -628,14 +676,21 @@ pub const PORT_MARGIN: f64 = 10.0;
 /// Offsets from the node center of the ports of `v` towards `ns` (its
 /// neighbours in one adjacent rank), in the same order as `ns`: links are
 /// spread evenly over the side, in the order of the nodes they lead to.
-fn port_offsets(vs: &[VNode], v: usize, ns: &[usize], slot: &[usize]) -> Vec<f64> {
+fn port_offsets(
+    vs: &[VNode],
+    v: usize,
+    ns: &[usize],
+    slot: &[usize],
+    idx: &mut Vec<usize>,
+) -> Vec<f64> {
     let k = ns.len();
-    let mut out = vec![0.0; k];
     if k < 2 {
-        return out;
+        return Vec::new();
     }
-    let mut idx: Vec<usize> = (0..k).collect();
-    idx.sort_by_key(|&i| (slot[ns[i]], i));
+    let mut out = vec![0.0; k];
+    idx.clear();
+    idx.extend(0..k);
+    idx.sort_unstable_by_key(|&i| (slot[ns[i]], i));
     let w = vs[v].w;
     let usable = (w - 2.0 * PORT_MARGIN).max(0.0);
     for (j, &i) in idx.iter().enumerate() {
@@ -651,8 +706,8 @@ fn port_offsets(vs: &[VNode], v: usize, ns: &[usize], slot: &[usize]) -> Vec<f64
 fn brandes_koepf(
     vs: &[VNode],
     layers: &[Vec<usize>],
-    up: &[Vec<usize>],
-    down: &[Vec<usize>],
+    up: &Neighbours,
+    down: &Neighbours,
     cfg: &LayoutConfig,
     tree: &Tree,
 ) -> Vec<f64> {
@@ -663,11 +718,12 @@ fn brandes_koepf(
             slot[v] = i;
         }
     }
+    let mut port_order = Vec::new();
     let top_ports: Vec<Vec<f64>> = (0..nv)
-        .map(|v| port_offsets(vs, v, &up[v], &slot))
+        .map(|v| port_offsets(vs, v, &up[v], &slot, &mut port_order))
         .collect();
     let bottom_ports: Vec<Vec<f64>> = (0..nv)
-        .map(|v| port_offsets(vs, v, &down[v], &slot))
+        .map(|v| port_offsets(vs, v, &down[v], &slot, &mut port_order))
         .collect();
     // Port of `v` on the link to `u`, on the top side or the bottom side.
     let port = |v: usize, u: usize, top: bool| {
@@ -676,7 +732,11 @@ fn brandes_koepf(
         } else {
             (&down[v], &bottom_ports[v])
         };
-        ns.iter().position(|&x| x == u).map_or(0.0, |i| offs[i])
+        if offs.is_empty() {
+            0.0
+        } else {
+            ns.iter().position(|&x| x == u).map_or(0.0, |i| offs[i])
+        }
     };
     let inner = |v: usize| vs[v].kind != Kind::Real;
     // Type 1 conflicts: a segment between two dummies wins over any other
@@ -709,6 +769,7 @@ fn brandes_koepf(
     }
 
     let mut results: Vec<(bool, Vec<f64>)> = Vec::with_capacity(4);
+    let mut ns = Vec::new();
     for (to_prev, from_left) in [(true, true), (true, false), (false, true), (false, false)] {
         // Mirrored coordinates when scanning from the right.
         let sign = if from_left { 1.0 } else { -1.0 };
@@ -733,15 +794,13 @@ fn brandes_koepf(
         for layer in order.iter().skip(1) {
             let mut r: Option<usize> = None;
             for &v in layer {
-                let mut ns: Vec<usize> = if to_prev {
-                    up[v].clone()
-                } else {
-                    down[v].clone()
-                };
-                if ns.is_empty() {
+                let neighbours = if to_prev { &up[v] } else { &down[v] };
+                if neighbours.is_empty() {
                     continue;
                 }
-                ns.sort_by_key(|&u| pos(u));
+                ns.clear();
+                ns.extend_from_slice(neighbours);
+                ns.sort_unstable_by_key(|&u| pos(u));
                 ns.dedup();
                 let d = ns.len();
                 for m in [(d - 1) / 2, d / 2] {
@@ -848,8 +907,7 @@ fn topo_order(
     preds: &[Vec<(usize, f64)>],
     succs: &[Vec<(usize, f64)>],
 ) -> Vec<usize> {
-    let mut indeg: std::collections::HashMap<usize, usize> =
-        roots.iter().map(|&r| (r, preds[r].len())).collect();
+    let mut indeg: Vec<usize> = preds.iter().map(Vec::len).collect();
     let mut stack: Vec<usize> = roots
         .iter()
         .copied()
@@ -860,7 +918,7 @@ fn topo_order(
     while let Some(b) = stack.pop() {
         out.push(b);
         for &(c, _) in &succs[b] {
-            let d = indeg.get_mut(&c).expect("successors are roots");
+            let d = &mut indeg[c];
             *d -= 1;
             if *d == 0 {
                 stack.push(c);
@@ -897,8 +955,8 @@ fn edge_weight(vs: &[VNode], a: usize, b: usize) -> f64 {
 fn place_x(
     vs: &[VNode],
     layers: &[Vec<usize>],
-    up: &[Vec<usize>],
-    down: &[Vec<usize>],
+    up: &Neighbours,
+    down: &Neighbours,
     cfg: &LayoutConfig,
     tree: &Tree,
 ) -> Vec<f64> {
@@ -1012,7 +1070,7 @@ fn separate_clusters(
     }
     for &k in &children {
         let members: Vec<usize> = (0..vs.len())
-            .filter(|&v| tree.chain(vs[v].cluster).contains(&k))
+            .filter(|&v| tree.chain(vs[v].cluster).any(|ancestor| ancestor == k))
             .collect();
         if !members.is_empty() {
             items.push(Item {
@@ -1109,7 +1167,7 @@ fn place_y(
     for (k, cl) in tree.clusters.iter().enumerate() {
         let ranks = vs
             .iter()
-            .filter(|v| tree.chain(v.cluster).contains(&k))
+            .filter(|v| tree.chain(v.cluster).any(|ancestor| ancestor == k))
             .map(|v| v.rank);
         let (r0, r1) = ranks.fold((usize::MAX, 0), |(a, b), r| (a.min(r), b.max(r)));
         if r0 <= r1 {
@@ -1167,9 +1225,12 @@ mod tests {
     #[test]
     fn crossings_ignore_shared_endpoints_and_count_parallel_links() {
         let ranks = [vec![0, 1, 2], vec![3, 4, 5]];
-        let down = [vec![4, 5, 4], vec![3, 4], vec![3], vec![], vec![], vec![]];
+        let down = Neighbours::new(
+            6,
+            [(0, 4), (0, 5), (0, 4), (1, 3), (1, 4), (2, 3)].into_iter(),
+        );
         let pos = [0, 1, 2, 0, 1, 2];
-        assert_eq!(crossings(&ranks, &down, &pos), 8);
+        assert_eq!(crossings(&ranks, &down, &pos, &mut Vec::new()), 8);
     }
 
     #[test]
