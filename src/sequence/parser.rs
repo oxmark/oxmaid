@@ -20,9 +20,12 @@ use crate::Result;
 
 /// Parses a sequence diagram source (front matter and header included).
 pub fn parse(src: &str) -> Result<SequenceDiagram> {
-    let split = source::split(src);
-    let config =
-        DiagramConfig::from_source(split.front_matter.as_deref(), &split.directives, "sequence");
+    let config = if src.trim_start().starts_with("---") || src.contains("%%{") {
+        let split = source::split(src);
+        DiagramConfig::from_source(split.front_matter.as_deref(), &split.directives, "sequence")
+    } else {
+        DiagramConfig::from_source(None, &[], "sequence")
+    };
     let prepared = Prepared::new(src);
     let tokens = Lexer::new(&prepared.text).tokenize().map_err(|i| {
         let (l, c) = prepared.line_col(i);
@@ -203,11 +206,17 @@ impl T {
     }
 }
 
-#[derive(Debug, Clone)]
-struct Tok {
+#[derive(Debug, Clone, Copy)]
+struct Tok<'a> {
     t: T,
-    text: String,
+    text: &'a [char],
     pos: usize,
+}
+
+impl Tok<'_> {
+    fn string(self) -> String {
+        self.text.iter().collect()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -249,6 +258,16 @@ fn is_word(c: char) -> bool {
 
 fn is_line_end(c: char) -> bool {
     matches!(c, '\n' | '\r' | '\u{2028}' | '\u{2029}')
+}
+
+fn trim_chars(mut text: &[char]) -> &[char] {
+    while matches!(text, [first, ..] if is_space(*first)) {
+        text = &text[1..];
+    }
+    while matches!(text, [.., last] if is_space(*last)) {
+        text = &text[..text.len() - 1];
+    }
+    text
 }
 
 fn js_trim(s: &str) -> String {
@@ -350,7 +369,7 @@ impl<'a> Lexer<'a> {
         self.s[from..].iter().take_while(|&&c| f(c)).count()
     }
 
-    fn tokenize(mut self) -> std::result::Result<Vec<Tok>, usize> {
+    fn tokenize(mut self) -> std::result::Result<Vec<Tok<'a>>, usize> {
         let mut out = Vec::new();
         loop {
             let t = self.next()?;
@@ -362,12 +381,12 @@ impl<'a> Lexer<'a> {
         }
     }
 
-    fn next(&mut self) -> std::result::Result<Tok, usize> {
+    fn next(&mut self) -> std::result::Result<Tok<'a>, usize> {
         loop {
             if self.done {
                 return Ok(Tok {
                     t: T::Eof,
-                    text: String::new(),
+                    text: &[],
                     pos: self.pos,
                 });
             }
@@ -379,16 +398,16 @@ impl<'a> Lexer<'a> {
                 if self.pos >= self.s.len() {
                     return Ok(Tok {
                         t: T::Eof,
-                        text: String::new(),
+                        text: &[],
                         pos: self.pos,
                     });
                 }
                 return Err(self.pos);
             };
             let start = self.pos;
-            let text: String = self.s[start..start + len].iter().collect();
+            let text = &self.s[start..start + len];
             self.pos += len;
-            let tok = |t: T, text: String| Tok {
+            let tok = |t: T, text| Tok {
                 t,
                 text,
                 pos: start,
@@ -396,14 +415,14 @@ impl<'a> Lexer<'a> {
             match act {
                 Act::Skip => continue,
                 Act::Tok(t) => return Ok(tok(t, text)),
-                Act::Trim(t) => return Ok(tok(t, js_trim(&text))),
+                Act::Trim(t) => return Ok(tok(t, trim_chars(text))),
                 Act::Begin(s, t) => {
                     self.states.push(s);
                     return Ok(tok(t, text));
                 }
                 Act::TrimBegin(s, t) => {
                     self.states.push(s);
-                    return Ok(tok(t, js_trim(&text)));
+                    return Ok(tok(t, trim_chars(text)));
                 }
                 Act::Pop(t) => {
                     self.pop();
@@ -411,7 +430,7 @@ impl<'a> Lexer<'a> {
                 }
                 Act::PopTrim(t) => {
                     self.pop();
-                    return Ok(tok(t, js_trim(&text)));
+                    return Ok(tok(t, trim_chars(text)));
                 }
                 Act::PopPop(t) => {
                     self.pop();
@@ -819,7 +838,7 @@ struct Msg {
 }
 
 fn parse_message(s: &str) -> Msg {
-    let t = js_trim(s);
+    let t = s.trim_matches(is_space);
     let (wrap, rest) = if let Some(r) = t.strip_prefix(":wrap:").or_else(|| t.strip_prefix("wrap:"))
     {
         (Some(true), r)
@@ -829,7 +848,7 @@ fn parse_message(s: &str) -> Msg {
     {
         (Some(false), r)
     } else {
-        (None, t.as_str())
+        (None, t)
     };
     Msg {
         text: js_trim(rest),
@@ -873,7 +892,7 @@ enum Op {
 }
 
 struct Parser<'a> {
-    toks: &'a [Tok],
+    toks: &'a [Tok<'a>],
     i: usize,
     src: &'a Prepared,
     ops: Vec<(usize, Op)>,
@@ -882,13 +901,13 @@ struct Parser<'a> {
     acc_descr: Option<String>,
 }
 
-impl Parser<'_> {
+impl<'a> Parser<'a> {
     fn peek(&self) -> T {
         self.toks[self.i].t
     }
 
-    fn bump(&mut self) -> Tok {
-        let t = self.toks[self.i].clone();
+    fn bump(&mut self) -> Tok<'a> {
+        let t = self.toks[self.i];
         if self.i + 1 < self.toks.len() {
             self.i += 1;
         }
@@ -899,7 +918,7 @@ impl Parser<'_> {
         let tok = &self.toks[self.i];
         let (l, c) = self.src.line_col(tok.pos);
         let got = match tok.t {
-            T::Actor | T::Invalid | T::Txt if !tok.text.is_empty() => format!("`{}`", tok.text),
+            T::Actor | T::Invalid | T::Txt if !tok.text.is_empty() => format!("`{}`", tok.string()),
             t => t.describe().to_string(),
         };
         Error::new(
@@ -910,7 +929,7 @@ impl Parser<'_> {
         )
     }
 
-    fn expect(&mut self, t: T, what: &str) -> Result<Tok> {
+    fn expect(&mut self, t: T, what: &str) -> Result<Tok<'a>> {
         if self.peek() == t {
             Ok(self.bump())
         } else {
@@ -946,15 +965,16 @@ impl Parser<'_> {
 
     fn actor(&mut self) -> Result<String> {
         match self.peek() {
-            T::Actor | T::Link => Ok(self.bump().text),
+            T::Actor | T::Link => Ok(self.bump().string()),
             _ => Err(self.error("a participant")),
         }
     }
 
     fn text2(&mut self) -> Result<Msg> {
         let t = self.expect(T::Txt, "`:` and a text")?;
-        let trimmed = js_trim(&t.text);
-        Ok(parse_message(trimmed.get(1..).unwrap_or("")))
+        let trimmed = trim_chars(t.text);
+        let text: String = trimmed.get(1..).unwrap_or_default().iter().collect();
+        Ok(parse_message(&text))
     }
 
     fn newline(&mut self) -> Result<()> {
@@ -975,7 +995,7 @@ impl Parser<'_> {
             }
             T::Box => {
                 self.bump();
-                let rest = self.expect(T::RestOfLine, "a box title")?.text;
+                let rest = self.expect(T::RestOfLine, "a box title")?.string();
                 self.emit(pos, Op::BoxStart(rest));
                 loop {
                     match self.peek() {
@@ -1013,9 +1033,9 @@ impl Parser<'_> {
                 self.bump();
                 let auto = match self.peek() {
                     T::Num => {
-                        let start = self.bump().text.parse::<f64>().ok();
+                        let start = self.bump().string().parse::<f64>().ok();
                         if self.peek() == T::Num {
-                            let step = self.bump().text.parse::<f64>().ok();
+                            let step = self.bump().string().parse::<f64>().ok();
                             Autonumber {
                                 start,
                                 step,
@@ -1110,35 +1130,35 @@ impl Parser<'_> {
                 Ok(())
             }
             T::Title => {
-                let t = self.bump().text;
+                let t = self.bump().string();
                 self.title = Some(t.chars().skip(6).collect());
                 Ok(())
             }
             T::LegacyTitle => {
-                let t = self.bump().text;
+                let t = self.bump().string();
                 self.title = Some(t.chars().skip(7).collect());
                 Ok(())
             }
             T::AccTitle => {
                 self.bump();
-                let v = self.expect(T::AccTitleValue, "a title")?.text;
+                let v = self.expect(T::AccTitleValue, "a title")?.string();
                 self.acc_title = Some(js_trim(&v));
                 Ok(())
             }
             T::AccDescr => {
                 self.bump();
-                let v = self.expect(T::AccDescrValue, "a description")?.text;
+                let v = self.expect(T::AccDescrValue, "a description")?.string();
                 self.acc_descr = Some(js_trim(&v));
                 Ok(())
             }
             T::AccDescrMultilineValue => {
-                let v = self.bump().text;
+                let v = self.bump().string();
                 self.acc_descr = Some(js_trim(&v));
                 Ok(())
             }
             T::Loop | T::Rect | T::Opt | T::Break => {
                 let kw = self.bump().t;
-                let rest = self.expect(T::RestOfLine, "text")?.text;
+                let rest = self.expect(T::RestOfLine, "text")?.string();
                 let (start, end) = match kw {
                     T::Loop => (LineType::LoopStart, LineType::LoopEnd),
                     T::Rect => (LineType::RectStart, LineType::RectEnd),
@@ -1153,7 +1173,7 @@ impl Parser<'_> {
             }
             T::Alt | T::Par | T::ParOver | T::Critical => {
                 let kw = self.bump().t;
-                let rest = self.expect(T::RestOfLine, "text")?.text;
+                let rest = self.expect(T::RestOfLine, "text")?.string();
                 let (start, sep_tok, sep, end) = match kw {
                     T::Alt => (
                         LineType::AltStart,
@@ -1185,7 +1205,7 @@ impl Parser<'_> {
                     self.document(&[T::End, sep_tok])?;
                     if self.peek() == sep_tok {
                         let tok = self.bump();
-                        let rest = self.expect(T::RestOfLine, "text")?.text;
+                        let rest = self.expect(T::RestOfLine, "text")?.string();
                         self.emit(tok.pos, Op::Block(sep, Some(parse_message(&rest))));
                     } else {
                         break;
@@ -1202,7 +1222,7 @@ impl Parser<'_> {
     fn participant(&mut self, pos: usize, create: bool) -> Result<()> {
         let kw = self.bump().t;
         let actor = match self.peek() {
-            T::Actor => self.bump().text,
+            T::Actor => self.bump().string(),
             _ => return Err(self.error("a participant name")),
         };
         if kw == T::Destroy {
@@ -1226,14 +1246,14 @@ impl Parser<'_> {
         let mut config = None;
         if self.peek() == T::ConfigStart {
             self.bump();
-            let content = self.expect(T::ConfigContent, "participant data")?.text;
+            let content = self.expect(T::ConfigContent, "participant data")?.string();
             self.expect(T::ConfigEnd, "`}`")?;
             config = Some(js_trim(&content));
         }
         let mut description = None;
         if self.peek() == T::As {
             self.bump();
-            let rest = self.expect(T::RestOfLine, "an alias")?.text;
+            let rest = self.expect(T::RestOfLine, "an alias")?.string();
             description = Some(parse_message(&rest));
         }
         self.newline()?;
@@ -1296,48 +1316,40 @@ impl Parser<'_> {
         let to = self.actor()?;
         let msg = self.text2()?;
         self.newline()?;
-        self.emit(pos, participant(&from));
-        self.emit(pos, participant(&to));
-        let message = |activate: bool, central: Option<LineType>| Op::Message {
-            from: from.clone(),
-            to: to.clone(),
-            kind,
-            msg: msg.clone(),
-            activate,
-            central,
+        use LineType::*;
+        let (activate, central, to_signal, from_signal) = match (central_from, m) {
+            (false, Mod::Plus) => (true, None, Some(ActiveStart), None),
+            (false, Mod::Minus) => (false, None, None, Some(ActiveEnd)),
+            (false, Mod::Central) => (true, Some(CentralConnection), Some(CentralConnection), None),
+            (true, Mod::None) => (
+                false,
+                Some(CentralConnectionReverse),
+                None,
+                Some(CentralConnectionReverse),
+            ),
+            (true, Mod::Central) => (
+                true,
+                Some(CentralConnectionDual),
+                Some(CentralConnection),
+                Some(CentralConnectionReverse),
+            ),
+            _ => (false, None, None, None),
         };
-        match (central_from, m) {
-            (false, Mod::Plus) => {
-                self.emit(pos, message(true, None));
-                self.emit(pos, Op::Signal(to.clone(), LineType::ActiveStart));
-            }
-            (false, Mod::Minus) => {
-                self.emit(pos, message(false, None));
-                self.emit(pos, Op::Signal(from.clone(), LineType::ActiveEnd));
-            }
-            (false, Mod::Central) => {
-                self.emit(pos, message(true, Some(LineType::CentralConnection)));
-                self.emit(pos, Op::Signal(to.clone(), LineType::CentralConnection));
-            }
-            (true, Mod::None) => {
-                self.emit(
-                    pos,
-                    message(false, Some(LineType::CentralConnectionReverse)),
-                );
-                self.emit(
-                    pos,
-                    Op::Signal(from.clone(), LineType::CentralConnectionReverse),
-                );
-            }
-            (true, Mod::Central) => {
-                self.emit(pos, message(true, Some(LineType::CentralConnectionDual)));
-                self.emit(pos, Op::Signal(to.clone(), LineType::CentralConnection));
-                self.emit(
-                    pos,
-                    Op::Signal(from.clone(), LineType::CentralConnectionReverse),
-                );
-            }
-            _ => self.emit(pos, message(false, None)),
+        let to_signal = to_signal.map(|kind| Op::Signal(to.clone(), kind));
+        let from_signal = from_signal.map(|kind| Op::Signal(from.clone(), kind));
+        self.emit(
+            pos,
+            Op::Message {
+                from,
+                to,
+                kind,
+                msg,
+                activate,
+                central,
+            },
+        );
+        for signal in [to_signal, from_signal].into_iter().flatten() {
+            self.emit(pos, signal);
         }
         Ok(())
     }
@@ -1362,6 +1374,7 @@ struct Db {
     index: HashMap<String, usize>,
     prev_actor: Option<String>,
     messages: Vec<Message>,
+    activations: HashMap<String, usize>,
     boxes: Vec<ParticipantBox>,
     current_box: Option<usize>,
     created: Vec<(String, usize)>,
@@ -1456,16 +1469,6 @@ impl Db {
         Ok(())
     }
 
-    fn activation_count(&self, part: &str) -> i64 {
-        self.messages
-            .iter()
-            .fold(0, |n, m| match (m.kind, m.from.as_deref()) {
-                (LineType::ActiveStart, Some(f)) if f == part => n + 1,
-                (LineType::ActiveEnd, Some(f)) if f == part => n - 1,
-                _ => n,
-            })
-    }
-
     fn push(&mut self, kind: LineType, from: Option<String>, to: Option<String>, msg: Option<Msg>) {
         let (text, wrap) = match msg {
             Some(m) => (m.text, m.wrap.unwrap_or(self.auto_wrap)),
@@ -1531,6 +1534,8 @@ impl Db {
                 activate,
                 central,
             } => {
+                self.add_actor(&from, None, None, None)?;
+                self.add_actor(&to, None, None, None)?;
                 if let Some(c) = &self.last_created {
                     if *c != to {
                         return Err(format!(
@@ -1552,10 +1557,24 @@ impl Db {
                 m.central = central;
             }
             Op::Signal(actor, kind) => {
-                if kind == LineType::ActiveEnd && self.activation_count(&actor) < 1 {
-                    return Err(format!(
-                        "trying to deactivate an inactive participant (`{actor}`)"
-                    ));
+                match kind {
+                    LineType::ActiveStart => {
+                        if let Some(count) = self.activations.get_mut(&actor) {
+                            *count += 1;
+                        } else {
+                            self.activations.insert(actor.clone(), 1);
+                        }
+                    }
+                    LineType::ActiveEnd => {
+                        if let Some(count) = self.activations.get_mut(&actor).filter(|n| **n > 0) {
+                            *count -= 1;
+                        } else {
+                            return Err(format!(
+                                "trying to deactivate an inactive participant (`{actor}`)"
+                            ));
+                        }
+                    }
+                    _ => {}
                 }
                 self.push(kind, Some(actor), None, None);
             }
@@ -1904,7 +1923,11 @@ pub(crate) fn sanitize_text(s: &str) -> String {
         }
     }
     out.push_str(rest);
-    out.replace('>', "&gt;")
+    if out.contains('>') {
+        out.replace('>', "&gt;")
+    } else {
+        out
+    }
 }
 
 /// `replace(/\n\s+/g, '\n')`
@@ -1934,6 +1957,16 @@ mod tests {
             .into_iter()
             .map(|t| t.t)
             .collect()
+    }
+
+    #[test]
+    fn activation_counts_include_nested_and_implicit_signals() {
+        let src = "sequenceDiagram\nA->>+B: first\nactivate B\nB-->>-A: second\ndeactivate B\n";
+        let diagram = parse(src).unwrap();
+        assert_eq!(diagram.messages.len(), 6);
+        let err = parse(&format!("{src}deactivate B\n")).unwrap_err();
+        assert_eq!((err.line(), err.column()), (6, 1));
+        assert!(err.message().contains("inactive participant"));
     }
 
     #[test]

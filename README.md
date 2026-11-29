@@ -206,6 +206,10 @@ Layout and text measurement are shared.
 5. Performance work: benchmarks against Mermaid, byte-level parsing,
    faster crossing counts for large graphs.
 
+Run `cargo bench --bench performance` for Oxmaid's performance suite. See
+[the performance report](docs/performance.md) for workloads, results, and
+instructions to compare revisions.
+
 ## Contributing
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org)

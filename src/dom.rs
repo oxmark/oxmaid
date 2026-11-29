@@ -3,12 +3,14 @@
 //! then serialization the way a browser's `innerHTML` writes it. Renderers that
 //! follow Mermaid step by step use it to produce the same element order.
 
+use std::borrow::Cow;
+
 /// Index of a node in a [`Dom`].
 pub(crate) type NodeId = usize;
 
 struct Node {
     tag: &'static str,
-    attrs: Vec<(&'static str, String)>,
+    attrs: Vec<(&'static str, Cow<'static, str>)>,
     style: Vec<(&'static str, String)>,
     text: Option<String>,
     children: Vec<NodeId>,
@@ -84,7 +86,12 @@ impl Dom {
     }
 
     /// Sets an attribute, keeping its position if it already exists.
-    pub fn attr(&mut self, id: NodeId, name: &'static str, value: impl Into<String>) -> &mut Self {
+    pub fn attr(
+        &mut self,
+        id: NodeId,
+        name: &'static str,
+        value: impl Into<Cow<'static, str>>,
+    ) -> &mut Self {
         if name == "xlink:href" {
             self.attr(Self::ROOT, "xmlns:xlink", "http://www.w3.org/1999/xlink");
         }
@@ -212,7 +219,7 @@ pub(crate) fn js_num(v: f64) -> String {
     }
     let a = v.abs();
     if (1e-6..1e21).contains(&a) {
-        return format!("{v}");
+        return crate::svg::Decimal(v).to_string();
     }
     // Exponent form: `1e-7`, `1.5e+21`.
     let s = format!("{v:e}");
@@ -230,11 +237,11 @@ pub(crate) fn js_num(v: f64) -> String {
 pub(crate) fn normalize_color(v: &str) -> Option<String> {
     let v = v.trim();
     if let Some(hex) = v.strip_prefix('#') {
-        let digits: Vec<u8> = hex
-            .chars()
-            .map(|c| c.to_digit(16).map(|d| d as u8))
-            .collect::<Option<_>>()?;
-        let (r, g, b, a) = match digits.len() {
+        let mut digits = [0; 8];
+        for (digit, byte) in digits.get_mut(..hex.len())?.iter_mut().zip(hex.bytes()) {
+            *digit = char::from(byte).to_digit(16)? as u8;
+        }
+        let (r, g, b, a) = match hex.len() {
             3 => (digits[0] * 17, digits[1] * 17, digits[2] * 17, None),
             4 => (
                 digits[0] * 17,
