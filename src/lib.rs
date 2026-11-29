@@ -25,6 +25,7 @@ pub mod flowchart;
 mod font_metrics;
 mod font_metrics_svg;
 pub mod gantt;
+pub mod gitgraph;
 pub mod info;
 pub mod ishikawa;
 mod jison;
@@ -63,6 +64,7 @@ pub enum DiagramKind {
     Flowchart,
     Sequence,
     Class,
+    GitGraph,
     UseCase,
     Cynefin,
     Architecture,
@@ -94,6 +96,7 @@ pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
+    GitGraph(gitgraph::GitGraph),
     UseCase(usecase::UseCase),
     Cynefin(cynefin::Cynefin),
     Architecture(architecture::Architecture),
@@ -124,6 +127,7 @@ impl Diagram {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::GitGraph(_) => DiagramKind::GitGraph,
             Diagram::UseCase(_) => DiagramKind::UseCase,
             Diagram::Cynefin(_) => DiagramKind::Cynefin,
             Diagram::Architecture(_) => DiagramKind::Architecture,
@@ -155,6 +159,7 @@ impl Diagram {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::GitGraph(d) => gitgraph::render(d, options),
             Diagram::UseCase(d) => usecase::render(d, options),
             Diagram::Cynefin(d) => cynefin::render(d, options),
             Diagram::Architecture(d) => architecture::render(d, options),
@@ -196,6 +201,8 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        "gitGraph" => Ok(DiagramKind::GitGraph),
+        k if k.starts_with("gitGraph:") || k.starts_with("gitGraph%%") => Ok(DiagramKind::GitGraph),
         "usecase-beta" => Ok(DiagramKind::UseCase),
         "cynefin-beta" => Ok(DiagramKind::Cynefin),
         k if k.starts_with("cynefin-beta:") || k.starts_with("cynefin-beta%%") => {
@@ -282,6 +289,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::GitGraph => gitgraph::parse(src).map(Diagram::GitGraph),
         DiagramKind::UseCase => usecase::parse(src).map(Diagram::UseCase),
         DiagramKind::Cynefin => cynefin::parse(src).map(Diagram::Cynefin),
         DiagramKind::Architecture => architecture::parse(src).map(Diagram::Architecture),
