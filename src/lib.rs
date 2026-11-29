@@ -22,6 +22,7 @@ mod font_metrics;
 mod font_metrics_svg;
 pub mod info;
 mod jison;
+pub mod kanban;
 pub mod layout;
 mod options;
 pub mod packet;
@@ -47,6 +48,7 @@ pub enum DiagramKind {
     Flowchart,
     Sequence,
     Class,
+    Kanban,
     XYChart,
     Radar,
     Quadrant,
@@ -62,6 +64,7 @@ pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
+    Kanban(kanban::Kanban),
     XYChart(xychart::XYChart),
     Radar(radar::Radar),
     Quadrant(quadrant_chart::Quadrant),
@@ -76,6 +79,7 @@ impl Diagram {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::Kanban(_) => DiagramKind::Kanban,
             Diagram::XYChart(_) => DiagramKind::XYChart,
             Diagram::Radar(_) => DiagramKind::Radar,
             Diagram::Quadrant(_) => DiagramKind::Quadrant,
@@ -91,6 +95,7 @@ impl Diagram {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::Kanban(d) => kanban::render(d, options),
             Diagram::XYChart(d) => xychart::render(d, options),
             Diagram::Radar(d) => radar::render(d, options),
             Diagram::Quadrant(d) => quadrant_chart::render(d, options),
@@ -120,7 +125,6 @@ const NOT_YET_PORTED: &[&str] = &[
     "zenuml",
     "sankey-beta",
     "block-beta",
-    "kanban",
     "architecture-beta",
 ];
 
@@ -136,6 +140,8 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        "kanban" => Ok(DiagramKind::Kanban),
+        k if k.starts_with("kanban%%") => Ok(DiagramKind::Kanban),
         "xychart" | "xychart-beta" => Ok(DiagramKind::XYChart),
         k if k.starts_with("xychart%%") || k.starts_with("xychart-beta%%") => {
             Ok(DiagramKind::XYChart)
@@ -174,6 +180,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::Kanban => kanban::parse(src).map(Diagram::Kanban),
         DiagramKind::XYChart => xychart::parse(src).map(Diagram::XYChart),
         DiagramKind::Radar => radar::parse(src).map(Diagram::Radar),
         DiagramKind::Quadrant => quadrant_chart::parse(src).map(Diagram::Quadrant),
