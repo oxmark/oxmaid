@@ -55,7 +55,7 @@ fn parse_graph(src: &str, agentflow: bool) -> Result<Flowchart> {
     }
     p.chart.title = p.chart.config.title.clone();
     let mut header = false;
-    for_each_chunk(&source.lines, swimlane, |chunk| {
+    for_each_chunk(&source.lines, swimlane || agentflow, agentflow, |chunk| {
         if header && p.accessibility(chunk)? {
             return Ok(());
         }
@@ -104,6 +104,7 @@ struct Chunk {
 fn for_each_chunk(
     lines: &[Line<'_>],
     join_links: bool,
+    join_after_agentflow_link: bool,
     mut visit: impl FnMut(&Chunk) -> Result<()>,
 ) -> Result<()> {
     let mut chunk = Chunk {
@@ -132,6 +133,7 @@ fn for_each_chunk(
             chars.for_each(&mut push);
         }
         open = is_unclosed(&chunk.text)
+            || join_after_agentflow_link && agentflow_link_needs_target(line.text)
             || join_links
                 && lines.get(index + 1).is_some_and(|line| {
                     ["--", "-.", "==", "~~~", "o--", "x--", "<--", "<-."]
@@ -148,6 +150,19 @@ fn for_each_chunk(
         visit(&chunk)?;
     }
     Ok(())
+}
+
+fn agentflow_link_needs_target(line: &str) -> bool {
+    let last = line.trim_end();
+    let last = last
+        .strip_suffix('|')
+        .and_then(|s| s.rsplit_once('|'))
+        .map_or(last, |(before_label, _)| before_label.trim_end());
+    if let Some(stem) = last.strip_suffix(['>', 'x']) {
+        return stem.ends_with("--");
+    }
+    let stem = last.trim_end_matches('-');
+    stem.len() != last.len() && stem.ends_with('.') && stem.trim_end_matches('.').ends_with('-')
 }
 
 /// Marks the start of a named entity (`#quot;` in the source).

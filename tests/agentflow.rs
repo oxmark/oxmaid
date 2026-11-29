@@ -240,3 +240,43 @@ end"#;
         assert!(svg.contains(label), "missing {label} in SVG");
     }
 }
+
+#[test]
+fn joins_continued_agentflow_edges() {
+    let source = r#"agentflow-beta LR
+a["First"] -->
+  b["Second"]
+b
+  --x c["Third"]
+c -..-
+  doc["Document"]
+c -->|look up|
+  d["Result"]"#;
+    let agent = model(source);
+    let edges: Vec<_> = agent
+        .graph
+        .edges
+        .iter()
+        .zip(&agent.edge_kinds)
+        .map(|(edge, kind)| {
+            let (EdgeEnd::Node(a), EdgeEnd::Node(b)) = (edge.from, edge.to) else {
+                panic!("expected two node endpoints");
+            };
+            (
+                agent.graph.nodes[a].id.as_str(),
+                agent.graph.nodes[b].id.as_str(),
+                *kind,
+                edge.label.as_deref(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        edges,
+        [
+            ("a", "b", EdgeKind::Sequence, None),
+            ("b", "c", EdgeKind::Failure, None),
+            ("c", "doc", EdgeKind::Reference, None),
+            ("c", "d", EdgeKind::Sequence, Some("look up")),
+        ],
+    );
+}
