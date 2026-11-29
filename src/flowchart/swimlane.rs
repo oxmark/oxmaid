@@ -5,6 +5,7 @@ use crate::elk::{self, End, Geometry, Graph, Rect};
 use crate::flowchart::{EdgeEnd, Flowchart, Subgraph};
 use crate::layout::Point;
 use crate::svg::num;
+use std::collections::{BTreeSet, HashMap};
 use std::fmt::Write;
 
 pub(crate) fn finalize_chart(chart: &mut Flowchart, lost_members: &[bool]) {
@@ -346,10 +347,35 @@ pub(crate) fn geometry(graph: &Graph<'_>, config: &DiagramConfig) -> Geometry {
         if line.len() == 1 {
             line.push(b);
         }
-        let middle = Point {
-            x: (mid_a.x + mid_b.x) / 2.0,
-            y: (mid_a.y + mid_b.y) / 2.0,
-        };
+        let mut middle = midpoint(mid_a, mid_b);
+        if between_bands {
+            let blockers: Vec<_> = geo
+                .node_rects
+                .iter()
+                .enumerate()
+                .filter_map(|(i, &rect)| {
+                    (End::Node(i) != edge.from && End::Node(i) != edge.to).then_some(rect)
+                })
+                .collect();
+            if !clear(&line, &blockers) {
+                let from_lead = (a, from, direction_positive);
+                let to_lead = (b, to, !direction_positive);
+                for clearance in [8.0, 2.0] {
+                    if let Some(detour) =
+                        route_around(from_lead, to_lead, travel_along_x, &blockers, clearance)
+                    {
+                        if let Some(segment) = detour
+                            .windows(2)
+                            .max_by(|a, b| distance(a[0], a[1]).total_cmp(&distance(b[0], b[1])))
+                        {
+                            middle = midpoint(segment[0], segment[1]);
+                        }
+                        line = guide_corners(&detour, clearance);
+                        break;
+                    }
+                }
+            }
+        }
         polylines.push(Some(line));
         labels.push(edge.label.map(|(w, h)| Rect::around(middle, w, h)));
     }
@@ -357,6 +383,139 @@ pub(crate) fn geometry(graph: &Graph<'_>, config: &DiagramConfig) -> Geometry {
     geo.label_rects = labels;
     geo.bounds = bounds(&geo);
     geo
+}
+
+fn midpoint(a: Point, b: Point) -> Point {
+    Point {
+        x: (a.x + b.x) / 2.0,
+        y: (a.y + b.y) / 2.0,
+    }
+}
+
+fn distance(a: Point, b: Point) -> f64 {
+    (a.x - b.x).abs() + (a.y - b.y).abs()
+}
+
+fn clear(line: &[Point], blockers: &[Rect]) -> bool {
+    line.windows(2).all(|pair| {
+        let (a, b) = (pair[0], pair[1]);
+        let horizontal = a.y == b.y;
+        let fixed = primary(a, !horizontal);
+        let a = primary(a, horizontal);
+        let b = primary(b, horizontal);
+        blockers.iter().all(|&rect| {
+            let (lo, hi) = secondary(rect, horizontal);
+            let (start, end) = secondary(rect, !horizontal);
+            fixed <= lo + 1e-7
+                || fixed >= hi - 1e-7
+                || a.max(b) <= start + 1e-7
+                || a.min(b) >= end - 1e-7
+        })
+    })
+}
+
+fn route_around(
+    from: (Point, Rect, bool),
+    to: (Point, Rect, bool),
+    along_x: bool,
+    blockers: &[Rect],
+    clearance: f64,
+) -> Option<Vec<Point>> {
+    let expand = |r: Rect| Rect::around(r.center(), r.w + 2.0 * clearance, r.h + 2.0 * clearance);
+    let mut obstacles: Vec<_> = blockers.iter().copied().map(expand).collect();
+    let lead = |(point, rect, positive)| {
+        let (lo, hi) = secondary(expand(rect), !along_x);
+        let axis = if positive { hi } else { lo };
+        shift(point, axis - primary(point, along_x), !along_x)
+    };
+    let (a, b) = (lead(from), lead(to));
+    if !clear(&[from.0, a], &obstacles) || !clear(&[b, to.0], &obstacles) {
+        return None;
+    }
+    obstacles.extend([expand(from.1), expand(to.1)]);
+    let axis = |horizontal| {
+        let mut coordinates = vec![primary(a, horizontal), primary(b, horizontal)];
+        for &rect in &obstacles {
+            let (lo, hi) = secondary(rect, !horizontal);
+            coordinates.extend([lo, hi]);
+        }
+        coordinates.sort_by(f64::total_cmp);
+        coordinates.dedup_by(|a, b| a.total_cmp(b).is_eq());
+        coordinates
+    };
+    let (xs, ys) = (axis(true), axis(false));
+    let key = |p: Point| {
+        (
+            xs.binary_search_by(|x| x.total_cmp(&p.x))
+                .expect("x on grid"),
+            ys.binary_search_by(|y| y.total_cmp(&p.y))
+                .expect("y on grid"),
+        )
+    };
+    let point = |(x, y): (usize, usize)| Point { x: xs[x], y: ys[y] };
+    let (start, goal) = (key(a), key(b));
+    // Visit grid cells lazily. The grid lines run along padded rectangle sides,
+    // so they include both narrow gaps and routes around the outside.
+    let mut open = BTreeSet::from([(distance(a, b).to_bits(), distance(a, b).to_bits(), start)]);
+    let mut visited = HashMap::from([(start, (0.0, None))]);
+    while let Some((priority, remaining, here @ (x, y))) = open.pop_first() {
+        let (cost, _) = visited[&here];
+        if here == goal {
+            let mut route = vec![to.0];
+            let mut current = Some(here);
+            while let Some(next) = current {
+                route.push(point(next));
+                current = visited[&next].1;
+            }
+            route.push(from.0);
+            route.reverse();
+            let keep = vec![false; route.len()];
+            return Some(elk::simplify(route, &keep));
+        }
+        if (cost + f64::from_bits(remaining)).to_bits() != priority {
+            continue;
+        }
+        for next @ (nx, ny) in [
+            (x.wrapping_sub(1), y),
+            (x + 1, y),
+            (x, y.wrapping_sub(1)),
+            (x, y + 1),
+        ] {
+            if nx >= xs.len() || ny >= ys.len() {
+                continue;
+            }
+            let p = point(next);
+            let next_cost = cost + distance(point(here), p);
+            if visited
+                .get(&next)
+                .is_some_and(|&(cost, _)| next_cost >= cost)
+                || !clear(&[point(here), p], &obstacles)
+            {
+                continue;
+            }
+            visited.insert(next, (next_cost, Some(here)));
+            let remaining = distance(p, b);
+            open.insert(((next_cost + remaining).to_bits(), remaining.to_bits(), next));
+        }
+    }
+    None
+}
+
+fn guide_corners(line: &[Point], clearance: f64) -> Vec<Point> {
+    // Basis curves must round the detour within the obstacle clearance.
+    let mut points = vec![line[0]];
+    for turn in line.windows(3) {
+        let (a, corner, b) = (turn[0], turn[1], turn[2]);
+        points.extend([
+            elk::pull(corner, a, (clearance / 2.0).min(distance(corner, a) / 3.0)),
+            corner,
+            elk::pull(corner, b, (clearance / 2.0).min(distance(corner, b) / 3.0)),
+        ]);
+    }
+    if line.len() > 1 {
+        points.push(line[line.len() - 1]);
+    }
+    points
 }
 
 fn primary(point: Point, horizontal: bool) -> f64 {
