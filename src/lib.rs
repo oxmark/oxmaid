@@ -35,6 +35,7 @@ mod jison;
 pub mod journey;
 pub mod kanban;
 pub mod layout;
+pub mod mindmap;
 mod options;
 pub mod packet;
 pub mod pie;
@@ -68,6 +69,7 @@ pub enum DiagramKind {
     Flowchart,
     Sequence,
     Class,
+    Mindmap,
     Agentflow,
     EventModeling,
     Block,
@@ -104,6 +106,7 @@ pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
+    Mindmap(mindmap::Mindmap),
     Agentflow(agentflow::Agentflow),
     EventModeling(event_modeling::EventModeling),
     Block(block::Block),
@@ -139,6 +142,7 @@ impl Diagram {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::Mindmap(_) => DiagramKind::Mindmap,
             Diagram::Agentflow(_) => DiagramKind::Agentflow,
             Diagram::EventModeling(_) => DiagramKind::EventModeling,
             Diagram::Block(_) => DiagramKind::Block,
@@ -175,6 +179,7 @@ impl Diagram {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::Mindmap(d) => mindmap::render(d, options),
             Diagram::Agentflow(d) => agentflow::render(d, options),
             Diagram::EventModeling(d) => event_modeling::render(d, options),
             Diagram::Block(d) => block::render(d, options),
@@ -221,6 +226,8 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        "mindmap" => Ok(DiagramKind::Mindmap),
+        k if k.starts_with("mindmap") => Ok(DiagramKind::Mindmap),
         "agentflow-beta" => Ok(DiagramKind::Agentflow),
         k if k.starts_with("agentflow-beta%%") => Ok(DiagramKind::Agentflow),
         "eventmodeling" => Ok(DiagramKind::EventModeling),
@@ -325,6 +332,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::Mindmap => mindmap::parse(src).map(Diagram::Mindmap),
         DiagramKind::Agentflow => agentflow::parse(src).map(Diagram::Agentflow),
         DiagramKind::EventModeling => event_modeling::parse(src).map(Diagram::EventModeling),
         DiagramKind::Block => block::parse(src).map(Diagram::Block),
