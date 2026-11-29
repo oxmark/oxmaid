@@ -58,3 +58,15 @@ fn rejects_invalid_coordinates_and_styles() {
         assert_eq!((error.kind(), error.line()), (ErrorKind::Syntax, 2));
     }
 }
+
+#[test]
+fn decodes_quadrant_point_entities() {
+    let svg = render("quadrantChart\nA #amp; B: [0.2, 0.7]; \"C #35; D\": [0.4, 0.6]").unwrap();
+    assert!(svg.contains(">A &amp; B</text>"));
+    assert!(svg.contains(">C # D</text>"));
+    assert!(!svg.contains("#amp;"));
+    assert!(!svg.contains("#35;"));
+
+    let input = "quadrantChart\nclassDef a color:#abc; A:::a: [0.2, 0.7]";
+    assert!(render(input).unwrap().contains("fill=\"#abc\""));
+}

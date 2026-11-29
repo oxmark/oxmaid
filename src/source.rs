@@ -163,25 +163,56 @@ pub(crate) fn decode_entity_markers(s: &str) -> std::borrow::Cow<'_, str> {
             rest = after;
             continue;
         };
-        if numeric {
-            out.push(
-                name.parse::<u32>()
-                    .ok()
-                    .and_then(char::from_u32)
-                    .filter(|&c| crate::svg::is_xml_char(c))
-                    .unwrap_or('�'),
-            );
-        } else if let Some(c) = named_entity(name) {
-            out.push(c);
-        } else {
-            out.push('&');
-            out.push_str(name);
-            out.push(';');
-        }
+        append_entity(&mut out, name, numeric);
         rest = tail;
     }
     out.push_str(rest);
     out.into()
+}
+
+/// Returns the entity name immediately after a source `#`, including a required terminator.
+pub(crate) fn source_entity_name(text: &str) -> Option<&str> {
+    let len = text
+        .bytes()
+        .take_while(|byte| byte.is_ascii_alphanumeric() || *byte == b'_')
+        .count();
+    (len > 0 && text.as_bytes().get(len) == Some(&b';')).then(|| &text[..len])
+}
+
+/// Decodes Mermaid entity syntax without preparing or rewriting source statements.
+pub(crate) fn decode_source_entities(text: &str) -> std::borrow::Cow<'_, str> {
+    let mut decoded = String::new();
+    let mut start = 0;
+    for (index, _) in text.match_indices('#') {
+        if let Some(name) = source_entity_name(&text[index + 1..]) {
+            decoded.push_str(&text[start..index]);
+            append_entity(&mut decoded, name, name.bytes().all(|b| b.is_ascii_digit()));
+            start = index + name.len() + 2;
+        }
+    }
+    if start == 0 {
+        return text.into();
+    }
+    decoded.push_str(&text[start..]);
+    decoded.into()
+}
+
+fn append_entity(out: &mut String, name: &str, numeric: bool) {
+    if numeric {
+        out.push(
+            name.parse::<u32>()
+                .ok()
+                .and_then(char::from_u32)
+                .filter(|&c| crate::svg::is_xml_char(c))
+                .unwrap_or('�'),
+        );
+    } else if let Some(c) = named_entity(name) {
+        out.push(c);
+    } else {
+        out.push('&');
+        out.push_str(name);
+        out.push(';');
+    }
 }
 
 pub(crate) fn named_entity(name: &str) -> Option<char> {

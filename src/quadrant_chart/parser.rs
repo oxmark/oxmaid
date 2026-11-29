@@ -1,6 +1,6 @@
 use super::{Point, PointStyle, Quadrant};
 use crate::config::DiagramConfig;
-use crate::source;
+use crate::source::{self, decode_source_entities, source_entity_name};
 use crate::{Error, ErrorKind, Result};
 
 /// Parses a Mermaid quadrant chart.
@@ -28,7 +28,7 @@ pub fn parse(src: &str) -> Result<Quadrant> {
         if let Some((_, body)) = description.as_mut() {
             if let Some((end, after)) = text.split_once('}') {
                 body.push_str(end);
-                chart.acc_description = body.trim().to_owned();
+                chart.acc_description = decode_source_entities(body.trim()).into_owned();
                 description = None;
                 text = after;
             } else {
@@ -47,14 +47,14 @@ pub fn parse(src: &str) -> Result<Quadrant> {
             let error = |message| syntax(line.number, column, message);
             if let Some(body) = keyword(start, "accDescr").and_then(|tail| tail.strip_prefix('{')) {
                 if let Some((desc, after)) = body.split_once('}') {
-                    chart.acc_description = desc.trim().to_owned();
+                    chart.acc_description = decode_source_entities(desc.trim()).into_owned();
                     rest = after;
                     continue;
                 }
                 description = Some((line.number, format!("{body}\n")));
                 break;
             }
-            let end = before_unquoted(start, ";");
+            let end = statement_prefix(start);
             let (statement, after) = if ["title", "accTitle", "accDescr"]
                 .iter()
                 .any(|key| keyword(start, key).is_some())
@@ -104,6 +104,30 @@ fn before_unquoted<'a>(text: &'a str, needle: &str) -> &'a str {
     text
 }
 
+fn statement_prefix(text: &str) -> &str {
+    let mut in_label = keyword(text, "classDef").is_none();
+    let mut quoted = false;
+    let mut entity_end = 0;
+    for (index, ch) in text.char_indices() {
+        if ch == '"' {
+            quoted = !quoted;
+        } else if !quoted {
+            let tail = &text[index + ch.len_utf8()..];
+            match ch {
+                '#' if in_label => {
+                    if let Some(name) = source_entity_name(tail) {
+                        entity_end = index + name.len() + 2;
+                    }
+                }
+                ':' if tail.trim_start().starts_with('[') => in_label = false,
+                ';' if index >= entity_end => return &text[..index],
+                _ => {}
+            }
+        }
+    }
+    text
+}
+
 fn parse_statement(chart: &mut Quadrant, statement: &str) -> std::result::Result<(), &'static str> {
     for (key, slot) in [
         ("title", &mut chart.title),
@@ -111,14 +135,14 @@ fn parse_statement(chart: &mut Quadrant, statement: &str) -> std::result::Result
         ("accDescr", &mut chart.acc_description),
     ] {
         if let Some(rest) = keyword(statement, key) {
-            *slot = match key {
+            let body = match key {
                 "title" => rest,
                 _ => rest
                     .strip_prefix(':')
                     .ok_or("expected `:` after accessibility keyword")?,
             }
-            .trim()
-            .to_owned();
+            .trim();
+            *slot = decode_source_entities(body).into_owned();
             return Ok(());
         }
     }
@@ -188,7 +212,7 @@ fn label(input: &str) -> std::result::Result<String, &'static str> {
     if text.trim().is_empty() {
         return Err("expected a chart label");
     }
-    Ok(crate::purify::sanitize(text.trim()))
+    Ok(decode_source_entities(&crate::purify::sanitize(text.trim())).into_owned())
 }
 
 fn point(input: &str) -> std::result::Result<Point, &'static str> {
