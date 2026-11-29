@@ -250,11 +250,9 @@ impl DateTime {
         }
         let amount = match unit {
             "y" => {
-                return Self::shift_months(
-                    self,
-                    ((self.parts().year as f64 + value).trunc() as i64 - self.parts().year)
-                        .checked_mul(12)?,
-                )
+                let year = self.parts().year;
+                let target = (year as f64 + value).trunc() as i64;
+                return self.shift_months(target.checked_sub(year)?.checked_mul(12)?);
             }
             "M" => return Self::shift_months(self, value as i64),
             "w" => (value * 7.0).round() * DAY as f64,

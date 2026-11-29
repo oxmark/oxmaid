@@ -209,3 +209,13 @@ gantt
     assert!(!svg.contains("javascript:"));
     assert!(!svg.contains("url(test)"));
 }
+
+#[test]
+fn out_of_range_gantt_years_do_not_panic() {
+    let source =
+        "gantt\ndateFormat x\ntodayMarker off\nA: a, -62198755200000, 10000000000000000000y";
+    let Diagram::Gantt(chart) = parse(source).unwrap() else {
+        panic!("expected a Gantt diagram");
+    };
+    assert_eq!(chart.tasks[0].start, chart.tasks[0].end);
+}
