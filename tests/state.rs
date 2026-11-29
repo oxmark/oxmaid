@@ -251,3 +251,27 @@ B --> Fork"#;
     assert!(!svg.contains("Ignored description"));
     assert_eq!(svg.matches("fork-join fork").count(), 1);
 }
+
+#[test]
+fn cross_scope_transitions_attach_to_named_states() {
+    let source = "stateDiagram-v2\nstate A {\n  B --> C\n}\nB --> X\nY --> C";
+    let svg = render(source).unwrap();
+    let position = |id| {
+        let start = format!(r#"id="oxmaid-state-{id}-"#);
+        let node = svg.split_once(&start).unwrap().1;
+        let translate = node.split_once("translate(").unwrap().1;
+        let (center, _) = translate.split_once(')').unwrap();
+        let (x, y) = center.split_once(", ").unwrap();
+        (x.parse::<f64>().unwrap() - 68.0, y)
+    };
+    let path = |index| {
+        let edge_id = format!(r#" id="oxmaid-edge{index}""#);
+        let before = svg.split_once(&edge_id).unwrap().0;
+        before.rsplit_once(r#"<path d=""#).unwrap().1
+    };
+    let (left, y) = position("B");
+    assert!(path(1).starts_with(&format!("M{left},{y}")));
+    let (left, y) = position("C");
+    assert!(path(2).ends_with(&format!("L{},{y}\"", left - 4.0)));
+    assert_eq!(svg.matches("marker-end=").count(), 3);
+}

@@ -80,6 +80,7 @@ pub(super) fn draw(
         Some(node)
     };
     let mut edges_by_scope = vec![Vec::new(); n + 1];
+    let mut projected = vec![None; chart.transitions.len()];
     for (i, edge) in chart.transitions.iter().enumerate() {
         if edge.from >= n || edge.to >= n {
             continue;
@@ -91,6 +92,7 @@ pub(super) fn draw(
                 direct_child(edge.to, location),
             ) {
                 edges_by_scope[location.unwrap_or(n)].push((i, from, to));
+                projected[i] = Some((from, to));
                 break;
             }
             let Some(parent) = location else {
@@ -116,7 +118,113 @@ pub(super) fn draw(
         height: root.height,
     };
     root.place(Point::default(), &mut drawing);
+    for ((edge, endpoints), route) in chart
+        .transitions
+        .iter()
+        .zip(projected)
+        .zip(&mut drawing.lines)
+    {
+        let (Some((from, to)), Some(route)) = (endpoints, route) else {
+            continue;
+        };
+        if from != edge.from {
+            route.reverse();
+            extend_endpoint(
+                route,
+                from,
+                edge.from,
+                &parent_of,
+                &layout.children,
+                &drawing.nodes,
+            );
+            route.reverse();
+        }
+        if to != edge.to {
+            extend_endpoint(
+                route,
+                to,
+                edge.to,
+                &parent_of,
+                &layout.children,
+                &drawing.nodes,
+            );
+        }
+    }
     drawing
+}
+
+fn extend_endpoint(
+    route: &mut Vec<Point>,
+    scope: usize,
+    endpoint: usize,
+    parents: &[Option<usize>],
+    children: &[Vec<usize>],
+    nodes: &[Placement],
+) {
+    let mut lineage = Vec::new();
+    let mut node = endpoint;
+    while node != scope {
+        let (Some(parent), Some(body)) = (parents[node], nodes[node].body) else {
+            return;
+        };
+        lineage.push((parent, node, body));
+        node = parent;
+    }
+    for (parent, id, child) in lineage.into_iter().rev() {
+        let (Some(&port), Some(outer)) = (route.last(), nodes[parent].body) else {
+            return;
+        };
+        let offset_x = (port.x - outer.center().x).abs();
+        let offset_y = (port.y - outer.center().y).abs();
+        let horizontal = offset_x * outer.h >= offset_y * outer.w;
+        let axes = |x, y| if horizontal { (x, y) } else { (y, x) };
+        let (u, v) = axes(port.x, port.y);
+        let (outer_u, outer_v) = axes(outer.x, outer.y);
+        let (outer_w, outer_h) = axes(outer.w, outer.h);
+        let (child_u, child_v) = axes(child.x, child.y);
+        let (child_w, child_h) = axes(child.w, child.h);
+        let (center_u, center_v) = (child_u + child_w / 2.0, child_v + child_h / 2.0);
+        let near = u <= outer_u + outer_w / 2.0;
+        let close_side = v <= outer_v + outer_h / 2.0;
+        let end_u = if near { child_u } else { child_u + child_w };
+        let lane_u = outer_u + if near { 8.0 } else { outer_w - 8.0 };
+        let blocked = children[parent].iter().filter(|&&i| i != id).any(|&i| {
+            nodes[i].body.is_some_and(|r| {
+                let (min_u, min_v) = axes(r.x, r.y);
+                let (w, h) = axes(r.w, r.h);
+                center_v > min_v
+                    && center_v < min_v + h
+                    && min_u < end_u.max(lane_u)
+                    && min_u + w > end_u.min(lane_u)
+            })
+        });
+        let mut push = |u, v| {
+            let (x, y) = axes(u, v);
+            let point = Point { x, y };
+            if route
+                .last()
+                .is_some_and(|&last| elk::dist(last, point) > 1e-6)
+            {
+                route.push(point);
+            }
+        };
+        push(lane_u, v);
+        if blocked {
+            // Follow the parent padding when a sibling blocks a direct approach.
+            let lane_v = outer_v + if close_side { 8.0 } else { outer_h - 8.0 };
+            let end_v = if close_side {
+                child_v
+            } else {
+                child_v + child_h
+            };
+            push(lane_u, lane_v);
+            push(center_u, lane_v);
+            push(center_u, end_v);
+        } else {
+            push(lane_u, center_v);
+            push(end_u, center_v);
+        }
+    }
 }
 
 struct Builder<'a> {
@@ -150,7 +258,7 @@ struct Scope {
 
 impl<'a> Builder<'a> {
     fn scope(&mut self, parent: usize, dir: Direction) -> Scope {
-        let children = std::mem::take(&mut self.children[parent]);
+        let children = self.children[parent].clone();
         let local_edges = std::mem::take(&mut self.edges_by_scope[parent]);
         let group_padding = 24.0;
         let note_padding = 15.0;
