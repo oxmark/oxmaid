@@ -24,6 +24,7 @@ pub mod info;
 mod jison;
 pub mod layout;
 mod options;
+pub mod packet;
 pub mod pie;
 mod purify;
 pub mod sequence;
@@ -43,6 +44,7 @@ pub enum DiagramKind {
     Flowchart,
     Sequence,
     Class,
+    Packet,
     Info,
     Pie,
 }
@@ -54,6 +56,7 @@ pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
+    Packet(packet::Packet),
     Info(info::Info),
     Pie(pie::Pie),
 }
@@ -64,6 +67,7 @@ impl Diagram {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::Packet(_) => DiagramKind::Packet,
             Diagram::Info(_) => DiagramKind::Info,
             Diagram::Pie(_) => DiagramKind::Pie,
         }
@@ -75,6 +79,7 @@ impl Diagram {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::Packet(d) => packet::render(d, options),
             Diagram::Info(d) => info::render(d, options),
             Diagram::Pie(d) => pie::render(d, options),
         }
@@ -102,7 +107,6 @@ const NOT_YET_PORTED: &[&str] = &[
     "sankey-beta",
     "xychart-beta",
     "block-beta",
-    "packet-beta",
     "kanban",
     "architecture-beta",
     "radar-beta",
@@ -120,6 +124,8 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        "packet" | "packet-beta" => Ok(DiagramKind::Packet),
+        k if k.starts_with("packet%%") || k.starts_with("packet-beta") => Ok(DiagramKind::Packet),
         "info" => Ok(DiagramKind::Info),
         k if k.starts_with("info%%") => Ok(DiagramKind::Info),
         "pie" => Ok(DiagramKind::Pie),
@@ -146,6 +152,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::Packet => packet::parse(src).map(Diagram::Packet),
         DiagramKind::Info => info::parse(src).map(Diagram::Info),
         DiagramKind::Pie => pie::parse(src).map(Diagram::Pie),
     }
