@@ -83,7 +83,7 @@ pub fn render(diagram: &Venn, options: &RenderOptions) -> String {
         r#"<g transform="translate(0, {})">"#,
         num(title_height)
     );
-    let (indices, mut circles) = layout(&diagram.regions);
+    let (indices, mut circles, implicit) = layout(&diagram.regions);
     fit(&mut circles, width, (height - title_height).max(1.0), 15.0);
     let is_hand_drawn = cfg.look.as_deref() == Some("handDrawn");
     let id: String = options
@@ -98,7 +98,7 @@ pub fn render(diagram: &Venn, options: &RenderOptions) -> String {
         })
         .collect();
     let mut centers = BTreeMap::new();
-    let mut regions: Vec<_> = diagram.regions.iter().collect();
+    let mut regions: Vec<_> = diagram.regions.iter().chain(&implicit).collect();
     regions.sort_by_key(|region| region.sets.len());
     for region in regions {
         let member_indices: Vec<_> = region

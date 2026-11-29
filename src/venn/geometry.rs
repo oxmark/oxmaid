@@ -190,7 +190,7 @@ struct Target {
     size: f64,
 }
 
-pub(super) fn layout(regions: &[Region]) -> (BTreeMap<&str, usize>, Vec<Circle>) {
+pub(super) fn layout(regions: &[Region]) -> (BTreeMap<&str, usize>, Vec<Circle>, Vec<Region>) {
     let max_size = regions
         .iter()
         .filter(|r| r.sets.len() == 1)
@@ -198,12 +198,14 @@ pub(super) fn layout(regions: &[Region]) -> (BTreeMap<&str, usize>, Vec<Circle>)
         .fold(1.0_f64, f64::max);
     let mut indices = BTreeMap::new();
     let mut circles = Vec::<Circle>::new();
+    let mut names = Vec::new();
     for region in regions.iter().filter(|r| r.sets.len() == 1) {
         let radius = (region.size.max(0.0) / max_size / PI).sqrt();
         let next = circles.len();
         let index = *indices.entry(region.sets[0].as_str()).or_insert(next);
         if index == next {
             circles.push(Circle::default());
+            names.push(region.sets[0].as_str());
         }
         circles[index].radius = radius;
     }
@@ -232,13 +234,22 @@ pub(super) fn layout(regions: &[Region]) -> (BTreeMap<&str, usize>, Vec<Circle>)
             });
         }
     }
-    // Larger shared regions imply pairwise intersections unless the source supplies them.
+    // Render every inferred region so it can carry authored styles and text.
+    let mut implicit = Vec::new();
     for region in &shared {
         for (i, &a) in region.members.iter().enumerate() {
             for &b in &region.members[i + 1..] {
-                pair_sizes
-                    .entry(pair(a, b))
-                    .or_insert_with(|| size(a).min(size(b)) / 4.0);
+                pair_sizes.entry(pair(a, b)).or_insert_with(|| {
+                    let overlap = size(a).min(size(b)) / 4.0;
+                    let mut sets = vec![names[a].to_owned(), names[b].to_owned()];
+                    sets.sort();
+                    implicit.push(Region {
+                        sets,
+                        size: overlap * max_size,
+                        label: None,
+                    });
+                    overlap
+                });
             }
         }
     }
@@ -286,7 +297,7 @@ pub(super) fn layout(regions: &[Region]) -> (BTreeMap<&str, usize>, Vec<Circle>)
     if circles.len() >= 3 {
         optimize(&mut circles, &pair_sizes, &shared);
     }
-    (indices, circles)
+    (indices, circles, implicit)
 }
 
 fn pair(a: usize, b: usize) -> (usize, usize) {

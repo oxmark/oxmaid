@@ -49,3 +49,20 @@ fn matches_the_pinned_two_circle_layout_and_rejects_unknown_sets() {
     let error = parse("venn-beta\nset A\nunion A,B").unwrap_err();
     assert_eq!((error.kind(), error.line()), (ErrorKind::Syntax, 3));
 }
+
+#[test]
+fn implicit_pair_regions_keep_styles_and_text() {
+    let input = "venn-beta\nset A\nset B\nset C\nunion A,B,C: 2\nstyle A,B fill:#aabbcc\ntext A,B x[In both]";
+    let svg = render(input).unwrap();
+    let pair = svg.split_once("data-venn-sets=\"A_B\">").unwrap().1;
+    assert!(pair
+        .split_once("</g>")
+        .unwrap()
+        .0
+        .contains("fill=\"#aabbcc\""));
+    assert!(svg.contains(">In both</tspan>"));
+    let Diagram::Venn(diagram) = parse(input).unwrap() else {
+        panic!("expected Venn diagram");
+    };
+    assert_eq!(diagram.regions.len(), 4);
+}
