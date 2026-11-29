@@ -2,7 +2,7 @@
 //! Copyright 2015, Mike Bostock. See LICENSE.d3-sankey.
 
 use std::cmp::Ordering;
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 
 use super::Link;
 
@@ -209,6 +209,27 @@ pub(super) fn compute(graph: Graph<'_>, params: Parameters) -> Layout {
             ..LinkPosition::default()
         })
         .collect();
+    let mut group_by_pair = HashMap::new();
+    let mut groups: Vec<LinkGroup> = Vec::new();
+    let link_groups = graph
+        .edges
+        .iter()
+        .enumerate()
+        .map(|(i, edge)| {
+            let group = *group_by_pair
+                .entry((edge.source, edge.target))
+                .or_insert_with(|| {
+                    groups.push(LinkGroup {
+                        first_edge: i,
+                        ..LinkGroup::default()
+                    });
+                    groups.len() - 1
+                });
+            groups[group].len += 1;
+            group
+        })
+        .collect();
+    let dirty = vec![[true; 2]; nodes.len()];
     let mut engine = Engine {
         graph,
         columns,
@@ -216,6 +237,9 @@ pub(super) fn compute(graph: Graph<'_>, params: Parameters) -> Layout {
         normalization,
         height: params.height,
         padding,
+        link_groups,
+        groups,
+        dirty,
     };
     engine.initialize(scale);
     for iteration in 0..6 {
@@ -232,6 +256,22 @@ pub(super) fn compute(graph: Graph<'_>, params: Parameters) -> Layout {
     engine.layout
 }
 
+#[derive(Clone, Copy, Default)]
+struct LinkOrder {
+    first: usize,
+    last: usize,
+    has_width_before: bool,
+    padded_top: f64,
+}
+
+#[derive(Default)]
+struct LinkGroup {
+    first_edge: usize,
+    len: usize,
+    order: [LinkOrder; 2],
+    ideal_top: f64,
+}
+
 struct Engine<'a> {
     graph: Graph<'a>,
     columns: Vec<Vec<usize>>,
@@ -239,6 +279,9 @@ struct Engine<'a> {
     normalization: f64,
     height: f64,
     padding: f64,
+    link_groups: Vec<usize>,
+    groups: Vec<LinkGroup>,
+    dirty: Vec<[bool; 2]>,
 }
 
 impl Engine<'_> {
@@ -262,6 +305,8 @@ impl Engine<'_> {
                 self.sort_links(i, false);
             }
         }
+        // Initialization sorts against positions in layers that may not be initialized yet.
+        self.dirty.fill([true; 2]);
     }
 
     fn adjacent(&self, index: usize, outgoing: bool) -> &[usize] {
@@ -300,6 +345,88 @@ impl Engine<'_> {
         connected.sort_unstable_by(|&a, &b| {
             cmp(positions[other(a)].y, positions[other(b)].y).then_with(|| a.cmp(&b))
         });
+        self.dirty[index][usize::from(outgoing)] = false;
+        self.refresh_offsets(index, outgoing);
+    }
+
+    fn refresh_offsets(&mut self, index: usize, outgoing: bool) {
+        let side = usize::from(outgoing);
+        let node = &self.graph.connections[index];
+        let links = if outgoing {
+            &node.outgoing
+        } else {
+            &node.incoming
+        };
+        let mut padded_top =
+            self.layout.nodes[index].y - links.len().saturating_sub(1) as f64 * self.padding / 2.0;
+        let mut has_width_before = false;
+        for &edge in links {
+            self.groups[self.link_groups[edge]].order[side].first = usize::MAX;
+        }
+        for (position, &edge) in links.iter().enumerate() {
+            let order = &mut self.groups[self.link_groups[edge]].order[side];
+            if order.first == usize::MAX {
+                order.first = position;
+                order.has_width_before = has_width_before;
+                order.padded_top = padded_top;
+            }
+            order.last = position;
+            let width = self.layout.links[edge].width;
+            padded_top += width + self.padding;
+            has_width_before |= width != 0.0;
+        }
+    }
+
+    fn reorder_neighbors(&mut self, index: usize, previous_y: f64) {
+        for outgoing in [false, true] {
+            for j in 0..self.adjacent(index, outgoing).len() {
+                let edge = self.adjacent(index, outgoing)[j];
+                let group = &self.groups[self.link_groups[edge]];
+                if edge != group.first_edge {
+                    continue;
+                }
+                let neighbor = self.other(edge, outgoing);
+                let side = usize::from(!outgoing);
+                let original_order = group.order[side];
+                let links = self.adjacent(neighbor, !outgoing);
+                let y = self.layout.nodes[index].y;
+                let stays_sorted = || {
+                    if previous_y == y {
+                        return true;
+                    }
+                    let LinkOrder { first, last, .. } = original_order;
+                    // Tied positions can interleave parallel links with other groups.
+                    if last - first + 1 != group.len {
+                        return false;
+                    }
+                    let order = |a, b| {
+                        cmp(
+                            self.layout.nodes[self.other(a, !outgoing)].y,
+                            self.layout.nodes[self.other(b, !outgoing)].y,
+                        )
+                        .then_with(|| a.cmp(&b))
+                    };
+                    (first == 0 || order(links[first - 1], links[first]).is_le())
+                        && (last + 1 == links.len() || order(links[last], links[last + 1]).is_le())
+                };
+                if links.len() > 1 && (self.dirty[neighbor][side] || !stays_sorted()) {
+                    self.sort_links(neighbor, !outgoing);
+                }
+            }
+        }
+    }
+
+    fn push_node(&mut self, index: usize, shift: f64) {
+        self.layout.nodes[index].y += shift;
+        for outgoing in [false, true] {
+            self.refresh_offsets(index, outgoing);
+            for j in 0..self.adjacent(index, outgoing).len() {
+                let edge = self.adjacent(index, outgoing)[j];
+                let neighbor = self.other(edge, outgoing);
+                // Collision resolution moves nodes without resorting their neighbors.
+                self.dirty[neighbor][usize::from(!outgoing)] = true;
+            }
+        }
     }
 
     fn relax(&mut self, layer: usize, outgoing: bool, alpha: f64, beta: f64) {
@@ -307,22 +434,35 @@ impl Engine<'_> {
             let i = self.columns[layer][position];
             let mut offset = 0.0;
             let mut weights = 0.0;
-            for &edge in self.adjacent(i, outgoing) {
+            let side = usize::from(outgoing);
+            for j in 0..self.adjacent(i, outgoing).len() {
+                let edge = self.adjacent(i, outgoing)[j];
                 let other = self.other(edge, outgoing);
                 let span = self.layout.nodes[other].layer.abs_diff(layer);
                 let weight = self.graph.edges[edge].value / self.normalization * span as f64;
-                offset += self.ideal_top(i, other, outgoing) * weight;
+                let group_index = self.link_groups[edge];
+                let group = &self.groups[group_index];
+                // Parallel links retain edge-index order, so the first link fills the cache.
+                if edge == group.first_edge {
+                    let source = group.order[side];
+                    let mut top = group.order[1 - side].padded_top;
+                    if source.has_width_before {
+                        // Preserve subtraction order: rounding can change later layout ties.
+                        for &prefix in &self.adjacent(i, outgoing)[..source.first] {
+                            top -= self.layout.links[prefix].width;
+                        }
+                    }
+                    self.groups[group_index].ideal_top = top;
+                }
+                offset += self.groups[group_index].ideal_top * weight;
                 weights += weight;
             }
             if weights > 0.0 {
-                let node = &mut self.layout.nodes[i];
-                node.y += (offset / weights - node.y) * alpha;
-                for outgoing in [false, true] {
-                    for j in 0..self.adjacent(i, outgoing).len() {
-                        let edge = self.adjacent(i, outgoing)[j];
-                        self.sort_links(self.other(edge, outgoing), !outgoing);
-                    }
-                }
+                let previous_y = self.layout.nodes[i].y;
+                self.layout.nodes[i].y += (offset / weights - previous_y) * alpha;
+                self.refresh_offsets(i, false);
+                self.refresh_offsets(i, true);
+                self.reorder_neighbors(i, previous_y);
             }
         }
         let column = &mut self.columns[layer];
@@ -344,44 +484,27 @@ impl Engine<'_> {
         }
     }
 
-    fn ideal_top(&self, node: usize, other: usize, outgoing: bool) -> f64 {
-        let other_links = self.adjacent(other, !outgoing);
-        let mut top =
-            self.layout.nodes[other].y - (other_links.len() - 1) as f64 * self.padding / 2.0;
-        for &edge in other_links {
-            if self.other(edge, !outgoing) == node {
-                break;
-            }
-            top += self.layout.links[edge].width + self.padding;
-        }
-        for &edge in self.adjacent(node, outgoing) {
-            if self.other(edge, outgoing) == other {
-                break;
-            }
-            top -= self.layout.links[edge].width;
-        }
-        top
-    }
-
     fn push_up(&mut self, layer: usize, end: usize, mut bottom: f64, alpha: f64) {
-        for &i in self.columns[layer][..end].iter().rev() {
-            let node = &mut self.layout.nodes[i];
+        for position in (0..end).rev() {
+            let i = self.columns[layer][position];
+            let node = self.layout.nodes[i];
             let overlap = (node.y + node.height - bottom) * alpha;
             if overlap > 1e-6 {
-                node.y -= overlap;
+                self.push_node(i, -overlap);
             }
-            bottom = node.y - self.padding;
+            bottom = self.layout.nodes[i].y - self.padding;
         }
     }
 
     fn push_down(&mut self, layer: usize, start: usize, mut top: f64, alpha: f64) {
-        for &i in self.columns[layer].iter().skip(start) {
-            let node = &mut self.layout.nodes[i];
+        for position in start..self.columns[layer].len() {
+            let i = self.columns[layer][position];
+            let node = self.layout.nodes[i];
             let overlap = (top - node.y) * alpha;
             if overlap > 1e-6 {
-                node.y += overlap;
+                self.push_node(i, overlap);
             }
-            top = node.y + node.height + self.padding;
+            top = self.layout.nodes[i].y + node.height + self.padding;
         }
     }
 

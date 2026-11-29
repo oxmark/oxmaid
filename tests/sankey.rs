@@ -125,3 +125,42 @@ fn rejects_invalid_weights_csv_and_cycles() {
         assert!(error.column() > 0, "{error}");
     }
 }
+
+#[test]
+fn sankey_dense_adjacency_keeps_stable_geometry() {
+    use std::fmt::Write;
+
+    let mut source = String::from(
+        "---\nconfig:\n  sankey:\n    showValues: false\n    nodePadding: 2\n---\nsankey\n",
+    );
+    for i in 0..8 {
+        for j in 0..6 {
+            writeln!(source, "S{i},T{j},{}", (i * 3 + j * 7) % 11 + 1).unwrap();
+            if (i + j) % 3 == 0 {
+                writeln!(source, "S{i},T{j},0.125").unwrap();
+            }
+        }
+    }
+    for j in 0..6 {
+        writeln!(source, "T{j},All,{}", (j + 1) * 4).unwrap();
+    }
+    let svg = render(&source).unwrap();
+    let paths: Vec<_> = svg
+        .split("<path d=\"")
+        .skip(1)
+        .map(|path| path.split_once('"').unwrap().0)
+        .collect();
+    assert_eq!(paths.len(), 70);
+    assert_eq!(
+        paths[..3],
+        [
+            "M10,40.208C152.5,40.208,152.5,275.509,295,275.509",
+            "M10,40.947C152.5,40.947,152.5,276.247,295,276.247",
+            "M10,5.252C152.5,5.252,152.5,5.252,295,5.252",
+        ]
+    );
+    assert_eq!(
+        paths[69],
+        "M305,356.12C447.5,356.12,447.5,234.108,590,234.108"
+    );
+}
