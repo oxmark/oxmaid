@@ -53,3 +53,21 @@ fn rejects_invalid_boards_with_source_positions() {
         );
     }
 }
+
+#[test]
+fn parses_single_and_multiline_markdown_cards() {
+    let source =
+        "kanban\n  Tasks\n    a[\"`Buy milk`\"]\n    b[\"`Check stock\nReorder supplies`\"]";
+    let Diagram::Kanban(board) = parse(source).unwrap() else {
+        panic!("expected a Kanban board");
+    };
+    assert_eq!(board.columns[0].cards[0].label, "Buy milk");
+    assert_eq!(
+        board.columns[0].cards[1].label,
+        "Check stock\nReorder supplies"
+    );
+    let svg = render(source).unwrap();
+    for text in ["Buy milk", "Check stock", "Reorder supplies"] {
+        assert!(svg.contains(text), "{svg}");
+    }
+}

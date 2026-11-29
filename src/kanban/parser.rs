@@ -163,7 +163,7 @@ fn label_end(label: &str) -> Option<usize> {
     let offset = label.len() - slice.len();
     if let Some(body) = slice.strip_prefix('"') {
         let end = if let Some(md) = body.strip_prefix('`') {
-            md.find("`\"").map(|end| end + 3)?
+            md.find("`\"").map(|end| end + 4)?
         } else {
             body.find('"').map(|end| end + 2)?
         };
