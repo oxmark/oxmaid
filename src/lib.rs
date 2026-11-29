@@ -36,6 +36,7 @@ pub mod radar;
 pub mod sankey;
 pub mod sequence;
 mod source;
+pub mod state;
 mod svg;
 pub mod text;
 pub mod timeline;
@@ -55,6 +56,7 @@ pub enum DiagramKind {
     Flowchart,
     Sequence,
     Class,
+    State,
     Er,
     TreeView,
     Sankey,
@@ -78,6 +80,7 @@ pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
+    State(state::State),
     Er(er::Er),
     TreeView(tree_view::TreeView),
     Sankey(sankey::Sankey),
@@ -100,6 +103,7 @@ impl Diagram {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::State(_) => DiagramKind::State,
             Diagram::Er(_) => DiagramKind::Er,
             Diagram::TreeView(_) => DiagramKind::TreeView,
             Diagram::Sankey(_) => DiagramKind::Sankey,
@@ -123,6 +127,7 @@ impl Diagram {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::State(d) => state::render(d, options),
             Diagram::Er(d) => er::render(d, options),
             Diagram::TreeView(d) => tree_view::render(d, options),
             Diagram::Sankey(d) => sankey::render(d, options),
@@ -143,8 +148,6 @@ impl Diagram {
 
 /// Known Mermaid types that are not ported yet.
 const NOT_YET_PORTED: &[&str] = &[
-    "stateDiagram",
-    "stateDiagram-v2",
     "requirementDiagram",
     "gitGraph",
     "C4Context",
@@ -170,6 +173,10 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        "stateDiagram" | "stateDiagram-v2" => Ok(DiagramKind::State),
+        k if k.starts_with("stateDiagram%%") || k.starts_with("stateDiagram-v2%%") => {
+            Ok(DiagramKind::State)
+        }
         "erDiagram" => Ok(DiagramKind::Er),
         k if k.starts_with("erDiagram%%") => Ok(DiagramKind::Er),
         "treeView-beta" => Ok(DiagramKind::TreeView),
@@ -224,6 +231,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::State => state::parse(src).map(Diagram::State),
         DiagramKind::Er => er::parse(src).map(Diagram::Er),
         DiagramKind::TreeView => tree_view::parse(src).map(Diagram::TreeView),
         DiagramKind::Sankey => sankey::parse(src).map(Diagram::Sankey),
