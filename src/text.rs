@@ -5,6 +5,9 @@
 //! on Trebuchet MS / Arial. This is deliberately simple and meant to be
 //! replaced by real font metrics later.
 
+mod trebuchet;
+pub(crate) use trebuchet::trebuchet_width;
+
 /// Width of a character, as a fraction of the font size.
 fn char_width(c: char) -> f64 {
     match c {

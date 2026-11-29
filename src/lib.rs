@@ -35,6 +35,7 @@ pub mod sequence;
 mod source;
 mod svg;
 pub mod text;
+pub mod timeline;
 pub mod xychart;
 
 pub use error::{Error, ErrorKind};
@@ -49,6 +50,7 @@ pub enum DiagramKind {
     Flowchart,
     Sequence,
     Class,
+    Timeline,
     Journey,
     Kanban,
     XYChart,
@@ -66,6 +68,7 @@ pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
+    Timeline(timeline::Timeline),
     Journey(journey::Journey),
     Kanban(kanban::Kanban),
     XYChart(xychart::XYChart),
@@ -82,6 +85,7 @@ impl Diagram {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::Timeline(_) => DiagramKind::Timeline,
             Diagram::Journey(_) => DiagramKind::Journey,
             Diagram::Kanban(_) => DiagramKind::Kanban,
             Diagram::XYChart(_) => DiagramKind::XYChart,
@@ -99,6 +103,7 @@ impl Diagram {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::Timeline(d) => timeline::render(d, options),
             Diagram::Journey(d) => journey::render(d, options),
             Diagram::Kanban(d) => kanban::render(d, options),
             Diagram::XYChart(d) => xychart::render(d, options),
@@ -125,7 +130,6 @@ const NOT_YET_PORTED: &[&str] = &[
     "C4Dynamic",
     "C4Deployment",
     "mindmap",
-    "timeline",
     "zenuml",
     "sankey-beta",
     "block-beta",
@@ -144,6 +148,8 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        "timeline" => Ok(DiagramKind::Timeline),
+        k if k.starts_with("timeline%%") => Ok(DiagramKind::Timeline),
         "journey" => Ok(DiagramKind::Journey),
         k if k.starts_with("journey%%") => Ok(DiagramKind::Journey),
         "kanban" => Ok(DiagramKind::Kanban),
@@ -186,6 +192,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::Timeline => timeline::parse(src).map(Diagram::Timeline),
         DiagramKind::Journey => journey::parse(src).map(Diagram::Journey),
         DiagramKind::Kanban => kanban::parse(src).map(Diagram::Kanban),
         DiagramKind::XYChart => xychart::parse(src).map(Diagram::XYChart),
