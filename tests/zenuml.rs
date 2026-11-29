@@ -239,3 +239,51 @@ fn title_text_does_not_change_following_statements() {
         assert!(render(&source).unwrap().contains(">fetch</text>"));
     }
 }
+
+#[test]
+fn comments_preserve_zenuml_continuations() {
+    let chart = model(
+        r#"zenuml
+if (ready) {
+    Client->Service: start
+}
+// alternative
+else {
+    Client->Service: wait
+}
+try {
+    Client->Service: request
+}
+// catch
+catch (problem) {
+    Client->Service: retry
+}
+// finally
+finally {
+    Client->Service: done
+}
+Client->Service.run() // opened on the next line
+{
+    Worker.finish()
+}
+// kept with the next message
+Client->Service: end"#,
+    );
+    let messages = &chart.sequence.messages;
+    assert_eq!(
+        messages
+            .iter()
+            .filter(|message| matches!(message.kind, LineType::AltElse | LineType::CriticalOption))
+            .map(|message| message.text.as_str())
+            .collect::<Vec<_>>(),
+        ["else", "catch problem", "finally"],
+    );
+    assert!(messages.iter().any(|message| {
+        message.kind == LineType::SolidPoint
+            && message.from.as_deref() == Some("Service")
+            && message.to.as_deref() == Some("Worker")
+    }));
+    assert!(messages.iter().any(|message| {
+        message.kind == LineType::Note && message.text == "kept with the next message"
+    }));
+}

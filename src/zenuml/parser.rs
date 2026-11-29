@@ -412,7 +412,7 @@ impl<'a> Parser<'a> {
         );
         self.message(LineType::ActiveStart, Some(to), None, "");
         if matches!(
-            self.tokens.get(self.at).map(|t| &t.piece),
+            self.tokens.get(self.next_non_comment()).map(|t| &t.piece),
             Some(Piece::Open)
         ) {
             self.block(
@@ -432,6 +432,7 @@ impl<'a> Parser<'a> {
     }
 
     fn open(&mut self) -> Result<()> {
+        self.at = self.next_non_comment();
         if matches!(
             self.tokens.get(self.at).map(|t| &t.piece),
             Some(Piece::Open)
@@ -465,7 +466,15 @@ impl<'a> Parser<'a> {
 
     fn branches(&mut self, ctx: Context<'_>, depth: usize, kind: LineType) -> Result<()> {
         let mut terminal = false;
-        while let Some(text) = self.text() {
+        loop {
+            let next = self.next_non_comment();
+            let Some(Token {
+                piece: Piece::Text(text),
+                line,
+            }) = self.tokens.get(next)
+            else {
+                break;
+            };
             let (section, caption) = match kind {
                 LineType::AltStart if !terminal => {
                     let Some(rest) = keyword(text, "else") else {
@@ -474,7 +483,7 @@ impl<'a> Parser<'a> {
                     let inner = keyword(rest, "if");
                     terminal = inner.is_none();
                     let condition = condition(inner.unwrap_or(rest))
-                        .ok_or_else(|| self.err("expected an else condition"))?;
+                        .ok_or_else(|| syntax(*line, "expected an else condition"))?;
                     (
                         LineType::AltElse,
                         if terminal {
@@ -486,15 +495,15 @@ impl<'a> Parser<'a> {
                 }
                 LineType::BreakStart if !terminal => {
                     if let Some(rest) = keyword(text, "catch") {
-                        let detail =
-                            condition(rest).ok_or_else(|| self.err("invalid catch condition"))?;
+                        let detail = condition(rest)
+                            .ok_or_else(|| syntax(*line, "invalid catch condition"))?;
                         let label = if detail.is_empty() {
                             "catch".to_string()
                         } else {
                             format!("catch {detail}")
                         };
                         (LineType::CriticalOption, label)
-                    } else if text == "finally" {
+                    } else if *text == "finally" {
                         terminal = true;
                         (LineType::CriticalOption, "finally".to_string())
                     } else {
@@ -503,7 +512,7 @@ impl<'a> Parser<'a> {
                 }
                 _ => break,
             };
-            self.at += 1;
+            self.at = next + 1;
             self.message(section, None, None, &caption);
             self.block(ctx, depth, false)?;
         }
@@ -536,6 +545,14 @@ impl<'a> Parser<'a> {
             central: None,
             autonumber: None,
         });
+    }
+
+    fn next_non_comment(&self) -> usize {
+        self.at
+            + self.tokens[self.at..]
+                .iter()
+                .take_while(|token| matches!(token.piece, Piece::Comment(_)))
+                .count()
     }
 
     fn text(&self) -> Option<&'a str> {
