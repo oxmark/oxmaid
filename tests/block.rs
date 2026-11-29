@@ -66,3 +66,46 @@ fn invalid_blocks_report_positions() {
         assert_eq!((error.kind(), error.line()), (ErrorKind::Syntax, line));
     }
 }
+
+#[test]
+fn block_viewport_contains_painted_edges_and_labels() {
+    let view_box = |svg: &str| {
+        let raw = svg
+            .split_once(r#"viewBox=""#)
+            .unwrap()
+            .1
+            .split('"')
+            .next()
+            .unwrap();
+        raw.split_whitespace()
+            .map(|n| n.parse::<f64>().unwrap())
+            .collect::<Vec<_>>()
+    };
+    let label = render(
+        r#"block
+a["A"] b["B"]
+a -- "A long relationship label that exceeds the entire width of this grid" --> b"#,
+    )
+    .unwrap();
+    let bounds = view_box(&label);
+    assert!(bounds[0] < -40.0 && bounds[2] > 180.0, "{bounds:?}");
+    assert!(
+        label
+            .split_once(r#"class="edgeLabel""#)
+            .unwrap()
+            .1
+            .matches("<tspan ")
+            .count()
+            > 1
+    );
+
+    let loop_svg = render("block\na[\"A\"]\na --> a").unwrap();
+    let bounds = view_box(&loop_svg);
+    assert!(bounds[0] + bounds[2] > 54.5, "{bounds:?}");
+
+    let styled =
+        render("block\nA[\"Alpha\"]\nclassDef large font-size:32px\nclass A large").unwrap();
+    let bounds = view_box(&styled);
+    assert!(bounds[2] > 90.0 && bounds[3] > 65.0, "{bounds:?}");
+    assert!(styled.contains(r#"font-size="32""#));
+}

@@ -1,7 +1,7 @@
 use super::{Block, Direction, Edge, Node, Shape};
 use crate::config::Value;
 use crate::svg::{esc, num, safe_css_value};
-use crate::text::{split_breaks, trebuchet_width};
+use crate::text::{arial_width, split_breaks, trebuchet_width, FontStyle};
 use crate::RenderOptions;
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -24,6 +24,24 @@ impl Rect {
     }
     fn cy(self) -> f64 {
         self.y + self.h / 2.0
+    }
+    fn union(self, other: Self) -> Self {
+        let x = self.x.min(other.x);
+        let y = self.y.min(other.y);
+        Self {
+            x,
+            y,
+            w: (self.x + self.w).max(other.x + other.w) - x,
+            h: (self.y + self.h).max(other.y + other.h) - y,
+        }
+    }
+    fn expand(self, margin: f64) -> Self {
+        Self {
+            x: self.x - margin,
+            y: self.y - margin,
+            w: self.w + margin * 2.0,
+            h: self.h + margin * 2.0,
+        }
     }
     fn clip(self, other: Self) -> (f64, f64) {
         let dx = other.cx() - self.cx();
@@ -79,6 +97,24 @@ pub fn render(diagram: &Block, options: &RenderOptions) -> String {
         .and_then(|v| v.get("fontFamily"))
         .and_then(Value::as_str)
         .unwrap_or("\"trebuchet ms\",verdana,arial,sans-serif");
+    let trebuchet = font.to_ascii_lowercase().contains("trebuchet");
+    let measure = |line: &str, size| {
+        if trebuchet {
+            trebuchet_width(line, size)
+        } else {
+            arial_width(line, size, FontStyle::Regular)
+        }
+    };
+    let fonts: Vec<_> = diagram
+        .nodes
+        .iter()
+        .map(|node| {
+            property(diagram, node, "font-size")
+                .and_then(|v| v.trim_end_matches("px").parse::<f64>().ok())
+                .filter(|v| (1.0..=1000.0).contains(v))
+                .unwrap_or(font_size)
+        })
+        .collect();
     let mut children = vec![Vec::<usize>::new(); diagram.nodes.len() + 1];
     for (index, node) in diagram.nodes.iter().enumerate() {
         let parent = node
@@ -90,7 +126,8 @@ pub fn render(diagram: &Block, options: &RenderOptions) -> String {
     let mut sizes: Vec<Size> = diagram
         .nodes
         .iter()
-        .map(|node| natural_size(node, font_size, padding))
+        .zip(&fonts)
+        .map(|(node, &size)| natural_size(node, size, padding, measure))
         .collect();
     let mut grids: Vec<Grid> = (0..children.len()).map(|_| Grid::default()).collect();
     for index in (0..children.len()).rev() {
@@ -107,8 +144,6 @@ pub fn render(diagram: &Block, options: &RenderOptions) -> String {
         }
         grids[index] = grid;
     }
-    let width = grids[0].size.w + 10.0;
-    let height = grids[0].size.h + 10.0;
     let mut rects = vec![Rect::default(); diagram.nodes.len()];
     for (index, grid) in grids.iter().enumerate() {
         let (x, y) = if index == 0 {
@@ -133,9 +168,40 @@ pub fn render(diagram: &Block, options: &RenderOptions) -> String {
             }
         })
         .collect();
+    let mut ids = BTreeMap::new();
+    for (index, node) in diagram.nodes.iter().enumerate() {
+        if node.shape != Shape::Space {
+            ids.entry(node.id.as_str()).or_insert(index);
+        }
+    }
+    let mut bounds = Rect {
+        w: grids[0].size.w,
+        h: grids[0].size.h,
+        ..Rect::default()
+    };
+    let mut edge_svg = String::new();
+    for (index, edge) in diagram.edges.iter().enumerate() {
+        let Some((&from, &to)) = ids.get(edge.from.as_str()).zip(ids.get(edge.to.as_str())) else {
+            continue;
+        };
+        if let Some(painted) = draw_edge(
+            &mut edge_svg,
+            edge,
+            index,
+            (rects[from], rects[to]),
+            (line, &safe_id),
+            measure,
+        ) {
+            bounds = bounds.union(painted);
+        }
+    }
+    let bounds = bounds.expand(5.0);
+    let (width, height) = (bounds.w, bounds.h);
     let mut svg = format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" id="{}" viewBox="-5 -5 {} {}" role="graphics-document document" aria-roledescription="block" font-family="{}" font-size="{}""#,
+        r#"<svg xmlns="http://www.w3.org/2000/svg" id="{}" viewBox="{} {} {} {}" role="graphics-document document" aria-roledescription="block" font-family="{}" font-size="{}""#,
         esc(&options.id_prefix),
+        num(bounds.x),
+        num(bounds.y),
         num(width),
         num(height),
         esc(font),
@@ -170,31 +236,11 @@ pub fn render(diagram: &Block, options: &RenderOptions) -> String {
         );
     }
     svg.push_str(r#"</defs><g class="block">"#);
-    let mut ids = BTreeMap::new();
     for (index, node) in diagram.nodes.iter().enumerate() {
         if node.shape == Shape::Space {
             continue;
         }
-        ids.entry(node.id.as_str()).or_insert(index);
-        let prop = |key: &str| {
-            node.style
-                .get(key)
-                .or_else(|| {
-                    node.classes.iter().rev().find_map(|class| {
-                        diagram
-                            .classes
-                            .get(class)
-                            .and_then(|values| values.get(key))
-                    })
-                })
-                .or_else(|| {
-                    diagram
-                        .classes
-                        .get("default")
-                        .and_then(|values| values.get(key))
-                })
-                .and_then(|value| safe_css_value(value))
-        };
+        let prop = |key| property(diagram, node, key);
         let fill = prop("fill").unwrap_or(if node.shape == Shape::Composite {
             cluster
         } else {
@@ -217,10 +263,7 @@ pub fn render(diagram: &Block, options: &RenderOptions) -> String {
         );
         draw_shape(&mut svg, node, rect);
         if !node.label.is_empty() {
-            let font = prop("font-size")
-                .and_then(|v| v.trim_end_matches("px").parse::<f64>().ok())
-                .filter(|v| (1.0..=1000.0).contains(v))
-                .unwrap_or(font_size);
+            let font = fonts[index];
             let y = if node.shape == Shape::Composite {
                 rect.y + font / 2.0 + padding / 2.0
             } else {
@@ -229,9 +272,8 @@ pub fn render(diagram: &Block, options: &RenderOptions) -> String {
             label(
                 &mut svg,
                 "label",
-                &node.label,
-                rect.cx(),
-                y,
+                label_lines(&node.label),
+                (rect.cx(), y),
                 font,
                 label_ink,
             );
@@ -239,32 +281,39 @@ pub fn render(diagram: &Block, options: &RenderOptions) -> String {
         svg.push_str("</g>");
     }
     svg.push_str(r#"<g class="edges">"#);
-    for (index, edge) in diagram.edges.iter().enumerate() {
-        let Some((&from, &to)) = ids.get(edge.from.as_str()).zip(ids.get(edge.to.as_str())) else {
-            continue;
-        };
-        draw_edge(
-            &mut svg,
-            edge,
-            index,
-            rects[from],
-            rects[to],
-            line,
-            &safe_id,
-        );
-    }
+    svg.push_str(&edge_svg);
     svg.push_str("</g></g></svg>");
     svg
 }
 
-fn natural_size(node: &Node, font: f64, padding: f64) -> Size {
+fn property<'a>(diagram: &'a Block, node: &'a Node, key: &str) -> Option<&'a str> {
+    node.style
+        .get(key)
+        .or_else(|| {
+            node.classes.iter().rev().find_map(|class| {
+                diagram
+                    .classes
+                    .get(class)
+                    .and_then(|values| values.get(key))
+            })
+        })
+        .or_else(|| {
+            diagram
+                .classes
+                .get("default")
+                .and_then(|style| style.get(key))
+        })
+        .and_then(|value| safe_css_value(value))
+}
+
+fn natural_size(node: &Node, font: f64, padding: f64, measure: impl Fn(&str, f64) -> f64) -> Size {
     if node.shape == Shape::Space {
         return Size::default();
     }
     let lines = label_lines(&node.label);
     let w = lines
         .iter()
-        .map(|line| trebuchet_width(line, font))
+        .map(|line| measure(line, font))
         .fold(0.0, f64::max)
         + padding * 2.0;
     let h = font * 1.5 * lines.len().max(1) as f64 + 2.0 * padding;
@@ -350,8 +399,14 @@ fn label_lines(text: &str) -> Vec<&str> {
         .collect()
 }
 
-fn label(svg: &mut String, class: &str, text: &str, x: f64, y: f64, font: f64, ink: &str) {
-    let lines = label_lines(text);
+fn label(
+    svg: &mut String,
+    class: &str,
+    lines: Vec<&str>,
+    (x, y): (f64, f64),
+    font: f64,
+    ink: &str,
+) {
     let first = y - (lines.len().saturating_sub(1) as f64) * font * 0.6;
     let _ = write!(
         svg,
@@ -510,21 +565,18 @@ fn draw_edge(
     svg: &mut String,
     edge: &Edge,
     index: usize,
-    from: Rect,
-    to: Rect,
-    color: &str,
-    prefix: &str,
-) {
+    (from, to): (Rect, Rect),
+    (color, prefix): (&str, &str),
+    measure: impl Fn(&str, f64) -> f64,
+) -> Option<Rect> {
     if edge.operator.contains('~') {
-        return;
+        return None;
     }
     let (x, y) = from.clip(to);
     let (x1, y1) = to.clip(from);
-    let label_x = (x + x1) / 2.0;
-    let label_y = (y + y1) / 2.0;
-    let d = if edge.from == edge.to {
+    let (d, path, label_center) = if edge.from == edge.to {
         let start = from.x + from.w;
-        format!(
+        let d = format!(
             "M {} {} C {} {} {} {} {} {}",
             num(start),
             num(y - 5.0),
@@ -534,9 +586,28 @@ fn draw_edge(
             num(y + 30.0),
             num(start),
             num(y + 5.0)
+        );
+        (
+            d,
+            Rect {
+                x: start,
+                y: y - 30.0,
+                w: 30.0,
+                h: 60.0,
+            },
+            (start + 30.0, y),
         )
     } else {
-        format!("M {} {} L {} {}", num(x), num(y), num(x1), num(y1))
+        (
+            format!("M {} {} L {} {}", num(x), num(y), num(x1), num(y1)),
+            Rect {
+                x: x.min(x1),
+                y: y.min(y1),
+                w: (x1 - x).abs(),
+                h: (y1 - y).abs(),
+            },
+            ((x + x1) / 2.0, (y + y1) / 2.0),
+        )
     };
     let dashed = if edge.operator.contains('.') {
         r#" stroke-dasharray="3 3""#
@@ -549,6 +620,7 @@ fn draw_edge(
         r#"<path class="edgePath" id="block-{prefix}-edge-{index}" d="{d}" stroke="{}" stroke-width="{bold}" fill="none"{dashed}"#,
         esc(color)
     );
+    let mut margin = f64::from(bold) / 2.0;
     for (side, tail) in [
         ("start", edge.operator.chars().next()),
         ("end", edge.operator.chars().next_back()),
@@ -559,10 +631,48 @@ fn draw_edge(
             Some('o') => "circle",
             _ => continue,
         };
+        margin = f64::from(bold) * 7.0;
         let _ = write!(svg, r#" marker-{side}="url(#block-{prefix}-{marker})""#);
     }
     svg.push_str("/>");
+    let mut bounds = path.expand(margin);
     if let Some(text) = &edge.label {
-        label(svg, "edgeLabel", text, label_x, label_y, 14.0, color);
+        let font = 14.0;
+        let lines = wrap_edge_label(text, |line| measure(line, font));
+        let width = lines
+            .iter()
+            .map(|line| measure(line, font))
+            .fold(0.0, f64::max);
+        let height = lines.len() as f64 * 1.2 * font;
+        let (x, y) = label_center;
+        bounds = bounds.union(Rect {
+            x: x - width / 2.0,
+            y: y - height / 2.0,
+            w: width,
+            h: height,
+        });
+        label(svg, "edgeLabel", lines, label_center, font, color);
     }
+    Some(bounds)
+}
+
+fn wrap_edge_label(text: &str, width: impl Fn(&str) -> f64) -> Vec<&str> {
+    let mut lines = Vec::new();
+    for line in label_lines(text) {
+        let line = line.trim();
+        let mut start = 0;
+        let mut end = 0;
+        let breaks = line
+            .match_indices(char::is_whitespace)
+            .filter_map(|(i, _)| (!line[..i].ends_with(char::is_whitespace)).then_some(i));
+        for next in breaks.chain([line.len()]) {
+            if end > start && width(line[start..next].trim_start()) > 200.0 {
+                lines.push(line[start..end].trim_start());
+                start = end;
+            }
+            end = next;
+        }
+        lines.push(line[start..].trim_start());
+    }
+    lines
 }
