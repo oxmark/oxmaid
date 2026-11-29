@@ -235,7 +235,7 @@ fn yaml_block(lines: &[(usize, &str)], i: &mut usize, indent: usize) -> Value {
                 yaml: true,
             };
             p.object().unwrap_or(Value::Null)
-        } else if rest == "|" || rest == ">" {
+        } else if is_yaml_block_scalar(rest) {
             let mut text = Vec::new();
             while let Some(&(next, t)) = lines.get(*i) {
                 if next <= ind {
@@ -244,7 +244,7 @@ fn yaml_block(lines: &[(usize, &str)], i: &mut usize, indent: usize) -> Value {
                 text.push(t);
                 *i += 1;
             }
-            Value::Str(text.join(if rest == "|" { "\n" } else { " " }))
+            Value::Str(text.join(if rest.starts_with('|') { "\n" } else { " " }))
         } else {
             scalar(rest)
         };
@@ -255,6 +255,16 @@ fn yaml_block(lines: &[(usize, &str)], i: &mut usize, indent: usize) -> Value {
     } else {
         Value::Map(map)
     }
+}
+
+fn is_yaml_block_scalar(header: &str) -> bool {
+    matches!(
+        header.as_bytes(),
+        [b'|' | b'>']
+            | [b'|' | b'>', b'+' | b'-' | b'1'..=b'9']
+            | [b'|' | b'>', b'+' | b'-', b'1'..=b'9']
+            | [b'|' | b'>', b'1'..=b'9', b'+' | b'-']
+    )
 }
 
 /// A tolerant JSON / JSON5 reader: single or double quotes, bare keys.
@@ -637,6 +647,19 @@ mod tests {
         assert_eq!(
             doc.path("config.items"),
             Some(&Value::List(vec![Value::Num(1.0), Value::Num(2.0)]))
+        );
+    }
+
+    #[test]
+    fn block_scalar_headers_keep_indented_keys_in_the_scalar() {
+        let doc = parse_yaml("description: >-\n  case description\n  title: not a diagram title\ntitle: |2-\n  First line\n  Second line");
+        assert_eq!(
+            doc.get("description").and_then(Value::as_str),
+            Some("case description title: not a diagram title")
+        );
+        assert_eq!(
+            doc.get("title").and_then(Value::as_str),
+            Some("First line\nSecond line")
         );
     }
 
