@@ -157,3 +157,45 @@ accDescr {
     assert!(!svg.contains("<svg onload="));
     assert!(!svg.contains("example.invalid"));
 }
+
+#[test]
+fn authored_git_ids_do_not_collide_with_generated_ids() {
+    let source = r#"gitGraph
+commit id:"1-0000000"
+branch work
+commit
+commit
+checkout main
+merge work id:"2-0000000"
+branch release
+cherry-pick id:"2-0000000" parent:"2-0000001"
+"#;
+    let Diagram::GitGraph(chart) = parse(source).unwrap() else {
+        panic!("expected a GitGraph diagram");
+    };
+    let ids: Vec<_> = chart
+        .commits
+        .iter()
+        .map(|commit| commit.id.as_str())
+        .collect();
+    assert_eq!(
+        ids,
+        [
+            "1-0000000",
+            "1-0000001",
+            "2-0000001",
+            "2-0000000",
+            "4-0000000"
+        ]
+    );
+    assert_eq!(chart.commits[1].parents, ["1-0000000"]);
+    assert_eq!(chart.commits[2].parents, ["1-0000001"]);
+    assert_eq!(chart.commits[3].parents, ["1-0000000", "2-0000001"]);
+    assert_eq!(
+        chart.commits[4].cherry_pick_parent.as_deref(),
+        Some("2-0000001")
+    );
+    let svg = render(source).unwrap();
+    assert!(svg.contains(r#"data-from="2-0000001" data-to="2-0000000""#));
+    assert_eq!(svg, render(source).unwrap());
+}

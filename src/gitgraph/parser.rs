@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::{Branch, Commit, CommitType, Direction, GitGraph};
 use crate::config::{DiagramConfig, Value};
@@ -19,7 +19,8 @@ pub fn parse(src: &str) -> Result<GitGraph> {
     let direction = p.header()?;
 
     let title = config.title.as_deref().map(clean);
-    let mut state = History::new(&config);
+    let mut commands = Vec::new();
+    let mut authored_ids = HashSet::new();
     let mut metadata = [None, None, None];
     loop {
         p.newlines();
@@ -33,35 +34,49 @@ pub fn parse(src: &str) -> Result<GitGraph> {
             continue;
         }
         let keyword = p.word();
-        let (line, column) = prepared.line_col(start);
-        let error = |message: &str| Error::new(ErrorKind::Syntax, line, column, message);
-        match keyword.as_str() {
-            "commit" => {
-                let args = p.fields("commit")?;
-                state.commit(args, CommitType::Normal, Vec::new(), None, None);
-            }
+        let command = match keyword.as_str() {
+            "commit" => Command::Commit(p.fields("commit")?),
             "branch" => {
                 let name = p.reference()?;
                 let order = if p.eat("order:") { p.order()? } else { 0.0 };
                 p.end_statement()?;
-                state.branch(name, order).map_err(error)?;
+                Command::Branch(name, order)
             }
             "checkout" | "switch" => {
                 let name = p.reference()?;
                 p.end_statement()?;
-                state.checkout(&name).map_err(error)?;
+                Command::Checkout(name)
             }
-            "merge" => {
-                let name = p.reference()?;
-                let args = p.fields("merge")?;
-                state.merge(&name, args).map_err(error)?;
+            "merge" => Command::Merge(p.reference()?, p.fields("merge")?),
+            "cherry-pick" => Command::CherryPick(p.fields("cherry-pick")?),
+            _ => {
+                return Err(command_error(
+                    &prepared,
+                    start,
+                    "expected a GitGraph statement",
+                ))
             }
-            "cherry-pick" => {
-                let args = p.fields("cherry-pick")?;
-                state.cherry_pick(args).map_err(error)?;
+        };
+        if let Command::Commit(fields) | Command::Merge(_, fields) = &command {
+            if let Some(id) = &fields.id {
+                authored_ids.insert(id.clone());
             }
-            _ => return Err(error("expected a GitGraph statement")),
         }
+        commands.push((start, command));
+    }
+    let mut state = History::new(&config, authored_ids);
+    for (start, command) in commands {
+        match command {
+            Command::Commit(args) => {
+                state.commit(args, CommitType::Normal, Vec::new(), None, None);
+                Ok(())
+            }
+            Command::Branch(name, order) => state.branch(name, order),
+            Command::Checkout(name) => state.checkout(&name),
+            Command::Merge(name, args) => state.merge(&name, args),
+            Command::CherryPick(args) => state.cherry_pick(args),
+        }
+        .map_err(|message| command_error(&prepared, start, message))?;
     }
     let mut commits: Vec<_> = state.commits.into_values().collect();
     commits.sort_unstable_by_key(|commit| commit.sequence);
@@ -79,6 +94,19 @@ pub fn parse(src: &str) -> Result<GitGraph> {
     })
 }
 
+fn command_error(source: &Prepared, pos: usize, message: &str) -> Error {
+    let (line, column) = source.line_col(pos);
+    Error::new(ErrorKind::Syntax, line, column, message)
+}
+
+enum Command {
+    Commit(Fields),
+    Branch(String, f64),
+    Checkout(String),
+    Merge(String, Fields),
+    CherryPick(Fields),
+}
+
 #[derive(Default)]
 struct Fields {
     id: Option<String>,
@@ -94,10 +122,11 @@ struct History {
     branch_index: HashMap<String, usize>,
     current: usize,
     next: usize,
+    authored_ids: HashSet<String>,
 }
 
 impl History {
-    fn new(config: &DiagramConfig) -> Self {
+    fn new(config: &DiagramConfig, authored_ids: HashSet<String>) -> Self {
         let main = config
             .lookup("gitGraph", "mainBranchName")
             .and_then(Value::as_str)
@@ -118,6 +147,7 @@ impl History {
             branch_index: HashMap::from([(main, 0)]),
             current: 0,
             next: 0,
+            authored_ids,
         }
     }
 
@@ -152,10 +182,12 @@ impl History {
         self.next += 1;
         let explicit_id = fields.id.as_ref().is_some_and(|s| !s.is_empty());
         // Upstream displays a random seven-digit suffix. Use a stable suffix for reproducible SVG.
-        let id = fields
-            .id
-            .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| format!("{sequence}-0000000"));
+        let id = fields.id.filter(|s| !s.is_empty()).unwrap_or_else(|| {
+            (0..)
+                .map(|suffix| format!("{sequence}-{suffix:07}"))
+                .find(|id| !self.authored_ids.contains(id))
+                .expect("a finite set of reserved IDs cannot exhaust all suffixes")
+        });
         let mut parents: Vec<_> = self.branches[self.current].head.iter().cloned().collect();
         parents.extend(extra_parents);
         let commit = Commit {
