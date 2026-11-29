@@ -397,52 +397,108 @@ fn truncate(text: &str, space: f64) -> String {
 }
 
 fn format_value(value: f64, format: &str) -> String {
-    let currency = format.starts_with('$');
-    let precision = format
-        .split_once('.')
-        .and_then(|(_, tail)| {
-            let count = tail.bytes().take_while(u8::is_ascii_digit).count();
-            tail[..count].parse::<usize>().ok()
-        })
-        .map(|value| value.min(20));
-    let percent = format.ends_with('%');
+    let (symbol, specifier) = match format.strip_prefix('$') {
+        Some("0,0") => ("$", ",".to_owned()),
+        Some(rest) if rest.contains(',') => {
+            // Mermaid passes only the comma and optional precision to d3-format.
+            let precision = rest.split_once('.').and_then(|(_, tail)| {
+                let end = tail.bytes().take_while(u8::is_ascii_digit).count();
+                let digits = &tail[..end];
+                (!digits.is_empty()).then_some(digits)
+            });
+            (
+                "$",
+                precision.map_or_else(|| ",".into(), |p| format!(",.{p}")),
+            )
+        }
+        Some(rest) => ("$", rest.into()),
+        None => ("", format.into()),
+    };
+    let mut specifier = specifier.as_str();
+    let grouped = specifier.starts_with(',');
+    specifier = specifier.strip_prefix(',').unwrap_or(specifier);
+    let precision = if let Some(rest) = specifier.strip_prefix('.') {
+        let end = rest.bytes().take_while(u8::is_ascii_digit).count();
+        specifier = &rest[end..];
+        rest[..end].parse::<usize>().ok()
+    } else {
+        None
+    };
+    let trim = specifier.starts_with('~') || specifier.is_empty();
+    specifier = specifier.strip_prefix('~').unwrap_or(specifier);
+    let places = precision.unwrap_or(6).min(20);
+    let significant = precision
+        .unwrap_or(if specifier.is_empty() { 12 } else { 6 })
+        .clamp(1, 21);
+    let percent = matches!(specifier, "%" | "p");
     let value = if percent {
         (value * 100.0).min(f64::MAX)
     } else {
         value
     };
-    let number = match format.chars().next_back() {
-        Some('e') => {
-            let text = format!("{value:.p$e}", p = precision.unwrap_or(6));
-            if let Some((base, exponent)) = text.split_once('e') {
-                let plus = if exponent.starts_with('-') { "" } else { "+" };
-                format!("{base}e{plus}{exponent}")
+    let (mut number, unit) = match specifier {
+        "e" => (exponent_notation(&format!("{value:.places$e}")), ""),
+        "d" => (format!("{:.0}", value.round()), ""),
+        "f" | "%" => (format!("{value:.places$}"), ""),
+        "s" | "g" | "n" | "r" | "p" | "" => {
+            let scientific = format!("{value:.p$e}", p = significant - 1);
+            let (coefficient, exponent) = scientific.split_once('e').expect("scientific notation");
+            let exponent: i32 = exponent.parse().expect("scientific exponent");
+            if specifier == "s" {
+                const PREFIXES: [&str; 17] = [
+                    "y", "z", "a", "f", "p", "n", "µ", "m", "", "k", "M", "G", "T", "P", "E", "Z",
+                    "Y",
+                ];
+                let prefix = exponent.div_euclid(3).clamp(-8, 8);
+                let offset = exponent - 3 * prefix;
+                (
+                    decimal_notation(coefficient, offset),
+                    PREFIXES[(prefix + 8) as usize],
+                )
+            } else if matches!(specifier, "r" | "p") || (-6..significant as i32).contains(&exponent)
+            {
+                (decimal_notation(coefficient, exponent), "")
             } else {
-                text
+                (exponent_notation(&scientific), "")
             }
         }
-        Some('d') => format!("{:.0}", value.round()),
-        Some('f' | '%') => format!("{value:.p$}", p = precision.unwrap_or(6)),
-        _ => value.to_string(),
+        _ => return format_value(value, ","),
     };
-    let number = if format.contains(',') && !number.contains('e') {
-        let (whole, fraction) = number.split_once('.').unwrap_or((&number, ""));
-        let mut separated = String::with_capacity(number.len() + number.len() / 3);
-        for (index, ch) in whole.char_indices() {
-            if index > 0 && (whole.len() - index) % 3 == 0 {
-                separated.push(',');
-            }
-            separated.push(ch);
+    if trim {
+        let end = number.find('e').unwrap_or(number.len());
+        if number[..end].contains('.') {
+            let trimmed = number[..end].trim_end_matches('0').trim_end_matches('.');
+            number.replace_range(trimmed.len()..end, "");
         }
-        if !fraction.is_empty() {
-            separated.push('.');
-            separated.push_str(fraction);
+    }
+    if (grouped || specifier == "n") && !number.contains('e') {
+        let split = number.find('.').unwrap_or(number.len());
+        for index in (1..split).rev().filter(|index| (split - index) % 3 == 0) {
+            number.insert(index, ',');
         }
-        separated
+    }
+    let suffix = if percent { "%" } else { unit };
+    format!("{symbol}{number}{suffix}")
+}
+
+fn exponent_notation(scientific: &str) -> String {
+    let (base, exponent) = scientific.split_once('e').expect("scientific notation");
+    let plus = if exponent.starts_with('-') { "" } else { "+" };
+    format!("{base}e{plus}{exponent}")
+}
+
+fn decimal_notation(coefficient: &str, exponent: i32) -> String {
+    let mut digits = coefficient.replace('.', "");
+    let point = exponent + 1;
+    if point <= 0 {
+        format!("0.{}{digits}", "0".repeat((-point) as usize))
     } else {
-        number
-    };
-    let prefix = if currency { "$" } else { "" };
-    let suffix = if percent { "%" } else { "" };
-    format!("{prefix}{number}{suffix}")
+        let point = point as usize;
+        if point < digits.len() {
+            digits.insert(point, '.');
+        } else {
+            digits.push_str(&"0".repeat(point - digits.len()));
+        }
+        digits
+    }
 }

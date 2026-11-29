@@ -24,7 +24,7 @@ fn supports_metadata_styles_and_formatted_values() {
     let src = r##"---
 config:
   treemap:
-    valueFormat: '$,.2f'
+    valueFormat: '$.2f'
 ---
 treemap
   title Expenses
@@ -37,7 +37,7 @@ treemap
     assert!(svg.contains(">Budget &amp; Costs</title>"));
     assert!(svg.contains(">Expenses</text>"));
     assert!(svg.contains(">A &amp; B</text>"));
-    assert!(svg.contains(">$1,234.50</text>"));
+    assert!(svg.contains(">$1234.50</text>"));
     assert!(svg.contains("fill=\"#fff\""));
     assert!(svg.contains("stroke=\"#222\""));
 }
@@ -52,5 +52,24 @@ fn rejects_malformed_treemap_items() {
     ] {
         let error = parse(&format!("treemap\n{tail}")).unwrap_err();
         assert_eq!((error.kind(), error.line()), (ErrorKind::Syntax, 2));
+    }
+}
+
+#[test]
+fn formats_treemap_values_with_d3_specifiers() {
+    for (format, value, expected) in [
+        (".2s", "1234567", "1.2M"),
+        (".2s", "0.00001234", "12µ"),
+        (".2s", "999999", "1.0M"),
+        ("$0,0", "1234.5", "$1,234.5"),
+        ("$,.2f", "1234567.123", "$1.2e+6"),
+        ("$.2f", "1234.5", "$1234.50"),
+        (".1%", "0.125", "12.5%"),
+    ] {
+        let source = format!(
+            "---\nconfig:\n  treemap:\n    valueFormat: '{format}'\n---\ntreemap-beta\n  'Amount': {value}"
+        );
+        let svg = render(&source).unwrap();
+        assert!(svg.contains(&format!(">{expected}</text>")), "{svg}");
     }
 }
