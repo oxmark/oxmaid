@@ -29,6 +29,16 @@ pub(crate) fn split(src: &str) -> Source<'_> {
         directives: Vec::new(),
         lines: Vec::new(),
     };
+    scan(src, Some(&mut out));
+    out
+}
+
+/// Stops after the first meaningful line without collecting the body.
+pub(crate) fn first_line(src: &str) -> Option<Line<'_>> {
+    scan(src, None)
+}
+
+fn scan<'a>(src: &'a str, mut out: Option<&mut Source<'a>>) -> Option<Line<'a>> {
     let mut seen_content = false;
     let mut front: Option<Vec<&str>> = None;
     let mut offset = 0;
@@ -39,15 +49,21 @@ pub(crate) fn split(src: &str) -> Source<'_> {
         if directive_end >= offset {
             continue;
         }
-        let line_end = line_start + line.lines().next().unwrap_or_default().len();
+        let line_end = line_start
+            + line
+                .strip_suffix('\n')
+                .map_or(line, |line| line.strip_suffix('\r').unwrap_or(line))
+                .len();
         let mut start = line_start.max(directive_end);
         let mut raw = src.get(start..line_end).unwrap_or_default();
-        let text = raw.trim();
+        let text = raw.trim_start();
         if let Some(fm) = front.as_mut() {
-            if text == "---" {
-                out.front_matter = Some(fm.join("\n"));
+            if text.trim_end() == "---" {
+                if let Some(out) = out.as_deref_mut() {
+                    out.front_matter = Some(fm.join("\n"));
+                }
                 front = None;
-            } else {
+            } else if out.is_some() {
                 fm.push(raw);
             }
             continue;
@@ -55,14 +71,15 @@ pub(crate) fn split(src: &str) -> Source<'_> {
         if text.is_empty() {
             continue;
         }
-        if !seen_content && text == "---" {
+        if !seen_content && text.trim_end() == "---" {
             seen_content = true;
             front = Some(Vec::new());
             continue;
         }
         seen_content = true;
-        while raw.trim_start().starts_with("%%{") {
-            let body_start = start + raw.len() - raw.trim_start().len() + 3;
+        let mut text = text;
+        while text.starts_with("%%{") {
+            let body_start = start + raw.len() - text.len() + 3;
             let rest = &src[body_start..];
             if !starts_directive(rest.chars()) {
                 break;
@@ -70,31 +87,33 @@ pub(crate) fn split(src: &str) -> Source<'_> {
             let Some(end) = directive_length(rest.chars()) else {
                 // A started directive without a terminator owns the rest of the source.
                 directive_end = src.len();
-                raw = "";
+                text = "";
                 break;
             };
             let len = rest.char_indices().nth(end).map_or(rest.len(), |(i, _)| i);
-            out.directives.push(&rest[..len - 3]);
+            if let Some(out) = out.as_deref_mut() {
+                out.directives.push(&rest[..len - 3]);
+            }
             directive_end = body_start + len;
             start = directive_end;
             raw = src.get(start..line_end).unwrap_or_default();
+            text = raw.trim_start();
         }
-        if raw.trim().is_empty() || raw.trim_start().starts_with("%%") {
+        if text.is_empty() || text.starts_with("%%") {
             continue;
         }
-        let lead = raw.len() - raw.trim_start().len();
-        out.lines.push(Line {
+        let lead = raw.len() - text.len();
+        let line = Line {
             number: i + 1,
-            text: raw.trim_start(),
+            text,
             offset: src[line_start..start + lead].chars().count(),
-        });
+        };
+        match out.as_deref_mut() {
+            Some(out) => out.lines.push(line),
+            None => return Some(line),
+        }
     }
-    out
-}
-
-/// Meaningful lines only.
-pub(crate) fn lines(src: &str) -> Vec<Line<'_>> {
-    split(src).lines
+    None
 }
 
 /// Source text prepared the way Mermaid hands it to a Jison parser: CRLF
@@ -211,6 +230,38 @@ pub(crate) fn named_entity(name: &str) -> Option<char> {
 
 impl Prepared {
     pub fn new(src: &str) -> Self {
+        let lead = src.trim_start_matches(is_js_space);
+        if !lead.starts_with("---") && !src.bytes().any(|b| matches!(b, b'\r' | b'%' | b'#' | b'"'))
+        {
+            // In the absence of cleanup syntax, keep the original char indexes
+            // while writing directly to the lexer's buffers.
+            let mut text = Vec::with_capacity(lead.len() + 1);
+            let mut origin = Vec::with_capacity(lead.len() + 1);
+            let mut line_starts = vec![0];
+            let mut pos = 0;
+            for c in src[..src.len() - lead.len()].chars() {
+                pos += 1;
+                if c == '\n' {
+                    line_starts.push(pos);
+                }
+            }
+            for c in lead.chars() {
+                text.push(c);
+                origin.push(pos);
+                pos += 1;
+                if c == '\n' {
+                    line_starts.push(pos);
+                }
+            }
+            text.push('\n');
+            origin.push(pos);
+            return Prepared {
+                text,
+                origin,
+                line_starts,
+            };
+        }
+
         let raw: Vec<char> = src.chars().collect();
         let mut line_starts = vec![0];
         for (i, c) in raw.iter().enumerate() {
@@ -309,22 +360,21 @@ fn is_js_space(c: char) -> bool {
 }
 
 /// Removes a leading `---` ... `---` YAML block.
-fn strip_front_matter(cs: Chars) -> Chars {
-    let text: String = cs.iter().map(|c| c.0).collect();
-    let indent_len = text
-        .chars()
-        .take_while(|&c| is_js_space(c) && c != '\n' && c != '\r')
+fn strip_front_matter(mut cs: Chars) -> Chars {
+    let indent_len = cs
+        .iter()
+        .take_while(|&&(c, _)| is_js_space(c) && c != '\n' && c != '\r')
         .count();
-    let indent: String = text.chars().take(indent_len).collect();
-    let rest: Vec<char> = text.chars().skip(indent_len).collect();
-    if !rest.starts_with(&['-', '-', '-']) {
+    let (indent, rest) = cs.split_at(indent_len);
+    let fence = |r: &[(char, usize)]| r.iter().take(3).map(|c| c.0).eq(['-', '-', '-']);
+    if !fence(rest) {
         return cs;
     }
     // Opening line: `---` then whitespace up to a newline.
     let mut i = 3;
     let mut open_end = None;
-    while i < rest.len() && is_js_space(rest[i]) {
-        if rest[i] == '\n' {
+    while i < rest.len() && is_js_space(rest[i].0) {
+        if rest[i].0 == '\n' {
             open_end = Some(i);
             break;
         }
@@ -334,27 +384,29 @@ fn strip_front_matter(cs: Chars) -> Chars {
         return cs;
     };
     // Closing line: newline, indent, `---`, whitespace, then newlines.
-    let ind: Vec<char> = indent.chars().collect();
     let mut j = open_end;
     while j < rest.len() {
-        if rest[j] == '\n'
-            && rest[j + 1..].starts_with(&ind)
-            && rest[j + 1 + ind.len()..].starts_with(&['-', '-', '-'])
+        let tail = &rest[j + 1..];
+        if rest[j].0 == '\n'
+            && tail.len() >= indent_len
+            && fence(&tail[indent_len..])
+            && tail.iter().zip(indent).all(|(a, b)| a.0 == b.0)
         {
-            let mut k = j + 1 + ind.len() + 3;
-            while k < rest.len() && is_js_space(rest[k]) && rest[k] != '\n' {
+            let mut k = j + 1 + indent_len + 3;
+            while k < rest.len() && is_js_space(rest[k].0) && rest[k].0 != '\n' {
                 k += 1;
             }
-            if k < rest.len() && rest[k] == '\n' {
-                while k < rest.len() && is_js_space(rest[k]) {
+            if k < rest.len() && rest[k].0 == '\n' {
+                while k < rest.len() && is_js_space(rest[k].0) {
                     k += 1;
                 }
                 // Back up to just after the last newline of the run.
                 let mut end = k;
-                while end > 0 && rest[end - 1] != '\n' {
+                while end > 0 && rest[end - 1].0 != '\n' {
                     end -= 1;
                 }
-                return cs[indent_len + end..].to_vec();
+                cs.drain(..indent_len + end);
+                return cs;
             }
         }
         j += 1;
@@ -455,6 +507,9 @@ fn cleanup_comments(cs: Chars) -> Chars {
 
 /// Mermaid's `encodeEntities`.
 fn encode_entities(cs: Chars) -> Chars {
+    if !cs.iter().any(|&(c, _)| c == '#') {
+        return cs;
+    }
     let mut cs = drop_style_semicolon(cs, "style");
     cs = drop_style_semicolon(cs, "classDef");
     let mut out: Chars = Vec::with_capacity(cs.len());
@@ -466,8 +521,7 @@ fn encode_entities(cs: Chars) -> Chars {
                 .take_while(|(c, _)| c.is_ascii_alphanumeric() || *c == '_')
                 .count();
             if len > 0 && cs.get(i + 1 + len).is_some_and(|(c, _)| *c == ';') {
-                let name: String = cs[i + 1..i + 1 + len].iter().map(|c| c.0).collect();
-                let numeric = name.chars().all(|c| c.is_ascii_digit());
+                let numeric = cs[i + 1..i + 1 + len].iter().all(|c| c.0.is_ascii_digit());
                 let open = if numeric {
                     ENTITY_NUM_OPEN
                 } else {

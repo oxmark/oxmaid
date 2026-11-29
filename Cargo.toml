@@ -9,3 +9,7 @@ keywords = ["mermaid", "diagram", "flowchart", "sequence", "svg"]
 categories = ["visualization", "parser-implementations"]
 
 [dependencies]
+
+[[bench]]
+name = "performance"
+harness = false

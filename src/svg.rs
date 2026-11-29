@@ -1,35 +1,59 @@
 //! Small SVG writing helpers.
 
+use std::borrow::Cow;
+use std::fmt::{self, Display, Formatter};
+
 /// XML 1.0 characters permitted in SVG text and attribute values.
 pub(crate) fn is_xml_char(c: char) -> bool {
     matches!(c, '\t' | '\n' | '\r' | ' '..='\u{d7ff}' | '\u{e000}'..='\u{fffd}' | '\u{10000}'..='\u{10ffff}')
 }
 
 /// Escapes text for an XML text node or attribute.
-pub(crate) fn esc(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for c in s.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\'' => out.push_str("&#39;"),
-            _ if is_xml_char(c) => out.push(c),
-            _ => out.push('�'),
+pub(crate) fn esc(s: &str) -> Cow<'_, str> {
+    let mut out = String::new();
+    let mut start = 0;
+    for (i, c) in s.char_indices() {
+        let replacement = match c {
+            '&' => "&amp;",
+            '<' => "&lt;",
+            '>' => "&gt;",
+            '"' => "&quot;",
+            '\'' => "&#39;",
+            _ if is_xml_char(c) => continue,
+            _ => "�",
+        };
+        if start == 0 {
+            out.reserve(s.len() + replacement.len() - c.len_utf8());
+        }
+        out.push_str(&s[start..i]);
+        out.push_str(replacement);
+        start = i + c.len_utf8();
+    }
+    if start == 0 {
+        Cow::Borrowed(s)
+    } else {
+        out.push_str(&s[start..]);
+        Cow::Owned(out)
+    }
+}
+
+pub(crate) struct Decimal(pub f64);
+
+impl Display for Decimal {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        let v = self.0;
+        // Exactly representable integers have the same decimal spelling.
+        if v.abs() <= 9_007_199_254_740_992.0 && v.trunc() == v {
+            Display::fmt(&(v as i64), f)
+        } else {
+            Display::fmt(&v, f)
         }
     }
-    out
 }
 
 /// Formats a number with at most two decimals and no trailing zeros.
-pub(crate) fn num(v: f64) -> String {
-    let r = (v * 100.0).round() / 100.0;
-    if r == 0.0 {
-        "0".to_string()
-    } else {
-        format!("{r}")
-    }
+pub(crate) fn num(v: f64) -> Decimal {
+    Decimal((v * 100.0).round() / 100.0)
 }
 
 /// Keeps a CSS value only if it contains safe characters (no quotes, angle
