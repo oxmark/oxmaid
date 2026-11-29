@@ -366,6 +366,10 @@ impl<'a> Parser<'a> {
             };
             return self.call(ctx.sender, &target, &signature, assignee, true, depth);
         }
+        let call = call
+            .strip_prefix("await")
+            .filter(|rest| rest.starts_with(char::is_whitespace))
+            .map_or(call, str::trim_start);
         if let Some((from, to, label)) = sync_parts(call, ctx.sender) {
             return self.call(&from, &to, &label, assignee, false, depth);
         }

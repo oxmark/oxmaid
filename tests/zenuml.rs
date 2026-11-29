@@ -324,3 +324,39 @@ fn group_outline_uses_positioned_participant_bounds() {
         r#"<rect x="8" y="9.5" width="184" height="135.5" rx="4" class="group-outline"/>"#
     ));
 }
+
+#[test]
+fn accepts_awaited_sync_calls() {
+    let chart = model(
+        r#"zenuml
+Client->Service.run() {
+    await Worker.fetch()
+    Item result = await Store.read(id)
+    awaiter.flush()
+}"#,
+    );
+    let arrows = chart
+        .sequence
+        .messages
+        .iter()
+        .filter(|message| message.kind.is_arrow())
+        .map(|message| {
+            (
+                message.kind,
+                message.from.as_deref().unwrap(),
+                message.to.as_deref().unwrap(),
+                message.text.as_str(),
+            )
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        arrows,
+        [
+            (LineType::SolidPoint, "Client", "Service", "run()"),
+            (LineType::SolidPoint, "Service", "Worker", "fetch()"),
+            (LineType::SolidPoint, "Service", "Store", "read(id)"),
+            (LineType::DottedOpen, "Store", "Service", "result"),
+            (LineType::SolidPoint, "Service", "awaiter", "flush()"),
+        ],
+    );
+}
