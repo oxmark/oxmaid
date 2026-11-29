@@ -61,8 +61,13 @@ pub(crate) fn finalize_chart(chart: &mut Flowchart, lost_members: &[bool]) {
 }
 
 pub(crate) fn render(chart: &Flowchart, options: &crate::RenderOptions) -> String {
+    let paint = if chart.config.look.as_deref() == Some("classic") {
+        super::render::render
+    } else {
+        super::neo::render
+    };
     if chart.nodes.iter().all(|node| node.subgraph.is_some()) {
-        return super::neo::render(chart, options);
+        return paint(chart, options);
     }
     // Mermaid synthesizes the implicit lane during layout, after parsing.
     let mut chart = chart.clone();
@@ -80,7 +85,7 @@ pub(crate) fn render(chart: &Flowchart, options: &crate::RenderOptions) -> Strin
     for node in &mut chart.nodes {
         node.subgraph.get_or_insert(index);
     }
-    super::neo::render(&chart, options)
+    paint(&chart, options)
 }
 
 /// The extra space before each lane's content along the flow direction.

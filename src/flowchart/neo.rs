@@ -1208,13 +1208,7 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
             };
             let _ = write!(style, "stroke-dasharray: {dash}; stroke-dashoffset: 0;");
         }
-        for (key, value) in fc.default_link_styles.iter().chain(&e.styles) {
-            if key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
-                if let Some(value) = safe_css_value(value) {
-                    let _ = write!(style, "{key}:{value};");
-                }
-            }
-        }
+        super::write_link_styles(&mut style, fc, e);
         let _ = write!(
             out,
             r#"<path d="{d}" id="{id}-{}" class="edge-thickness-{thickness} edge-pattern-{pattern} edge-thickness-normal edge-pattern-solid flowchart-link{animation_class}" style="{}" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="neo""#,

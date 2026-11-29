@@ -127,3 +127,155 @@ fn cross_lane_links_avoid_intermediate_nodes() {
         }
     }
 }
+
+#[test]
+fn swimlane_classic_look_keeps_lane_bands() {
+    let source = r#"---
+title: Order dispatch
+config:
+  theme: default
+  look: classic
+---
+swimlane-beta LR
+  subgraph Customer
+    subgraph Account
+      Browse[Browse catalogue]
+    end
+    Pay(Pay)
+  end
+  subgraph Warehouse
+    Pick{Items ready?}
+  end
+  Ship[Ship order]
+  Browse --> Pay
+  Pay -->|assign| Pick
+  Pick --> Ship
+  linkStyle default stroke:#247,stroke-width:3px
+  linkStyle 1 stroke:#d33,stroke-width:5px
+"#;
+    let svg = render(source).unwrap();
+    assert!(svg.contains(r#"aria-roledescription="swimlane""#));
+    assert_eq!(svg.matches(r#"class="swimlane-body""#).count(), 3);
+    assert_eq!(svg.matches(r#"class="swimlane-title""#).count(), 3);
+    assert_eq!(svg.matches(r#"class="swimlane-label""#).count(), 3);
+    assert_eq!(svg.matches("rotate(-90)").count(), 3);
+    assert!(svg.contains(r#"class="cluster" id="oxmaid-Account""#));
+    assert!(svg.contains(r#"id="oxmaid-node-Browse""#));
+    assert!(svg.contains(r##"fill="#ECECFF" stroke="#9370DB""##));
+    assert!(svg.contains(r##"fill="#FFFFDE" stroke="#AAAA33""##));
+    assert!(svg.contains(r#"data-look="classic""#));
+    assert!(svg.contains(r#"class="flowchartTitleText""#));
+    assert!(svg.contains(">Order dispatch</tspan>"));
+    assert!(svg.contains(">assign</tspan>"));
+    for text in ["Browse catalogue", "Pay", "Items ready?", "Ship order"] {
+        assert!(svg.contains(&format!(">{text}</tspan>")), "{svg}");
+    }
+    let edge_tags: Vec<_> = svg
+        .split(r#"<path class="flowchart-link""#)
+        .skip(1)
+        .map(|tag| tag.split_once("/>").unwrap().0)
+        .collect();
+    assert_eq!(edge_tags.len(), 3);
+    assert!(edge_tags[0].contains(r##"style="stroke:#247;stroke-width:3px;""##));
+    assert!(edge_tags[1].contains(
+        r##"style="stroke:#247;stroke-width:3px;stroke:#d33;stroke-width:5px;fill:none;""##,
+    ));
+    assert!(edge_tags[2].contains(r##"style="stroke:#247;stroke-width:3px;""##));
+    assert_eq!(svg.matches(r#"marker-end="url(#oxmaid-point)""#).count(), 3);
+    assert!(!svg.contains("<foreignObject"));
+
+    let shapes = render(
+        "---\nconfig:\n  look: classic\n---\nswimlane-beta LR\n\
+         A@{shape: ellipse}\nB@{shape: start}\nC@{shape: disk}\nD@{shape: text}\nE[[Subprocess]]",
+    )
+    .unwrap();
+    let node = |id| {
+        let start = format!(r#"id="oxmaid-node-{id}">"#);
+        shapes
+            .split_once(&start)
+            .unwrap()
+            .1
+            .split_once("</g>")
+            .unwrap()
+            .0
+    };
+    assert!(node("A").starts_with("<ellipse "));
+    assert!(node("B").starts_with("<circle "));
+    assert!(node("C").starts_with("<path "));
+    assert!(node("D").starts_with("<text "));
+    let line = node("E").split_once("<path ").unwrap().1;
+    let line = line.split_once("/>").unwrap().0;
+    assert_eq!(line.matches(" fill=").count(), 1);
+
+    let route = render(
+        "---\nconfig:\n  look: classic\n  flowchart:\n    curve: linear\n---\n\
+         swimlane-beta TB\nsubgraph one\nA\nend\nsubgraph two\nB[/Data/]\nend\nA --> B",
+    )
+    .unwrap();
+    let pair = |point: &str| {
+        let (x, y) = point.split_once(',').unwrap();
+        (x.parse::<f64>().unwrap(), y.parse::<f64>().unwrap())
+    };
+    let path = route.split_once(r#"class="flowchart-link""#).unwrap().1;
+    let path = path.split_once(r#" d=""#).unwrap().1;
+    let path = path.split_once('"').unwrap().0;
+    let (end_x, end_y) = pair(path.rsplit('L').next().unwrap());
+    let outline = route.split_once(r#"id="oxmaid-node-B""#).unwrap().1;
+    let outline = outline.split_once(r#"points=""#).unwrap().1;
+    let outline = outline.split_once('"').unwrap().0;
+    let mut points = outline.split_whitespace().map(pair);
+    let (top_x, top_y) = points.next().unwrap();
+    let (bottom_x, bottom_y) = points.next_back().unwrap();
+    let border_x = top_x + (bottom_x - top_x) * (end_y - top_y) / (bottom_y - top_y);
+    assert!((end_x - border_x).abs() < 0.02, "{path} misses {outline}");
+}
+
+#[test]
+fn classic_swimlane_keeps_authored_subgraph_styles_and_classes() {
+    let source = r#"---
+config:
+  look: classic
+---
+swimlane-beta TD
+subgraph lane[Queue]
+  subgraph nested[Today]
+    A
+  end
+end
+style lane fill:#fc0,stroke:#609,stroke-width:2,stroke-dasharray:4 2,color:#321
+classDef hot fill:#0cf,stroke:#456,color:#234;
+class nested hot;
+"#;
+    let svg = render(source).unwrap();
+    assert_eq!(
+        svg.matches(r##"fill="#fc0" stroke="#609" stroke-width="2" stroke-dasharray="4 2""##)
+            .count(),
+        2
+    );
+    assert!(svg.contains(r#"class="cluster hot" id="oxmaid-nested""#));
+    assert!(svg.contains(r##"fill="#0cf" stroke="#456""##));
+    assert!(svg.contains(r##"fill="#321"><tspan"##));
+    assert!(svg.contains(r##"fill="#234"><tspan"##));
+}
+
+#[test]
+fn classic_swimlane_uses_svg_emphasis_for_markdown_labels() {
+    let source = r#"---
+config:
+  look: classic
+---
+swimlane-beta LR
+subgraph lane["`**Priority**`"]
+  A["`**Sign in** and *check & save*
+on the next line`"]
+  B["literal **asterisks**"]
+end
+"#;
+    let svg = render(source).unwrap();
+    assert!(svg.contains(r#"<tspan font-weight="bold">Priority</tspan>"#));
+    assert!(svg.contains(r#"<tspan font-weight="bold">Sign in</tspan> and "#));
+    assert!(svg.contains(r#"<tspan font-style="italic">check &amp; save</tspan>"#));
+    assert!(svg.contains(">on the next line</tspan>"));
+    assert!(svg.contains(">literal **asterisks**</tspan>"));
+    assert!(!svg.contains("<foreignObject"));
+}

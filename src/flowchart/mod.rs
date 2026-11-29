@@ -4,7 +4,7 @@
 
 use std::fmt::Write;
 
-use crate::svg::esc;
+use crate::svg::{esc, safe_css_value};
 
 pub(crate) mod neo;
 mod parser;
@@ -37,6 +37,16 @@ fn write_link_open(out: &mut String, node: &Node) -> bool {
     }
     out.push('>');
     true
+}
+
+fn write_link_styles(out: &mut String, chart: &Flowchart, edge: &Edge) {
+    for (key, value) in chart.default_link_styles.iter().chain(&edge.styles) {
+        if key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+            if let Some(value) = safe_css_value(value) {
+                let _ = write!(out, "{key}:{value};");
+            }
+        }
+    }
 }
 
 /// Completes the SVG opening tag and writes its accessible name and description.
