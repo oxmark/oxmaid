@@ -144,3 +144,32 @@ style outer font-size:24px"#;
     assert!(outer[2] + 12.0 < inner[0], "{outer:?} / {inner:?}");
     assert!(inner[0] < leaf[0], "{inner:?} / {leaf:?}");
 }
+
+#[test]
+fn distinct_block_prefixes_keep_svg_ids_distinct() {
+    let mut seen = std::collections::HashSet::new();
+    for name in [
+        "ops.team",
+        "ops_team",
+        "ops team",
+        "_oxmaid_6f7073207465616d",
+    ] {
+        let options = oxmaid::RenderOptions {
+            id_prefix: name.into(),
+            ..Default::default()
+        };
+        let svg = oxmaid::render_with("block\na[\"A\"] b[\"B\"]\na --> b", &options).unwrap();
+        let marker = svg
+            .split_once(r#"marker-end="url(#"#)
+            .unwrap()
+            .1
+            .split_once(')')
+            .unwrap()
+            .0;
+        assert!(svg.contains(&format!(r#"<marker id="{marker}""#)));
+        assert!(
+            seen.insert(marker.to_owned()),
+            "duplicate arrow marker for {name}"
+        );
+    }
+}

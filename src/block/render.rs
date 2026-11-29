@@ -1,6 +1,6 @@
 use super::{Block, Direction, Edge, Node, Shape};
 use crate::config::Value;
-use crate::svg::{esc, num, safe_css_value};
+use crate::svg::{esc, num, resource_id, safe_css_value};
 use crate::text::{arial_width, split_breaks, trebuchet_width, FontStyle};
 use crate::RenderOptions;
 use std::collections::BTreeMap;
@@ -174,17 +174,7 @@ pub fn render(diagram: &Block, options: &RenderOptions) -> String {
             rects[child] = rect;
         }
     }
-    let safe_id: String = options
-        .id_prefix
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || c == '-' {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect();
+    let safe_id = resource_id(&options.id_prefix);
     let mut ids = BTreeMap::new();
     for (index, node) in diagram.nodes.iter().enumerate() {
         if node.shape != Shape::Space {

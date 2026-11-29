@@ -6,7 +6,7 @@ use super::{Branch, Commit, CommitType, Direction, GitGraph};
 use crate::config::Value;
 use crate::elk::Rect;
 use crate::layout::Point;
-use crate::svg::{esc, num};
+use crate::svg::{esc, num, resource_id};
 use crate::text::{arial_width, layout_units, svg_text_height, FontStyle, SvgFont};
 use crate::RenderOptions;
 
@@ -818,17 +818,7 @@ pub fn render(chart: &GitGraph, options: &RenderOptions) -> String {
         parallel,
     };
     let id = esc(&options.id_prefix);
-    let marker_prefix: String = options
-        .id_prefix
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || "_-.:".contains(c) {
-                c
-            } else {
-                '-'
-            }
-        })
-        .collect();
+    let marker_prefix = resource_id(&options.id_prefix);
     if let Some((start, stop)) = theme.gradient {
         let _ = write!(
             d.svg,

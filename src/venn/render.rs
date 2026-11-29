@@ -2,7 +2,7 @@ use super::geometry::{boundary, fit, label_center, layout, Boundary, Point};
 use super::theme::palette;
 use super::{TextNode, Venn};
 use crate::config::Value;
-use crate::svg::{esc, num, safe_css_value};
+use crate::svg::{esc, num, resource_id, safe_css_value};
 use crate::text::{arial_width, FontStyle};
 use crate::RenderOptions;
 use std::collections::BTreeMap;
@@ -86,17 +86,7 @@ pub fn render(diagram: &Venn, options: &RenderOptions) -> String {
     let (indices, mut circles, implicit) = layout(&diagram.regions);
     fit(&mut circles, width, (height - title_height).max(1.0), 15.0);
     let is_hand_drawn = cfg.look.as_deref() == Some("handDrawn");
-    let id: String = options
-        .id_prefix
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || c == '-' {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect();
+    let id = resource_id(&options.id_prefix);
     let mut centers = BTreeMap::new();
     let mut regions: Vec<_> = diagram.regions.iter().chain(&implicit).collect();
     regions.sort_by_key(|region| region.sets.len());

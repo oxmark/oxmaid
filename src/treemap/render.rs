@@ -2,7 +2,7 @@ use super::geometry::{layout, Rect};
 use super::theme::palette;
 use super::{Node, Treemap};
 use crate::config::Value;
-use crate::svg::{esc, num, safe_css_value};
+use crate::svg::{esc, num, resource_id, safe_css_value};
 use crate::text::{arial_width, trebuchet_width, FontStyle};
 use crate::RenderOptions;
 use std::collections::{BTreeMap, VecDeque};
@@ -122,17 +122,7 @@ pub fn render(chart: &Treemap, options: &RenderOptions) -> String {
         node.and_then(|n| n.class.as_deref())
             .and_then(|name| chart.classes.get(name))
     };
-    let id_prefix: String = options
-        .id_prefix
-        .chars()
-        .map(|ch| {
-            if ch.is_ascii_alphanumeric() || ch == '-' {
-                ch
-            } else {
-                '_'
-            }
-        })
-        .collect();
+    let id_prefix = resource_id(&options.id_prefix);
     let mut content = String::new();
     let mut bounds = None::<Rect>;
     if let Some(title) = title {

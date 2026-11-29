@@ -7,7 +7,7 @@ use crate::config::Value;
 use crate::elk::basis_path;
 use crate::flowchart::neo::{parse_markdown, Seg};
 use crate::layout::Point;
-use crate::svg::{esc, num};
+use crate::svg::{esc, num, resource_id};
 use crate::text::{arial_width, layout_units, trebuchet_width, FontStyle};
 use crate::RenderOptions;
 
@@ -293,11 +293,7 @@ pub fn render(map: &Mindmap, options: &RenderOptions) -> String {
         setting("colorBy").and_then(Value::as_str) == Some("depth"),
     );
     let prefix = &options.id_prefix;
-    let gradient_id: String = prefix
-        .chars()
-        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'))
-        .collect();
-    let gradient_id = format!("{gradient_id}-mindmap-gradient");
+    let gradient_id = format!("{}-mindmap-gradient", resource_id(prefix));
     let id = esc(prefix);
     let title_id = format!("{id}-title");
     let title = map.config.title.as_deref();

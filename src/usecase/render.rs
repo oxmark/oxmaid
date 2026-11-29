@@ -4,7 +4,7 @@ use std::fmt::Write;
 use crate::elk::{self, End, GCluster, GEdge, GNode, Graph, Rect, Spacing};
 use crate::flowchart::neo::{parse_markdown, Seg};
 use crate::layout::Point;
-use crate::svg::{esc, num};
+use crate::svg::{esc, num, resource_id};
 use crate::text::{arial_width, layout_units, split_breaks, trebuchet_width, FontStyle};
 use crate::RenderOptions;
 
@@ -676,7 +676,7 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
     );
     let ids = Ids {
         root: esc(&options.id_prefix).into_owned(),
-        sanitized: safe_id(&options.id_prefix),
+        sanitized: resource_id(&options.id_prefix).into_owned(),
     };
     let nodes: Vec<_> = model
         .nodes

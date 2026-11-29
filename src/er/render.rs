@@ -7,7 +7,7 @@ use crate::config::Value;
 use crate::elk::{self, End, GCluster, GEdge, GNode, Graph, Rect, Spacing};
 use crate::flowchart::neo::{parse_markdown, Seg};
 use crate::layout::Point;
-use crate::svg::{esc, num, Decimal};
+use crate::svg::{esc, num, resource_id, Decimal};
 use crate::text::{arial_width, layout_units, FontStyle};
 use crate::RenderOptions;
 
@@ -430,17 +430,7 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
     let width = x1 - x0 + 16.0;
     let height = y1 - y0 + 16.0;
     let id = esc(&options.id_prefix);
-    let marker_prefix: String = options
-        .id_prefix
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || "_-.:".contains(c) {
-                c
-            } else {
-                '-'
-            }
-        })
-        .collect();
+    let marker_prefix = resource_id(&options.id_prefix);
 
     let mut svg = String::new();
     let _ = write!(

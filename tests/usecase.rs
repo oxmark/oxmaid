@@ -150,7 +150,7 @@ fn preserves_literal_text_and_scopes_accessible_svg_ids() {
     assert!(svg.contains("Approve or decline the request."));
     assert!(svg.contains(r#"aria-label="actor **Keep the markers**""#));
     assert!(svg.contains(r#"font-weight="bold">Approve</tspan>"#));
-    assert!(svg.contains("usecase-review_1-node-User"));
+    assert!(svg.contains("usecase-_oxmaid_7265766965772231-node-User"));
     assert!(svg.contains(r#"stroke="red""#));
     assert!(!svg.contains("<img"));
     assert!(!svg.contains("https://example.test/"));

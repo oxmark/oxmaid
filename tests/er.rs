@@ -138,7 +138,7 @@ erDiagram
     assert!(svg.contains("&lt;svg onload=alert(1)&gt;"));
     assert!(svg.contains("list&lt;String&gt;"));
     assert!(svg.contains("points at &amp; names"));
-    assert!(svg.contains(r#"marker-end="url(#model-er_er-zeroOrOneEnd)""#));
+    assert!(svg.contains(r#"marker-end="url(#_oxmaid_6d6f64656c226572_er-zeroOrOneEnd)""#));
     assert!(!svg.contains("stroke=\"url("));
     assert!(!svg.contains(r#"width="100%""#));
 }

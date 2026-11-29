@@ -6,7 +6,7 @@ use super::{Boundary, Kind, RelationshipKind, C4};
 use crate::config::Value;
 use crate::elk::Rect;
 use crate::layout::Point;
-use crate::svg::{esc, num, safe_css_value, Decimal};
+use crate::svg::{esc, num, resource_id, safe_css_value, Decimal};
 use crate::text::FontStyle;
 use crate::RenderOptions;
 
@@ -302,17 +302,7 @@ pub fn render(chart: &C4, options: &RenderOptions) -> String {
     let title = chart.title.as_deref().filter(|s| !s.is_empty());
     let pad = if title.is_some() { 60.0 } else { 0.0 };
     let id = esc(&options.id_prefix);
-    let marker_base: String = options
-        .id_prefix
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || "_-.:".contains(c) {
-                c
-            } else {
-                '-'
-            }
-        })
-        .collect();
+    let marker_base = resource_id(&options.id_prefix);
     let mut svg = String::new();
     let _ = write!(
         svg,
