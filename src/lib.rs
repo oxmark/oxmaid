@@ -24,6 +24,7 @@ mod font_metrics;
 mod font_metrics_svg;
 pub mod gantt;
 pub mod info;
+pub mod ishikawa;
 mod jison;
 pub mod journey;
 pub mod kanban;
@@ -59,6 +60,7 @@ pub enum DiagramKind {
     Flowchart,
     Sequence,
     Class,
+    Ishikawa,
     C4,
     Treemap,
     Requirement,
@@ -86,6 +88,7 @@ pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
+    Ishikawa(ishikawa::Ishikawa),
     C4(c4::C4),
     Treemap(treemap::Treemap),
     Requirement(requirement::Requirement),
@@ -112,6 +115,7 @@ impl Diagram {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::Ishikawa(_) => DiagramKind::Ishikawa,
             Diagram::C4(_) => DiagramKind::C4,
             Diagram::Treemap(_) => DiagramKind::Treemap,
             Diagram::Requirement(_) => DiagramKind::Requirement,
@@ -139,6 +143,7 @@ impl Diagram {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::Ishikawa(d) => ishikawa::render(d, options),
             Diagram::C4(d) => c4::render(d, options),
             Diagram::Treemap(d) => treemap::render(d, options),
             Diagram::Requirement(d) => requirement::render(d, options),
@@ -182,6 +187,10 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        "ishikawa" | "ishikawa-beta" => Ok(DiagramKind::Ishikawa),
+        k if k.starts_with("ishikawa%%") || k.starts_with("ishikawa-beta%%") => {
+            Ok(DiagramKind::Ishikawa)
+        }
         "C4Context" | "C4Container" | "C4Component" | "C4Dynamic" | "C4Deployment" => {
             Ok(DiagramKind::C4)
         }
@@ -257,6 +266,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::Ishikawa => ishikawa::parse(src).map(Diagram::Ishikawa),
         DiagramKind::C4 => c4::parse(src).map(Diagram::C4),
         DiagramKind::Treemap => treemap::parse(src).map(Diagram::Treemap),
         DiagramKind::Requirement => requirement::parse(src).map(Diagram::Requirement),
