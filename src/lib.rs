@@ -38,6 +38,7 @@ mod source;
 mod svg;
 pub mod text;
 pub mod timeline;
+pub mod tree_view;
 pub mod venn;
 pub mod xychart;
 
@@ -53,6 +54,7 @@ pub enum DiagramKind {
     Flowchart,
     Sequence,
     Class,
+    TreeView,
     Sankey,
     Gantt,
     Venn,
@@ -74,6 +76,7 @@ pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
+    TreeView(tree_view::TreeView),
     Sankey(sankey::Sankey),
     Gantt(gantt::Gantt),
     Venn(venn::Venn),
@@ -94,6 +97,7 @@ impl Diagram {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::TreeView(_) => DiagramKind::TreeView,
             Diagram::Sankey(_) => DiagramKind::Sankey,
             Diagram::Gantt(_) => DiagramKind::Gantt,
             Diagram::Venn(_) => DiagramKind::Venn,
@@ -115,6 +119,7 @@ impl Diagram {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::TreeView(d) => tree_view::render(d, options),
             Diagram::Sankey(d) => sankey::render(d, options),
             Diagram::Gantt(d) => gantt::render(d, options),
             Diagram::Venn(d) => venn::render(d, options),
@@ -161,6 +166,8 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        "treeView-beta" => Ok(DiagramKind::TreeView),
+        k if k.starts_with("treeView-beta%%") => Ok(DiagramKind::TreeView),
         "sankey" | "sankey-beta" => Ok(DiagramKind::Sankey),
         k if k.starts_with("sankey%%") || k.starts_with("sankey-beta%%") => Ok(DiagramKind::Sankey),
         "gantt" => Ok(DiagramKind::Gantt),
@@ -211,6 +218,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::TreeView => tree_view::parse(src).map(Diagram::TreeView),
         DiagramKind::Sankey => sankey::parse(src).map(Diagram::Sankey),
         DiagramKind::Gantt => gantt::parse(src).map(Diagram::Gantt),
         DiagramKind::Venn => venn::parse(src).map(Diagram::Venn),
