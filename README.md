@@ -7,21 +7,35 @@ It is part of the Oxmark project (a Rust port of Comark). The core aims for
 raw performance and an idiomatic Rust API; bindings for other languages
 (such as PHP) will live in separate projects.
 
-> **Status: early.** Flowcharts, sequence diagrams and class diagrams are
-> ported. oxmaid
-> targets **Mermaid 12.3** and its default look (`neo` look, `redux-color`
-> theme).
->
-> - Flowcharts: the parser matches Mermaid's own results on 440 reference
->   cases. The layout approximates ELK, so complex diagrams are close to
->   Mermaid's but not identical.
-> - Sequence diagrams: the parser matches Mermaid's `sequenceDb` on 270
->   reference cases, and 197 of the 201 diagrams that Mermaid draws with the
->   default theme come out byte for byte identical to Mermaid's SVG.
-> - Class diagrams: the parser matches Mermaid's `classDb` on 416 reference
->   cases, and every class, note and interface box of the 204 diagrams drawn
->   in the default setup has Mermaid's exact size and inner layout. Placement
->   uses the same ELK stand-in as flowcharts.
+## Diagram coverage
+
+Oxmaid targets **Mermaid 12.3.0** and its default appearance, including the
+`neo` look and `redux-color` theme where applicable. It renders these headers
+through the same Rust API.
+
+| Diagram | Source headers |
+| --- | --- |
+| Flowchart and swimlane | `flowchart`, `graph`, `flowchart-elk`, `swimlane-beta` |
+| Sequence and ZenUML | `sequenceDiagram`, `zenuml` |
+| Class, state, ER, requirement and use case | `classDiagram`, `stateDiagram`, `stateDiagram-v2`, `erDiagram`, `requirementDiagram`, `usecase-beta` |
+| Architecture and C4 | `architecture-beta`, `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment` |
+| Agentflow, block, Git and mind map | `agentflow-beta`, `block`, `block-beta`, `gitGraph`, `mindmap` |
+| Gantt, journey, kanban, timeline and event modeling | `gantt`, `journey`, `kanban`, `timeline`, `eventmodeling` |
+| Pie, packet, quadrant, radar and XY | `pie`, `packet`, `packet-beta`, `quadrantChart`, `radar-beta`, `xychart`, `xychart-beta` |
+| Sankey, treemap, tree view and Venn | `sankey`, `sankey-beta`, `treemap`, `treemap-beta`, `treeView-beta`, `venn-beta` |
+| Cynefin, Ishikawa and Wardley map | `cynefin-beta`, `ishikawa`, `ishikawa-beta`, `wardley-beta` |
+| Railroad grammars | `railroad-beta`, `railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta` |
+| Version display | `info` |
+
+Oxmaid uses native layout and text measurement. Placement, edge routing,
+text wrapping, available themes and hand-drawn effects can differ from
+Mermaid's browser output. Icon rendering depends on built-in assets and the
+fonts available to the SVG viewer.
+
+The flowchart parser matches Mermaid's results on 440 reference cases. The
+sequence parser matches 270 cases, and 197 of 201 default sequence SVGs match
+byte for byte. The class parser matches 416 cases, and all boxes in the 204
+default class diagrams match Mermaid's sizes and inner layout.
 
 ## Usage
 
@@ -35,7 +49,7 @@ flowchart LR
 ```
 
 - `oxmaid::render(src)` / `oxmaid::render_with(src, &RenderOptions)` return an SVG string.
-- `oxmaid::parse(src)` returns the typed diagram (`Diagram::Flowchart`, `Diagram::Sequence`, `Diagram::Class`) for tools that need the model.
+- `oxmaid::parse(src)` returns a typed `Diagram` for tools that need the model.
 - `oxmaid::detect(src)` returns the diagram kind from the header.
 - Errors carry a kind, a line and a column (`Error::kind()`, `line()`, `column()`, `message()`).
 - Set `RenderOptions::id_prefix` when several diagrams share one HTML page.
@@ -135,7 +149,8 @@ flowchart LR
   A --> B
 ```
 
-Other themes (`dark`, `forest`, ...) are not ported yet.
+Theme support varies by diagram family. Flowcharts, sequence diagrams and
+class diagrams primarily target `redux-color`.
 
 ## Architecture
 
@@ -202,7 +217,7 @@ Layout and text measurement are shared.
 2. Sequence diagram themes other than `redux-color`, and `themeCSS`.
 3. Class diagrams: SVG text labels (`htmlLabels: false`), the classic and
    hand-drawn looks.
-4. Next diagram types: state, ER, gantt and pie charts.
+4. Improve native layout, styling and icon support across diagram types.
 5. Performance work: benchmarks against Mermaid, byte-level parsing,
    faster crossing counts for large graphs.
 
@@ -231,3 +246,5 @@ diagram parse tables (`src/class/tables.rs`) and
 the sequence icons (`src/sequence/database_icon.txt`) are adapted from
 Mermaid's output and sources,
 © Knut Sveidqvist and contributors, under the MIT license.
+License notices for the adapted Railroad, Sankey and Treemap layout code
+live beside those implementations.

@@ -8,7 +8,7 @@ pub enum ErrorKind {
     Empty,
     /// The header keyword is not a known Mermaid diagram type.
     UnknownDiagram,
-    /// A known Mermaid diagram type that is not ported yet.
+    /// A known diagram type unavailable in the renderer.
     UnsupportedDiagram,
     /// Syntax error in a supported diagram.
     Syntax,

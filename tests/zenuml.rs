@@ -1,0 +1,231 @@
+use oxmaid::sequence::{LineType, ParticipantKind};
+use oxmaid::zenuml::{Marker, ZenUml};
+use oxmaid::{detect, parse, render, Diagram, DiagramKind, ErrorKind};
+
+fn model(source: &str) -> ZenUml {
+    let Diagram::ZenUml(model) = parse(source).unwrap() else {
+        panic!("expected a ZenUML diagram");
+    };
+    model
+}
+
+#[test]
+fn participant_order_aliases_and_annotations() {
+    let source = r#"zenuml
+title Participant order
+@Database Db as "Book Database"
+@Actor R as Reader
+R -> Db: Find a book
+Db -> R: Found"#;
+    assert_eq!(detect(source).unwrap(), DiagramKind::ZenUml);
+    let chart = model(source);
+    let participants = &chart.sequence.participants;
+    assert_eq!(participants[0].id, "Db");
+    assert_eq!(participants[0].description, "Book Database");
+    assert_eq!(participants[0].kind, ParticipantKind::Database);
+    assert_eq!(participants[0].next.as_deref(), Some("R"));
+    assert_eq!(participants[1].kind, ParticipantKind::Actor);
+    assert_eq!(chart.sequence.title.as_deref(), Some("Participant order"));
+    let svg = render(source).unwrap();
+    assert!(svg.contains("frame-title"));
+    assert_eq!(svg.matches(r#"class="participant-icon""#).count(), 2);
+    assert_eq!(svg.matches(r#"class="message-line""#).count(), 2);
+}
+
+#[test]
+fn resolves_nested_sync_calls_and_returns() {
+    let source = r#"zenuml
+Client->API.find(id) {
+  Item item = Repo.read(key = id) {
+    return result
+  }
+  Repo->Cache: warm = true
+  @reply
+  API->Client: ready
+}"#;
+    let d = model(source);
+    assert!(d.starter.is_none());
+    let arrows: Vec<_> = d
+        .sequence
+        .messages
+        .iter()
+        .filter(|m| m.kind.is_arrow())
+        .map(|m| {
+            (
+                m.kind,
+                m.from.as_deref().unwrap(),
+                m.to.as_deref().unwrap(),
+                m.text.as_str(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        arrows,
+        [
+            (LineType::SolidPoint, "Client", "API", "find(id)"),
+            (LineType::SolidPoint, "API", "Repo", "read(key=id)"),
+            (LineType::DottedOpen, "Repo", "API", "result"),
+            (LineType::DottedOpen, "Repo", "API", "item"),
+            (LineType::SolidOpen, "Repo", "Cache", "warm = true"),
+            (LineType::DottedOpen, "API", "Client", "ready"),
+        ]
+    );
+    let svg = render(source).unwrap();
+    assert_eq!(svg.matches(r#"class="occurrence""#).count(), 2);
+    assert!(svg.contains("1.1.1"));
+    assert!(svg.contains("return-line"));
+}
+
+#[test]
+fn handles_named_and_implicit_starters_and_creation() {
+    let source = r#"zenuml
+@Starter(User)
+API.start() {
+  child = new Worker(name, flags) {
+    Store.save(name)
+  }
+  return child
+}"#;
+    let d = model(source);
+    assert_eq!(d.starter.as_deref(), Some("User"));
+    let created = &d.sequence.created[0];
+    assert_eq!(created.0, "child:Worker");
+    let arrow = &d.sequence.messages[created.1];
+    assert_eq!(arrow.from.as_deref(), Some("API"));
+    assert_eq!(arrow.text, "«name,flags»");
+    assert_eq!(d.sequence.participants[0].id, "User");
+    let implicit = model("zenuml\nAPI.start()\n");
+    assert_eq!(implicit.starter.as_deref(), Some("_STARTER_"));
+    assert_eq!(implicit.sequence.participants[0].id, "_STARTER_");
+    let svg = render(source).unwrap();
+    assert!(svg.contains(r#"class="creation-message""#));
+    assert!(svg.contains(r#"data-participant="child:Worker""#));
+}
+
+#[test]
+fn parses_fragment_families_and_branch_captions() {
+    let source = r#"zenuml
+A->B: start
+for (i = 0; i < 3; i++) {
+  if (ok) {
+    B.accept()
+  } else if (retry) {
+    opt (enabled) { B.retry() }
+  } else {
+    B.reject()
+  }
+}
+par {
+  A.sync()
+  B.sync()
+}
+try {
+  C.run()
+} catch (problem) {
+  C.recover()
+} finally {
+  C.close()
+}"#;
+    let d = model(source);
+    let controls: Vec<_> = d
+        .sequence
+        .messages
+        .iter()
+        .filter(|m| {
+            matches!(
+                m.kind,
+                LineType::LoopStart
+                    | LineType::AltStart
+                    | LineType::AltElse
+                    | LineType::OptStart
+                    | LineType::ParStart
+                    | LineType::ParAnd
+                    | LineType::BreakStart
+                    | LineType::CriticalOption
+            )
+        })
+        .map(|m| (m.kind, m.text.as_str()))
+        .collect();
+    assert_eq!(
+        controls,
+        [
+            (LineType::LoopStart, "i = 0; i < 3; i++"),
+            (LineType::AltStart, "ok"),
+            (LineType::AltElse, "retry"),
+            (LineType::OptStart, "enabled"),
+            (LineType::AltElse, "else"),
+            (LineType::ParStart, ""),
+            (LineType::ParAnd, ""),
+            (LineType::BreakStart, ""),
+            (LineType::CriticalOption, "catch problem"),
+            (LineType::CriticalOption, "finally"),
+        ]
+    );
+    let svg = render(source).unwrap();
+    for kind in ["loop", "alt", "opt", "par", "try"] {
+        assert!(svg.contains(&format!(r#"data-kind="{kind}""#)));
+    }
+}
+
+#[test]
+fn comments_dividers_config_and_safe_svg() {
+    let source = r#"---
+title: Header
+config:
+  sequence:
+    useMaxWidth: false
+---
+zenuml
+accTitle: A & B
+accDescr {
+  Summary <not markup>
+}
+// ignored comment
+@Boundary A
+B
+// **Important** < & >
+A->B: <script>danger</script> & https://example.org/
+== Stage II ==
+ref("Audit", A, B)"#;
+    let d = model(source);
+    assert_eq!(d.sequence.acc_title.as_deref(), Some("A & B"));
+    assert!(d.markers.values().any(|m| m == &Marker::Divider));
+    assert!(d
+        .markers
+        .values()
+        .any(|m| matches!(m, Marker::Reference(ids) if ids == &["A", "B"])));
+    let svg = render(source).unwrap();
+    assert!(svg.contains("A &amp; B"));
+    assert!(svg.contains("Summary &lt;not markup&gt;"));
+    assert!(svg.contains(r#"<tspan font-weight="bold">Important</tspan>"#));
+    assert!(svg.contains("&lt;script&gt;danger&lt;/script&gt;"));
+    assert!(!svg.contains("<script>"));
+    assert!(!svg.contains("ignored comment"));
+    assert!(!svg.contains(r#"width="100%""#));
+}
+
+#[test]
+fn rejects_malformed_statements_and_unbalanced_blocks() {
+    for source in [
+        "zenuml\nif (ready)\nA.sync()",
+        "zenuml\nwhile (ready) {\nA.sync()",
+        "zenuml\nelse { A.sync() }",
+        "zenuml\nnew",
+        "zenuml\nA.doSomething(",
+        "zenuml\n@reply",
+        "zenuml\nA->: incomplete",
+    ] {
+        let err = parse(source).unwrap_err();
+        assert_eq!(err.kind(), ErrorKind::Syntax, "{source}");
+        assert!(err.line() >= 2);
+    }
+}
+
+#[test]
+fn simple_async_frame_matches_pinned_core_geometry() {
+    let svg = render("zenuml\nA->B: hello").unwrap();
+    assert!(svg.contains(r#"viewBox="0 0 222 179""#));
+    assert!(svg.contains(r#"" x="11" y="29" width="78" height="38" rx="3""#));
+    assert!(svg.contains(r#"x1="51" y1="87" x2="150" y2="87""#));
+    assert!(svg.contains(r#"class="message-label">hello"#));
+}

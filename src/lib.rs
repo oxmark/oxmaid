@@ -3,8 +3,9 @@
 //! A Rust port of [Mermaid](https://mermaid.js.org): text to SVG diagrams,
 //! without a browser or JavaScript.
 //!
-//! Ported so far: flowcharts (`flowchart` / `graph`), sequence diagrams
-//! (`sequenceDiagram`) and class diagrams (`classDiagram`).
+//! Oxmaid targets Mermaid 12.3.0. [`detect`] recognizes diagram headers,
+//! [`parse`] exposes typed models, and [`render`] produces SVG. Native
+//! layouts and text measurement can differ from Mermaid's browser output.
 //!
 //! ```
 //! let svg = oxmaid::render("flowchart LR\n  A[Start] --> B{Ok?}\n  B -->|yes| C[End]").unwrap();
@@ -57,6 +58,7 @@ pub mod usecase;
 pub mod venn;
 pub mod wardley;
 pub mod xychart;
+pub mod zenuml;
 
 pub use error::{Error, ErrorKind};
 pub use options::{RenderOptions, Theme};
@@ -69,6 +71,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 pub enum DiagramKind {
     Flowchart,
     Sequence,
+    ZenUml,
     Class,
     Wardley,
     Mindmap,
@@ -107,6 +110,7 @@ pub enum DiagramKind {
 pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
+    ZenUml(zenuml::ZenUml),
     Class(class::ClassDiagram),
     Wardley(wardley::Wardley),
     Mindmap(mindmap::Mindmap),
@@ -144,6 +148,7 @@ impl Diagram {
         match self {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
+            Diagram::ZenUml(_) => DiagramKind::ZenUml,
             Diagram::Class(_) => DiagramKind::Class,
             Diagram::Wardley(_) => DiagramKind::Wardley,
             Diagram::Mindmap(_) => DiagramKind::Mindmap,
@@ -182,6 +187,7 @@ impl Diagram {
         match self {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
+            Diagram::ZenUml(d) => zenuml::render(d, options),
             Diagram::Class(d) => class::render(d, options),
             Diagram::Wardley(d) => wardley::render(d, options),
             Diagram::Mindmap(d) => mindmap::render(d, options),
@@ -216,9 +222,6 @@ impl Diagram {
     }
 }
 
-/// Known Mermaid types that are not ported yet.
-const NOT_YET_PORTED: &[&str] = &["gitGraph", "mindmap", "zenuml", "block-beta"];
-
 /// Detects the diagram type from its header.
 pub fn detect(src: &str) -> Result<DiagramKind> {
     let first = source::first_line(src)
@@ -232,6 +235,7 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         _ if header == "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        k if k.starts_with("zenuml") => Ok(DiagramKind::ZenUml),
         k if k.starts_with("wardley-beta") => Ok(DiagramKind::Wardley),
         k if k.starts_with("mindmap") => Ok(DiagramKind::Mindmap),
         "agentflow-beta" => Ok(DiagramKind::Agentflow),
@@ -318,12 +322,6 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
         "pie" => Ok(DiagramKind::Pie),
         k if k.starts_with("pie%%") => Ok(DiagramKind::Pie),
         k if k.starts_with("classDiagram") => Ok(DiagramKind::Class),
-        k if NOT_YET_PORTED.contains(&k) => Err(Error::new(
-            ErrorKind::UnsupportedDiagram,
-            first.number,
-            first.offset + 1,
-            format!("`{k}` diagrams are not supported yet"),
-        )),
         k => Err(Error::new(
             ErrorKind::UnknownDiagram,
             first.number,
@@ -338,6 +336,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
     match detect(src)? {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
+        DiagramKind::ZenUml => zenuml::parse(src).map(Diagram::ZenUml),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
         DiagramKind::Wardley => wardley::parse(src).map(Diagram::Wardley),
         DiagramKind::Mindmap => mindmap::parse(src).map(Diagram::Mindmap),
