@@ -2,7 +2,7 @@ use oxmaid::{detect, parse, render, Diagram, DiagramKind, ErrorKind};
 
 #[test]
 fn resolves_causes_relative_to_the_first_cause_indent() {
-    let source="ishikawa-beta\n        Slow build\n  Tools\n    Compiler\n      Settings\n  Process\n    Cache\n";
+    let source="Ishikawa-BETA%% example\n        Slow build\n  Tools\n    Compiler\n      Settings\n  Process\n    Cache\n";
     assert_eq!(detect(source).unwrap(), DiagramKind::Ishikawa);
     let Diagram::Ishikawa(chart) = parse(source).unwrap() else {
         panic!("expected fishbone diagram");

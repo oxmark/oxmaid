@@ -228,12 +228,11 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
         .split(|c: char| c.is_whitespace() || c == ';')
         .next()
         .unwrap_or("");
+    let header = keyword.split_once("%%").map_or(keyword, |(name, _)| name);
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
-        "sequenceDiagram" => Ok(DiagramKind::Sequence),
-        "wardley-beta" => Ok(DiagramKind::Wardley),
+        _ if header == "sequenceDiagram" => Ok(DiagramKind::Sequence),
         k if k.starts_with("wardley-beta") => Ok(DiagramKind::Wardley),
-        "mindmap" => Ok(DiagramKind::Mindmap),
         k if k.starts_with("mindmap") => Ok(DiagramKind::Mindmap),
         "agentflow-beta" => Ok(DiagramKind::Agentflow),
         k if k.starts_with("agentflow-beta%%") => Ok(DiagramKind::Agentflow),
@@ -260,8 +259,9 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
         }
         "architecture-beta" => Ok(DiagramKind::Architecture),
         k if k.starts_with("architecture-beta%%") => Ok(DiagramKind::Architecture),
-        "ishikawa" | "ishikawa-beta" => Ok(DiagramKind::Ishikawa),
-        k if k.starts_with("ishikawa%%") || k.starts_with("ishikawa-beta%%") => {
+        _ if header.eq_ignore_ascii_case("ishikawa")
+            || header.eq_ignore_ascii_case("ishikawa-beta") =>
+        {
             Ok(DiagramKind::Ishikawa)
         }
         "C4Context" | "C4Container" | "C4Component" | "C4Dynamic" | "C4Deployment" => {

@@ -9,7 +9,14 @@
 //! Set `OXMAID_CONFORMANCE_OUT=path` to write oxmaid's own dump for diffing.
 
 use oxmaid::sequence::{Placement, SequenceDiagram};
-use oxmaid::Diagram;
+use oxmaid::{detect, parse, Diagram, DiagramKind};
+
+#[test]
+fn detects_sequence_headers_with_attached_comments() {
+    let source = "sequenceDiagram%% comment\n  A->>B: Message";
+    assert_eq!(detect(source).unwrap(), DiagramKind::Sequence);
+    assert!(matches!(parse(source), Ok(Diagram::Sequence(_))));
+}
 
 fn esc(s: &str) -> String {
     s.replace('\\', "\\\\")
