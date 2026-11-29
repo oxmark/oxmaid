@@ -135,6 +135,27 @@ fn uses_custom_input_formats_and_duration_units() {
 }
 
 #[test]
+fn handles_legacy_directives_short_dates_and_empty_marker_ends() {
+    let source =
+        "gantt\n  dateFormat   :YYYY-MM-DD\n  title   :Project\nA :2019-09-1, 1d\nB :202-12-01, 1d";
+    let Diagram::Gantt(chart) = parse(source).unwrap() else {
+        panic!("expected a Gantt diagram");
+    };
+    assert_eq!(chart.date_format, ":YYYY-MM-DD");
+    assert_eq!(chart.title, ":Project");
+    assert_eq!(chart.tasks[0].start.to_string(), "2019-09-01T00:00:00.000Z");
+    assert_eq!(chart.tasks[1].start.to_string(), "0202-12-01T00:00:00.000Z");
+
+    let source = "gantt\n  dateFormat ss\nA :00, 6s\nMarker :vert, 01,\nLegacy :0, 20";
+    let Diagram::Gantt(chart) = parse(source).unwrap() else {
+        panic!("expected a Gantt diagram");
+    };
+    assert!(chart.tasks[1].flags.vertical);
+    assert_eq!(chart.tasks[1].start, chart.tasks[1].end);
+    assert_eq!(chart.tasks[2].start.to_string(), "2000-01-01T00:00:00.000Z");
+}
+
+#[test]
 fn supports_weekday_ticks_friday_weekends_and_forward_references() {
     let src = "gantt\nweekday monday\nweekend friday\nexcludes weekends\ntickInterval 1week\naxisFormat %a %d\ntopAxis\ntodayMarker off\nA :a, after b, 8d\nB :b, 2024-01-04, 1d";
     let Diagram::Gantt(chart) = parse(src).unwrap() else {

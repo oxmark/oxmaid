@@ -104,29 +104,17 @@ pub fn parse(src: &str) -> Result<Gantt> {
         }
         if let Some(rest) = keyword(line, "accTitle").and_then(|s| s.strip_prefix(':')) {
             chart.acc_title = sanitize(rest.trim()).trim_start().to_owned();
-        } else if let Some(rest) =
-            keyword(line, "dateFormat").filter(|s| !s.is_empty() && !s.starts_with(':'))
-        {
+        } else if let Some(rest) = directive(line, "dateFormat") {
             chart.date_format = rest.trim().to_owned();
-        } else if let Some(rest) =
-            keyword(line, "axisFormat").filter(|s| !s.is_empty() && !s.starts_with(':'))
-        {
+        } else if let Some(rest) = directive(line, "axisFormat") {
             chart.axis_format = Some(rest.trim_end().to_owned());
-        } else if let Some(rest) =
-            keyword(line, "tickInterval").filter(|s| !s.is_empty() && !s.starts_with(':'))
-        {
+        } else if let Some(rest) = directive(line, "tickInterval") {
             chart.tick_interval = Some(rest.trim().to_owned());
-        } else if let Some(rest) =
-            keyword(line, "includes").filter(|s| !s.is_empty() && !s.starts_with(':'))
-        {
+        } else if let Some(rest) = directive(line, "includes") {
             merge_tokens(&mut chart.includes, rest);
-        } else if let Some(rest) =
-            keyword(line, "excludes").filter(|s| !s.is_empty() && !s.starts_with(':'))
-        {
+        } else if let Some(rest) = directive(line, "excludes") {
             merge_tokens(&mut chart.excludes, rest);
-        } else if let Some(rest) =
-            keyword(line, "todayMarker").filter(|s| !s.is_empty() && !s.starts_with(':'))
-        {
+        } else if let Some(rest) = directive(line, "todayMarker") {
             chart.today_marker = rest.trim().to_owned();
         } else if let Some(rest) = keyword(line, "weekday").filter(|s| !s.starts_with(':')) {
             chart.weekday = weekday(rest.trim()).ok_or_else(|| error("invalid tick weekday"))?;
@@ -138,13 +126,9 @@ pub fn parse(src: &str) -> Result<Gantt> {
             chart.inclusive_end_dates = true;
         } else if keyword(line, "topAxis").is_some_and(|s| s.trim().is_empty()) {
             chart.top_axis = true;
-        } else if let Some(rest) =
-            keyword(line, "title").filter(|s| !s.is_empty() && !s.starts_with(':'))
-        {
+        } else if let Some(rest) = directive(line, "title") {
             chart.title = sanitize(rest.trim_end());
-        } else if let Some(rest) =
-            keyword(line, "section").filter(|s| !s.is_empty() && !s.starts_with(':'))
-        {
+        } else if let Some(rest) = directive(line, "section") {
             chart.sections.push(rest.trim_end().to_owned());
         } else if let Some(rest) = keyword(line, "click").filter(|s| !s.starts_with(':')) {
             parse_click(rest, &mut links)
@@ -193,8 +177,8 @@ pub fn parse(src: &str) -> Result<Gantt> {
                     [id, start, end] => ((*id).to_owned(), Some((*start).to_owned()), *end),
                     _ => return Err(error("expected an optional task ID and start date followed by an end date or duration")),
                 };
-                if label.trim().is_empty() || id.is_empty() || end.is_empty() {
-                    return Err(error("task label, ID and end value must be nonempty"));
+                if label.trim().is_empty() || id.is_empty() {
+                    return Err(error("task label and ID must be nonempty"));
                 }
                 raw.push(RawTask {
                     id,
@@ -224,6 +208,11 @@ fn keyword<'a>(line: &'a str, key: &str) -> Option<&'a str> {
             || rest.starts_with([':', '{'])
             || rest.starts_with("%%")))
     .then(|| rest.trim_start())
+}
+
+fn directive<'a>(line: &'a str, key: &str) -> Option<&'a str> {
+    let value = keyword(line, key)?;
+    (line[key.len()..].starts_with(char::is_whitespace) && !value.is_empty()).then_some(value)
 }
 
 fn weekday(value: &str) -> Option<u8> {
@@ -434,21 +423,46 @@ fn schedule(
 }
 
 fn parse_start(text: &str, format: &str, today: DateTime) -> Option<DateTime> {
-    DateTime::parse(text, format, today, true).or_else(|| {
-        [
-            "YYYY-MM-DD",
-            "YYYY-MM",
-            "YYYY",
-            "YYYY-MM-DD[T]HH:mm:ss.SSSZ",
-            "YYYY-MM-DD[T]HH:mm:ssZ",
-            "YYYY-MM-DD[T]HH:mm:ss",
-            "YYYY-MM-DD HH:mm:ss",
-            "YYYY-MM-DD[T]HH:mmZ",
-            "YYYY-MM-DD[T]HH:mm",
-        ]
-        .into_iter()
-        .find_map(|format| DateTime::parse(text, format, today, true))
-    })
+    DateTime::parse(text, format, today, true)
+        .or_else(|| {
+            [
+                "YYYY-MM-DD",
+                "Y-M-D",
+                "YYYY-MM",
+                "YYYY",
+                "YYYY-MM-DD[T]HH:mm:ss.SSSZ",
+                "YYYY-MM-DD[T]HH:mm:ssZ",
+                "YYYY-MM-DD[T]HH:mm:ss",
+                "YYYY-MM-DD HH:mm:ss",
+                "YYYY-MM-DD[T]HH:mmZ",
+                "YYYY-MM-DD[T]HH:mm",
+            ]
+            .into_iter()
+            .find_map(|format| DateTime::parse(text, format, today, true))
+        })
+        .or_else(|| legacy_numeric_date(text, today))
+}
+
+// Browsers accept a few legacy numeric spellings after strict date parsing fails.
+fn legacy_numeric_date(text: &str, today: DateTime) -> Option<DateTime> {
+    if text.is_empty() || text.len() >= 4 || !text.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    let value: u32 = text.parse().ok()?;
+    let (year, month) = match value {
+        0 => (2000, 1),
+        1..=12 => (2001, value),
+        13..=31 => return None,
+        32..=49 => (2000 + value, 1),
+        50..=99 => (1900 + value, 1),
+        _ => (value, 1),
+    };
+    DateTime::parse(
+        &format!("{year:04}-{month:02}-01"),
+        "YYYY-MM-DD",
+        today,
+        true,
+    )
 }
 
 pub(super) struct Calendar<'a> {
