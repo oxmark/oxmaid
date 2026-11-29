@@ -32,6 +32,7 @@ pub mod pie;
 mod purify;
 pub mod quadrant_chart;
 pub mod radar;
+pub mod sankey;
 pub mod sequence;
 mod source;
 mod svg;
@@ -52,6 +53,7 @@ pub enum DiagramKind {
     Flowchart,
     Sequence,
     Class,
+    Sankey,
     Gantt,
     Venn,
     Timeline,
@@ -72,6 +74,7 @@ pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
+    Sankey(sankey::Sankey),
     Gantt(gantt::Gantt),
     Venn(venn::Venn),
     Timeline(timeline::Timeline),
@@ -91,6 +94,7 @@ impl Diagram {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::Sankey(_) => DiagramKind::Sankey,
             Diagram::Gantt(_) => DiagramKind::Gantt,
             Diagram::Venn(_) => DiagramKind::Venn,
             Diagram::Timeline(_) => DiagramKind::Timeline,
@@ -111,6 +115,7 @@ impl Diagram {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::Sankey(d) => sankey::render(d, options),
             Diagram::Gantt(d) => gantt::render(d, options),
             Diagram::Venn(d) => venn::render(d, options),
             Diagram::Timeline(d) => timeline::render(d, options),
@@ -140,7 +145,6 @@ const NOT_YET_PORTED: &[&str] = &[
     "C4Deployment",
     "mindmap",
     "zenuml",
-    "sankey-beta",
     "block-beta",
     "architecture-beta",
 ];
@@ -157,6 +161,8 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        "sankey" | "sankey-beta" => Ok(DiagramKind::Sankey),
+        k if k.starts_with("sankey%%") || k.starts_with("sankey-beta%%") => Ok(DiagramKind::Sankey),
         "gantt" => Ok(DiagramKind::Gantt),
         k if k.starts_with("gantt%%") => Ok(DiagramKind::Gantt),
         "venn-beta" => Ok(DiagramKind::Venn),
@@ -205,6 +211,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::Sankey => sankey::parse(src).map(Diagram::Sankey),
         DiagramKind::Gantt => gantt::parse(src).map(Diagram::Gantt),
         DiagramKind::Venn => venn::parse(src).map(Diagram::Venn),
         DiagramKind::Timeline => timeline::parse(src).map(Diagram::Timeline),
