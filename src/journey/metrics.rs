@@ -9,7 +9,7 @@ pub(super) fn width(s: &str, size: f64, family: &str) -> f64 {
         .next()
         .unwrap_or_default()
         .trim()
-        .trim_matches(['"', '\'']);
+        .trim_matches(|ch| matches!(ch, '"' | '\''));
     let s = s.split_ascii_whitespace().collect::<Vec<_>>().join(" ");
     if first.eq_ignore_ascii_case("trebuchet ms") && s.is_ascii() {
         return trebuchet_width(&s, size);
