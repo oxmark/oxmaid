@@ -287,3 +287,31 @@ Client->Service: end"#,
         message.kind == LineType::Note && message.text == "kept with the next message"
     }));
 }
+
+#[test]
+fn declared_participants_still_have_creation_messages() {
+    for source in [
+        "zenuml\nWorker\nnew Worker()\nnew Worker()",
+        "zenuml\nManager->Worker: prepare\nnew Worker()\nnew Worker()",
+    ] {
+        let chart = model(source);
+        let [(participant, index)] = chart.sequence.created.as_slice() else {
+            panic!("expected one creation event");
+        };
+        assert_eq!(participant, "Worker");
+        let message = &chart.sequence.messages[*index];
+        assert_eq!(message.to.as_deref(), Some("Worker"));
+        assert_eq!(message.text, "«create»");
+        assert_eq!(
+            chart
+                .sequence
+                .messages
+                .iter()
+                .position(|m| m.text == "«create»"),
+            Some(*index)
+        );
+        assert!(render(source)
+            .unwrap()
+            .contains(r#"class="creation-message""#));
+    }
+}

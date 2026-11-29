@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::{Marker, ParticipantDetails, ZenUml};
 use crate::config::DiagramConfig;
@@ -26,6 +26,7 @@ struct Parser<'a> {
     at: usize,
     model: ZenUml,
     indices: HashMap<String, usize>,
+    created: HashSet<String>,
     pending: Vec<String>,
     statements: bool,
 }
@@ -64,6 +65,7 @@ pub fn parse(src: &str) -> Result<ZenUml> {
         at: 0,
         model: ZenUml::default(),
         indices: HashMap::new(),
+        created: HashSet::new(),
         pending: Vec::new(),
         statements: false,
     };
@@ -393,10 +395,9 @@ impl<'a> Parser<'a> {
         depth: usize,
     ) -> Result<bool> {
         self.use_actor(from);
-        let exists = self.indices.contains_key(to);
         self.use_actor(to);
         self.comment(Some(from));
-        if create && !exists {
+        if create && self.created.insert(to.to_string()) {
             let index = self.model.sequence.messages.len();
             self.model.sequence.created.push((to.to_string(), index));
         }
