@@ -12,6 +12,7 @@
 //! ```
 #![forbid(unsafe_code)]
 
+pub mod c4;
 pub mod class;
 pub mod config;
 mod dom;
@@ -58,6 +59,7 @@ pub enum DiagramKind {
     Flowchart,
     Sequence,
     Class,
+    C4,
     Treemap,
     Requirement,
     State,
@@ -84,6 +86,7 @@ pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
+    C4(c4::C4),
     Treemap(treemap::Treemap),
     Requirement(requirement::Requirement),
     State(state::State),
@@ -109,6 +112,7 @@ impl Diagram {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::C4(_) => DiagramKind::C4,
             Diagram::Treemap(_) => DiagramKind::Treemap,
             Diagram::Requirement(_) => DiagramKind::Requirement,
             Diagram::State(_) => DiagramKind::State,
@@ -135,6 +139,7 @@ impl Diagram {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::C4(d) => c4::render(d, options),
             Diagram::Treemap(d) => treemap::render(d, options),
             Diagram::Requirement(d) => requirement::render(d, options),
             Diagram::State(d) => state::render(d, options),
@@ -159,11 +164,6 @@ impl Diagram {
 /// Known Mermaid types that are not ported yet.
 const NOT_YET_PORTED: &[&str] = &[
     "gitGraph",
-    "C4Context",
-    "C4Container",
-    "C4Component",
-    "C4Dynamic",
-    "C4Deployment",
     "mindmap",
     "zenuml",
     "block-beta",
@@ -182,6 +182,17 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        "C4Context" | "C4Container" | "C4Component" | "C4Dynamic" | "C4Deployment" => {
+            Ok(DiagramKind::C4)
+        }
+        k if k.starts_with("C4Context%%")
+            || k.starts_with("C4Container%%")
+            || k.starts_with("C4Component%%")
+            || k.starts_with("C4Dynamic%%")
+            || k.starts_with("C4Deployment%%") =>
+        {
+            Ok(DiagramKind::C4)
+        }
         "treemap" | "treemap-beta" => Ok(DiagramKind::Treemap),
         k if k.starts_with("treemap%%") || k.starts_with("treemap-beta%%") => {
             Ok(DiagramKind::Treemap)
@@ -246,6 +257,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::C4 => c4::parse(src).map(Diagram::C4),
         DiagramKind::Treemap => treemap::parse(src).map(Diagram::Treemap),
         DiagramKind::Requirement => requirement::parse(src).map(Diagram::Requirement),
         DiagramKind::State => state::parse(src).map(Diagram::State),
