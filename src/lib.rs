@@ -16,6 +16,7 @@ pub mod class;
 pub mod config;
 mod dom;
 mod elk;
+pub mod er;
 mod error;
 pub mod flowchart;
 mod font_metrics;
@@ -54,6 +55,7 @@ pub enum DiagramKind {
     Flowchart,
     Sequence,
     Class,
+    Er,
     TreeView,
     Sankey,
     Gantt,
@@ -76,6 +78,7 @@ pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
+    Er(er::Er),
     TreeView(tree_view::TreeView),
     Sankey(sankey::Sankey),
     Gantt(gantt::Gantt),
@@ -97,6 +100,7 @@ impl Diagram {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::Er(_) => DiagramKind::Er,
             Diagram::TreeView(_) => DiagramKind::TreeView,
             Diagram::Sankey(_) => DiagramKind::Sankey,
             Diagram::Gantt(_) => DiagramKind::Gantt,
@@ -119,6 +123,7 @@ impl Diagram {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::Er(d) => er::render(d, options),
             Diagram::TreeView(d) => tree_view::render(d, options),
             Diagram::Sankey(d) => sankey::render(d, options),
             Diagram::Gantt(d) => gantt::render(d, options),
@@ -140,7 +145,6 @@ impl Diagram {
 const NOT_YET_PORTED: &[&str] = &[
     "stateDiagram",
     "stateDiagram-v2",
-    "erDiagram",
     "requirementDiagram",
     "gitGraph",
     "C4Context",
@@ -166,6 +170,8 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        "erDiagram" => Ok(DiagramKind::Er),
+        k if k.starts_with("erDiagram%%") => Ok(DiagramKind::Er),
         "treeView-beta" => Ok(DiagramKind::TreeView),
         k if k.starts_with("treeView-beta%%") => Ok(DiagramKind::TreeView),
         "sankey" | "sankey-beta" => Ok(DiagramKind::Sankey),
@@ -218,6 +224,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::Er => er::parse(src).map(Diagram::Er),
         DiagramKind::TreeView => tree_view::parse(src).map(Diagram::TreeView),
         DiagramKind::Sankey => sankey::parse(src).map(Diagram::Sankey),
         DiagramKind::Gantt => gantt::parse(src).map(Diagram::Gantt),
