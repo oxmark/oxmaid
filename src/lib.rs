@@ -55,6 +55,7 @@ pub mod tree_view;
 pub mod treemap;
 pub mod usecase;
 pub mod venn;
+pub mod wardley;
 pub mod xychart;
 
 pub use error::{Error, ErrorKind};
@@ -69,6 +70,7 @@ pub enum DiagramKind {
     Flowchart,
     Sequence,
     Class,
+    Wardley,
     Mindmap,
     Agentflow,
     EventModeling,
@@ -106,6 +108,7 @@ pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
+    Wardley(wardley::Wardley),
     Mindmap(mindmap::Mindmap),
     Agentflow(agentflow::Agentflow),
     EventModeling(event_modeling::EventModeling),
@@ -142,6 +145,7 @@ impl Diagram {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::Wardley(_) => DiagramKind::Wardley,
             Diagram::Mindmap(_) => DiagramKind::Mindmap,
             Diagram::Agentflow(_) => DiagramKind::Agentflow,
             Diagram::EventModeling(_) => DiagramKind::EventModeling,
@@ -179,6 +183,7 @@ impl Diagram {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::Wardley(d) => wardley::render(d, options),
             Diagram::Mindmap(d) => mindmap::render(d, options),
             Diagram::Agentflow(d) => agentflow::render(d, options),
             Diagram::EventModeling(d) => event_modeling::render(d, options),
@@ -226,6 +231,8 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        "wardley-beta" => Ok(DiagramKind::Wardley),
+        k if k.starts_with("wardley-beta") => Ok(DiagramKind::Wardley),
         "mindmap" => Ok(DiagramKind::Mindmap),
         k if k.starts_with("mindmap") => Ok(DiagramKind::Mindmap),
         "agentflow-beta" => Ok(DiagramKind::Agentflow),
@@ -332,6 +339,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::Wardley => wardley::parse(src).map(Diagram::Wardley),
         DiagramKind::Mindmap => mindmap::parse(src).map(Diagram::Mindmap),
         DiagramKind::Agentflow => agentflow::parse(src).map(Diagram::Agentflow),
         DiagramKind::EventModeling => event_modeling::parse(src).map(Diagram::EventModeling),
