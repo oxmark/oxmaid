@@ -360,3 +360,27 @@ Client->Service.run() {
         ],
     );
 }
+
+#[test]
+fn targetless_dashed_replies_use_the_enclosing_caller() {
+    let source = r#"zenuml
+Client->A.foo() {
+    B.bar() {
+        B -->
+    }
+}"#;
+    let chart = model(source);
+    let replies: Vec<_> = chart
+        .sequence
+        .messages
+        .iter()
+        .filter(|message| message.kind == LineType::DottedOpen)
+        .collect();
+    let [reply] = replies.as_slice() else {
+        panic!("expected one reply");
+    };
+    assert_eq!(reply.from.as_deref(), Some("B"));
+    assert_eq!(reply.to.as_deref(), Some("A"));
+    assert!(reply.text.is_empty());
+    assert!(parse("zenuml\nB -->").is_err());
+}

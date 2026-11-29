@@ -341,7 +341,7 @@ impl<'a> Parser<'a> {
         if let Some(rest) = keyword(text, "return") {
             return self.reply(rest, ctx, line);
         }
-        if let Some((from, to, label, reply)) = async_parts(text, ctx.sender) {
+        if let Some((from, to, label, reply)) = async_parts(text, ctx) {
             let kind = if reply {
                 LineType::DottedOpen
             } else {
@@ -377,7 +377,7 @@ impl<'a> Parser<'a> {
     }
 
     fn reply(&mut self, rest: &str, ctx: Context<'_>, line: usize) -> Result<bool> {
-        if let Some((from, to, label, _)) = async_parts(rest, ctx.sender) {
+        if let Some((from, to, label, _)) = async_parts(rest, ctx) {
             self.arrow(LineType::DottedOpen, &from, &to, label);
         } else if let Some(caller) = ctx.caller {
             self.arrow(LineType::DottedOpen, ctx.sender, caller, unquote(rest));
@@ -696,7 +696,7 @@ fn assignment(text: &str) -> (Option<&str>, &str) {
     (None, text)
 }
 
-fn async_parts<'a>(text: &'a str, sender: &str) -> Option<(String, String, &'a str, bool)> {
+fn async_parts<'a>(text: &'a str, ctx: Context<'_>) -> Option<(String, String, &'a str, bool)> {
     let (head, label) = split_once_outside(text, ":")
         .map_or((text, None), |(head, label)| (head, Some(label.trim())));
     let dashed = split_once_outside(head, "-->");
@@ -705,8 +705,11 @@ fn async_parts<'a>(text: &'a str, sender: &str) -> Option<(String, String, &'a s
         return None;
     }
     let (from, to) = match explicit {
+        Some((from, to)) if dashed.is_some() && to.trim().is_empty() && label.is_none() => {
+            (participant_name(from)?, ctx.caller?.to_string())
+        }
         Some((from, to)) => (participant_name(from)?, participant_name(to)?),
-        None => (sender.to_string(), participant_name(head)?),
+        None => (ctx.sender.to_string(), participant_name(head)?),
     };
     Some((
         from,
