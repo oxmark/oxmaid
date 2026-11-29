@@ -16,6 +16,7 @@ pub mod architecture;
 pub mod c4;
 pub mod class;
 pub mod config;
+pub mod cynefin;
 mod dom;
 mod elk;
 pub mod er;
@@ -61,6 +62,7 @@ pub enum DiagramKind {
     Flowchart,
     Sequence,
     Class,
+    Cynefin,
     Architecture,
     Ishikawa,
     C4,
@@ -90,6 +92,7 @@ pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
+    Cynefin(cynefin::Cynefin),
     Architecture(architecture::Architecture),
     Ishikawa(ishikawa::Ishikawa),
     C4(c4::C4),
@@ -118,6 +121,7 @@ impl Diagram {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::Cynefin(_) => DiagramKind::Cynefin,
             Diagram::Architecture(_) => DiagramKind::Architecture,
             Diagram::Ishikawa(_) => DiagramKind::Ishikawa,
             Diagram::C4(_) => DiagramKind::C4,
@@ -147,6 +151,7 @@ impl Diagram {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::Cynefin(d) => cynefin::render(d, options),
             Diagram::Architecture(d) => architecture::render(d, options),
             Diagram::Ishikawa(d) => ishikawa::render(d, options),
             Diagram::C4(d) => c4::render(d, options),
@@ -186,6 +191,10 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        "cynefin-beta" => Ok(DiagramKind::Cynefin),
+        k if k.starts_with("cynefin-beta:") || k.starts_with("cynefin-beta%%") => {
+            Ok(DiagramKind::Cynefin)
+        }
         "architecture-beta" => Ok(DiagramKind::Architecture),
         k if k.starts_with("architecture-beta%%") => Ok(DiagramKind::Architecture),
         "ishikawa" | "ishikawa-beta" => Ok(DiagramKind::Ishikawa),
@@ -267,6 +276,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::Cynefin => cynefin::parse(src).map(Diagram::Cynefin),
         DiagramKind::Architecture => architecture::parse(src).map(Diagram::Architecture),
         DiagramKind::Ishikawa => ishikawa::parse(src).map(Diagram::Ishikawa),
         DiagramKind::C4 => c4::parse(src).map(Diagram::C4),
