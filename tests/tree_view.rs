@@ -45,3 +45,20 @@ fn reports_malformed_box_and_annotation_syntax() {
         assert_eq!((error.kind(), error.line()), (ErrorKind::Syntax, line));
     }
 }
+
+#[test]
+fn reads_multiline_tree_view_quoted_names() {
+    let src = "treeView-beta\nRoot/\n  \"one  \n\n two\" :::highlight\n  'three\nfour'\n  next";
+    let Diagram::TreeView(tree) = parse(src).unwrap() else {
+        panic!("expected TreeView");
+    };
+    assert_eq!(tree.nodes.len(), 4);
+    assert_eq!(tree.nodes[1].name, "one  \n\n two");
+    assert_eq!(tree.nodes[1].class.as_deref(), Some("highlight"));
+    assert_eq!(tree.nodes[2].name, "three\nfour");
+    assert_eq!(tree.nodes[3].name, "next");
+    assert!(tree.nodes[1..].iter().all(|node| node.parent == Some(0)));
+    let svg = render(src).unwrap();
+    assert!(svg.contains(">one  \n\n two</text>"));
+    assert!(svg.contains(">three\nfour</text>"));
+}

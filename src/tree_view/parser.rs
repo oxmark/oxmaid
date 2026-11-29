@@ -171,6 +171,28 @@ pub fn parse(src: &str) -> Result<TreeView> {
         } else {
             (line.offset, text)
         };
+        let mut multiline = String::new();
+        let text = if let Some(quote @ ('"' | '\'')) = text.chars().next() {
+            if text[quote.len_utf8()..].contains(quote) {
+                text
+            } else {
+                multiline.push_str(text);
+                multiline.push_str(&line.text[line.text.trim_end().len()..]);
+                for (index, continuation) in raw.iter().enumerate().skip(line.number) {
+                    multiline.push('\n');
+                    multiline.push_str(continuation);
+                    if continuation.contains(quote) {
+                        while lines.peek().is_some_and(|next| next.number <= index + 1) {
+                            lines.next();
+                        }
+                        break;
+                    }
+                }
+                &multiline
+            }
+        } else {
+            text
+        };
         while stack.last().is_some_and(|entry| entry.0 >= level) {
             stack.pop();
         }
