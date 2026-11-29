@@ -6,10 +6,11 @@ use std::fmt::Write;
 
 use crate::svg::esc;
 
-mod neo;
+pub(crate) mod neo;
 mod parser;
 mod render;
 
+pub(crate) use parser::format_url;
 pub use parser::parse;
 
 /// Renders with the `neo` look (Mermaid 12's default), or the old look when
@@ -324,28 +325,13 @@ pub struct Flowchart {
 }
 
 impl Flowchart {
-    /// The given subgraph followed by its parents, bounded by the graph size.
-    fn subgraph_ancestors(&self, subgraph: Option<usize>) -> impl Iterator<Item = usize> + '_ {
-        let count = self.subgraphs.len();
-        let valid = move |&s: &usize| s < count;
-        std::iter::successors(subgraph.filter(valid), move |&s| {
-            self.subgraphs[s].parent.filter(valid)
-        })
-        .take(count)
-    }
-
     /// Members of each subgraph and its descendants, in node definition order.
     fn subgraph_members(&self) -> Vec<Vec<usize>> {
-        let mut members = vec![Vec::new(); self.subgraphs.len()];
-        for (i, node) in self.nodes.iter().enumerate() {
-            for s in self.subgraph_ancestors(node.subgraph) {
-                if members[s].last() == Some(&i) {
-                    break;
-                }
-                members[s].push(i);
-            }
-        }
-        members
+        crate::elk::cluster_members(
+            self.subgraphs.len(),
+            self.nodes.iter().map(|node| node.subgraph),
+            |s| self.subgraphs[s].parent,
+        )
     }
 
     /// Finds a node by its id.
@@ -390,7 +376,10 @@ mod tests {
                 .collect(),
             ..Flowchart::default()
         };
-        assert_eq!(chart.subgraph_ancestors(Some(0)).count(), 3);
+        let ancestors = crate::elk::cluster_ancestors(chart.subgraphs.len(), Some(0), |s| {
+            chart.subgraphs[s].parent
+        });
+        assert_eq!(ancestors.count(), 3);
         assert_eq!(chart.subgraph_members(), [vec![0, 1], vec![0, 1], vec![2]]);
     }
 }
