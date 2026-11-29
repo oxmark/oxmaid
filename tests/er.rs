@@ -160,3 +160,61 @@ fn er_rejects_malformed_diagrams_with_syntax_positions() {
         assert!(err.column() > 0);
     }
 }
+
+#[test]
+fn er_subgraphs_honor_local_direction() {
+    let source = r#"erDiagram
+direction TB
+subgraph G [Group]
+  direction LR
+  A ||--o{ B : contains
+end
+B ||--o{ Z : leaves
+Q ||--o{ A : enters"#;
+    let position = |svg: &str, id| {
+        let node = svg
+            .split_once(&format!(r#"id="oxmaid-entity-{id}-"#))
+            .unwrap()
+            .1;
+        let mut attrs = node
+            .split_once(r#"class="basic label-container" "#)
+            .unwrap()
+            .1;
+        let mut number = |key| {
+            let prefix = format!(r#"{key}=""#);
+            let (raw, rest) = attrs
+                .split_once(&prefix)
+                .unwrap()
+                .1
+                .split_once('"')
+                .unwrap();
+            attrs = rest;
+            raw.parse::<f64>().unwrap()
+        };
+        (number("x"), number("y"), number("width"), number("height"))
+    };
+    let path = |svg: &str, edge| {
+        let start = format!(r#"id="oxmaid-relation-{edge}" d=""#);
+        svg.split_once(&start)
+            .unwrap()
+            .1
+            .split_once('"')
+            .unwrap()
+            .0
+            .to_string()
+    };
+
+    let svg = render(source).unwrap();
+    let (ax, ay, aw, _) = position(&svg, "A");
+    let (bx, by, bw, bh) = position(&svg, "B");
+    assert_eq!(ay, by);
+    assert!(ax + aw < bx);
+    assert!(path(&svg, 1).starts_with(&format!("M{},{}", bx + bw / 2.0, by + bh)));
+    assert!(path(&svg, 2).ends_with(&format!("L{},{ay}", ax + aw / 2.0)));
+
+    let reverse = render(&source.replace("direction LR", "direction BT")).unwrap();
+    let (ax, ay, _, _) = position(&reverse, "A");
+    let (bx, by, _, bh) = position(&reverse, "B");
+    assert_eq!(ax, bx);
+    assert!(by + bh < ay);
+}

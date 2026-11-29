@@ -358,7 +358,7 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
             label: (!edge.label.trim().is_empty()).then_some((label.width, label.height)),
         })
         .collect();
-    let geometry = elk::geometry(&Graph {
+    let graph = Graph {
         dir: chart.direction,
         nodes: &nodes,
         edges: &g_edges,
@@ -372,7 +372,13 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
             margin: 12.0,
         },
         extent: &|_, w, h, vertical, _, _| if vertical { h / 2.0 } else { w / 2.0 },
-    });
+    };
+    let directions: Vec<_> = chart
+        .subgraphs
+        .iter()
+        .map(|group| group.direction)
+        .collect();
+    let geometry = super::geometry::layout(&graph, &directions);
 
     let edge_labels: Vec<_> = edges
         .iter()
@@ -392,7 +398,7 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
                     x: (first.x + last.x) / 2.0,
                     y: (first.y + last.y) / 2.0,
                 };
-                let center = if chart.direction.is_horizontal() {
+                let center = if (first.y - last.y).abs() < 1e-6 {
                     let top = points.iter().map(|p| p.y).fold(mid.y, f64::min);
                     Point {
                         y: top - label.height / 2.0 - 4.0,

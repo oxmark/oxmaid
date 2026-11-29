@@ -875,6 +875,61 @@ pub(crate) fn points_json(pts: &[Point]) -> String {
     format!("[{}]", items.join(","))
 }
 
+/// Extends a compound edge through a parent box to the actual child port.
+pub(crate) fn route_to_child(
+    route: &mut Vec<Point>,
+    port: Point,
+    outer: Rect,
+    child: Rect,
+    siblings: impl IntoIterator<Item = Rect>,
+) {
+    let offset_x = (port.x - outer.center().x).abs();
+    let offset_y = (port.y - outer.center().y).abs();
+    let horizontal = offset_x * outer.h >= offset_y * outer.w;
+    let axes = |x, y| if horizontal { (x, y) } else { (y, x) };
+    let (u, v) = axes(port.x, port.y);
+    let (outer_u, outer_v) = axes(outer.x, outer.y);
+    let (outer_w, outer_h) = axes(outer.w, outer.h);
+    let (child_u, child_v) = axes(child.x, child.y);
+    let (child_w, child_h) = axes(child.w, child.h);
+    let (center_u, center_v) = (child_u + child_w / 2.0, child_v + child_h / 2.0);
+    let near = u <= outer_u + outer_w / 2.0;
+    let close_side = v <= outer_v + outer_h / 2.0;
+    let end_u = if near { child_u } else { child_u + child_w };
+    let lane_u = outer_u + if near { 8.0 } else { outer_w - 8.0 };
+    let blocked = siblings.into_iter().any(|r| {
+        let (min_u, min_v) = axes(r.x, r.y);
+        let (w, h) = axes(r.w, r.h);
+        center_v > min_v
+            && center_v < min_v + h
+            && min_u < end_u.max(lane_u)
+            && min_u + w > end_u.min(lane_u)
+    });
+    let mut push = |u, v| {
+        let (x, y) = axes(u, v);
+        let point = Point { x, y };
+        if route.last().is_some_and(|&last| dist(last, point) > 1e-6) {
+            route.push(point);
+        }
+    };
+    push(lane_u, v);
+    if blocked {
+        // Follow the parent padding when a sibling blocks a direct approach.
+        let lane_v = outer_v + if close_side { 8.0 } else { outer_h - 8.0 };
+        let end_v = if close_side {
+            child_v
+        } else {
+            child_v + child_h
+        };
+        push(lane_u, lane_v);
+        push(center_u, lane_v);
+        push(center_u, end_v);
+    } else {
+        push(lane_u, center_v);
+        push(end_u, center_v);
+    }
+}
+
 /// Removes repeated points and middle points of straight runs.
 pub(crate) fn simplify(pts: Vec<Point>, keep: &[bool]) -> Vec<Point> {
     let mut out: Vec<(Point, bool)> = Vec::with_capacity(pts.len());
