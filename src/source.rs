@@ -60,7 +60,11 @@ fn scan<'a>(src: &'a str, mut out: Option<&mut Source<'a>>) -> Option<Line<'a>> 
         if let Some(fm) = front.as_mut() {
             if text.trim_end() == "---" {
                 if let Some(out) = out.as_deref_mut() {
-                    out.front_matter = Some(fm.join("\n"));
+                    let mut text = fm.join("\n");
+                    if !fm.is_empty() {
+                        text.push('\n');
+                    }
+                    out.front_matter = Some(text);
                 }
                 front = None;
             } else if out.is_some() {
