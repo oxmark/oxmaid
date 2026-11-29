@@ -466,10 +466,10 @@ impl<'a> Drawing<'a> {
         if create {
             self.columns[to].y = self.y;
             self.y += 56.0;
-        } else if reply && !self.activation.is_empty() {
-            self.y += 16.0;
         } else if from == to {
             self.y += 54.0;
+        } else if reply && !self.activation.is_empty() {
+            self.y += 16.0;
         } else {
             self.y += 32.0;
         }

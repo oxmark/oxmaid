@@ -384,3 +384,41 @@ Client->A.foo() {
     assert!(reply.text.is_empty());
     assert!(parse("zenuml\nB -->").is_err());
 }
+
+#[test]
+fn self_reply_does_not_overlap_the_next_message() {
+    let source = "zenuml\nA.start() {\n A-->A: status\n A->B: next\n}";
+    let svg = render(source).unwrap();
+    let path = svg
+        .split(r#"class="return-line" fill="none" d=""#)
+        .nth(1)
+        .unwrap();
+    let bottom: f64 = path
+        .split('V')
+        .nth(1)
+        .unwrap()
+        .split('H')
+        .next()
+        .unwrap()
+        .parse()
+        .unwrap();
+    let line = svg
+        .split("<line ")
+        .filter_map(|line| line.split_once("/>").map(|(attrs, _)| attrs))
+        .filter(|attrs| attrs.ends_with(r#"class="message-line""#))
+        .nth(1)
+        .unwrap();
+    let next: f64 = line
+        .split(r#"y1=""#)
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert!(
+        next > bottom,
+        "the next arrow at {next} overlaps the self-return ending at {bottom}"
+    );
+}
