@@ -167,6 +167,7 @@ fn class_svg_has_expected_parts() {
         r#"marker-start="url(#oxmaid_classDiagram-compositionStart-margin)""#,
         r#"<g class="edgeTerminals""#,
         "<p>many</p>",
+        r#"xmlns:xlink="http://www.w3.org/1999/xlink""#,
         r#"<a xlink:href="https://example.com/""#,
         r#"id="oxmaid-note0""#,
     ] {

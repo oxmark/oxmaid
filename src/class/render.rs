@@ -155,7 +155,7 @@ fn label(text: &str, style: FontStyle, font_size: f64, line_height: f64) -> Labe
     for line in shown.split('\n') {
         let line = line.trim();
         if lines > 0 {
-            html.push_str("<br>");
+            html.push_str("<br/>");
         }
         // `*italic*`, `**bold**` and their `_` forms become tags.
         let mut w = 0.0;
@@ -167,7 +167,7 @@ fn label(text: &str, style: FontStyle, font_size: f64, line_height: f64) -> Labe
                     w += arial_width(&t, font_size, s);
                 }
                 Seg::Tag(t) => html.push_str(&t),
-                Seg::Break => html.push_str("<br>"),
+                Seg::Break => html.push_str("<br/>"),
             }
         }
         width = width.max(layout_units(w));
@@ -545,7 +545,8 @@ fn write_class(out: &mut String, id: &str, c: &Class, b: &ClassBox, color: usize
         .map(|t| format!(r#" title="{}""#, esc(t)))
         .unwrap_or_default();
     let transform = format!(r#"translate({}, {})"#, js(center.x), js(center.y));
-    match &c.link {
+    let link = c.link.as_deref().and_then(crate::flowchart::format_url);
+    match &link {
         Some(link) => {
             let _ = write!(
                 out,
@@ -629,7 +630,7 @@ fn write_class(out: &mut String, id: &str, c: &Class, b: &ClassBox, color: usize
         );
     }
     out.push_str("</g>");
-    if c.link.is_some() {
+    if link.is_some() {
         out.push_str("</a>");
     }
 }
@@ -746,13 +747,14 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
         if hierarchical {
             return Some(cur);
         }
-        loop {
+        for _ in 0..d.namespaces.len() {
             let n = &d.namespaces[cur];
             if n.explicit {
                 return Some(cur);
             }
             cur = ns_pos(n.parent.as_deref()?)?;
         }
+        None
     };
     let drawn = |n: &super::Namespace| hierarchical || n.explicit;
     let class_index = |name: &str| d.classes.iter().position(|c| c.id == name);
@@ -934,6 +936,9 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
     }
     if acc_title.is_some() {
         let _ = write!(out, r#" aria-labelledby="chart-title-{id}""#);
+    }
+    if d.classes.iter().any(|c| c.link.is_some()) {
+        out.push_str(r#" xmlns:xlink="http://www.w3.org/1999/xlink""#);
     }
     out.push('>');
     if let Some(t) = acc_title {

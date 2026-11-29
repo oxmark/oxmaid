@@ -77,10 +77,10 @@ const INLINE_TAGS: &[&str] = &[
     "b", "strong", "i", "em", "u", "s", "del", "ins", "sub", "sup", "small", "mark", "code", "span",
 ];
 
-fn tag_style(stack: &[String]) -> FontStyle {
-    if stack.iter().any(|t| t == "b" || t == "strong") {
+fn tag_style(stack: &[&str]) -> FontStyle {
+    if stack.iter().any(|&t| t == "b" || t == "strong") {
         FontStyle::Bold
-    } else if stack.iter().any(|t| t == "i" || t == "em") {
+    } else if stack.iter().any(|&t| t == "i" || t == "em") {
         FontStyle::Italic
     } else {
         FontStyle::Regular
@@ -136,7 +136,7 @@ fn find_icon(s: &str) -> Option<(usize, (usize, usize))> {
 
 fn parse_plain(text: &str) -> Vec<Seg> {
     let mut segs = Vec::new();
-    let mut stack: Vec<String> = Vec::new();
+    let mut stack = Vec::new();
     let mut buf = String::new();
     let mut rest = text;
     while !rest.is_empty() {
@@ -153,13 +153,14 @@ fn parse_plain(text: &str) -> Vec<Seg> {
                     Some(n) => (true, n.trim()),
                     None => (false, inner),
                 };
-                let name = name.to_ascii_lowercase();
-                if INLINE_TAGS.contains(&name.as_str()) {
+                if let Some(&name) = INLINE_TAGS
+                    .iter()
+                    .find(|tag| tag.eq_ignore_ascii_case(name))
+                {
                     push_text(&mut segs, &std::mem::take(&mut buf), tag_style(&stack));
                     if closing {
-                        if let Some(i) = stack.iter().rposition(|t| *t == name) {
-                            stack.truncate(i);
-                            segs.push(Seg::Tag(format!("</{name}>")));
+                        if let Some(i) = stack.iter().rposition(|&t| t == name) {
+                            close_tags(&mut segs, stack.drain(i..).rev());
                         }
                     } else {
                         segs.push(Seg::Tag(format!("<{name}>")));
@@ -175,105 +176,102 @@ fn parse_plain(text: &str) -> Vec<Seg> {
         rest = &rest[c.len_utf8()..];
     }
     push_text(&mut segs, &buf, tag_style(&stack));
-    for name in stack.iter().rev() {
-        segs.push(Seg::Tag(format!("</{name}>")));
-    }
+    close_tags(&mut segs, stack.into_iter().rev());
     segs
+}
+
+fn close_tags<'a>(segs: &mut Vec<Seg>, tags: impl Iterator<Item = &'a str>) {
+    for tag in tags {
+        segs.push(Seg::Tag(format!("</{tag}>")));
+    }
 }
 
 /// `**bold**`, `__bold__`, `*italic*` and `_italic_`, as Mermaid's markdown
 /// labels support them.
 pub(crate) fn parse_markdown(text: &str) -> Vec<Seg> {
     let mut segs = Vec::new();
-    let (mut bold, mut italic) = (false, false);
+    let mut stack = Vec::new();
     let mut buf = String::new();
     let chars: Vec<char> = text.chars().collect();
-    let style = |b: bool, i: bool| {
-        if b {
-            FontStyle::Bold
-        } else if i {
-            FontStyle::Italic
-        } else {
-            FontStyle::Regular
+    // Check flanking once per run and remember the last possible single and
+    // double closer for each delimiter so lookahead never rescans the label.
+    let mut flanking = vec![(false, false); chars.len()];
+    let mut last_closers = [[None; 2]; 2];
+    let mut start = 0;
+    while start < chars.len() {
+        let c = chars[start];
+        if !matches!(c, '*' | '_') {
+            start += 1;
+            continue;
         }
-    };
-    // CommonMark flanking rules, simplified: a run opens when followed by
-    // a non-space, closes when preceded by one, and `_` never acts inside
-    // a word.
-    // The delimiter run around `i`: (index before it, index after it).
-    let run = |i: usize| {
-        let c = chars[i];
-        let mut a = i;
-        while a > 0 && chars[a - 1] == c {
-            a -= 1;
+        let end = start + chars[start..].iter().take_while(|&&ch| ch == c).count();
+        let prev = start.checked_sub(1).map(|i| chars[i]);
+        let next = chars.get(end).copied();
+        let can_open = next.is_some_and(|ch| !ch.is_whitespace())
+            && (c != '_' || !prev.is_some_and(char::is_alphanumeric));
+        let can_close = prev.is_some_and(|ch| !ch.is_whitespace())
+            && (c != '_' || !next.is_some_and(char::is_alphanumeric));
+        flanking[start..end].fill((can_open, can_close));
+        if can_close {
+            let last = &mut last_closers[usize::from(c == '_')];
+            last[0] = Some(end - 1);
+            if end - start >= 2 {
+                last[1] = Some(end - 2);
+            }
         }
-        let mut b = i;
-        while b < chars.len() && chars[b] == c {
-            b += 1;
-        }
-        (a.checked_sub(1).map(|p| chars[p]), chars.get(b).copied())
-    };
-    let can_open = |i: usize, _n: usize| {
-        let (prev, next) = run(i);
-        next.is_some_and(|c| !c.is_whitespace())
-            && (chars[i] != '_' || !prev.is_some_and(char::is_alphanumeric))
-    };
-    let can_close = |i: usize, _n: usize| {
-        let (prev, next) = run(i);
-        prev.is_some_and(|c| !c.is_whitespace())
-            && (chars[i] != '_' || !next.is_some_and(char::is_alphanumeric))
-    };
-    let closes = |from: usize, marker: &[char]| {
-        let n = marker.len();
-        (from..chars.len().saturating_sub(n - 1))
-            .any(|j| chars[j..j + n] == *marker && can_close(j, n))
-    };
+        start = end;
+    }
     let mut i = 0;
     while i < chars.len() {
         let c = chars[i];
         if c == '\n' {
-            push_text(&mut segs, &std::mem::take(&mut buf), style(bold, italic));
+            push_text(&mut segs, &std::mem::take(&mut buf), tag_style(&stack));
             segs.push(Seg::Break);
             i += 1;
             continue;
         }
-        if (c == '*' || c == '_')
-            && chars.get(i + 1) == Some(&c)
-            && (if bold {
-                can_close(i, 2)
+        if c == '*' || c == '_' {
+            let (can_open, can_close) = flanking[i];
+            let last = last_closers[usize::from(c == '_')];
+            let closes = |size: usize| last[size - 1].is_some_and(|position| position >= i + size);
+            let single_close = stack.last() == Some(&"em")
+                && (chars.get(i + 1) != Some(&c) || chars.get(i + 2) == Some(&c));
+            let (tag, size) = if !single_close
+                && chars.get(i + 1) == Some(&c)
+                && (stack.contains(&"strong") || closes(2))
+            {
+                ("strong", 2)
             } else {
-                can_open(i, 2) && closes(i + 2, &[c, c])
-            })
-        {
-            push_text(&mut segs, &std::mem::take(&mut buf), style(bold, italic));
-            segs.push(Seg::Tag(if bold { "</strong>" } else { "<strong>" }.into()));
-            bold = !bold;
-            i += 2;
-            continue;
-        }
-        if (c == '*' || c == '_')
-            && (if italic {
-                can_close(i, 1)
+                ("em", 1)
+            };
+            let open = stack.iter().rposition(|&t| t == tag);
+            let emphasis = if open.is_some() {
+                can_close
             } else {
-                can_open(i, 1) && closes(i + 1, &[c])
-            })
-        {
-            push_text(&mut segs, &std::mem::take(&mut buf), style(bold, italic));
-            segs.push(Seg::Tag(if italic { "</em>" } else { "<em>" }.into()));
-            italic = !italic;
-            i += 1;
-            continue;
+                can_open && closes(size)
+            };
+            if emphasis {
+                push_text(&mut segs, &std::mem::take(&mut buf), tag_style(&stack));
+                if let Some(j) = open {
+                    // Reopen overlapping styles so the XHTML stays nested.
+                    close_tags(&mut segs, stack[j..].iter().rev().copied());
+                    stack.remove(j);
+                    for tag in &stack[j..] {
+                        segs.push(Seg::Tag(format!("<{tag}>")));
+                    }
+                } else {
+                    segs.push(Seg::Tag(format!("<{tag}>")));
+                    stack.push(tag);
+                }
+                i += size;
+                continue;
+            }
         }
         buf.push(c);
         i += 1;
     }
-    push_text(&mut segs, &buf, style(bold, italic));
-    if italic {
-        segs.push(Seg::Tag("</em>".into()));
-    }
-    if bold {
-        segs.push(Seg::Tag("</strong>".into()));
-    }
+    push_text(&mut segs, &buf, tag_style(&stack));
+    close_tags(&mut segs, stack.into_iter().rev());
     segs
 }
 
@@ -1000,8 +998,6 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
 
     // SVG.
     let mut out = String::with_capacity(32 * 1024);
-    let acc_title = fc.acc_title.as_deref().filter(|t| !t.is_empty());
-    let acc_descr = fc.acc_descr.as_deref().filter(|t| !t.is_empty());
     let _ = write!(
         out,
         r#"<svg id="{id}" width="100%" xmlns="http://www.w3.org/2000/svg" class="flowchart" style="max-width: {}px;" viewBox="{} {} {} {}" role="graphics-document document" aria-roledescription="flowchart-v2""#,
@@ -1011,19 +1007,7 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         js(vw),
         js(vh)
     );
-    if acc_title.is_some() {
-        let _ = write!(out, r#" aria-labelledby="chart-title-{id}""#);
-    }
-    if acc_descr.is_some() {
-        let _ = write!(out, r#" aria-describedby="chart-desc-{id}""#);
-    }
-    out.push('>');
-    if let Some(t) = acc_title {
-        let _ = write!(out, r#"<title id="chart-title-{id}">{}</title>"#, esc(t));
-    }
-    if let Some(d) = acc_descr {
-        let _ = write!(out, r#"<desc id="chart-desc-{id}">{}</desc>"#, esc(d));
-    }
+    super::finish_svg_header(&mut out, fc, &id);
     out.push_str("<style>");
     out.push_str(&CSS.replace("#ID", &format!("#{id}")));
     out.push_str(&class_css(fc, &id));
@@ -1139,27 +1123,13 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
             };
             let _ = write!(style, "stroke-dasharray: {dash}; stroke-dashoffset: 0;");
         }
-        let edge_styles: Vec<String> = fc
-            .default_link_styles
-            .iter()
-            .chain(e.styles.iter())
-            .filter(|(_, v)| !v.is_empty())
-            .filter_map(|(k, v)| safe_css_value(v).map(|v| format!("{k}:{v}")))
-            .filter(|s| {
-                s.split(':')
-                    .next()
-                    .is_some_and(|k| k.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'))
-            })
-            .collect();
-        let joined: String = edge_styles.iter().map(|s| format!("{s};")).collect();
-        style.push_str(&joined);
-        style.push(';');
-        style.push_str(
-            &edge_styles
-                .iter()
-                .map(|s| format!(";{s}"))
-                .collect::<String>(),
-        );
+        for (key, value) in fc.default_link_styles.iter().chain(&e.styles) {
+            if key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+                if let Some(value) = safe_css_value(value) {
+                    let _ = write!(style, "{key}:{value};");
+                }
+            }
+        }
         let _ = write!(
             out,
             r#"<path d="{d}" id="{id}-{}" class="edge-thickness-{thickness} edge-pattern-{pattern} edge-thickness-normal edge-pattern-solid flowchart-link{animation_class}" style="{}" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="neo""#,
@@ -1259,14 +1229,7 @@ fn write_node(
     c: Point,
 ) {
     let classes: String = n.classes.iter().map(|c| format!(" {}", esc(c))).collect();
-    if let Some(link) = &n.link {
-        let target = n
-            .link_target
-            .as_deref()
-            .map(|t| format!(r#" target="{}""#, esc(t)))
-            .unwrap_or_default();
-        let _ = write!(out, r#"<a href="{}"{target}>"#, esc(link));
-    }
+    let linked = super::write_link_open(out, n);
     let _ = write!(
         out,
         r#"<g class="node default{classes}" id="{id}-flowchart-{}-{}" data-look="neo" transform="translate({}, {})">"#,
@@ -1295,7 +1258,7 @@ fn write_node(
         js(label.height),
         label_div(label, Some(NODE_WRAP), min, "", "nodeLabel")
     );
-    if n.link.is_some() {
+    if linked {
         out.push_str("</a>");
     }
 }
@@ -1340,6 +1303,23 @@ mod tests {
         );
         let l = build_label("**md** *it*", LabelType::Markdown, NODE_WRAP, 0.0);
         assert_eq!(l.html, "<strong>md</strong> <em>it</em>");
+    }
+
+    #[test]
+    fn overlapping_inline_markup_stays_nested() {
+        let html = |text, ty| build_label(text, ty, NODE_WRAP, 0.0).html;
+        assert_eq!(
+            html("<b><i>both</b> later</i>", LabelType::Text),
+            "<b><i>both</i></b> later"
+        );
+        assert_eq!(
+            html("*first **both***", LabelType::Markdown),
+            "<em>first <strong>both</strong></em>"
+        );
+        assert_eq!(
+            html("**bold _both** italic_", LabelType::Markdown),
+            "<strong>bold <em>both</em></strong><em> italic</em>"
+        );
     }
 
     #[test]

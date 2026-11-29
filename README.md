@@ -39,6 +39,9 @@ flowchart LR
 - `oxmaid::detect(src)` returns the diagram kind from the header.
 - Errors carry a kind, a line and a column (`Error::kind()`, `line()`, `column()`, `message()`).
 - Set `RenderOptions::id_prefix` when several diagrams share one HTML page.
+  Its font, spacing, padding and color overrides apply to classic flowcharts.
+  Neo flowcharts, sequence diagrams and class diagrams use their renderer
+  defaults and any supported settings in the diagram source.
 
 Try it from the command line:
 

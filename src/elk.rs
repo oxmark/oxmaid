@@ -85,14 +85,37 @@ pub(crate) struct Geometry {
     pub bounds: (f64, f64, f64, f64),
 }
 
-/// Cluster depth (0 for a top-level cluster).
-pub(crate) fn depth(clusters: &[GCluster], mut s: usize) -> usize {
-    let mut d = 0;
-    while let Some(p) = clusters[s].parent {
-        d += 1;
-        s = p;
+/// The given cluster followed by its parents, bounded by the graph size.
+pub(crate) fn cluster_ancestors(
+    count: usize,
+    cluster: Option<usize>,
+    parent: impl Fn(usize) -> Option<usize>,
+) -> impl Iterator<Item = usize> {
+    let valid = move |&s: &usize| s < count;
+    std::iter::successors(cluster.filter(valid), move |&s| parent(s).filter(valid)).take(count)
+}
+
+/// Members of each cluster and its descendants, in node definition order.
+pub(crate) fn cluster_members(
+    count: usize,
+    node_clusters: impl Iterator<Item = Option<usize>>,
+    parent: impl Fn(usize) -> Option<usize>,
+) -> Vec<Vec<usize>> {
+    let mut members = vec![Vec::new(); count];
+    for (i, cluster) in node_clusters.enumerate() {
+        for s in cluster_ancestors(count, cluster, &parent) {
+            if members[s].last() == Some(&i) {
+                break;
+            }
+            members[s].push(i);
+        }
     }
-    d
+    members
+}
+
+/// Cluster depth (0 for a top-level cluster).
+pub(crate) fn depth(clusters: &[GCluster], s: usize) -> usize {
+    cluster_ancestors(clusters.len(), clusters[s].parent, |i| clusters[i].parent).count()
 }
 
 /// Formats a number like JavaScript's `Number.prototype.toString`.
@@ -172,7 +195,11 @@ pub(crate) fn geometry(g: &Graph) -> Geometry {
             }
         })
         .collect();
-    let sg_members: Vec<Vec<usize>> = (0..g.clusters.len()).map(|s| members(g, s)).collect();
+    let sg_members = cluster_members(
+        g.clusters.len(),
+        g.nodes.iter().map(|node| node.cluster),
+        |s| g.clusters[s].parent,
+    );
     let layout_end = |end: End, source: bool| match end {
         End::Node(i) => Some(i),
         End::Cluster(s) => {
@@ -256,15 +283,7 @@ pub(crate) fn geometry(g: &Graph) -> Geometry {
     let mut cluster_box: Vec<Option<Rect>> = vec![None; g.clusters.len()];
     // Inner clusters first: a parent closes after its children.
     let mut order: Vec<usize> = (0..g.clusters.len()).collect();
-    let depth = |mut s: usize| {
-        let mut d = 0;
-        while let Some(p) = g.clusters[s].parent {
-            d += 1;
-            s = p;
-        }
-        d
-    };
-    order.sort_by_key(|&s| std::cmp::Reverse(depth(s)));
+    order.sort_by_key(|&s| std::cmp::Reverse(depth(g.clusters, s)));
     for &s in &order {
         let mut rects: Vec<Rect> = sg_members[s].iter().map(|&i| node_box[i]).collect();
         rects.extend(
@@ -661,22 +680,6 @@ pub(crate) fn geometry(g: &Graph) -> Geometry {
         polylines,
         bounds: (x0, y0, x1, y1),
     }
-}
-
-/// Every node inside cluster `s`, nested ones included.
-fn members(g: &Graph, s: usize) -> Vec<usize> {
-    let inside = |mut sub: Option<usize>| {
-        while let Some(k) = sub {
-            if k == s {
-                return true;
-            }
-            sub = g.clusters[k].parent;
-        }
-        false
-    };
-    (0..g.nodes.len())
-        .filter(|&i| inside(g.nodes[i].cluster))
-        .collect()
 }
 
 /// An end of a link once laid out: a node or a subgraph box.

@@ -85,6 +85,9 @@ impl Dom {
 
     /// Sets an attribute, keeping its position if it already exists.
     pub fn attr(&mut self, id: NodeId, name: &'static str, value: impl Into<String>) -> &mut Self {
+        if name == "xlink:href" {
+            self.attr(Self::ROOT, "xmlns:xlink", "http://www.w3.org/1999/xlink");
+        }
         let value = value.into();
         let attrs = &mut self.nodes[id].attrs;
         match attrs.iter_mut().find(|(k, _)| *k == name) {
@@ -131,7 +134,11 @@ impl Dom {
             out.push(' ');
             out.push_str(k);
             out.push_str("=\"");
-            escape_attr(v, out);
+            if matches!(*k, "name" | "class" | "data-id" | "data-from" | "data-to") {
+                escape_attr(&crate::source::decode_entity_markers(v), out);
+            } else {
+                escape_attr(v, out);
+            }
             out.push('"');
         }
         if !node.style.is_empty() {
@@ -149,7 +156,11 @@ impl Dom {
         }
         out.push('>');
         if let Some(t) = &node.text {
-            escape_text(t, out);
+            if node.tag == "style" {
+                escape_text(t, out);
+            } else {
+                escape_text(&crate::source::decode_entity_markers(t), out);
+            }
         }
         for &c in &node.children {
             self.serialize(c, out);
@@ -168,28 +179,22 @@ pub(crate) fn escape_text(s: &str, out: &mut String) {
     escape(s, out, false);
 }
 
-/// Copies `s` in runs between the characters XMLSerializer escapes.
+/// Copies `s` in runs between the characters that need XML escaping.
 fn escape(s: &str, out: &mut String, quote: bool) {
-    let bytes = s.as_bytes();
     let mut start = 0;
-    let mut i = 0;
-    while i < bytes.len() {
-        let rep = match bytes[i] {
-            b'&' => "&amp;",
-            b'<' => "&lt;",
-            b'>' => "&gt;",
-            b'"' if quote => "&quot;",
-            // U+00A0 is C2 A0 in UTF-8.
-            0xC2 if bytes.get(i + 1) == Some(&0xA0) => "&nbsp;",
-            _ => {
-                i += 1;
-                continue;
-            }
+    for (i, c) in s.char_indices() {
+        let rep = match c {
+            '&' => "&amp;",
+            '<' => "&lt;",
+            '>' => "&gt;",
+            '"' if quote => "&quot;",
+            '\u{a0}' => "&#160;",
+            _ if crate::svg::is_xml_char(c) => continue,
+            _ => "�",
         };
         out.push_str(&s[start..i]);
         out.push_str(rep);
-        i += if bytes[i] == 0xC2 { 2 } else { 1 };
-        start = i;
+        start = i + c.len_utf8();
     }
     out.push_str(&s[start..]);
 }

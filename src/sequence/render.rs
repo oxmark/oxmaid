@@ -15,6 +15,7 @@ use super::{LineType, Placement, SequenceDiagram};
 use crate::config::Value;
 use crate::dom::{js_num, Dom, NodeId};
 use crate::options::RenderOptions;
+use crate::source::{decode_entity_markers, ENTITY_CLOSE, ENTITY_OPEN};
 use crate::text::{has_breaks, split_breaks, svg_text_height, text_dimensions, SvgFont, TextDims};
 
 const CSS: &str = include_str!("neo.css");
@@ -98,28 +99,54 @@ struct Conf {
     theme: String,
 }
 
-/// Resolves a CSS `font-family` list to one of the fonts with metrics.
-/// `None` when the value is not valid CSS.
+/// Resolves a list of font names to one of the fonts with metrics.
 fn resolve_family(family: &str) -> Option<SvgFont> {
-    if family.contains(';') || family.contains('{') || family.contains('}') {
+    if family.contains(ENTITY_OPEN)
+        || family.contains(ENTITY_CLOSE)
+        || family.contains([';', '{', '}', '\\'])
+        || family.chars().any(char::is_control)
+    {
         return None;
     }
-    for f in family.split(',') {
-        let name = f
-            .trim()
-            .trim_matches(|c| c == '"' || c == '\'')
-            .to_ascii_lowercase();
-        match name.as_str() {
+    let mut quote = None;
+    let names = family.split(|c| {
+        if quote == Some(c) {
+            quote = None;
+        } else if quote.is_none() && matches!(c, '"' | '\'') {
+            quote = Some(c);
+        }
+        c == ',' && quote.is_none()
+    });
+    let mut resolved = None;
+    for name in names {
+        let name = name.trim();
+        let first = name.chars().next()?;
+        let name = if matches!(first, '"' | '\'') {
+            let quoted = name[1..].strip_suffix(first)?;
+            if quoted.is_empty() || quoted.contains(first) {
+                return None;
+            }
+            quoted
+        } else {
+            if !name
+                .chars()
+                .all(|c| c.is_alphanumeric() || " -_".contains(c))
+            {
+                return None;
+            }
+            name
+        };
+        resolved = resolved.or_else(|| match name.to_ascii_lowercase().as_str() {
             "arial" | "helvetica" | "sans-serif" | "liberation sans" | "arimo" => {
-                return Some(SvgFont::Arial)
+                Some(SvgFont::Arial)
             }
             "times new roman" | "times" | "serif" | "liberation serif" | "tinos" => {
-                return Some(SvgFont::Times)
+                Some(SvgFont::Times)
             }
-            _ => {}
-        }
+            _ => None,
+        });
     }
-    Some(SvgFont::Times)
+    Some(resolved.unwrap_or(SvgFont::Times))
 }
 
 fn value_str(v: &Value) -> Option<String> {
@@ -131,27 +158,51 @@ fn value_str(v: &Value) -> Option<String> {
     }
 }
 
-/// Mermaid's `parseFontSize`.
+/// Accepts numeric font sizes and CSS lengths or percentages.
 fn parse_font_size(v: &Value) -> Option<(f64, String)> {
-    match v {
-        Value::Num(n) => Some((*n, format!("{}px", js_num(*n)))),
-        Value::Str(s) => {
-            let t = s.trim_start();
-            let digits: String = t
-                .chars()
-                .enumerate()
-                .take_while(|(i, c)| c.is_ascii_digit() || (*i == 0 && (*c == '-' || *c == '+')))
-                .map(|(_, c)| c)
-                .collect();
-            let n: i64 = digits.parse().ok()?;
-            if s == &n.to_string() {
-                Some((n as f64, format!("{s}px")))
-            } else {
-                Some((n as f64, s.clone()))
-            }
-        }
-        _ => None,
+    let value = value_str(v)?;
+    let value = value.trim();
+    let number = value.trim_end_matches(|c: char| c.is_ascii_alphabetic() || c == '%');
+    let size = number.parse::<f64>().ok()?;
+    if !size.is_finite() || size < 0.0 {
+        return None;
     }
+    let unit = &value[number.len()..];
+    if unit.is_empty() {
+        return Some((size, format!("{}px", js_num(size))));
+    }
+    const UNITS: &[&str] = &[
+        "px", "%", "em", "rem", "ex", "rex", "cap", "rcap", "ch", "rch", "ic", "ric", "lh", "rlh",
+        "cm", "mm", "q", "in", "pc", "pt", "vh", "vw", "vi", "vb", "vmin", "vmax", "svh", "svw",
+        "svi", "svb", "svmin", "svmax", "lvh", "lvw", "lvi", "lvb", "lvmin", "lvmax", "dvh", "dvw",
+        "dvi", "dvb", "dvmin", "dvmax", "cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax",
+    ];
+    // Mermaid uses parseInt for layout when the size includes a unit.
+    let measured_size = size.trunc();
+    UNITS
+        .contains(&unit.to_ascii_lowercase().as_str())
+        .then(|| (measured_size, value.to_string()))
+}
+
+fn parse_font_weight(v: &Value) -> Option<String> {
+    let value = value_str(v)?;
+    let value = value.trim();
+    let keyword = matches!(
+        value.to_ascii_lowercase().as_str(),
+        "normal"
+            | "bold"
+            | "bolder"
+            | "lighter"
+            | "inherit"
+            | "initial"
+            | "unset"
+            | "revert"
+            | "revert-layer"
+    );
+    let numeric = value
+        .parse::<f64>()
+        .is_ok_and(|n| (1.0..=1000.0).contains(&n));
+    (keyword || numeric).then(|| value.to_string())
 }
 
 impl Conf {
@@ -198,7 +249,7 @@ impl Conf {
             .unwrap_or_else(|| def_family.to_string());
             let weight = top("fontWeight")
                 .or_else(|| seq(&format!("{kind}FontWeight")))
-                .and_then(value_str)
+                .and_then(parse_font_weight)
                 .unwrap_or_else(|| "400".into());
             let resolved = resolve_family(&family);
             Font {
@@ -830,7 +881,7 @@ impl<'a> R<'a> {
         let name = self.actors[ai].name.clone();
         let l = self.dom.append(parent, "line");
         self.dom
-            .attr(l, "id", format!("actor{cnt}"))
+            .attr(l, "id", format!("{}-actor{cnt}", self.id))
             .num(l, "x1", center)
             .num(l, "y1", center_y)
             .num(l, "x2", center)
@@ -847,19 +898,28 @@ impl<'a> R<'a> {
         l
     }
 
+    fn popup_id(&self, ai: usize) -> String {
+        format!("{}-actor{ai}_popup", self.id)
+    }
+
     fn popup_toggle(&mut self, g: NodeId, ai: usize) {
         if !self.actors[ai].links.is_empty() && !self.c.force_menus {
-            let id = format!("actor{}_popup", self.actor_cnt + 1);
+            let id = self.popup_id(ai);
             self.dom
                 .attr(
                     g,
                     "onclick",
-                    format!(
-                        "var pu = document.getElementById('{id}'); if (pu != null) {{ pu.style.display = pu.style.display == 'block' ? 'none' : 'block'; }}"
-                    ),
+                    "var pu = this.ownerSVGElement.getElementById(this.getAttribute('aria-controls')); if (pu != null) { pu.style.display = pu.style.display == 'block' ? 'none' : 'block'; }",
                 )
+                .attr(g, "aria-controls", id)
                 .attr(g, "cursor", "pointer");
         }
+    }
+
+    fn glyph_id(&self, ai: usize, footer: bool, role: &str) -> String {
+        let cnt = self.actors[ai].actor_cnt.expect("header has a lifeline");
+        let suffix = if footer { "-bottom" } else { "" };
+        format!("{}-{role}{cnt}{suffix}", self.id)
     }
 
     fn bands(&self, ai: usize, footer: bool, actor_y: f64) -> Option<(f64, f64, f64)> {
@@ -890,20 +950,16 @@ impl<'a> R<'a> {
     fn draw_icon(&mut self, g: NodeId, ai: usize, x: f64, y: f64) {
         if let Some(icon) = self.actors[ai].icon.clone() {
             let src = icon.trim();
-            if let Some(rest) = src.strip_prefix('@') {
-                let e = self.dom.append(g, "use");
-                self.dom.num(e, "x", x).num(e, "y", y).attr(
-                    e,
-                    "xlink:href",
-                    format!("#{}", sanitize_url(rest)),
-                );
+            let (tag, href) = if let Some(rest) = src.strip_prefix('@') {
+                ("use", sanitize_url(&format!("#{}", rest.trim())))
             } else {
-                let e = self.dom.append(g, "image");
-                self.dom
-                    .num(e, "x", x)
-                    .num(e, "y", y)
-                    .attr(e, "xlink:href", sanitize_url(src));
-            }
+                ("image", sanitize_url(src))
+            };
+            let e = self.dom.append(g, tag);
+            self.dom
+                .num(e, "x", x)
+                .num(e, "y", y)
+                .attr(e, "xlink:href", href);
         }
     }
 
@@ -942,7 +998,8 @@ impl<'a> R<'a> {
         self.popup_toggle(outer, ai);
         self.lifeline(outer, ai, center, center_y);
         let g = self.dom.append(outer, "g");
-        self.dom.attr(g, "id", format!("root-{}", self.actor_cnt));
+        self.dom
+            .attr(g, "id", format!("{}-root-{}", self.id, self.actor_cnt));
         if self.c.neo {
             self.dom.attr(g, "data-look", "neo");
         }
@@ -1213,8 +1270,9 @@ impl<'a> R<'a> {
         let r = 22.0;
         let defs = self.dom.append(e, "defs");
         let m = self.dom.append(defs, "marker");
+        let marker_id = self.glyph_id(ai, footer, "filled-head-control-");
         self.dom
-            .attr(m, "id", format!("{}-filled-head-control", self.id))
+            .attr(m, "id", marker_id.clone())
             .attr(m, "refX", "11")
             .attr(m, "refY", "5.8")
             .attr(m, "markerWidth", "20")
@@ -1237,11 +1295,7 @@ impl<'a> R<'a> {
             .attr(c, "filter", filter);
         let l = self.dom.append(e, "line");
         self.dom
-            .attr(
-                l,
-                "marker-end",
-                format!("url(#{}-filled-head-control)", self.id),
-            )
+            .attr(l, "marker-end", format!("url(#{marker_id})"))
             .attr(
                 l,
                 "transform",
@@ -1408,17 +1462,18 @@ impl<'a> R<'a> {
             self.lifeline(line, ai, center, center_y);
         }
         let e = self.man_group(ai, footer, "actor-man");
-        let cnt = self.actor_cnt;
+        let torso_id = self.glyph_id(ai, footer, "actor-man-torso");
+        let arms_id = self.glyph_id(ai, footer, "actor-man-arms");
         let l1 = self.dom.append(e, "line");
         self.dom
-            .attr(l1, "id", format!("actor-man-torso{cnt}"))
+            .attr(l1, "id", torso_id)
             .num(l1, "x1", center - radius * 2.5)
             .num(l1, "y1", icy)
             .num(l1, "x2", center - 15.0)
             .num(l1, "y2", icy);
         let l2 = self.dom.append(e, "line");
         self.dom
-            .attr(l2, "id", format!("actor-man-arms{cnt}"))
+            .attr(l2, "id", arms_id)
             .num(l2, "x1", center - radius * 2.5)
             .num(l2, "y1", icy - 10.0)
             .num(l2, "x2", center - radius * 2.5)
@@ -1485,17 +1540,18 @@ impl<'a> R<'a> {
             None => actor_y + o,
         };
         let gx = |o: f64| center + o * scale;
-        let cnt = self.actor_cnt;
+        let torso_id = self.glyph_id(ai, footer, "actor-man-torso");
+        let arms_id = self.glyph_id(ai, footer, "actor-man-arms");
         let torso = self.dom.append(e, "line");
         self.dom
-            .attr(torso, "id", format!("actor-man-torso{cnt}"))
+            .attr(torso, "id", torso_id)
             .num(torso, "x1", center)
             .num(torso, "y1", gy(25.0))
             .num(torso, "x2", center)
             .num(torso, "y2", gy(45.0));
         let arms = self.dom.append(e, "line");
         self.dom
-            .attr(arms, "id", format!("actor-man-arms{cnt}"))
+            .attr(arms, "id", arms_id)
             .num(arms, "x1", gx(-ACTOR_TYPE_WIDTH / 2.0))
             .num(arms, "y1", gy(33.0))
             .num(arms, "x2", gx(ACTOR_TYPE_WIDTH / 2.0))
@@ -2725,11 +2781,9 @@ impl<'a> R<'a> {
             }
             let root = self.root;
             let g = self.dom.append(root, "g");
-            let cnt = self.actors[ai]
-                .actor_cnt
-                .map_or("undefined".to_string(), |c| c.to_string());
+            let id = self.popup_id(ai);
             self.dom
-                .attr(g, "id", format!("actor{cnt}_popup"))
+                .attr(g, "id", id)
                 .attr(g, "class", "actorPopupMenu")
                 .attr(
                     g,
@@ -2812,30 +2866,32 @@ struct TextObj {
     baseline: bool,
 }
 
-/// `@braintree/sanitize-url`, reduced to its scheme check.
+/// Resolves Mermaid entities before checking the URL stored in an SVG attribute.
 fn sanitize_url(url: &str) -> String {
-    let u = url.trim();
-    if u.is_empty() {
+    let decoded = decode_entity_markers(url);
+    let url = decoded
+        .trim_matches(|c: char| c.is_whitespace() || c <= ' ')
+        .replace(['\t', '\n', '\r'], "");
+    if url.is_empty() || url.chars().any(char::is_control) {
         return "about:blank".into();
     }
-    let lower: String = u
-        .chars()
-        .filter(|c| !c.is_control() && !c.is_whitespace())
-        .collect::<String>()
-        .to_ascii_lowercase();
-    for bad in ["javascript:", "data:", "vbscript:"] {
-        if lower.starts_with(bad) {
+    let first = url.split(['/', '?', '#']).next().unwrap_or_default();
+    if let Some((scheme, _)) = first.split_once(':') {
+        if !matches!(
+            scheme.to_ascii_lowercase().as_str(),
+            "http" | "https" | "ftp" | "mailto" | "tel" | "sms"
+        ) {
             return "about:blank".into();
         }
     }
-    u.to_string()
+    url
 }
 
 fn insert_defs(dom: &mut Dom, root: NodeId, id: &str) {
     // The icon symbols are constant but for the id: one pre-escaped
     // fragment instead of three escaped 10 kB paths.
     let mut eid = String::new();
-    crate::dom::escape_text(id, &mut eid);
+    crate::dom::escape_attr(id, &mut eid);
     let eid = eid.replace('"', "&quot;");
     dom.append_raw(
         root,
@@ -2941,18 +2997,6 @@ fn insert_markers(dom: &mut Dom, root: NodeId, id: &str) {
         .attr(p, "stroke", "black")
         .attr(p, "stroke-width", "1.5")
         .attr(p, "fill", "none");
-}
-
-/// Undoes Mermaid's entity encoding (`decodeEntities`).
-fn decode_entities(s: String) -> String {
-    // Both placeholders start with a non-ASCII character, so most diagrams
-    // skip the copy.
-    if !s.contains(['\u{FB02}', '\u{B6}']) {
-        return s;
-    }
-    s.replace("\u{FB02}\u{B0}\u{B0}", "&#")
-        .replace("\u{FB02}\u{B0}", "&")
-        .replace("\u{B6}\u{DF}", ";")
 }
 
 /// Renders a sequence diagram to SVG.
@@ -3070,7 +3114,7 @@ pub fn render(d: &SequenceDiagram, o: &RenderOptions) -> String {
     r.draw();
     let mut out = String::with_capacity(32 * 1024);
     r.dom.serialize(root, &mut out);
-    decode_entities(out)
+    out
 }
 
 impl<'a> R<'a> {
@@ -3393,5 +3437,68 @@ trait JsRound {
 impl JsRound for f64 {
     fn js_round(self) -> f64 {
         (self + 0.5).floor()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn participant_ids_and_references_are_unique_across_diagrams() {
+        let diagram = crate::parse(concat!(
+            "sequenceDiagram\n",
+            "participant A\n",
+            "actor B\n",
+            "participant C@{ type: boundary }\n",
+            "participant D@{ type: control }\n",
+            "participant E@{ type: control }\n",
+            "link A: Docs @ https://example.test/\n",
+            "A->>B: msg\n",
+        ))
+        .unwrap();
+        let mut ids = std::collections::HashSet::new();
+        for prefix in ["first", "second"] {
+            let svg = diagram.to_svg(&crate::RenderOptions {
+                id_prefix: prefix.into(),
+                ..crate::RenderOptions::default()
+            });
+            for attr in svg.split(" id=\"").skip(1) {
+                let id = attr.split_once('"').unwrap().0;
+                assert!(ids.insert(id.to_owned()), "duplicate id {id}");
+            }
+            for id in [
+                "actor0",
+                "root-0",
+                "actor0_popup",
+                "actor-man-torso1-bottom",
+            ] {
+                assert!(svg.contains(&format!(r#"id="{prefix}-{id}""#)));
+            }
+            assert!(svg.contains(&format!(r#"aria-controls="{prefix}-actor0_popup""#)));
+            assert!(svg.contains("this.ownerSVGElement.getElementById"));
+            for count in [3, 4] {
+                for suffix in ["", "-bottom"] {
+                    let id = format!("{prefix}-filled-head-control-{count}{suffix}");
+                    assert!(ids.contains(&id));
+                    assert!(svg.contains(&format!(r#"marker-end="url(#{id})""#)));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn serializes_standalone_xml_references() {
+        let svg = crate::render(concat!(
+            "sequenceDiagram\n",
+            "participant A as A#nbsp;B\n",
+            "properties A: {\"icon\": \"https://example.test/icon.svg\"}\n",
+            "link A: Docs @ https://example.test/docs\n",
+            "A->>B: #lt;#copy; #169; #unknown; #0;"
+        ))
+        .unwrap();
+        assert!(svg.contains(r#"xmlns:xlink="http://www.w3.org/1999/xlink""#));
+        assert!(svg.contains(r#"xlink:href="https://example.test/icon.svg""#));
+        assert!(svg.contains(r#"xlink:href="https://example.test/docs""#));
+        assert!(svg.contains("A&#160;B"));
+        assert!(svg.contains("&lt;© © &amp;unknown; �"));
     }
 }

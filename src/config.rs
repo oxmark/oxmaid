@@ -287,6 +287,9 @@ impl JsonParser {
                         self.i += 1;
                         return Some(Value::List(items));
                     }
+                    if self.s.get(self.i) == Some(&'}') {
+                        return None;
+                    }
                     items.push(self.value()?);
                 }
             }
@@ -617,6 +620,22 @@ fn strict_json(s: &[char], i: &mut usize, top: bool) -> Option<JsonValue> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn arrays_stop_at_an_unexpected_object_delimiter() {
+        let mut broken = JsonParser {
+            s: "{items: [1}".chars().collect(),
+            i: 0,
+            yaml: true,
+        };
+        assert!(broken.object().is_none());
+
+        let doc = parse_yaml("config: {items: [1, 2]}");
+        assert_eq!(
+            doc.path("config.items"),
+            Some(&Value::List(vec![Value::Num(1.0), Value::Num(2.0)]))
+        );
+    }
 
     #[test]
     fn front_matter_and_directive() {

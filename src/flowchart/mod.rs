@@ -2,6 +2,10 @@
 //!
 //! The syntax follows Mermaid 12.3 (`flow.jison` and `flowDb.ts`).
 
+use std::fmt::Write;
+
+use crate::svg::esc;
+
 pub(crate) mod neo;
 mod parser;
 mod render;
@@ -16,6 +20,37 @@ pub(crate) fn render(fc: &Flowchart, o: &crate::RenderOptions) -> String {
         render::render(fc, o)
     } else {
         neo::render(fc, o)
+    }
+}
+
+fn write_link_open(out: &mut String, node: &Node) -> bool {
+    let Some(url) = node.link.as_deref().and_then(parser::format_url) else {
+        return false;
+    };
+    let _ = write!(out, r#"<a href="{}""#, esc(&url));
+    if let Some(target) = &node.link_target {
+        let _ = write!(out, r#" target="{}""#, esc(target));
+    }
+    out.push('>');
+    true
+}
+
+/// Completes the SVG opening tag and writes its accessible name and description.
+fn finish_svg_header(out: &mut String, fc: &Flowchart, id: &str) {
+    let title = fc.acc_title.as_deref().filter(|t| !t.is_empty());
+    let desc = fc.acc_descr.as_deref().filter(|t| !t.is_empty());
+    if title.is_some() {
+        let _ = write!(out, r#" aria-labelledby="chart-title-{id}""#);
+    }
+    if desc.is_some() {
+        let _ = write!(out, r#" aria-describedby="chart-desc-{id}""#);
+    }
+    out.push('>');
+    if let Some(t) = title {
+        let _ = write!(out, r#"<title id="chart-title-{id}">{}</title>"#, esc(t));
+    }
+    if let Some(d) = desc {
+        let _ = write!(out, r#"<desc id="chart-desc-{id}">{}</desc>"#, esc(d));
     }
 }
 
@@ -290,6 +325,15 @@ pub struct Flowchart {
 }
 
 impl Flowchart {
+    /// Members of each subgraph and its descendants, in node definition order.
+    fn subgraph_members(&self) -> Vec<Vec<usize>> {
+        crate::elk::cluster_members(
+            self.subgraphs.len(),
+            self.nodes.iter().map(|node| node.subgraph),
+            |s| self.subgraphs[s].parent,
+        )
+    }
+
     /// Finds a node by its id.
     pub fn node(&self, id: &str) -> Option<&Node> {
         self.nodes.iter().find(|n| n.id == id)
@@ -306,5 +350,36 @@ impl Flowchart {
             EdgeEnd::Node(i) => &self.nodes[i].id,
             EdgeEnd::Subgraph(i) => &self.subgraphs[i].id,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn subgraph_members_follow_parent_order_without_duplicates() {
+        let chart = Flowchart {
+            subgraphs: [Some(1), Some(0), None]
+                .into_iter()
+                .map(|parent| Subgraph {
+                    parent,
+                    ..Subgraph::default()
+                })
+                .collect(),
+            nodes: [Some(0), Some(1), Some(2), None]
+                .into_iter()
+                .map(|subgraph| Node {
+                    subgraph,
+                    ..Node::default()
+                })
+                .collect(),
+            ..Flowchart::default()
+        };
+        let ancestors = crate::elk::cluster_ancestors(chart.subgraphs.len(), Some(0), |s| {
+            chart.subgraphs[s].parent
+        });
+        assert_eq!(ancestors.count(), 3);
+        assert_eq!(chart.subgraph_members(), [vec![0, 1], vec![0, 1], vec![2]]);
     }
 }
