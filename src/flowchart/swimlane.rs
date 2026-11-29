@@ -7,7 +7,7 @@ use crate::layout::Point;
 use crate::svg::num;
 use std::fmt::Write;
 
-pub(crate) fn finalize_chart(chart: &mut Flowchart, declared: &[bool]) {
+pub(crate) fn finalize_chart(chart: &mut Flowchart, lost_members: &[bool]) {
     let count = chart.subgraphs.len();
     let top: Vec<_> = (0..count)
         .map(|index| {
@@ -17,6 +17,9 @@ pub(crate) fn finalize_chart(chart: &mut Flowchart, declared: &[bool]) {
         })
         .collect();
     let mut populated = vec![false; count];
+    for parent in chart.subgraphs.iter().filter_map(|group| group.parent) {
+        populated[top[parent]] = true;
+    }
     for node in &chart.nodes {
         if let Some(lane) = node.subgraph {
             populated[top[lane]] = true;
@@ -29,12 +32,12 @@ pub(crate) fn finalize_chart(chart: &mut Flowchart, declared: &[bool]) {
             }
         }
     }
-    if (0..count).any(|i| declared[i] && !populated[top[i]]) {
+    if (0..count).any(|i| top[i] == i && lost_members[i] && !populated[i]) {
         let mut remap = vec![None; count];
         let mut kept = Vec::new();
         for (index, subgraph) in std::mem::take(&mut chart.subgraphs).into_iter().enumerate() {
             let lane = top[index];
-            if populated[lane] || !declared[lane] {
+            if populated[lane] || !lost_members[lane] {
                 remap[index] = Some(kept.len());
                 kept.push(subgraph);
             }

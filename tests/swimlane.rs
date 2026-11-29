@@ -60,3 +60,15 @@ fn an_implicit_lane_groups_unassigned_nodes_at_render_time() {
     let svg = render(source).unwrap();
     assert_eq!(svg.matches("class=\"swimlane-title\"").count(), 2);
 }
+
+#[test]
+fn preserves_an_empty_lane_with_empty_nested_groups() {
+    let source = "swimlane-beta\nsubgraph parent [Department]\n subgraph waiting [Waiting]\n end\nend\nsubgraph after [Later]\n A\nend";
+    let Diagram::Flowchart(chart) = parse(source).unwrap() else {
+        panic!("expected a flowchart");
+    };
+    assert!(chart.subgraphs.iter().any(|group| group.id == "parent"));
+    let svg = render(source).unwrap();
+    assert_eq!(svg.matches("class=\"swimlane-title\"").count(), 2);
+    assert!(svg.contains("Department"));
+}

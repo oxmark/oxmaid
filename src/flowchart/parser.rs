@@ -646,7 +646,7 @@ struct Frame {
 struct SubgraphDef {
     sg: Subgraph,
     members: Vec<String>,
-    has_authored_members: bool,
+    lost_duplicate_member: bool,
     position: (usize, usize),
 }
 
@@ -888,11 +888,18 @@ impl Parser {
             .id
             .unwrap_or_else(|| format!("subGraph{}", self.sub_count));
         self.sub_count += 1;
-        let has_authored_members = !members.is_empty();
-        members.retain(|m| !self.subgraphs.iter().any(|s| s.members.contains(m)) && *m != id);
+        let mut lost_duplicate_member = false;
+        members.retain(|member| {
+            if *member == id {
+                return false;
+            }
+            let owner = self.subgraphs.iter().find(|s| s.members.contains(member));
+            lost_duplicate_member |= owner.is_some_and(|s| s.sg.id != id);
+            owner.is_none()
+        });
         match self.subgraphs.iter_mut().find(|s| s.sg.id == id) {
             Some(existing) => {
-                existing.has_authored_members |= has_authored_members;
+                existing.lost_duplicate_member |= lost_duplicate_member;
                 existing.members.extend(members);
             }
             None => self.subgraphs.push(SubgraphDef {
@@ -904,7 +911,7 @@ impl Parser {
                     ..Subgraph::default()
                 },
                 members,
-                has_authored_members,
+                lost_duplicate_member,
                 position: frame.position,
             }),
         }
@@ -1475,11 +1482,11 @@ impl Parser {
         self.chart.subgraphs = subgraphs;
         self.link_subgraphs(&sg_index);
         if self.chart.config.layout.as_deref() == Some("swimlane") {
-            let declared = defs
+            let lost_members = defs
                 .iter()
-                .map(|def| def.has_authored_members)
+                .map(|def| def.lost_duplicate_member)
                 .collect::<Vec<_>>();
-            super::swimlane::finalize_chart(&mut self.chart, &declared);
+            super::swimlane::finalize_chart(&mut self.chart, &lost_members);
         }
         Ok(self.chart)
     }
@@ -1828,7 +1835,7 @@ mod tests {
                         ..Subgraph::default()
                     },
                     members: vec![member.into()],
-                    has_authored_members: true,
+                    lost_duplicate_member: false,
                     position: (i + 2, 1),
                 })
                 .collect(),
