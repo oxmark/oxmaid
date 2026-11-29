@@ -162,17 +162,11 @@ pub fn render(chart: &Architecture, options: &RenderOptions) -> String {
             bounds = layout::merge(bounds, Rect::around(point, 0.0, 0.0));
         }
         let arrow_size = icon / 6.0;
-        if edge.from.arrow {
-            arrow(
-                &mut body,
-                start,
-                edge.from.direction,
-                arrow_size,
-                theme.arrow,
-            );
-        }
-        if edge.to.arrow {
-            arrow(&mut body, end, edge.to.direction, arrow_size, theme.arrow);
+        for (port, endpoint) in [(&edge.from, start), (&edge.to, end)] {
+            if port.arrow {
+                let painted = arrow(&mut body, endpoint, port.direction, arrow_size, theme.arrow);
+                bounds = layout::merge(bounds, painted);
+            }
         }
         let is_horizontal = edge.from.direction.horizontal();
         let rotation: f64 = if bent {
@@ -418,7 +412,7 @@ impl Ends<'_, '_> {
     }
 }
 
-fn arrow(out: &mut String, endpoint: Point, direction: Direction, size: f64, color: &str) {
+fn arrow(out: &mut String, endpoint: Point, direction: Direction, size: f64, color: &str) -> Rect {
     let h = size / 2.0;
     let (x, y, points) = match direction {
         Direction::Left => (
@@ -449,12 +443,18 @@ fn arrow(out: &mut String, endpoint: Point, direction: Direction, size: f64, col
         }
         let _ = write!(out, "{},{}", num(x), num(y));
     }
+    let (x, y) = (num(x), num(y));
     let _ = write!(
         out,
-        r#"" transform="translate({},{})" class="arrow" fill="{color}"></polygon>"#,
-        num(x),
-        num(y)
+        r#"" transform="translate({x},{y})" class="arrow" fill="{color}"></polygon>"#
     );
+    let size = num(size).0;
+    Rect {
+        x: x.0,
+        y: y.0,
+        w: size,
+        h: size,
+    }
 }
 
 fn icon_svg(out: &mut String, name: &str, size: f64) {

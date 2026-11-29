@@ -249,3 +249,63 @@ fn group_edge(svg: &str, id: &str, right: bool) -> f64 {
     };
     attr("x=\"") + if right { attr("width=\"") } else { 0.0 }
 }
+
+#[test]
+fn zero_padding_contains_architecture_arrowheads() {
+    for side in ["L", "R", "T", "B"] {
+        let source = format!(
+            "---\nconfig:\n  architecture:\n    padding: 0\n---\narchitecture-beta\nservice a(server)\nservice b(server)\na:{side}<-->{side}:b"
+        );
+        let svg = render(&source).unwrap();
+        let viewbox = svg
+            .split_once("viewBox=\"")
+            .unwrap()
+            .1
+            .split('"')
+            .next()
+            .unwrap();
+        let viewbox: Vec<f64> = viewbox
+            .split_whitespace()
+            .map(|part| part.parse().unwrap())
+            .collect();
+        let mut arrows = 0;
+        for polygon in svg.split("<polygon ").skip(1) {
+            let tag = polygon.split_once('>').unwrap().0;
+            if !tag.contains("class=\"arrow\"") {
+                continue;
+            }
+            arrows += 1;
+            let pair = |text: &str| {
+                let (x, y) = text.split_once(',').unwrap();
+                (x.parse::<f64>().unwrap(), y.parse::<f64>().unwrap())
+            };
+            let points = tag
+                .split_once("points=\"")
+                .unwrap()
+                .1
+                .split('"')
+                .next()
+                .unwrap();
+            let offset = tag
+                .split_once("translate(")
+                .unwrap()
+                .1
+                .split(')')
+                .next()
+                .unwrap();
+            let (dx, dy) = pair(offset);
+            for (x, y) in points.split_whitespace().map(pair) {
+                let (x, y) = (dx + x, dy + y);
+                assert!(
+                    x >= viewbox[0] - 1e-9 && x <= viewbox[0] + viewbox[2] + 1e-9,
+                    "{tag} outside {viewbox:?}"
+                );
+                assert!(
+                    y >= viewbox[1] - 1e-9 && y <= viewbox[1] + viewbox[3] + 1e-9,
+                    "{tag} outside {viewbox:?}"
+                );
+            }
+        }
+        assert_eq!(arrows, 2);
+    }
+}
