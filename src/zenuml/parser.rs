@@ -429,7 +429,7 @@ impl<'a> Parser<'a> {
                 false,
             )?;
         }
-        if let Some(assignee) = assignee {
+        if let Some(assignee) = assignee.filter(|_| create || from != to) {
             self.arrow(LineType::DottedOpen, to, from, assignee);
         }
         self.message(LineType::ActiveEnd, Some(to), None, "");

@@ -422,3 +422,32 @@ fn self_reply_does_not_overlap_the_next_message() {
         "the next arrow at {next} overlaps the self-return ending at {bottom}"
     );
 }
+
+#[test]
+fn assigned_self_calls_do_not_draw_a_return() {
+    let source = r#"zenuml
+A.run() {
+    text = A.get() {
+        return explicit
+    }
+    result = B.get()
+}"#;
+    let chart = model(source);
+    let replies: Vec<_> = chart
+        .sequence
+        .messages
+        .iter()
+        .filter(|message| message.kind == LineType::DottedOpen)
+        .map(|message| {
+            (
+                message.from.as_deref().unwrap(),
+                message.to.as_deref().unwrap(),
+                message.text.as_str(),
+            )
+        })
+        .collect();
+    assert_eq!(replies, [("A", "A", "explicit"), ("B", "A", "result")]);
+    let svg = render(source).unwrap();
+    assert!(svg.contains(r#"class="message-label">get()"#));
+    assert!(!svg.contains(r#"class="return-label">text"#));
+}
