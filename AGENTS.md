@@ -1,0 +1,29 @@
+# Repository Guidelines
+
+## Project Structure
+
+Oxmaid is a dependency-free Rust library that renders Mermaid 12.3 diagrams as SVG. The public API (`detect`, `parse`, `render`, and `render_with`) lives in `src/lib.rs`. Each diagram type has a model, parser, and renderer in `src/flowchart/`, `src/sequence/`, or `src/class/`. Embedded stylesheets and SVG assets live alongside their renderers. Shared layout, text metrics, configuration, and SVG helpers live directly under `src/`.
+
+Integration tests live in `tests/`, Mermaid reference data in `tests/fixtures/`, and fixture generators in `tools/conformance/`. The example renderer is `examples/render.rs`, with sample inputs in `examples/diagrams/`.
+
+## Build, Test, and Run
+
+Run these commands from the repository root. CI uses stable Rust and runs the format, lint, and test checks below.
+
+- `cargo build` compiles the library.
+- `cargo fmt --check` verifies formatting. Run `cargo fmt` to apply it.
+- `cargo clippy --all-targets -- -D warnings` lints every target and treats warnings as errors.
+- `cargo test` runs the Rust test suite.
+- `cargo run --example render -- examples/diagrams/basic.mmd > basic.svg` renders a sample flowchart.
+
+## Coding Style
+
+Use Rust 2021 and keep changes compatible with the declared minimum Rust version, 1.70. Follow rustfmt’s four-space indentation, use `snake_case` for modules and functions, and use `PascalCase` for types. Regenerate `src/class/tables.rs` with `tools/jison/gen.py` when updating the upstream parser tables.
+
+## Testing
+
+Use Rust’s built-in `#[test]` framework and name tests for the behavior they cover, such as `class_parser_matches_mermaid`. Put public API regressions in the relevant integration suite. Run a focused suite with `cargo test --test sequence_svg`. When updating reference data, use the Mermaid 12.3 oracle tooling described in `tools/conformance/README.md` and the diagram-specific scripts under `tools/conformance/`.
+
+## Commits and Pull Requests
+
+Use Conventional Commits, such as `feat(class): port class diagrams from Mermaid 12.3` or `fix: drop CSS expression() values from diagram styles`. Release Please uses these messages to generate releases and changelogs. In pull requests, explain the behavior change, list the checks you ran, and link the related issue when available. Include before-and-after SVG previews for visible rendering changes.
