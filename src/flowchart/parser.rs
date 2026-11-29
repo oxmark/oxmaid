@@ -23,15 +23,31 @@ const MAX_LINK_LENGTH: usize = 10;
 /// Parses a flowchart source (front matter and header included).
 pub fn parse(src: &str) -> Result<Flowchart> {
     let source = source::split(src);
+    let swimlane = source.lines.first().is_some_and(|line| {
+        line.text
+            .split(|ch: char| ch.is_whitespace() || ch == ';')
+            .next()
+            == Some("swimlane-beta")
+    });
     let mut p = Parser::default();
     p.chart.config = DiagramConfig::from_source(
         source.front_matter.as_deref(),
         &source.directives,
-        "flowchart",
+        if swimlane { "swimlane" } else { "flowchart" },
     );
+    if swimlane {
+        p.chart.config.layout = p
+            .chart
+            .config
+            .lookup("swimlane", "layout")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .or(p.chart.config.layout)
+            .or_else(|| Some("swimlane".into()));
+    }
     p.chart.title = p.chart.config.title.clone();
     let mut header = false;
-    for_each_chunk(&source.lines, |chunk| {
+    for_each_chunk(&source.lines, swimlane, |chunk| {
         if header && p.accessibility(chunk)? {
             return Ok(());
         }
@@ -77,13 +93,17 @@ struct Chunk {
     pos: Vec<(usize, usize)>,
 }
 
-fn for_each_chunk(lines: &[Line<'_>], mut visit: impl FnMut(&Chunk) -> Result<()>) -> Result<()> {
+fn for_each_chunk(
+    lines: &[Line<'_>],
+    join_links: bool,
+    mut visit: impl FnMut(&Chunk) -> Result<()>,
+) -> Result<()> {
     let mut chunk = Chunk {
         text: Vec::new(),
         pos: Vec::new(),
     };
     let mut open = false;
-    for line in lines {
+    for (index, line) in lines.iter().enumerate() {
         if open {
             chunk.text.push('\n');
             chunk.pos.push((line.number, line.offset + 1));
@@ -103,7 +123,13 @@ fn for_each_chunk(lines: &[Line<'_>], mut visit: impl FnMut(&Chunk) -> Result<()
         } else {
             chars.for_each(&mut push);
         }
-        open = is_unclosed(&chunk.text);
+        open = is_unclosed(&chunk.text)
+            || join_links
+                && lines.get(index + 1).is_some_and(|line| {
+                    ["--", "-.", "==", "~~~", "o--", "x--", "<--", "<-."]
+                        .iter()
+                        .any(|prefix| line.text.starts_with(prefix))
+                });
         if !open {
             visit(&chunk)?;
             chunk.text.clear();
@@ -620,6 +646,7 @@ struct Frame {
 struct SubgraphDef {
     sg: Subgraph,
     members: Vec<String>,
+    has_authored_members: bool,
     position: (usize, usize),
 }
 
@@ -861,9 +888,13 @@ impl Parser {
             .id
             .unwrap_or_else(|| format!("subGraph{}", self.sub_count));
         self.sub_count += 1;
+        let has_authored_members = !members.is_empty();
         members.retain(|m| !self.subgraphs.iter().any(|s| s.members.contains(m)) && *m != id);
         match self.subgraphs.iter_mut().find(|s| s.sg.id == id) {
-            Some(existing) => existing.members.extend(members),
+            Some(existing) => {
+                existing.has_authored_members |= has_authored_members;
+                existing.members.extend(members);
+            }
             None => self.subgraphs.push(SubgraphDef {
                 sg: Subgraph {
                     id: id.clone(),
@@ -873,6 +904,7 @@ impl Parser {
                     ..Subgraph::default()
                 },
                 members,
+                has_authored_members,
                 position: frame.position,
             }),
         }
@@ -1442,6 +1474,13 @@ impl Parser {
         }
         self.chart.subgraphs = subgraphs;
         self.link_subgraphs(&sg_index);
+        if self.chart.config.layout.as_deref() == Some("swimlane") {
+            let declared = defs
+                .iter()
+                .map(|def| def.has_authored_members)
+                .collect::<Vec<_>>();
+            super::swimlane::finalize_chart(&mut self.chart, &declared);
+        }
         Ok(self.chart)
     }
 
@@ -1789,6 +1828,7 @@ mod tests {
                         ..Subgraph::default()
                     },
                     members: vec![member.into()],
+                    has_authored_members: true,
                     position: (i + 2, 1),
                 })
                 .collect(),

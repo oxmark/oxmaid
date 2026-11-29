@@ -959,7 +959,8 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     let extent = |i: usize, w: f64, h: f64, vertical: bool, d: f64, forward: bool| {
         half_extent(fc.nodes[i].shape, w, h, vertical, d, forward)
     };
-    let geo = elk::geometry(&Graph {
+    let swimlane = fc.config.layout.as_deref() == Some("swimlane");
+    let graph = Graph {
         dir,
         nodes: &gnodes,
         edges: &gedges,
@@ -973,7 +974,12 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
             margin: MARGIN,
         },
         extent: &extent,
-    });
+    };
+    let geo = if swimlane {
+        super::swimlane::geometry(&graph, &fc.config)
+    } else {
+        elk::geometry(&graph)
+    };
     let Geometry {
         node_rects,
         cluster_rects,
@@ -992,12 +998,13 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     }
     let (vx, vy) = (x0 - VIEW_PADDING, y0 - VIEW_PADDING);
     let (vw, vh) = (x1 - x0 + 2.0 * VIEW_PADDING, y1 - y0 + 2.0 * VIEW_PADDING);
+    let role = if swimlane { "swimlane" } else { "flowchart-v2" };
 
     // SVG.
     let mut out = String::with_capacity(32 * 1024);
     let _ = write!(
         out,
-        r#"<svg id="{id}" width="100%" xmlns="http://www.w3.org/2000/svg" class="flowchart" style="max-width: {}px;" viewBox="{} {} {} {}" role="graphics-document document" aria-roledescription="flowchart-v2""#,
+        r#"<svg id="{id}" width="100%" xmlns="http://www.w3.org/2000/svg" class="flowchart" style="max-width: {}px;" viewBox="{} {} {} {}" role="graphics-document document" aria-roledescription="{role}""#,
         js(vw),
         js(vx),
         js(vy),
@@ -1032,6 +1039,64 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         let (style, label_style) = split_styles(&props);
         let classes: String = sg.classes.iter().map(|c| format!(" {}", esc(c))).collect();
         let l = &cluster_labels[s];
+        if swimlane && sg.parent.is_none() {
+            let horizontal = dir.is_horizontal();
+            let band = super::swimlane::band(horizontal, l.height);
+            let _ = write!(
+                out,
+                r#"<g class="cluster swimlane{classes}" id="{id}-{}" data-id="{}" data-et="cluster" data-look="neo" data-color-id="color-{}">"#,
+                esc(&sg.id),
+                esc(&sg.id),
+                declared[s] % CLUSTER_COLORS
+            );
+            let (header, body, transform) = if horizontal {
+                (
+                    [r.x, r.y, band, r.h],
+                    [r.x + band, r.y, (r.w - band).max(0.0), r.h],
+                    format!(
+                        "translate({}, {}) rotate(-90) translate({}, {})",
+                        js(r.x + band / 2.0),
+                        js(r.y + r.h / 2.0),
+                        js(-l.width / 2.0),
+                        js(-l.height / 2.0)
+                    ),
+                )
+            } else {
+                (
+                    [r.x, r.y, r.w, band],
+                    [r.x, r.y + band, r.w, (r.h - band).max(0.0)],
+                    format!(
+                        "translate({}, {})",
+                        js(r.x + (r.w - l.width) / 2.0),
+                        js(r.y + (band - l.height) / 2.0)
+                    ),
+                )
+            };
+            for (class, [x, y, w, h]) in [("swimlane-body", body), ("swimlane-title", header)] {
+                let _ = write!(
+                    out,
+                    r#"<rect class="{class}" style="{}" x="{}" y="{}" width="{}" height="{}"></rect>"#,
+                    esc(&style),
+                    js(x),
+                    js(y),
+                    js(w),
+                    js(h)
+                );
+            }
+            let _ = write!(
+                out,
+                r#"<g class="cluster-label swimlane-label"{} transform="{transform}"><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
+                if label_style.is_empty() {
+                    String::new()
+                } else {
+                    style_attr(&label_style)
+                },
+                js(l.width),
+                js(l.height),
+                label_div(l, None, 0.0, "", "nodeLabel")
+            );
+            continue;
+        }
         let _ = write!(
             out,
             r#"<g class="cluster{classes}" id="{id}-{}" data-look="neo" data-color-id="color-{}"><rect style="{}" x="{}" y="{}" width="{}" height="{}"></rect>"#,
@@ -1066,6 +1131,14 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
             .and_then(|v| v.as_str())
             .map(str::to_string)
     });
+    let hops = swimlane
+        .then(|| fc.config.lookup("swimlane", "lineHops"))
+        .flatten();
+    let draw_hops = swimlane
+        && !hops
+            .and_then(|value| value.as_bool())
+            .is_some_and(|value| !value);
+    let hop_gap = hops.and_then(|value| value.as_str()) == Some("gap");
     for (k, e) in fc.edges.iter().enumerate() {
         let Some(line) = &polylines[k] else { continue };
         if line.len() < 2 {
@@ -1080,22 +1153,31 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
             pts[n - 1] = pull(pts[n - 1], pts[n - 2], 4.0);
         }
         let curve = e.curve.clone().or_else(|| default_curve.clone());
-        let (d, len) = match curve.as_deref() {
-            Some("basis") => (basis_path(&pts), rounded_length(&pts)),
-            Some("linear") => {
-                let mut d = String::new();
-                for (i, p) in pts.iter().enumerate() {
-                    let _ = write!(
-                        d,
-                        "{}{},{}",
-                        if i == 0 { "M" } else { "L" },
-                        js(p.x),
-                        js(p.y)
-                    );
+        let hopped = if draw_hops && curve.as_deref() != Some("basis") {
+            super::swimlane::hopped_path(&pts, &polylines[..k], hop_gap)
+        } else {
+            None
+        };
+        let (d, len) = if let Some(d) = hopped {
+            (d, rounded_length(&pts))
+        } else {
+            match curve.as_deref() {
+                Some("basis") => (basis_path(&pts), rounded_length(&pts)),
+                Some("linear") => {
+                    let mut d = String::new();
+                    for (i, p) in pts.iter().enumerate() {
+                        let _ = write!(
+                            d,
+                            "{}{},{}",
+                            if i == 0 { "M" } else { "L" },
+                            js(p.x),
+                            js(p.y)
+                        );
+                    }
+                    (d, pts.windows(2).map(|w| dist(w[0], w[1])).sum())
                 }
-                (d, pts.windows(2).map(|w| dist(w[0], w[1])).sum())
+                _ => (rounded_path(&pts), rounded_length(&pts)),
             }
-            _ => (rounded_path(&pts), rounded_length(&pts)),
         };
         let (thickness, pattern) = match e.stroke {
             Stroke::Normal => ("normal", "solid"),
