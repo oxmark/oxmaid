@@ -291,8 +291,8 @@ Client->Service: end"#,
 #[test]
 fn declared_participants_still_have_creation_messages() {
     for source in [
-        "zenuml\nWorker\nnew Worker()\nnew Worker()",
-        "zenuml\nManager->Worker: prepare\nnew Worker()\nnew Worker()",
+        "zenuml\nWorker\nnew Worker()",
+        "zenuml\nManager->Worker: prepare\nnew Worker()",
     ] {
         let chart = model(source);
         let [(participant, index)] = chart.sequence.created.as_slice() else {
@@ -555,4 +555,41 @@ fn accepts_zenuml_participant_widths_before_aliases() {
     assert!(svg.contains(">Billing</text>"));
     assert!(svg.contains(">B</text>"));
     assert!(svg.contains(">hello</text>"));
+}
+
+#[test]
+fn renders_each_repeated_constructor_event() {
+    let source = "zenuml\nA.go() {\n new B()\n new B()\n}";
+    let chart = model(source);
+    assert_eq!(
+        chart
+            .sequence
+            .participants
+            .iter()
+            .filter(|p| p.id == "B")
+            .count(),
+        1
+    );
+    let [first, second] = chart.sequence.created.as_slice() else {
+        panic!("expected two creation events");
+    };
+    assert_eq!((first.0.as_str(), second.0.as_str()), ("B", "B"));
+    assert!(first.1 < second.1);
+
+    let svg = render(source).unwrap();
+    assert_eq!(svg.matches("class=\"creation-message\"").count(), 2);
+    let positions: Vec<_> = svg
+        .split("data-participant=\"B\">")
+        .skip(1)
+        .map(|item| {
+            item.split_once(" y=\"")
+                .unwrap()
+                .1
+                .split_once('"')
+                .unwrap()
+                .0
+        })
+        .collect();
+    assert_eq!(positions.len(), 2);
+    assert_ne!(positions[0], positions[1]);
 }

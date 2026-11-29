@@ -19,7 +19,7 @@ struct Column<'a> {
     detail: Option<&'a ParticipantDetails>,
     x: f64,
     width: f64,
-    y: f64,
+    creations: Vec<f64>,
 }
 
 struct Fragment<'a> {
@@ -158,14 +158,17 @@ pub(crate) fn render(model: &ZenUml, options: &RenderOptions) -> String {
     svg.push_str(&groups);
     for c in &drawing.columns {
         let x = js(c.x + 0.5);
-        let _ = write!(svg, "<line x1=\"{x}\" y1=\"{}\" x2=\"{x}\" y2=\"{}\" class=\"lifeline\" stroke-dasharray=\"5,5\" stroke-dashoffset=\"5\"/>", js(c.y + 40.0), js(height + 12.0));
+        let start = c.creations.first().copied().unwrap_or(28.0);
+        let _ = write!(svg, "<line x1=\"{x}\" y1=\"{}\" x2=\"{x}\" y2=\"{}\" class=\"lifeline\" stroke-dasharray=\"5,5\" stroke-dashoffset=\"5\"/>", js(start + 40.0), js(height + 12.0));
     }
-    for c in drawing.columns.iter().filter(|c| c.y == 28.0) {
-        participant(&mut svg, c);
+    for c in drawing.columns.iter().filter(|c| c.creations.is_empty()) {
+        participant(&mut svg, c, 28.0);
     }
     svg.push_str(&drawing.occurrences);
-    for c in drawing.columns.iter().filter(|c| c.y != 28.0) {
-        participant(&mut svg, c);
+    for c in &drawing.columns {
+        for &y in &c.creations {
+            participant(&mut svg, c, y);
+        }
     }
     svg.push_str(&drawing.arrows);
     svg.push_str(&drawing.frames);
@@ -208,7 +211,7 @@ impl<'a> Drawing<'a> {
                 detail,
                 x: 0.0,
                 width,
-                y: 28.0,
+                creations: Vec::new(),
             });
         }
         let created: BTreeMap<_, _> = model
@@ -489,7 +492,7 @@ impl<'a> Drawing<'a> {
             js(line_y - 3.0)
         );
         if create {
-            self.columns[to].y = self.y;
+            self.columns[to].creations.push(self.y);
             self.y += 56.0;
         } else if from == to {
             self.y += 54.0;
@@ -674,16 +677,16 @@ fn head(svg: &mut String, x: f64, y: f64, dir: f64, full: bool) {
     );
 }
 
-fn participant(out: &mut String, col: &Column<'_>) {
+fn participant(out: &mut String, col: &Column<'_>, top: f64) {
     let actor = col.actor;
     if actor.id == "_STARTER_" {
         let _ = write!(
             out,
             r#"<g class="participant participant-starter" data-participant="_STARTER_"><rect class="participant-box" x="{}" y="{}" width="78" height="38" rx="3"/><g class="participant-icon" transform="translate({}, {})">{ACTOR}</g></g>"#,
             js(col.x - 39.0),
-            js(col.y + 1.0),
+            js(top + 1.0),
             js(col.x - 14.0),
-            js(col.y + 8.0)
+            js(top + 8.0)
         );
         return;
     }
@@ -695,7 +698,7 @@ fn participant(out: &mut String, col: &Column<'_>) {
     let _ = write!(
         out,
         "<g class=\"participant\" data-participant=\"{}\"><rect class=\"participant-box\" x=\"{}\" y=\"{}\" width=\"{}\" height=\"38\" rx=\"3\"{fill}/>",
-        esc(&actor.id), js(col.x - col.width / 2.0 + 1.0), js(col.y + 1.0), js(col.width - 2.0)
+        esc(&actor.id), js(col.x - col.width / 2.0 + 1.0), js(top + 1.0), js(col.width - 2.0)
     );
     let annotation = detail
         .and_then(|d| d.annotation.as_deref())
@@ -716,7 +719,7 @@ fn participant(out: &mut String, col: &Column<'_>) {
             out,
             "<g class=\"participant-icon\" transform=\"translate({}, {})\">{icon}</g>",
             js(col.x - col.width / 2.0 + 7.0),
-            js(col.y + 8.0)
+            js(top + 8.0)
         );
         x += 12.0;
     }
@@ -724,7 +727,7 @@ fn participant(out: &mut String, col: &Column<'_>) {
         || actor.description.clone(),
         |emoji| format!("{emoji} {}", actor.description),
     );
-    let mut y = col.y + 19.75;
+    let mut y = top + 19.75;
     if let Some(stereotype) = detail.and_then(|d| d.stereotype.as_deref()) {
         let _ = write!(out, "<text x=\"{}\" y=\"{}\" text-anchor=\"middle\" dominant-baseline=\"central\" class=\"stereotype-label\">«{}»</text>", js(x), js(y - 8.0), esc(stereotype));
         y += 8.0;
