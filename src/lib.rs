@@ -47,6 +47,7 @@ pub mod text;
 pub mod timeline;
 pub mod tree_view;
 pub mod treemap;
+pub mod usecase;
 pub mod venn;
 pub mod xychart;
 
@@ -62,6 +63,7 @@ pub enum DiagramKind {
     Flowchart,
     Sequence,
     Class,
+    UseCase,
     Cynefin,
     Architecture,
     Ishikawa,
@@ -92,6 +94,7 @@ pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
+    UseCase(usecase::UseCase),
     Cynefin(cynefin::Cynefin),
     Architecture(architecture::Architecture),
     Ishikawa(ishikawa::Ishikawa),
@@ -121,6 +124,7 @@ impl Diagram {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::UseCase(_) => DiagramKind::UseCase,
             Diagram::Cynefin(_) => DiagramKind::Cynefin,
             Diagram::Architecture(_) => DiagramKind::Architecture,
             Diagram::Ishikawa(_) => DiagramKind::Ishikawa,
@@ -151,6 +155,7 @@ impl Diagram {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::UseCase(d) => usecase::render(d, options),
             Diagram::Cynefin(d) => cynefin::render(d, options),
             Diagram::Architecture(d) => architecture::render(d, options),
             Diagram::Ishikawa(d) => ishikawa::render(d, options),
@@ -191,6 +196,7 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        "usecase-beta" => Ok(DiagramKind::UseCase),
         "cynefin-beta" => Ok(DiagramKind::Cynefin),
         k if k.starts_with("cynefin-beta:") || k.starts_with("cynefin-beta%%") => {
             Ok(DiagramKind::Cynefin)
@@ -276,6 +282,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::UseCase => usecase::parse(src).map(Diagram::UseCase),
         DiagramKind::Cynefin => cynefin::parse(src).map(Diagram::Cynefin),
         DiagramKind::Architecture => architecture::parse(src).map(Diagram::Architecture),
         DiagramKind::Ishikawa => ishikawa::parse(src).map(Diagram::Ishikawa),
