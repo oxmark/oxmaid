@@ -352,9 +352,15 @@ impl<'a> Parser<'a> {
         }
         let (assignee, call) = assignment(text);
         if let Some(rest) = keyword(call, "new") {
-            let (name, args) = rest.split_once('(').map_or((rest, ""), |(name, args)| {
-                (name, args.strip_suffix(')').unwrap_or(args))
-            });
+            let (name, args) = if let Some((name, args)) = split_once_outside(rest, "(") {
+                let args = args
+                    .strip_suffix(')')
+                    .filter(|args| balanced_arguments(args))
+                    .ok_or_else(|| syntax(line, "unbalanced constructor arguments"))?;
+                (name, args)
+            } else {
+                (rest, "")
+            };
             let ctor = participant_name(name)
                 .ok_or_else(|| syntax(line, "expected a name after `new`"))?;
             let target = assignee.map_or(ctor.clone(), |a| format!("{a}:{ctor}"));
@@ -748,6 +754,17 @@ fn sync_parts(text: &str, sender: &str) -> Option<(String, String, String)> {
         signature.push(formatted);
     }
     Some((from?, to?, signature.join(".")))
+}
+
+fn balanced_arguments(input: &str) -> bool {
+    let mut scan = Scan::default();
+    for ch in input.chars() {
+        if scan.quote.is_none() && matches!(ch, ')' | ']') && scan.brackets.last() != Some(&ch) {
+            return false;
+        }
+        scan.push(ch);
+    }
+    scan.top()
 }
 
 fn normalize_parameters(input: &str) -> String {

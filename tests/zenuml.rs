@@ -451,3 +451,30 @@ A.run() {
     assert!(svg.contains(r#"class="message-label">get()"#));
     assert!(!svg.contains(r#"class="return-label">text"#));
 }
+
+#[test]
+fn rejects_unbalanced_constructor_arguments() {
+    for source in [
+        "zenuml\nnew Worker(",
+        "zenuml\nnew Worker(task(1)",
+        "zenuml\nnew Worker(task))",
+        "zenuml\nnew Worker(list[1))",
+        "zenuml\nnew Worker(\"task)",
+    ] {
+        let error = parse(source).unwrap_err();
+        assert_eq!(error.kind(), ErrorKind::Syntax, "{source}");
+        assert_eq!(error.line(), 2, "{source}");
+    }
+
+    for (source, label) in [
+        ("zenuml\nnew Worker", "«create»"),
+        ("zenuml\nnew Worker()", "«create»"),
+        ("zenuml\nnew Worker(\"task)\")", "«\"task)\"»"),
+    ] {
+        let chart = model(source);
+        let (id, index) = &chart.sequence.created[0];
+        assert_eq!(id, "Worker");
+        assert_eq!(chart.sequence.messages[*index].text, label);
+        assert!(render(source).unwrap().contains("creation-message"));
+    }
+}
