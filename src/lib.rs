@@ -38,6 +38,7 @@ pub mod pie;
 mod purify;
 pub mod quadrant_chart;
 pub mod radar;
+pub mod railroad;
 pub mod requirement;
 pub mod sankey;
 pub mod sequence;
@@ -64,6 +65,7 @@ pub enum DiagramKind {
     Flowchart,
     Sequence,
     Class,
+    Railroad,
     GitGraph,
     UseCase,
     Cynefin,
@@ -96,6 +98,7 @@ pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
+    Railroad(railroad::Railroad),
     GitGraph(gitgraph::GitGraph),
     UseCase(usecase::UseCase),
     Cynefin(cynefin::Cynefin),
@@ -127,6 +130,7 @@ impl Diagram {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::Railroad(_) => DiagramKind::Railroad,
             Diagram::GitGraph(_) => DiagramKind::GitGraph,
             Diagram::UseCase(_) => DiagramKind::UseCase,
             Diagram::Cynefin(_) => DiagramKind::Cynefin,
@@ -159,6 +163,7 @@ impl Diagram {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::Railroad(d) => railroad::render(d, options),
             Diagram::GitGraph(d) => gitgraph::render(d, options),
             Diagram::UseCase(d) => usecase::render(d, options),
             Diagram::Cynefin(d) => cynefin::render(d, options),
@@ -201,6 +206,16 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        "railroad-beta" | "railroad-ebnf-beta" | "railroad-abnf-beta" | "railroad-peg-beta" => {
+            Ok(DiagramKind::Railroad)
+        }
+        k if k.starts_with("railroad-beta%%")
+            || k.starts_with("railroad-ebnf-beta%%")
+            || k.starts_with("railroad-abnf-beta%%")
+            || k.starts_with("railroad-peg-beta%%") =>
+        {
+            Ok(DiagramKind::Railroad)
+        }
         "gitGraph" => Ok(DiagramKind::GitGraph),
         k if k.starts_with("gitGraph:") || k.starts_with("gitGraph%%") => Ok(DiagramKind::GitGraph),
         "usecase-beta" => Ok(DiagramKind::UseCase),
@@ -289,6 +304,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::Railroad => railroad::parse(src).map(Diagram::Railroad),
         DiagramKind::GitGraph => gitgraph::parse(src).map(Diagram::GitGraph),
         DiagramKind::UseCase => usecase::parse(src).map(Diagram::UseCase),
         DiagramKind::Cynefin => cynefin::parse(src).map(Diagram::Cynefin),
