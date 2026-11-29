@@ -12,6 +12,7 @@
 //! ```
 #![forbid(unsafe_code)]
 
+pub mod architecture;
 pub mod c4;
 pub mod class;
 pub mod config;
@@ -60,6 +61,7 @@ pub enum DiagramKind {
     Flowchart,
     Sequence,
     Class,
+    Architecture,
     Ishikawa,
     C4,
     Treemap,
@@ -88,6 +90,7 @@ pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
     Class(class::ClassDiagram),
+    Architecture(architecture::Architecture),
     Ishikawa(ishikawa::Ishikawa),
     C4(c4::C4),
     Treemap(treemap::Treemap),
@@ -115,6 +118,7 @@ impl Diagram {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::Architecture(_) => DiagramKind::Architecture,
             Diagram::Ishikawa(_) => DiagramKind::Ishikawa,
             Diagram::C4(_) => DiagramKind::C4,
             Diagram::Treemap(_) => DiagramKind::Treemap,
@@ -143,6 +147,7 @@ impl Diagram {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::Architecture(d) => architecture::render(d, options),
             Diagram::Ishikawa(d) => ishikawa::render(d, options),
             Diagram::C4(d) => c4::render(d, options),
             Diagram::Treemap(d) => treemap::render(d, options),
@@ -167,13 +172,7 @@ impl Diagram {
 }
 
 /// Known Mermaid types that are not ported yet.
-const NOT_YET_PORTED: &[&str] = &[
-    "gitGraph",
-    "mindmap",
-    "zenuml",
-    "block-beta",
-    "architecture-beta",
-];
+const NOT_YET_PORTED: &[&str] = &["gitGraph", "mindmap", "zenuml", "block-beta"];
 
 /// Detects the diagram type from its header.
 pub fn detect(src: &str) -> Result<DiagramKind> {
@@ -187,6 +186,8 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
         "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        "architecture-beta" => Ok(DiagramKind::Architecture),
+        k if k.starts_with("architecture-beta%%") => Ok(DiagramKind::Architecture),
         "ishikawa" | "ishikawa-beta" => Ok(DiagramKind::Ishikawa),
         k if k.starts_with("ishikawa%%") || k.starts_with("ishikawa-beta%%") => {
             Ok(DiagramKind::Ishikawa)
@@ -266,6 +267,7 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::Architecture => architecture::parse(src).map(Diagram::Architecture),
         DiagramKind::Ishikawa => ishikawa::parse(src).map(Diagram::Ishikawa),
         DiagramKind::C4 => c4::parse(src).map(Diagram::C4),
         DiagramKind::Treemap => treemap::parse(src).map(Diagram::Treemap),
