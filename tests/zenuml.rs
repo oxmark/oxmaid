@@ -229,3 +229,13 @@ fn simple_async_frame_matches_pinned_core_geometry() {
     assert!(svg.contains(r#"x1="51" y1="87" x2="150" y2="87""#));
     assert!(svg.contains(r#"class="message-label">hello"#));
 }
+
+#[test]
+fn title_text_does_not_change_following_statements() {
+    for title in ["Today's messages", "Requests {cached}; review // follow-up"] {
+        let source = format!("zenuml\ntitle {title}\nClient->Server: fetch");
+        let diagram = model(&source);
+        assert_eq!(diagram.sequence.title.as_deref(), Some(title));
+        assert!(render(&source).unwrap().contains(">fetch</text>"));
+    }
+}

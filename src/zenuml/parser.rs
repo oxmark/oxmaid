@@ -812,10 +812,15 @@ fn tokenize<'a>(input: &'a str, mut line: usize, tokens: &mut Vec<Token<'a>>) {
             });
         }
     }
+    fn is_title(text: &str) -> bool {
+        let text = text.trim_start_matches(|c: char| c != '\n' && c.is_whitespace());
+        keyword(text, "title").is_some()
+    }
+
     let mut scan = Scan::default();
     let mut start = 0;
     let mut start_line = line;
-    let mut verbatim = false;
+    let mut verbatim = is_title(input);
     let mut comment = None;
     for (i, ch) in input.char_indices() {
         if ch == '\n' {
@@ -833,7 +838,7 @@ fn tokenize<'a>(input: &'a str, mut line: usize, tokens: &mut Vec<Token<'a>>) {
             start = i + 1;
             line += 1;
             start_line = line;
-            verbatim = false;
+            verbatim = is_title(&input[start..]);
             continue;
         }
         if comment.is_some() || verbatim {
@@ -853,6 +858,7 @@ fn tokenize<'a>(input: &'a str, mut line: usize, tokens: &mut Vec<Token<'a>>) {
                 push(tokens, &input[start..i], start_line);
                 start = i + 1;
                 start_line = line;
+                verbatim = is_title(&input[start..]);
                 let piece = match ch {
                     '{' => Piece::Open,
                     '}' => Piece::Close,
