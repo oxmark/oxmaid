@@ -49,9 +49,6 @@ const MARKERS: &str = include_str!("neo_markers.svg");
 const CLUSTER_COLORS: usize = 12;
 
 // ---------------------------------------------------------------------------
-// Numbers
-
-// ---------------------------------------------------------------------------
 // Labels
 
 #[derive(Debug, Clone, PartialEq)]
@@ -1009,7 +1006,13 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     );
     super::finish_svg_header(&mut out, fc, &id);
     out.push_str("<style>");
-    out.push_str(&CSS.replace("#ID", &format!("#{id}")));
+    let mut css = CSS.split("#ID");
+    out.push_str(css.next().unwrap_or_default());
+    for part in css {
+        out.push('#');
+        out.push_str(&id);
+        out.push_str(part);
+    }
     out.push_str(&class_css(fc, &id));
     out.push_str("</style><g>");
     out.push_str(&MARKERS.replace("id=\"ID_", &format!("id=\"{id}_")));
@@ -1341,8 +1344,8 @@ mod tests {
     #[test]
     fn base64_and_numbers() {
         assert_eq!(base64(b"[{\"x\":1}]"), "W3sieCI6MX1d");
-        assert_eq!(js(88.0), "88");
-        assert_eq!(js(-0.0), "0");
+        assert_eq!(js(88.0).to_string(), "88");
+        assert_eq!(js(-0.0).to_string(), "0");
         assert_eq!(css_color("#f96"), "rgb(255, 153, 102)");
     }
 }

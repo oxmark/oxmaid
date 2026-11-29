@@ -7,6 +7,7 @@ use std::fmt::Write;
 
 use crate::flowchart::Direction;
 use crate::layout::{self, LayoutCluster, LayoutConfig, LayoutEdge, LayoutNode, Point};
+use crate::svg::Decimal;
 
 /// Corners of orthogonal links are rounded over this length.
 const CORNER: f64 = 5.0 * std::f64::consts::SQRT_2;
@@ -119,12 +120,8 @@ pub(crate) fn depth(clusters: &[GCluster], s: usize) -> usize {
 }
 
 /// Formats a number like JavaScript's `Number.prototype.toString`.
-pub(crate) fn js(v: f64) -> String {
-    if !v.is_finite() {
-        return "0".into();
-    }
-    let v = if v == 0.0 { 0.0 } else { v };
-    format!("{v}")
+pub(crate) fn js(v: f64) -> Decimal {
+    Decimal(if v.is_finite() { v } else { 0.0 })
 }
 
 pub(crate) fn base64(data: &[u8]) -> String {
@@ -649,22 +646,24 @@ pub(crate) fn geometry(g: &Graph) -> Geometry {
     }
 
     // Bounds.
-    let mut all: Vec<Rect> = node_rects.clone();
-    all.extend(cluster_rects.iter().flatten());
-    all.extend(label_rects.iter().flatten());
-    all.extend(polylines.iter().flatten().flatten().map(|p| Rect {
-        x: p.x,
-        y: p.y,
-        w: 0.0,
-        h: 0.0,
-    }));
+    let all = node_rects
+        .iter()
+        .chain(cluster_rects.iter().flatten())
+        .chain(label_rects.iter().flatten())
+        .copied()
+        .chain(polylines.iter().flatten().flatten().map(|p| Rect {
+            x: p.x,
+            y: p.y,
+            w: 0.0,
+            h: 0.0,
+        }));
     let (mut x0, mut y0, mut x1, mut y1) = (
         f64::INFINITY,
         f64::INFINITY,
         f64::NEG_INFINITY,
         f64::NEG_INFINITY,
     );
-    for r in &all {
+    for r in all {
         x0 = x0.min(r.x);
         y0 = y0.min(r.y);
         x1 = x1.max(r.x + r.w);
