@@ -4,19 +4,23 @@
 
 use std::fmt::Write;
 
-use crate::svg::esc;
+use crate::svg::{esc, safe_css_value};
 
 pub(crate) mod neo;
 mod parser;
 mod render;
+mod swimlane;
 
 pub(crate) use parser::format_url;
 pub use parser::parse;
+pub(crate) use parser::parse_agentflow;
 
 /// Renders with the `neo` look (Mermaid 12's default), or the old look when
 /// the diagram sets `look: classic`.
 pub(crate) fn render(fc: &Flowchart, o: &crate::RenderOptions) -> String {
-    if fc.config.look.as_deref() == Some("classic") {
+    if fc.config.layout.as_deref() == Some("swimlane") {
+        swimlane::render(fc, o)
+    } else if fc.config.look.as_deref() == Some("classic") {
         render::render(fc, o)
     } else {
         neo::render(fc, o)
@@ -33,6 +37,16 @@ fn write_link_open(out: &mut String, node: &Node) -> bool {
     }
     out.push('>');
     true
+}
+
+fn write_link_styles(out: &mut String, chart: &Flowchart, edge: &Edge) {
+    for (key, value) in chart.default_link_styles.iter().chain(&edge.styles) {
+        if key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+            if let Some(value) = safe_css_value(value) {
+                let _ = write!(out, "{key}:{value};");
+            }
+        }
+    }
 }
 
 /// Completes the SVG opening tag and writes its accessible name and description.

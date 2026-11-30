@@ -1,0 +1,31 @@
+.zenuml {
+  font-family: Helvetica, Verdana, serif;
+  color: #222;
+  fill: #222;
+}
+.zenuml .frame-border-outer { fill: #666; }
+.zenuml .frame-border-inner, .zenuml .participant-box { fill: #fff; }
+.zenuml .frame-header-line, .zenuml .lifeline { stroke: #666; stroke-width: 1; }
+.zenuml .frame-title { font-size: 16px; font-weight: 600; }
+.zenuml .participant-box { stroke: #666; stroke-width: 2; }
+.zenuml .participant-label, .zenuml .stereotype-label { font-size: 16px; }
+.zenuml .participant-icon { fill: none; stroke: #222; stroke-width: 1.5; }
+.zenuml .message-line, .zenuml .return-line { stroke: #000; stroke-width: 2; }
+.zenuml .return-line { stroke-dasharray: 6 4; }
+.zenuml .arrow-head { fill: #000; stroke: #000; stroke-width: 2; stroke-linecap: round; }
+.zenuml .arrow-open { fill: none; }
+.zenuml .occurrence { fill: #dedede; stroke: #666; stroke-width: 2; }
+.zenuml .fragment-border, .zenuml .group-outline { fill: none; stroke: #666; }
+.zenuml .group-outline { stroke-dasharray: 4 3; }
+.zenuml .fragment-header { fill: #dedede; opacity: .5; }
+.zenuml .fragment-icon { fill: none; stroke: #555; }
+.zenuml .fragment-label { font-weight: 600; }
+.zenuml .fragment-separator { stroke: #e5e7eb; }
+.zenuml .message-label, .zenuml .return-label,
+.zenuml .fragment-label, .zenuml .fragment-condition, .zenuml .fragment-section-label,
+.zenuml .divider-label, .zenuml .comment-text { font-size: 14px; }
+.zenuml .comment-text { opacity: .5; }
+.zenuml .seq-number { font-size: 12px; fill: #6b7280; }
+.zenuml .group-title-text { font-size: 13px; }
+.zenuml .divider-line, .zenuml .divider-bg { stroke: #aa3; }
+.zenuml .divider-bg { fill: #fff5ad; }

@@ -22,16 +22,40 @@ const MAX_LINK_LENGTH: usize = 10;
 
 /// Parses a flowchart source (front matter and header included).
 pub fn parse(src: &str) -> Result<Flowchart> {
+    parse_graph(src, false)
+}
+
+pub(crate) fn parse_agentflow(src: &str) -> Result<Flowchart> {
+    parse_graph(src, true)
+}
+
+fn parse_graph(src: &str, agentflow: bool) -> Result<Flowchart> {
     let source = source::split(src);
+    let swimlane = source.lines.first().is_some_and(|line| {
+        line.text
+            .split(|ch: char| ch.is_whitespace() || ch == ';')
+            .next()
+            == Some("swimlane-beta")
+    });
     let mut p = Parser::default();
     p.chart.config = DiagramConfig::from_source(
         source.front_matter.as_deref(),
         &source.directives,
-        "flowchart",
+        if swimlane { "swimlane" } else { "flowchart" },
     );
+    if swimlane {
+        p.chart.config.layout = p
+            .chart
+            .config
+            .lookup("swimlane", "layout")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .or(p.chart.config.layout)
+            .or_else(|| Some("swimlane".into()));
+    }
     p.chart.title = p.chart.config.title.clone();
     let mut header = false;
-    for_each_chunk(&source.lines, |chunk| {
+    for_each_chunk(&source.lines, swimlane || agentflow, agentflow, |chunk| {
         if header && p.accessibility(chunk)? {
             return Ok(());
         }
@@ -66,7 +90,7 @@ pub fn parse(src: &str) -> Result<Flowchart> {
             ),
         ));
     }
-    p.finish()
+    p.finish(agentflow)
 }
 
 /// A logical line: one or more source lines joined when a string, a
@@ -77,13 +101,18 @@ struct Chunk {
     pos: Vec<(usize, usize)>,
 }
 
-fn for_each_chunk(lines: &[Line<'_>], mut visit: impl FnMut(&Chunk) -> Result<()>) -> Result<()> {
+fn for_each_chunk(
+    lines: &[Line<'_>],
+    join_links: bool,
+    join_after_agentflow_link: bool,
+    mut visit: impl FnMut(&Chunk) -> Result<()>,
+) -> Result<()> {
     let mut chunk = Chunk {
         text: Vec::new(),
         pos: Vec::new(),
     };
     let mut open = false;
-    for line in lines {
+    for (index, line) in lines.iter().enumerate() {
         if open {
             chunk.text.push('\n');
             chunk.pos.push((line.number, line.offset + 1));
@@ -103,7 +132,14 @@ fn for_each_chunk(lines: &[Line<'_>], mut visit: impl FnMut(&Chunk) -> Result<()
         } else {
             chars.for_each(&mut push);
         }
-        open = is_unclosed(&chunk.text);
+        open = is_unclosed(&chunk.text)
+            || join_after_agentflow_link && agentflow_link_needs_target(line.text)
+            || join_links
+                && lines.get(index + 1).is_some_and(|line| {
+                    ["--", "-.", "==", "~~~", "o--", "x--", "<--", "<-."]
+                        .iter()
+                        .any(|prefix| line.text.starts_with(prefix))
+                });
         if !open {
             visit(&chunk)?;
             chunk.text.clear();
@@ -114,6 +150,19 @@ fn for_each_chunk(lines: &[Line<'_>], mut visit: impl FnMut(&Chunk) -> Result<()
         visit(&chunk)?;
     }
     Ok(())
+}
+
+fn agentflow_link_needs_target(line: &str) -> bool {
+    let last = line.trim_end();
+    let last = last
+        .strip_suffix('|')
+        .and_then(|s| s.rsplit_once('|'))
+        .map_or(last, |(before_label, _)| before_label.trim_end());
+    if let Some(stem) = last.strip_suffix(['>', 'x']) {
+        return stem.ends_with("--");
+    }
+    let stem = last.trim_end_matches('-');
+    stem.len() != last.len() && stem.ends_with('.') && stem.trim_end_matches('.').ends_with('-')
 }
 
 /// Marks the start of a named entity (`#quot;` in the source).
@@ -620,6 +669,7 @@ struct Frame {
 struct SubgraphDef {
     sg: Subgraph,
     members: Vec<String>,
+    lost_duplicate_member: bool,
     position: (usize, usize),
 }
 
@@ -861,9 +911,20 @@ impl Parser {
             .id
             .unwrap_or_else(|| format!("subGraph{}", self.sub_count));
         self.sub_count += 1;
-        members.retain(|m| !self.subgraphs.iter().any(|s| s.members.contains(m)) && *m != id);
+        let mut lost_duplicate_member = false;
+        members.retain(|member| {
+            if *member == id {
+                return false;
+            }
+            let owner = self.subgraphs.iter().find(|s| s.members.contains(member));
+            lost_duplicate_member |= owner.is_some_and(|s| s.sg.id != id);
+            owner.is_none()
+        });
         match self.subgraphs.iter_mut().find(|s| s.sg.id == id) {
-            Some(existing) => existing.members.extend(members),
+            Some(existing) => {
+                existing.lost_duplicate_member |= lost_duplicate_member;
+                existing.members.extend(members);
+            }
             None => self.subgraphs.push(SubgraphDef {
                 sg: Subgraph {
                     id: id.clone(),
@@ -873,6 +934,7 @@ impl Parser {
                     ..Subgraph::default()
                 },
                 members,
+                lost_duplicate_member,
                 position: frame.position,
             }),
         }
@@ -1394,7 +1456,7 @@ impl Parser {
         i
     }
 
-    fn finish(mut self) -> Result<Flowchart> {
+    fn finish(mut self, agentflow: bool) -> Result<Flowchart> {
         // Subgraphs, in closing order, and their members.
         let defs = std::mem::take(&mut self.subgraphs);
         let sg_index: HashMap<String, usize> = defs
@@ -1406,12 +1468,30 @@ impl Parser {
         for (s, def) in defs.iter().enumerate() {
             for m in &def.members {
                 if let Some(&child) = sg_index.get(m) {
-                    if child != s && subgraphs[child].parent.is_none() {
+                    if !agentflow && child != s && subgraphs[child].parent.is_none() {
                         subgraphs[child].parent = Some(s);
                     }
                 } else if let Some(&n) = self.index.get(m) {
                     if self.chart.nodes[n].subgraph.is_none() {
                         self.chart.nodes[n].subgraph = Some(s);
+                    }
+                }
+            }
+        }
+        if agentflow {
+            // Agentflow considers closing-order membership in reverse and drops
+            // an inferred assignment if it would close a containment cycle.
+            for (parent, def) in defs.iter().enumerate().rev() {
+                for &child in def.members.iter().filter_map(|id| sg_index.get(id)) {
+                    let mut ancestor = Some(parent);
+                    while let Some(i) = ancestor {
+                        if i == child {
+                            break;
+                        }
+                        ancestor = subgraphs[i].parent;
+                    }
+                    if ancestor.is_none() {
+                        subgraphs[child].parent = Some(parent);
                     }
                 }
             }
@@ -1442,6 +1522,13 @@ impl Parser {
         }
         self.chart.subgraphs = subgraphs;
         self.link_subgraphs(&sg_index);
+        if self.chart.config.layout.as_deref() == Some("swimlane") {
+            let lost_members = defs
+                .iter()
+                .map(|def| def.lost_duplicate_member)
+                .collect::<Vec<_>>();
+            super::swimlane::finalize_chart(&mut self.chart, &lost_members);
+        }
         Ok(self.chart)
     }
 
@@ -1789,12 +1876,13 @@ mod tests {
                         ..Subgraph::default()
                     },
                     members: vec![member.into()],
+                    lost_duplicate_member: false,
                     position: (i + 2, 1),
                 })
                 .collect(),
             ..Parser::default()
         };
-        let err = parser.finish().unwrap_err();
+        let err = parser.finish(false).unwrap_err();
         assert_eq!(
             (err.kind(), err.line(), err.column()),
             (ErrorKind::Syntax, 2, 1)

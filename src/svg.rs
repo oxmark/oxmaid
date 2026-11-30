@@ -1,7 +1,7 @@
 //! Small SVG writing helpers.
 
 use std::borrow::Cow;
-use std::fmt::{self, Display, Formatter};
+use std::fmt::{self, Display, Formatter, Write};
 
 /// XML 1.0 characters permitted in SVG text and attribute values.
 pub(crate) fn is_xml_char(c: char) -> bool {
@@ -35,6 +35,22 @@ pub(crate) fn esc(s: &str) -> Cow<'_, str> {
         out.push_str(&s[start..]);
         Cow::Owned(out)
     }
+}
+
+/// Encodes a fragment identifier component without merging distinct IDs.
+pub(crate) fn resource_id(s: &str) -> Cow<'_, str> {
+    const ENCODED: &str = "_oxmaid_";
+    if !s.starts_with(ENCODED)
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"_-.:".contains(&b))
+    {
+        return Cow::Borrowed(s);
+    }
+    let mut encoded = String::from(ENCODED);
+    for byte in s.bytes() {
+        let _ = write!(encoded, "{byte:02x}");
+    }
+    Cow::Owned(encoded)
 }
 
 pub(crate) struct Decimal(pub f64);

@@ -2,10 +2,11 @@
 
 use std::fmt::Write;
 
-use super::{Arrow, Direction, EdgeEnd, Flowchart, Node, NodeShape, Stroke};
+use super::{Arrow, Direction, EdgeEnd, Flowchart, LabelType, Node, NodeShape, Stroke, StyleProp};
+use crate::elk::{self, End, GCluster, GEdge, GNode, Graph, Spacing};
 use crate::layout::{self, LayoutCluster, LayoutConfig, LayoutEdge, LayoutNode, Point};
 use crate::svg::{esc, num, safe_css_value};
-use crate::text::{self, TextBox};
+use crate::text::{self, FontStyle, TextBox};
 use crate::RenderOptions;
 
 /// Padding between a label and its shape (Mermaid's flowchart `padding`).
@@ -69,18 +70,125 @@ fn trim_start(pts: &mut Vec<Point>, r: &Rect) {
     pts.splice(0..k, [b]);
 }
 
+type MarkdownLine = Vec<(String, FontStyle)>;
+
+enum LabelLines {
+    Plain(Vec<String>),
+    Markdown(Vec<MarkdownLine>),
+}
+
+struct Label {
+    width: f64,
+    height: f64,
+    lines: LabelLines,
+}
+
+impl Label {
+    fn new(label: &str, ty: LabelType, fs: f64, lh: f64, swimlane: bool) -> Self {
+        if !swimlane || ty != LabelType::Markdown || label.is_empty() {
+            let TextBox {
+                width,
+                height,
+                lines,
+            } = text::measure(label, fs, lh);
+            return Self {
+                width,
+                height,
+                lines: LabelLines::Plain(lines),
+            };
+        }
+
+        let mut lines = vec![Vec::new()];
+        for segment in super::neo::parse_markdown(label) {
+            match segment {
+                super::neo::Seg::Text(text, style) => {
+                    lines.last_mut().expect("line exists").push((text, style));
+                }
+                super::neo::Seg::Break => lines.push(Vec::new()),
+                super::neo::Seg::Tag(_) => {}
+            }
+        }
+        let width = lines
+            .iter()
+            .map(|line| {
+                line.iter()
+                    .map(|(run, style)| text::arial_width(run, fs, *style))
+                    .sum::<f64>()
+            })
+            .fold(0.0, f64::max);
+        Self {
+            width,
+            height: lines.len() as f64 * lh,
+            lines: LabelLines::Markdown(lines),
+        }
+    }
+
+    fn write(&self, out: &mut String, c: Point, lh: f64, color: &str) {
+        let lines = match &self.lines {
+            LabelLines::Plain(lines) => return text_block(out, c, lines, lh, color),
+            LabelLines::Markdown(lines) => lines,
+        };
+        let y0 = c.y - (lines.len() - 1) as f64 * lh / 2.0;
+        let _ = write!(
+            out,
+            r#"<text text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="{}">"#,
+            esc(color)
+        );
+        for (i, line) in lines.iter().enumerate() {
+            let _ = write!(
+                out,
+                r#"<tspan x="{}" y="{}">"#,
+                num(c.x),
+                num(y0 + i as f64 * lh)
+            );
+            for (run, style) in line {
+                let attrs = match style {
+                    FontStyle::Regular => "",
+                    FontStyle::Bold => r#" font-weight="bold""#,
+                    FontStyle::Italic => r#" font-style="italic""#,
+                };
+                if attrs.is_empty() {
+                    out.push_str(&esc(run));
+                } else {
+                    let _ = write!(out, "<tspan{attrs}>{}</tspan>", esc(run));
+                }
+            }
+            out.push_str("</tspan>");
+        }
+        out.push_str("</text>");
+    }
+}
+
 struct NodeBox {
     w: f64,
     h: f64,
-    text: TextBox,
+    text: Label,
+    shape: NodeShape,
 }
 
-fn node_box(node: &Node, font_size: f64, line_height: f64) -> NodeBox {
-    let text = text::measure(&node.label, font_size, line_height);
+fn node_box(node: &Node, font_size: f64, line_height: f64, swimlane: bool) -> NodeBox {
+    let text = Label::new(
+        &node.label,
+        node.label_type,
+        font_size,
+        line_height,
+        swimlane,
+    );
     let tw = text.width.max(font_size * 0.5);
     let th = text.height.max(line_height);
     let (w, h) = (tw + 2.0 * NODE_PADDING, th + 2.0 * NODE_PADDING);
-    let (w, h) = match node.shape {
+    let shape = if swimlane {
+        match node.shape {
+            NodeShape::LinedCylinder | NodeShape::DataStore => NodeShape::Cylinder,
+            NodeShape::SmallCircle | NodeShape::FilledCircle | NodeShape::FramedCircle => {
+                NodeShape::Circle
+            }
+            shape => shape,
+        }
+    } else {
+        node.shape
+    };
+    let (w, h) = match shape {
         NodeShape::Rect | NodeShape::Rounded => (w, h),
         NodeShape::Stadium => (w + h / 2.0, h),
         NodeShape::Subroutine => (w + 16.0, h),
@@ -105,7 +213,7 @@ fn node_box(node: &Node, font_size: f64, line_height: f64) -> NodeBox {
         | NodeShape::TrapezoidTop => (w + h / 3.0, h),
         _ => (w, h),
     };
-    NodeBox { w, h, text }
+    NodeBox { w, h, text, shape }
 }
 
 fn cylinder_ry(w: f64) -> f64 {
@@ -142,21 +250,21 @@ fn clip(shape: NodeShape, c: Point, w: f64, h: f64, toward: Point) -> Point {
     }
 }
 
+fn linear_path(pts: &[Point]) -> String {
+    let mut path = String::new();
+    for (i, p) in pts.iter().enumerate() {
+        let command = if i == 0 { "M" } else { "L" };
+        let _ = write!(path, "{command}{},{}", num(p.x), num(p.y));
+    }
+    path
+}
+
 /// SVG path through `pts` with d3's `curveBasis` (Mermaid's default curve).
 fn basis_path(pts: &[Point]) -> String {
-    let mut d = String::new();
     if pts.len() < 3 {
-        for (i, p) in pts.iter().enumerate() {
-            let _ = write!(
-                d,
-                "{}{},{}",
-                if i == 0 { "M" } else { "L" },
-                num(p.x),
-                num(p.y)
-            );
-        }
-        return d;
+        return linear_path(pts);
     }
+    let mut d = String::new();
     let bezier = |d: &mut String, p0: Point, p1: Point, p: Point| {
         let _ = write!(
             d,
@@ -195,18 +303,36 @@ struct Paint {
 }
 
 fn node_paint(fc: &Flowchart, node: &Node, o: &RenderOptions) -> Paint {
+    paint(
+        fc,
+        &node.classes,
+        &node.styles,
+        &o.theme.node_fill,
+        &o.theme.node_stroke,
+        &o.theme.text,
+    )
+}
+
+fn paint(
+    fc: &Flowchart,
+    classes: &[String],
+    styles: &[StyleProp],
+    fill: &str,
+    stroke: &str,
+    color: &str,
+) -> Paint {
     let mut p = Paint {
-        fill: o.theme.node_fill.clone(),
-        stroke: o.theme.node_stroke.clone(),
+        fill: fill.into(),
+        stroke: stroke.into(),
         stroke_width: "1".into(),
         dash: None,
-        color: o.theme.text.clone(),
+        color: color.into(),
     };
     let class_styles = std::iter::once("default")
-        .chain(node.classes.iter().map(String::as_str))
+        .chain(classes.iter().map(String::as_str))
         .filter_map(|name| fc.class_defs.iter().find(|c| c.name == name))
         .flat_map(|c| c.styles.iter());
-    for (k, v) in class_styles.chain(node.styles.iter()) {
+    for (k, v) in class_styles.chain(styles) {
         let Some(v) = safe_css_value(v) else { continue };
         match k.as_str() {
             "fill" => p.fill = v.into(),
@@ -250,7 +376,53 @@ fn polygon(points: &[(f64, f64)]) -> String {
     format!(r#"<polygon points="{}""#, pts.join(" "))
 }
 
-fn shape_svg(shape: NodeShape, c: Point, w: f64, h: f64, paint_attrs: &str) -> String {
+fn slanted_outline(shape: NodeShape, x: f64, y: f64, w: f64, h: f64) -> [(f64, f64); 4] {
+    let k = h / 3.0;
+    let (top_left, top_right, bottom_left, bottom_right) = match shape {
+        NodeShape::LeanRight => (k, 0.0, 0.0, k),
+        NodeShape::LeanLeft => (0.0, k, k, 0.0),
+        NodeShape::TrapezoidBottom => (k, k, 0.0, 0.0),
+        NodeShape::TrapezoidTop => (0.0, 0.0, k, k),
+        _ => unreachable!("expected a parallelogram or trapezoid"),
+    };
+    [
+        (x + top_left, y),
+        (x + w - top_right, y),
+        (x + w - bottom_right, y + h),
+        (x + bottom_left, y + h),
+    ]
+}
+
+fn slanted_extent(shape: NodeShape, w: f64, h: f64, vertical: bool, d: f64, forward: bool) -> f64 {
+    let points = slanted_outline(shape, -w / 2.0, -h / 2.0, w, h);
+    let axes = |(x, y)| if vertical { (y, x) } else { (x, y) };
+    let sign = if forward { 1.0 } else { -1.0 };
+    points
+        .iter()
+        .copied()
+        .zip(points.iter().copied().cycle().skip(1))
+        .filter_map(|(p, q)| {
+            let ((a, b), (c, e)) = (axes(p), axes(q));
+            if d < b.min(e) || d > b.max(e) {
+                return None;
+            }
+            Some(if b == e {
+                (sign * a).max(sign * c)
+            } else {
+                sign * (a + (c - a) * (d - b) / (e - b))
+            })
+        })
+        .fold(0.0, f64::max)
+}
+
+fn shape_svg(
+    shape: NodeShape,
+    c: Point,
+    w: f64,
+    h: f64,
+    paint_attrs: &str,
+    swimlane: bool,
+) -> String {
     let (x, y) = (c.x - w / 2.0, c.y - h / 2.0);
     let rect = |rx: f64| {
         format!(
@@ -262,20 +434,24 @@ fn shape_svg(shape: NodeShape, c: Point, w: f64, h: f64, paint_attrs: &str) -> S
             num(rx)
         )
     };
-    let k = h / 3.0;
     match shape {
         NodeShape::Rect => rect(0.0),
         NodeShape::Rounded => rect(5.0),
         NodeShape::Stadium => rect(h / 2.0),
         NodeShape::Subroutine => format!(
-            r#"{}<path d="M{},{}V{}M{},{}V{}" fill="none"{paint_attrs}/>"#,
+            r#"{}<path d="M{},{}V{}M{},{}V{}" {}{paint_attrs}/>"#,
             rect(0.0),
             num(x + 8.0),
             num(y),
             num(y + h),
             num(x + w - 8.0),
             num(y),
-            num(y + h)
+            num(y + h),
+            if swimlane {
+                r#"style="fill:none""#
+            } else {
+                r#"fill="none""#
+            }
         ),
         NodeShape::Cylinder => {
             let rx = w / 2.0;
@@ -306,6 +482,14 @@ fn shape_svg(shape: NodeShape, c: Point, w: f64, h: f64, paint_attrs: &str) -> S
             cx = num(c.x),
             cy = num(c.y)
         ),
+        NodeShape::Ellipse if swimlane => format!(
+            r#"<ellipse cx="{}" cy="{}" rx="{}" ry="{}"{paint_attrs}/>"#,
+            num(c.x),
+            num(c.y),
+            num(w / 2.0),
+            num(h / 2.0)
+        ),
+        NodeShape::Text if swimlane => String::new(),
         NodeShape::Diamond => {
             polygon(&[(c.x, y), (x + w, c.y), (c.x, y + h), (x, c.y)]) + paint_attrs + "/>"
         }
@@ -331,17 +515,11 @@ fn shape_svg(shape: NodeShape, c: Point, w: f64, h: f64, paint_attrs: &str) -> S
             ]) + paint_attrs
                 + "/>"
         }
-        NodeShape::LeanRight => {
-            polygon(&[(x + k, y), (x + w, y), (x + w - k, y + h), (x, y + h)]) + paint_attrs + "/>"
-        }
-        NodeShape::LeanLeft => {
-            polygon(&[(x, y), (x + w - k, y), (x + w, y + h), (x + k, y + h)]) + paint_attrs + "/>"
-        }
-        NodeShape::TrapezoidBottom => {
-            polygon(&[(x + k, y), (x + w - k, y), (x + w, y + h), (x, y + h)]) + paint_attrs + "/>"
-        }
-        NodeShape::TrapezoidTop => {
-            polygon(&[(x, y), (x + w, y), (x + w - k, y + h), (x + k, y + h)]) + paint_attrs + "/>"
+        NodeShape::LeanRight
+        | NodeShape::LeanLeft
+        | NodeShape::TrapezoidBottom
+        | NodeShape::TrapezoidTop => {
+            polygon(&slanted_outline(shape, x, y, w, h)) + paint_attrs + "/>"
         }
         _ => rect(0.0),
     }
@@ -357,26 +535,34 @@ fn marker_ref(prefix: &str, arrow: Arrow) -> Option<String> {
     Some(format!("url(#{}-{name})", esc(prefix)))
 }
 
-pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
-    let fs = o.font_size;
-    let lh = fs * 1.5;
+type Route = Option<(Vec<Point>, Option<Point>)>;
+
+struct Drawing {
+    centers: Vec<Point>,
+    cluster_rects: Vec<Option<Rect>>,
+    routes: Vec<Route>,
+    bounds: Rect,
+}
+
+fn label_size(t: &TextBox) -> (f64, f64) {
+    (
+        t.width + 2.0 * EDGE_LABEL_PADDING,
+        t.height + EDGE_LABEL_PADDING,
+    )
+}
+
+fn classic_geometry(
+    fc: &Flowchart,
+    o: &RenderOptions,
+    boxes: &[NodeBox],
+    label_boxes: &[Option<TextBox>],
+    titles: &[Label],
+    cluster_order: &[usize],
+    children: &[Vec<usize>],
+) -> Drawing {
     let dir = fc.direction;
     let horizontal = dir.is_horizontal();
     let swap = |w: f64, h: f64| if horizontal { (h, w) } else { (w, h) };
-
-    let boxes: Vec<NodeBox> = fc.nodes.iter().map(|n| node_box(n, fs, lh)).collect();
-    let label_boxes: Vec<Option<TextBox>> = fc
-        .edges
-        .iter()
-        .map(|e| e.label.as_ref().map(|l| text::measure(l, fs, lh)))
-        .collect();
-    let label_size = |t: &TextBox| {
-        (
-            t.width + 2.0 * EDGE_LABEL_PADDING,
-            t.height + EDGE_LABEL_PADDING,
-        )
-    };
-
     let lnodes: Vec<LayoutNode> = boxes
         .iter()
         .zip(&fc.nodes)
@@ -388,11 +574,6 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
                 cluster: n.subgraph,
             }
         })
-        .collect();
-    let titles: Vec<TextBox> = fc
-        .subgraphs
-        .iter()
-        .map(|sg| text::measure(&sg.title, fs, lh))
         .collect();
     let lclusters: Vec<LayoutCluster> = (0..fc.subgraphs.len())
         .map(|s| LayoutCluster {
@@ -425,7 +606,7 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     let ledges: Vec<LayoutEdge> = fc
         .edges
         .iter()
-        .zip(&label_boxes)
+        .zip(label_boxes)
         .zip(&ends)
         .map(|((e, lb), ends)| {
             // Unresolvable ends (empty subgraph) become ignored self loops.
@@ -473,24 +654,9 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         y1: height,
     };
 
-    // Subgraph indices are assigned when a subgraph closes. Follow parent
-    // links so a reopened subgraph also gets the right geometry and paint order.
-    let nclusters = fc.subgraphs.len();
-    let mut children = vec![Vec::new(); nclusters + 1];
-    for (s, sg) in fc.subgraphs.iter().enumerate() {
-        let parent = sg.parent.filter(|&p| p < nclusters).unwrap_or(nclusters);
-        children[parent].push(s);
-    }
-    let mut cluster_order = Vec::with_capacity(nclusters);
-    let mut pending: Vec<usize> = children[nclusters].iter().rev().copied().collect();
-    while let Some(s) = pending.pop() {
-        cluster_order.push(s);
-        pending.extend(children[s].iter().rev().copied());
-    }
-
-    let mut cluster_rects: Vec<Option<Rect>> = vec![None; nclusters];
+    let mut cluster_rects: Vec<Option<Rect>> = vec![None; fc.subgraphs.len()];
     for (i, n) in fc.nodes.iter().enumerate() {
-        if let Some(s) = n.subgraph.filter(|&s| s < nclusters) {
+        if let Some(s) = n.subgraph.filter(|&s| s < cluster_rects.len()) {
             let r = Rect::around(centers[i], boxes[i].w, boxes[i].h);
             cluster_rects[s] = Some(cluster_rects[s].map_or(r, |b| b.union(r)));
         }
@@ -513,40 +679,380 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         bounds = bounds.union(*r);
     }
 
+    let routes = fc
+        .edges
+        .iter()
+        .enumerate()
+        .map(|(i, e)| {
+            let (from, to) = ends[i]?;
+            let route = &lay.edges[i];
+            let mut pts: Vec<Point> = route.points.iter().map(|&p| tf(p)).collect();
+            if let EdgeEnd::Subgraph(s) = e.from {
+                if let Some(r) = cluster_rects[s] {
+                    trim_start(&mut pts, &r);
+                }
+            }
+            if let EdgeEnd::Subgraph(s) = e.to {
+                if let Some(r) = cluster_rects[s] {
+                    pts.reverse();
+                    trim_start(&mut pts, &r);
+                    pts.reverse();
+                }
+            }
+            if pts.len() >= 2 {
+                let n = pts.len();
+                if let EdgeEnd::Node(_) = e.from {
+                    pts[0] = clip(
+                        fc.nodes[from].shape,
+                        pts[0],
+                        boxes[from].w,
+                        boxes[from].h,
+                        pts[1],
+                    );
+                }
+                if let EdgeEnd::Node(_) = e.to {
+                    pts[n - 1] = clip(
+                        fc.nodes[to].shape,
+                        pts[n - 1],
+                        boxes[to].w,
+                        boxes[to].h,
+                        pts[n - 2],
+                    );
+                }
+            }
+            Some((pts, route.label.map(tf)))
+        })
+        .collect();
+    Drawing {
+        centers,
+        cluster_rects,
+        routes,
+        bounds,
+    }
+}
+
+fn lane_geometry(
+    fc: &Flowchart,
+    o: &RenderOptions,
+    boxes: &[NodeBox],
+    label_boxes: &[Option<TextBox>],
+    titles: &[Label],
+) -> elk::Geometry {
+    let nodes: Vec<_> = boxes
+        .iter()
+        .zip(&fc.nodes)
+        .map(|(node, data)| GNode {
+            w: node.w,
+            h: node.h,
+            cluster: data.subgraph,
+        })
+        .collect();
+    let end = |e: EdgeEnd| match e {
+        EdgeEnd::Node(i) => End::Node(i),
+        EdgeEnd::Subgraph(i) => End::Cluster(i),
+    };
+    let edges: Vec<_> = fc
+        .edges
+        .iter()
+        .zip(label_boxes)
+        .map(|(edge, label)| GEdge {
+            from: end(edge.from),
+            to: end(edge.to),
+            min_len: edge.length,
+            label: label.as_ref().map(label_size),
+        })
+        .collect();
+    let clusters: Vec<_> = fc
+        .subgraphs
+        .iter()
+        .zip(titles)
+        .map(|(cluster, title)| GCluster {
+            parent: cluster.parent,
+            title: (title.width, title.height),
+        })
+        .collect();
+    let extent = |i: usize, w: f64, h: f64, vertical: bool, offset: f64, forward: bool| {
+        let half = if vertical { h / 2.0 } else { w / 2.0 };
+        let cross = if vertical { w / 2.0 } else { h / 2.0 };
+        match boxes[i].shape {
+            NodeShape::Circle | NodeShape::DoubleCircle => {
+                (half * half - offset * offset).max(0.0).sqrt()
+            }
+            NodeShape::Ellipse => half * (1.0 - (offset / cross).powi(2)).max(0.0).sqrt(),
+            NodeShape::Diamond => half * (1.0 - (offset / cross).abs()).max(0.0),
+            shape @ (NodeShape::LeanRight
+            | NodeShape::LeanLeft
+            | NodeShape::TrapezoidBottom
+            | NodeShape::TrapezoidTop) => slanted_extent(shape, w, h, vertical, offset, forward),
+            NodeShape::Hexagon => {
+                let inset = h / 4.0;
+                if vertical {
+                    half * ((cross - offset.abs()) / inset).clamp(0.0, 1.0)
+                } else {
+                    (half - inset * offset.abs() / cross).max(0.0)
+                }
+            }
+            NodeShape::Stadium => {
+                let radius = h / 2.0;
+                let flat = w / 2.0 - radius;
+                if vertical {
+                    (radius * radius - (offset.abs() - flat).max(0.0).powi(2))
+                        .max(0.0)
+                        .sqrt()
+                } else {
+                    flat + (radius * radius - offset * offset).max(0.0).sqrt()
+                }
+            }
+            NodeShape::Odd if !vertical && !forward => {
+                half - h / 4.0 * (1.0 - offset.abs() / cross).max(0.0)
+            }
+            NodeShape::Cylinder if vertical => {
+                let radius = cylinder_ry(w);
+                half - radius + radius * (1.0 - (offset / cross).powi(2)).max(0.0).sqrt()
+            }
+            _ => half,
+        }
+    };
+    super::swimlane::geometry(
+        &Graph {
+            dir: fc.direction,
+            nodes: &nodes,
+            edges: &edges,
+            clusters: &clusters,
+            spacing: Spacing {
+                node: o.node_spacing,
+                rank: o.rank_spacing,
+                edge: 10.0,
+                cluster_padding: CLUSTER_PADDING,
+                title_gap: 4.0,
+                margin: 0.0,
+            },
+            extent: &extent,
+        },
+        &fc.config,
+    )
+}
+
+fn cluster_rect(
+    out: &mut String,
+    class: &str,
+    rect: Rect,
+    o: &RenderOptions,
+    paint: Option<&Paint>,
+) {
+    let (fill, stroke) = paint.map_or(
+        (
+            o.theme.cluster_fill.as_str(),
+            o.theme.cluster_stroke.as_str(),
+        ),
+        |p| (p.fill.as_str(), p.stroke.as_str()),
+    );
+    let _ = write!(
+        out,
+        r#"<rect{class} x="{}" y="{}" width="{}" height="{}" fill="{}" stroke="{}""#,
+        num(rect.x0),
+        num(rect.y0),
+        num(rect.x1 - rect.x0),
+        num(rect.y1 - rect.y0),
+        esc(fill),
+        esc(stroke)
+    );
+    if let Some(paint) = paint {
+        let _ = write!(out, r#" stroke-width="{}""#, esc(&paint.stroke_width));
+        if let Some(dash) = &paint.dash {
+            let _ = write!(out, r#" stroke-dasharray="{}""#, esc(dash));
+        }
+    }
+    out.push_str("/>");
+}
+
+pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
+    let fs = o.font_size;
+    let lh = fs * 1.5;
+    let horizontal = fc.direction.is_horizontal();
+    let swimlane = fc.config.layout.as_deref() == Some("swimlane");
+    let boxes: Vec<NodeBox> = fc
+        .nodes
+        .iter()
+        .map(|n| node_box(n, fs, lh, swimlane))
+        .collect();
+    let label_boxes: Vec<Option<TextBox>> = fc
+        .edges
+        .iter()
+        .map(|e| e.label.as_ref().map(|l| text::measure(l, fs, lh)))
+        .collect();
+    let titles: Vec<Label> = fc
+        .subgraphs
+        .iter()
+        .map(|sg| Label::new(&sg.title, sg.label_type, fs, lh, swimlane))
+        .collect();
+    // Subgraph indices are assigned when a subgraph closes. Follow parent
+    // links so a reopened subgraph also gets the right geometry and paint order.
+    let nclusters = fc.subgraphs.len();
+    let mut children = vec![Vec::new(); nclusters + 1];
+    for (s, sg) in fc.subgraphs.iter().enumerate() {
+        let parent = sg.parent.filter(|&p| p < nclusters).unwrap_or(nclusters);
+        children[parent].push(s);
+    }
+    let mut cluster_order = Vec::with_capacity(nclusters);
+    let mut pending: Vec<usize> = children[nclusters].iter().rev().copied().collect();
+    while let Some(s) = pending.pop() {
+        cluster_order.push(s);
+        pending.extend(children[s].iter().rev().copied());
+    }
+
+    let lane_layout = swimlane.then(|| lane_geometry(fc, o, &boxes, &label_boxes, &titles));
+    let Drawing {
+        centers,
+        cluster_rects,
+        routes,
+        mut bounds,
+    } = if let Some(geo) = &lane_layout {
+        let (x0, y0, x1, y1) = geo.bounds;
+        Drawing {
+            centers: geo.node_rects.iter().map(elk::Rect::center).collect(),
+            cluster_rects: geo
+                .cluster_rects
+                .iter()
+                .map(|rect| {
+                    rect.map(|r| Rect {
+                        x0: r.x,
+                        y0: r.y,
+                        x1: r.x + r.w,
+                        y1: r.y + r.h,
+                    })
+                })
+                .collect(),
+            routes: Vec::new(),
+            bounds: Rect { x0, y0, x1, y1 },
+        }
+    } else {
+        classic_geometry(
+            fc,
+            o,
+            &boxes,
+            &label_boxes,
+            &titles,
+            &cluster_order,
+            &children,
+        )
+    };
+
     let prefix = &o.id_prefix;
     let line = esc(&o.theme.line);
     let mut clusters = String::new();
     for &s in &cluster_order {
         let Some(r) = cluster_rects[s] else { continue };
+        let sg = &fc.subgraphs[s];
+        let lane = swimlane && sg.parent.is_none();
+        let paint = swimlane.then(|| {
+            paint(
+                fc,
+                &sg.classes,
+                &sg.styles,
+                &o.theme.cluster_fill,
+                &o.theme.cluster_stroke,
+                &o.theme.text,
+            )
+        });
+        let color = paint
+            .as_ref()
+            .map_or(o.theme.text.as_str(), |p| p.color.as_str());
+        let classes: String = if swimlane {
+            sg.classes.iter().map(|c| format!(" {}", esc(c))).collect()
+        } else {
+            String::new()
+        };
+        let (lane_class, look) = if lane {
+            (" swimlane", r#" data-look="classic""#)
+        } else {
+            ("", "")
+        };
         let _ = write!(
             clusters,
-            r#"<g class="cluster" id="{}"><rect x="{}" y="{}" width="{}" height="{}" fill="{}" stroke="{}"/>"#,
-            esc(&format!("{prefix}-{}", fc.subgraphs[s].id)),
-            num(r.x0),
-            num(r.y0),
-            num(r.x1 - r.x0),
-            num(r.y1 - r.y0),
-            esc(&o.theme.cluster_fill),
-            esc(&o.theme.cluster_stroke)
+            r#"<g class="cluster{lane_class}{classes}" id="{}"{look}>"#,
+            esc(&format!("{prefix}-{}", sg.id))
         );
         let title = &titles[s];
-        let top = Point {
-            x: (r.x0 + r.x1) / 2.0,
-            y: r.y0 + 4.0 + title.height / 2.0,
-        };
-        text_block(&mut clusters, top, &title.lines, lh, &o.theme.text);
+        if lane {
+            let band = super::swimlane::band(horizontal, title.height);
+            let (header, body) = if horizontal {
+                let split = (r.x0 + band).min(r.x1);
+                (Rect { x1: split, ..r }, Rect { x0: split, ..r })
+            } else {
+                let split = (r.y0 + band).min(r.y1);
+                (Rect { y1: split, ..r }, Rect { y0: split, ..r })
+            };
+            cluster_rect(
+                &mut clusters,
+                r#" class="swimlane-body""#,
+                body,
+                o,
+                paint.as_ref(),
+            );
+            cluster_rect(
+                &mut clusters,
+                r#" class="swimlane-title""#,
+                header,
+                o,
+                paint.as_ref(),
+            );
+            let x = (header.x0 + header.x1) / 2.0;
+            let y = (header.y0 + header.y1) / 2.0;
+            let rotation = if horizontal { " rotate(-90)" } else { "" };
+            let _ = write!(
+                clusters,
+                r#"<g class="swimlane-label" transform="translate({}, {}){rotation}">"#,
+                num(x),
+                num(y)
+            );
+            title.write(&mut clusters, Point::default(), lh, color);
+            clusters.push_str("</g>");
+        } else {
+            cluster_rect(&mut clusters, "", r, o, paint.as_ref());
+            let top = Point {
+                x: (r.x0 + r.x1) / 2.0,
+                y: r.y0 + 4.0 + title.height / 2.0,
+            };
+            title.write(&mut clusters, top, lh, color);
+        }
         clusters.push_str("</g>");
     }
 
     let mut edges = String::new();
     let mut labels = String::new();
     let mut loops_per_node = vec![0usize; fc.nodes.len()];
+    let hops = fc.config.lookup("swimlane", "lineHops");
+    let draw_hops = hops.and_then(|v| v.as_bool()) != Some(false);
+    let hop_gap = hops.and_then(|v| v.as_str()) == Some("gap");
+    let default_curve = fc.default_curve.as_deref().or_else(|| {
+        fc.config
+            .lookup("flowchart", "curve")
+            .and_then(|v| v.as_str())
+    });
     for (i, e) in fc.edges.iter().enumerate() {
-        let Some((from, to)) = ends[i] else { continue };
-        let (path, label_pos) = if e.from == e.to {
-            if let EdgeEnd::Subgraph(_) = e.from {
+        let (path, label_pos) = if let Some(geo) = &lane_layout {
+            let Some(pts) = geo.polylines[i].as_deref().filter(|pts| pts.len() >= 2) else {
                 continue;
-            }
+            };
+            let curve = e.curve.as_deref().or(default_curve);
+            let path = if curve == Some("basis") {
+                basis_path(pts)
+            } else if let Some(path) = draw_hops
+                .then(|| super::swimlane::hopped_path(pts, &geo.polylines[..i], hop_gap))
+                .flatten()
+            {
+                path
+            } else if curve == Some("linear") {
+                linear_path(pts)
+            } else {
+                elk::rounded_path(pts)
+            };
+            (path, geo.label_rects[i].as_ref().map(elk::Rect::center))
+        } else if e.from == e.to {
+            let EdgeEnd::Node(from) = e.from else {
+                continue;
+            };
             let c = centers[from];
             let b = &boxes[from];
             let k = loops_per_node[from] as f64;
@@ -597,42 +1103,10 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
             });
             (d, lp)
         } else {
-            let route = &lay.edges[i];
-            let mut pts: Vec<Point> = route.points.iter().map(|&p| tf(p)).collect();
-            if let EdgeEnd::Subgraph(s) = e.from {
-                if let Some(r) = cluster_rects[s] {
-                    trim_start(&mut pts, &r);
-                }
-            }
-            if let EdgeEnd::Subgraph(s) = e.to {
-                if let Some(r) = cluster_rects[s] {
-                    pts.reverse();
-                    trim_start(&mut pts, &r);
-                    pts.reverse();
-                }
-            }
-            if pts.len() >= 2 {
-                let n = pts.len();
-                if let EdgeEnd::Node(_) = e.from {
-                    pts[0] = clip(
-                        fc.nodes[from].shape,
-                        pts[0],
-                        boxes[from].w,
-                        boxes[from].h,
-                        pts[1],
-                    );
-                }
-                if let EdgeEnd::Node(_) = e.to {
-                    pts[n - 1] = clip(
-                        fc.nodes[to].shape,
-                        pts[n - 1],
-                        boxes[to].w,
-                        boxes[to].h,
-                        pts[n - 2],
-                    );
-                }
-            }
-            (basis_path(&pts), route.label.map(tf))
+            let Some((pts, label)) = &routes[i] else {
+                continue;
+            };
+            (basis_path(pts), *label)
         };
         if e.stroke != Stroke::Invisible {
             let (sw, dash) = match e.stroke {
@@ -640,10 +1114,22 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
                 Stroke::Dotted => ("2", r#" stroke-dasharray="3""#),
                 _ => ("2", ""),
             };
+            let class = if swimlane {
+                r#" class="flowchart-link" data-look="classic""#
+            } else {
+                ""
+            };
             let _ = write!(
                 edges,
-                r#"<path d="{path}" fill="none" stroke="{line}" stroke-width="{sw}"{dash}"#
+                r#"<path{class} d="{path}" fill="none" stroke="{line}" stroke-width="{sw}"{dash}"#
             );
+            if swimlane {
+                let mut style = String::new();
+                super::write_link_styles(&mut style, fc, e);
+                if !style.is_empty() {
+                    let _ = write!(edges, r#" style="{}""#, esc(&style));
+                }
+            }
             if let Some(m) = marker_ref(prefix, e.start) {
                 let _ = write!(edges, r#" marker-start="{m}""#);
             }
@@ -683,22 +1169,55 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
             let _ = write!(attrs, r#" stroke-dasharray="{}""#, esc(d));
         }
         let linked = super::write_link_open(&mut nodes, n);
+        let (classes, look) = if swimlane {
+            (
+                n.classes
+                    .iter()
+                    .map(|class| format!(" {}", esc(class)))
+                    .collect::<String>(),
+                r#" data-look="classic""#,
+            )
+        } else {
+            (String::new(), "")
+        };
         let _ = write!(
             nodes,
-            r#"<g class="node" id="{}">"#,
+            r#"<g class="node{classes}"{look} id="{}">"#,
             esc(&format!("{prefix}-node-{}", n.id))
         );
         if let Some(tooltip) = &n.tooltip {
             let _ = write!(nodes, "<title>{}</title>", esc(tooltip));
         }
         nodes.push_str(&shape_svg(
-            n.shape, centers[i], boxes[i].w, boxes[i].h, &attrs,
+            boxes[i].shape,
+            centers[i],
+            boxes[i].w,
+            boxes[i].h,
+            &attrs,
+            swimlane,
         ));
-        text_block(&mut nodes, centers[i], &boxes[i].text.lines, lh, &p.color);
+        boxes[i].text.write(&mut nodes, centers[i], lh, &p.color);
         nodes.push_str("</g>");
         if linked {
             nodes.push_str("</a>");
         }
+    }
+
+    let title = fc
+        .title
+        .as_deref()
+        .filter(|t| swimlane && !t.trim().is_empty());
+    let mut heading = String::new();
+    if let Some(title) = title {
+        let text = text::measure(title, fs, lh);
+        let center = Point {
+            x: (bounds.x0 + bounds.x1) / 2.0,
+            y: bounds.y0 - text.height / 2.0 - lh / 2.0,
+        };
+        bounds = bounds.union(Rect::around(center, text.width, text.height));
+        heading.push_str(r#"<g class="flowchartTitleText">"#);
+        text_block(&mut heading, center, &text.lines, lh, &o.theme.text);
+        heading.push_str("</g>");
     }
 
     let pad = o.padding;
@@ -707,11 +1226,12 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         bounds.x1 - bounds.x0 + 2.0 * pad,
         bounds.y1 - bounds.y0 + 2.0 * pad,
     );
+    let role = if swimlane { "swimlane" } else { "flowchart" };
     let mut svg = String::new();
     let id = esc(prefix);
     let _ = write!(
         svg,
-        r#"<svg xmlns="http://www.w3.org/2000/svg" id="{id}" class="oxmaid flowchart" width="100%" viewBox="{} {} {} {}" style="max-width: {}px;" role="graphics-document document" aria-roledescription="flowchart""#,
+        r#"<svg xmlns="http://www.w3.org/2000/svg" id="{id}" class="oxmaid flowchart" width="100%" viewBox="{} {} {} {}" style="max-width: {}px;" role="graphics-document document" aria-roledescription="{role}""#,
         num(vx),
         num(vy),
         num(vw),
@@ -753,6 +1273,7 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     ] {
         let _ = write!(svg, r#"<g class="{class}">{body}</g>"#);
     }
+    svg.push_str(&heading);
     svg.push_str("</g></svg>");
     svg
 }

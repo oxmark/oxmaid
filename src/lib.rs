@@ -3,8 +3,9 @@
 //! A Rust port of [Mermaid](https://mermaid.js.org): text to SVG diagrams,
 //! without a browser or JavaScript.
 //!
-//! Ported so far: flowcharts (`flowchart` / `graph`), sequence diagrams
-//! (`sequenceDiagram`) and class diagrams (`classDiagram`).
+//! Oxmaid targets Mermaid 12.3.0. [`detect`] recognizes diagram headers,
+//! [`parse`] exposes typed models, and [`render`] produces SVG. Native
+//! layouts and text measurement can differ from Mermaid's browser output.
 //!
 //! ```
 //! let svg = oxmaid::render("flowchart LR\n  A[Start] --> B{Ok?}\n  B -->|yes| C[End]").unwrap();
@@ -12,22 +13,52 @@
 //! ```
 #![forbid(unsafe_code)]
 
+pub mod agentflow;
+pub mod architecture;
+pub mod block;
+pub mod c4;
 pub mod class;
 pub mod config;
+pub mod cynefin;
 mod dom;
 mod elk;
+pub mod er;
 mod error;
+pub mod event_modeling;
 pub mod flowchart;
 mod font_metrics;
 mod font_metrics_svg;
+pub mod gantt;
+pub mod gitgraph;
+pub mod info;
+pub mod ishikawa;
 mod jison;
+pub mod journey;
+pub mod kanban;
 pub mod layout;
+pub mod mindmap;
 mod options;
+pub mod packet;
+pub mod pie;
 mod purify;
+pub mod quadrant_chart;
+pub mod radar;
+pub mod railroad;
+pub mod requirement;
+pub mod sankey;
 pub mod sequence;
 mod source;
+pub mod state;
 mod svg;
 pub mod text;
+pub mod timeline;
+pub mod tree_view;
+pub mod treemap;
+pub mod usecase;
+pub mod venn;
+pub mod wardley;
+pub mod xychart;
+pub mod zenuml;
 
 pub use error::{Error, ErrorKind};
 pub use options::{RenderOptions, Theme};
@@ -40,7 +71,37 @@ pub type Result<T> = std::result::Result<T, Error>;
 pub enum DiagramKind {
     Flowchart,
     Sequence,
+    ZenUml,
     Class,
+    Wardley,
+    Mindmap,
+    Agentflow,
+    EventModeling,
+    Block,
+    Railroad,
+    GitGraph,
+    UseCase,
+    Cynefin,
+    Architecture,
+    Ishikawa,
+    C4,
+    Treemap,
+    Requirement,
+    State,
+    Er,
+    TreeView,
+    Sankey,
+    Gantt,
+    Venn,
+    Timeline,
+    Journey,
+    Kanban,
+    XYChart,
+    Radar,
+    Quadrant,
+    Packet,
+    Info,
+    Pie,
 }
 
 /// A parsed diagram.
@@ -49,7 +110,37 @@ pub enum DiagramKind {
 pub enum Diagram {
     Flowchart(flowchart::Flowchart),
     Sequence(sequence::SequenceDiagram),
+    ZenUml(zenuml::ZenUml),
     Class(class::ClassDiagram),
+    Wardley(wardley::Wardley),
+    Mindmap(mindmap::Mindmap),
+    Agentflow(agentflow::Agentflow),
+    EventModeling(event_modeling::EventModeling),
+    Block(block::Block),
+    Railroad(railroad::Railroad),
+    GitGraph(gitgraph::GitGraph),
+    UseCase(usecase::UseCase),
+    Cynefin(cynefin::Cynefin),
+    Architecture(architecture::Architecture),
+    Ishikawa(ishikawa::Ishikawa),
+    C4(c4::C4),
+    Treemap(treemap::Treemap),
+    Requirement(requirement::Requirement),
+    State(state::State),
+    Er(er::Er),
+    TreeView(tree_view::TreeView),
+    Sankey(sankey::Sankey),
+    Gantt(gantt::Gantt),
+    Venn(venn::Venn),
+    Timeline(timeline::Timeline),
+    Journey(journey::Journey),
+    Kanban(kanban::Kanban),
+    XYChart(xychart::XYChart),
+    Radar(radar::Radar),
+    Quadrant(quadrant_chart::Quadrant),
+    Packet(packet::Packet),
+    Info(info::Info),
+    Pie(pie::Pie),
 }
 
 impl Diagram {
@@ -57,7 +148,37 @@ impl Diagram {
         match self {
             Diagram::Flowchart(_) => DiagramKind::Flowchart,
             Diagram::Sequence(_) => DiagramKind::Sequence,
+            Diagram::ZenUml(_) => DiagramKind::ZenUml,
             Diagram::Class(_) => DiagramKind::Class,
+            Diagram::Wardley(_) => DiagramKind::Wardley,
+            Diagram::Mindmap(_) => DiagramKind::Mindmap,
+            Diagram::Agentflow(_) => DiagramKind::Agentflow,
+            Diagram::EventModeling(_) => DiagramKind::EventModeling,
+            Diagram::Block(_) => DiagramKind::Block,
+            Diagram::Railroad(_) => DiagramKind::Railroad,
+            Diagram::GitGraph(_) => DiagramKind::GitGraph,
+            Diagram::UseCase(_) => DiagramKind::UseCase,
+            Diagram::Cynefin(_) => DiagramKind::Cynefin,
+            Diagram::Architecture(_) => DiagramKind::Architecture,
+            Diagram::Ishikawa(_) => DiagramKind::Ishikawa,
+            Diagram::C4(_) => DiagramKind::C4,
+            Diagram::Treemap(_) => DiagramKind::Treemap,
+            Diagram::Requirement(_) => DiagramKind::Requirement,
+            Diagram::State(_) => DiagramKind::State,
+            Diagram::Er(_) => DiagramKind::Er,
+            Diagram::TreeView(_) => DiagramKind::TreeView,
+            Diagram::Sankey(_) => DiagramKind::Sankey,
+            Diagram::Gantt(_) => DiagramKind::Gantt,
+            Diagram::Venn(_) => DiagramKind::Venn,
+            Diagram::Timeline(_) => DiagramKind::Timeline,
+            Diagram::Journey(_) => DiagramKind::Journey,
+            Diagram::Kanban(_) => DiagramKind::Kanban,
+            Diagram::XYChart(_) => DiagramKind::XYChart,
+            Diagram::Radar(_) => DiagramKind::Radar,
+            Diagram::Quadrant(_) => DiagramKind::Quadrant,
+            Diagram::Packet(_) => DiagramKind::Packet,
+            Diagram::Info(_) => DiagramKind::Info,
+            Diagram::Pie(_) => DiagramKind::Pie,
         }
     }
 
@@ -66,38 +187,40 @@ impl Diagram {
         match self {
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
+            Diagram::ZenUml(d) => zenuml::render(d, options),
             Diagram::Class(d) => class::render(d, options),
+            Diagram::Wardley(d) => wardley::render(d, options),
+            Diagram::Mindmap(d) => mindmap::render(d, options),
+            Diagram::Agentflow(d) => agentflow::render(d, options),
+            Diagram::EventModeling(d) => event_modeling::render(d, options),
+            Diagram::Block(d) => block::render(d, options),
+            Diagram::Railroad(d) => railroad::render(d, options),
+            Diagram::GitGraph(d) => gitgraph::render(d, options),
+            Diagram::UseCase(d) => usecase::render(d, options),
+            Diagram::Cynefin(d) => cynefin::render(d, options),
+            Diagram::Architecture(d) => architecture::render(d, options),
+            Diagram::Ishikawa(d) => ishikawa::render(d, options),
+            Diagram::C4(d) => c4::render(d, options),
+            Diagram::Treemap(d) => treemap::render(d, options),
+            Diagram::Requirement(d) => requirement::render(d, options),
+            Diagram::State(d) => state::render(d, options),
+            Diagram::Er(d) => er::render(d, options),
+            Diagram::TreeView(d) => tree_view::render(d, options),
+            Diagram::Sankey(d) => sankey::render(d, options),
+            Diagram::Gantt(d) => gantt::render(d, options),
+            Diagram::Venn(d) => venn::render(d, options),
+            Diagram::Timeline(d) => timeline::render(d, options),
+            Diagram::Journey(d) => journey::render(d, options),
+            Diagram::Kanban(d) => kanban::render(d, options),
+            Diagram::XYChart(d) => xychart::render(d, options),
+            Diagram::Radar(d) => radar::render(d, options),
+            Diagram::Quadrant(d) => quadrant_chart::render(d, options),
+            Diagram::Packet(d) => packet::render(d, options),
+            Diagram::Info(d) => info::render(d, options),
+            Diagram::Pie(d) => pie::render(d, options),
         }
     }
 }
-
-/// Known Mermaid types that are not ported yet.
-const NOT_YET_PORTED: &[&str] = &[
-    "stateDiagram",
-    "stateDiagram-v2",
-    "erDiagram",
-    "journey",
-    "gantt",
-    "pie",
-    "quadrantChart",
-    "requirementDiagram",
-    "gitGraph",
-    "C4Context",
-    "C4Container",
-    "C4Component",
-    "C4Dynamic",
-    "C4Deployment",
-    "mindmap",
-    "timeline",
-    "zenuml",
-    "sankey-beta",
-    "xychart-beta",
-    "block-beta",
-    "packet-beta",
-    "kanban",
-    "architecture-beta",
-    "radar-beta",
-];
 
 /// Detects the diagram type from its header.
 pub fn detect(src: &str) -> Result<DiagramKind> {
@@ -108,16 +231,97 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
         .split(|c: char| c.is_whitespace() || c == ';')
         .next()
         .unwrap_or("");
+    let header = keyword.split_once("%%").map_or(keyword, |(name, _)| name);
     match keyword {
         "flowchart" | "graph" | "flowchart-elk" | "swimlane-beta" => Ok(DiagramKind::Flowchart),
-        "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        _ if header == "sequenceDiagram" => Ok(DiagramKind::Sequence),
+        k if k.starts_with("zenuml") => Ok(DiagramKind::ZenUml),
+        k if k.starts_with("wardley-beta") => Ok(DiagramKind::Wardley),
+        k if k.starts_with("mindmap") => Ok(DiagramKind::Mindmap),
+        "agentflow-beta" => Ok(DiagramKind::Agentflow),
+        k if k.starts_with("agentflow-beta%%") => Ok(DiagramKind::Agentflow),
+        "eventmodeling" => Ok(DiagramKind::EventModeling),
+        k if k.starts_with("eventmodeling%%") => Ok(DiagramKind::EventModeling),
+        "block" | "block-beta" => Ok(DiagramKind::Block),
+        k if k.starts_with("block%%") || k.starts_with("block-beta%%") => Ok(DiagramKind::Block),
+        "railroad-beta" | "railroad-ebnf-beta" | "railroad-abnf-beta" | "railroad-peg-beta" => {
+            Ok(DiagramKind::Railroad)
+        }
+        k if k.starts_with("railroad-beta%%")
+            || k.starts_with("railroad-ebnf-beta%%")
+            || k.starts_with("railroad-abnf-beta%%")
+            || k.starts_with("railroad-peg-beta%%") =>
+        {
+            Ok(DiagramKind::Railroad)
+        }
+        "gitGraph" => Ok(DiagramKind::GitGraph),
+        k if k.starts_with("gitGraph:") || k.starts_with("gitGraph%%") => Ok(DiagramKind::GitGraph),
+        "usecase-beta" => Ok(DiagramKind::UseCase),
+        "cynefin-beta" => Ok(DiagramKind::Cynefin),
+        k if k.starts_with("cynefin-beta:") || k.starts_with("cynefin-beta%%") => {
+            Ok(DiagramKind::Cynefin)
+        }
+        "architecture-beta" => Ok(DiagramKind::Architecture),
+        k if k.starts_with("architecture-beta%%") => Ok(DiagramKind::Architecture),
+        _ if header.eq_ignore_ascii_case("ishikawa")
+            || header.eq_ignore_ascii_case("ishikawa-beta") =>
+        {
+            Ok(DiagramKind::Ishikawa)
+        }
+        "C4Context" | "C4Container" | "C4Component" | "C4Dynamic" | "C4Deployment" => {
+            Ok(DiagramKind::C4)
+        }
+        k if k.starts_with("C4Context%%")
+            || k.starts_with("C4Container%%")
+            || k.starts_with("C4Component%%")
+            || k.starts_with("C4Dynamic%%")
+            || k.starts_with("C4Deployment%%") =>
+        {
+            Ok(DiagramKind::C4)
+        }
+        "treemap" | "treemap-beta" => Ok(DiagramKind::Treemap),
+        k if k.starts_with("treemap%%") || k.starts_with("treemap-beta%%") => {
+            Ok(DiagramKind::Treemap)
+        }
+        "requirementDiagram" => Ok(DiagramKind::Requirement),
+        k if k.starts_with("requirementDiagram%%") => Ok(DiagramKind::Requirement),
+        "stateDiagram" | "stateDiagram-v2" => Ok(DiagramKind::State),
+        k if k.starts_with("stateDiagram%%") || k.starts_with("stateDiagram-v2%%") => {
+            Ok(DiagramKind::State)
+        }
+        "erDiagram" => Ok(DiagramKind::Er),
+        k if k.starts_with("erDiagram%%") => Ok(DiagramKind::Er),
+        "treeView-beta" => Ok(DiagramKind::TreeView),
+        k if k.starts_with("treeView-beta%%") => Ok(DiagramKind::TreeView),
+        "sankey" | "sankey-beta" => Ok(DiagramKind::Sankey),
+        k if k.starts_with("sankey%%") || k.starts_with("sankey-beta%%") => Ok(DiagramKind::Sankey),
+        "gantt" => Ok(DiagramKind::Gantt),
+        k if k.starts_with("gantt%%") => Ok(DiagramKind::Gantt),
+        "venn-beta" => Ok(DiagramKind::Venn),
+        k if k.starts_with("venn-beta%%") => Ok(DiagramKind::Venn),
+        "timeline" => Ok(DiagramKind::Timeline),
+        k if k.starts_with("timeline%%") => Ok(DiagramKind::Timeline),
+        "journey" => Ok(DiagramKind::Journey),
+        k if k.starts_with("journey%%") => Ok(DiagramKind::Journey),
+        "kanban" => Ok(DiagramKind::Kanban),
+        k if k.starts_with("kanban%%") => Ok(DiagramKind::Kanban),
+        "xychart" | "xychart-beta" => Ok(DiagramKind::XYChart),
+        k if k.starts_with("xychart%%") || k.starts_with("xychart-beta%%") => {
+            Ok(DiagramKind::XYChart)
+        }
+        "radar-beta" => Ok(DiagramKind::Radar),
+        k if k.starts_with("radar-beta:") || k.starts_with("radar-beta%%") => {
+            Ok(DiagramKind::Radar)
+        }
+        "quadrantChart" => Ok(DiagramKind::Quadrant),
+        k if k.starts_with("quadrantChart%%") => Ok(DiagramKind::Quadrant),
+        "packet" | "packet-beta" => Ok(DiagramKind::Packet),
+        k if k.starts_with("packet%%") || k.starts_with("packet-beta") => Ok(DiagramKind::Packet),
+        "info" => Ok(DiagramKind::Info),
+        k if k.starts_with("info%%") => Ok(DiagramKind::Info),
+        "pie" => Ok(DiagramKind::Pie),
+        k if k.starts_with("pie%%") => Ok(DiagramKind::Pie),
         k if k.starts_with("classDiagram") => Ok(DiagramKind::Class),
-        k if NOT_YET_PORTED.contains(&k) => Err(Error::new(
-            ErrorKind::UnsupportedDiagram,
-            first.number,
-            first.offset + 1,
-            format!("`{k}` diagrams are not supported yet"),
-        )),
         k => Err(Error::new(
             ErrorKind::UnknownDiagram,
             first.number,
@@ -132,7 +336,37 @@ pub fn parse(src: &str) -> Result<Diagram> {
     match detect(src)? {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
+        DiagramKind::ZenUml => zenuml::parse(src).map(Diagram::ZenUml),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
+        DiagramKind::Wardley => wardley::parse(src).map(Diagram::Wardley),
+        DiagramKind::Mindmap => mindmap::parse(src).map(Diagram::Mindmap),
+        DiagramKind::Agentflow => agentflow::parse(src).map(Diagram::Agentflow),
+        DiagramKind::EventModeling => event_modeling::parse(src).map(Diagram::EventModeling),
+        DiagramKind::Block => block::parse(src).map(Diagram::Block),
+        DiagramKind::Railroad => railroad::parse(src).map(Diagram::Railroad),
+        DiagramKind::GitGraph => gitgraph::parse(src).map(Diagram::GitGraph),
+        DiagramKind::UseCase => usecase::parse(src).map(Diagram::UseCase),
+        DiagramKind::Cynefin => cynefin::parse(src).map(Diagram::Cynefin),
+        DiagramKind::Architecture => architecture::parse(src).map(Diagram::Architecture),
+        DiagramKind::Ishikawa => ishikawa::parse(src).map(Diagram::Ishikawa),
+        DiagramKind::C4 => c4::parse(src).map(Diagram::C4),
+        DiagramKind::Treemap => treemap::parse(src).map(Diagram::Treemap),
+        DiagramKind::Requirement => requirement::parse(src).map(Diagram::Requirement),
+        DiagramKind::State => state::parse(src).map(Diagram::State),
+        DiagramKind::Er => er::parse(src).map(Diagram::Er),
+        DiagramKind::TreeView => tree_view::parse(src).map(Diagram::TreeView),
+        DiagramKind::Sankey => sankey::parse(src).map(Diagram::Sankey),
+        DiagramKind::Gantt => gantt::parse(src).map(Diagram::Gantt),
+        DiagramKind::Venn => venn::parse(src).map(Diagram::Venn),
+        DiagramKind::Timeline => timeline::parse(src).map(Diagram::Timeline),
+        DiagramKind::Journey => journey::parse(src).map(Diagram::Journey),
+        DiagramKind::Kanban => kanban::parse(src).map(Diagram::Kanban),
+        DiagramKind::XYChart => xychart::parse(src).map(Diagram::XYChart),
+        DiagramKind::Radar => radar::parse(src).map(Diagram::Radar),
+        DiagramKind::Quadrant => quadrant_chart::parse(src).map(Diagram::Quadrant),
+        DiagramKind::Packet => packet::parse(src).map(Diagram::Packet),
+        DiagramKind::Info => info::parse(src).map(Diagram::Info),
+        DiagramKind::Pie => pie::parse(src).map(Diagram::Pie),
     }
 }
 

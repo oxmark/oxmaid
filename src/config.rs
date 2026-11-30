@@ -192,21 +192,28 @@ fn strip_comment(line: &str) -> &str {
 /// Parses a YAML block mapping (indentation based). Flow mappings
 /// (`{ a: 1 }`) on a value are handled by the JSON-ish parser.
 pub(crate) fn parse_yaml(src: &str) -> Value {
-    let lines: Vec<(usize, &str)> = src
-        .lines()
-        .map(strip_comment)
-        .filter(|l| !l.trim().is_empty())
-        .map(|l| (l.len() - l.trim_start().len(), l.trim()))
-        .collect();
+    let lines: Vec<_> = src.split_inclusive('\n').collect();
     let mut i = 0;
     yaml_block(&lines, &mut i, 0)
 }
 
-fn yaml_block(lines: &[(usize, &str)], i: &mut usize, indent: usize) -> Value {
+fn yaml_indent(line: &str) -> usize {
+    line.len() - line.trim_start().len()
+}
+
+fn yaml_entry(line: &str) -> Option<(usize, &str)> {
+    let text = strip_comment(line).trim();
+    (!text.is_empty()).then(|| (yaml_indent(line), text))
+}
+
+fn yaml_block(lines: &[&str], i: &mut usize, indent: usize) -> Value {
     let mut map = BTreeMap::new();
     let mut list = Vec::new();
-    while *i < lines.len() {
-        let (ind, text) = lines[*i];
+    while let Some(line) = lines.get(*i) {
+        let Some((ind, text)) = yaml_entry(line) else {
+            *i += 1;
+            continue;
+        };
         if ind < indent {
             break;
         }
@@ -224,8 +231,11 @@ fn yaml_block(lines: &[(usize, &str)], i: &mut usize, indent: usize) -> Value {
             .unwrap_or_else(|| key.trim().to_string());
         let rest = rest.trim();
         let value = if rest.is_empty() {
-            match lines.get(*i) {
-                Some(&(next, _)) if next > ind => yaml_block(lines, i, next),
+            while lines.get(*i).is_some_and(|line| yaml_entry(line).is_none()) {
+                *i += 1;
+            }
+            match lines.get(*i).and_then(|line| yaml_entry(line)) {
+                Some((next, _)) if next > ind => yaml_block(lines, i, next),
                 _ => Value::Null,
             }
         } else if rest.starts_with('{') {
@@ -235,16 +245,8 @@ fn yaml_block(lines: &[(usize, &str)], i: &mut usize, indent: usize) -> Value {
                 yaml: true,
             };
             p.object().unwrap_or(Value::Null)
-        } else if rest == "|" || rest == ">" {
-            let mut text = Vec::new();
-            while let Some(&(next, t)) = lines.get(*i) {
-                if next <= ind {
-                    break;
-                }
-                text.push(t);
-                *i += 1;
-            }
-            Value::Str(text.join(if rest == "|" { "\n" } else { " " }))
+        } else if is_yaml_block_scalar(rest) {
+            Value::Str(yaml_block_scalar(lines, i, ind, rest))
         } else {
             scalar(rest)
         };
@@ -255,6 +257,78 @@ fn yaml_block(lines: &[(usize, &str)], i: &mut usize, indent: usize) -> Value {
     } else {
         Value::Map(map)
     }
+}
+
+fn yaml_block_scalar(lines: &[&str], i: &mut usize, parent: usize, header: &str) -> String {
+    let indent = header
+        .bytes()
+        .find(u8::is_ascii_digit)
+        .map(|digit| parent + usize::from(digit - b'0'))
+        .or_else(|| {
+            lines[*i..]
+                .iter()
+                .find(|line| !line.trim().is_empty())
+                .map(|line| yaml_indent(line))
+                .filter(|&indent| indent > parent)
+        })
+        .unwrap_or(parent + 1);
+    let start = *i;
+    while lines
+        .get(*i)
+        .is_some_and(|line| line.trim().is_empty() || yaml_indent(line) >= indent)
+    {
+        *i += 1;
+    }
+    let body = &lines[start..*i];
+    let folded = header.starts_with('>');
+    let mut value = String::new();
+    let mut previous: Option<(usize, bool)> = None;
+    for (index, line) in body.iter().enumerate() {
+        let raw = line.trim_end_matches(['\r', '\n']);
+        let text = raw.get(indent..).unwrap_or("");
+        if text.is_empty() {
+            continue;
+        }
+        let more_indented = text.starts_with(char::is_whitespace);
+        if let Some((before, previous_indented)) = previous {
+            let breaks = index - before;
+            if folded && !previous_indented && !more_indented {
+                if breaks == 1 {
+                    value.push(' ');
+                } else {
+                    value.extend(std::iter::repeat('\n').take(breaks - 1));
+                }
+            } else {
+                value.extend(std::iter::repeat('\n').take(breaks));
+            }
+        } else {
+            value.extend(std::iter::repeat('\n').take(index));
+        }
+        value.push_str(text);
+        previous = Some((index, more_indented));
+    }
+    let last_break = body.last().is_some_and(|line| line.ends_with('\n'));
+    let lines_after = body
+        .len()
+        .saturating_sub(previous.map_or(1, |(index, _)| index + 1));
+    let breaks = lines_after + usize::from(last_break);
+    let keep = if header.contains('+') {
+        breaks
+    } else {
+        usize::from(!header.contains('-') && previous.is_some() && breaks > 0)
+    };
+    value.extend(std::iter::repeat('\n').take(keep));
+    value
+}
+
+fn is_yaml_block_scalar(header: &str) -> bool {
+    matches!(
+        header.as_bytes(),
+        [b'|' | b'>']
+            | [b'|' | b'>', b'+' | b'-' | b'1'..=b'9']
+            | [b'|' | b'>', b'+' | b'-', b'1'..=b'9']
+            | [b'|' | b'>', b'1'..=b'9', b'+' | b'-']
+    )
 }
 
 /// A tolerant JSON / JSON5 reader: single or double quotes, bare keys.
@@ -638,6 +712,43 @@ mod tests {
             doc.path("config.items"),
             Some(&Value::List(vec![Value::Num(1.0), Value::Num(2.0)]))
         );
+    }
+
+    #[test]
+    fn block_scalar_headers_keep_indented_keys_in_the_scalar() {
+        let doc = parse_yaml("description: >-\n  case description\n  title: not a diagram title\ntitle: |2-\n  First line\n  Second line");
+        assert_eq!(
+            doc.get("description").and_then(Value::as_str),
+            Some("case description title: not a diagram title")
+        );
+        assert_eq!(
+            doc.get("title").and_then(Value::as_str),
+            Some("First line\nSecond line")
+        );
+    }
+
+    #[test]
+    fn yaml_block_scalars_keep_content_and_line_breaks() {
+        let source = "---\ntitle: |- # header comment\n  Team #1 dashboard\n\n  Update\n---\nflowchart LR\nA --> B";
+        let crate::Diagram::Flowchart(chart) = crate::parse(source).unwrap() else {
+            panic!("expected flowchart");
+        };
+        assert_eq!(chart.title.as_deref(), Some("Team #1 dashboard\n\nUpdate"));
+
+        let doc = parse_yaml("fold: >-\n  first\n  second\n\n  third\n    indented\n\n  fourth\nclip: |\n  # literal\n\nkeep: |2+\n  four\n\nnext: value # comment\n");
+        for (key, value) in [
+            ("fold", "first second\nthird\n  indented\n\nfourth"),
+            ("clip", "# literal\n"),
+            ("keep", "four\n\n"),
+            ("next", "value"),
+        ] {
+            assert_eq!(doc.get(key).and_then(Value::as_str), Some(value), "{key}");
+        }
+        let retained = "---\ntitle: |+\n  last line\n\n---\nflowchart LR\nA --> B";
+        let crate::Diagram::Flowchart(chart) = crate::parse(retained).unwrap() else {
+            panic!("expected flowchart");
+        };
+        assert_eq!(chart.title.as_deref(), Some("last line\n\n"));
     }
 
     #[test]
