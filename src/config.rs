@@ -134,6 +134,7 @@ impl DiagramConfig {
             }
         }
         raw.merge(init);
+        sanitize_directive(&mut raw);
         let pick = |key: &str| {
             raw.path(&format!("{diagram}.{key}"))
                 .or_else(|| raw.get(key))
@@ -147,6 +148,107 @@ impl DiagramConfig {
         }
         cfg
     }
+}
+
+/// Mermaid's `sanitizeDirective`, minus its check of key names against the
+/// configuration schema: drops `__*`/`proto`/`constr` keys and nulls,
+/// blanks theme variables with characters outside
+/// `[\d "#%(),.;A-Za-z]`, and replaces unbalanced `themeCSS`/`fontFamily`
+/// values.
+fn sanitize_directive(v: &mut Value) {
+    let Value::Map(m) = v else { return };
+    m.retain(|k, v| {
+        !(k.starts_with("__") || k.contains("proto") || k.contains("constr"))
+            && crate::config_keys::CONFIG_KEYS
+                .binary_search(&k.as_str())
+                .is_ok()
+            && !matches!(v, Value::Null)
+    });
+    for (k, v) in m.iter_mut() {
+        match v {
+            Value::Map(d)
+                if matches!(
+                    k.as_str(),
+                    "nodeColors" | "filenameIcons" | "extensionIcons"
+                ) =>
+            {
+                let color = |s: &str| {
+                    let s = s.to_ascii_lowercase();
+                    let inner = |p: &str| {
+                        s.strip_prefix(p)
+                            .and_then(|r| r.strip_suffix(')'))
+                            .is_some_and(|r| {
+                                !r.is_empty()
+                                    && r.chars()
+                                        .all(|c| c.is_ascii_digit() || " \t\n%,.".contains(c))
+                            })
+                    };
+                    s.strip_prefix('#').is_some_and(|h| {
+                        (3..=8).contains(&h.len()) && h.chars().all(|c| c.is_ascii_hexdigit())
+                    }) || inner("rgb(")
+                        || inner("hsl(")
+                        || (!s.is_empty() && s.chars().all(|c| c.is_ascii_lowercase()))
+                };
+                let icon = |s: &str| {
+                    let word = |w: &str| {
+                        !w.is_empty()
+                            && w.chars()
+                                .all(|c| c.is_ascii_alphanumeric() || "_-".contains(c))
+                    };
+                    match s.split_once(':') {
+                        Some((a, b)) => word(a) && word(b),
+                        None => word(s),
+                    }
+                };
+                let nodes = k == "nodeColors";
+                d.retain(|dk, dv| {
+                    !(dk.starts_with("__") || dk.contains("proto") || dk.contains("constr"))
+                        && matches!(dv, Value::Str(s) if if nodes { color(s) } else { icon(s) })
+                });
+            }
+            Value::Map(_) => sanitize_directive(v),
+            Value::List(items) => items.iter_mut().for_each(sanitize_directive),
+            Value::Str(s)
+                if ["themeCSS", "fontFamily", "altFontFamily"]
+                    .iter()
+                    .any(|c| k.contains(c)) =>
+            {
+                *s = sanitize_css(s);
+            }
+            _ => {}
+        }
+    }
+    if let Some(Value::Map(vars)) = m.get_mut("themeVariables") {
+        for v in vars.values_mut() {
+            if let Value::Str(s) = v {
+                let ok = !s.is_empty()
+                    && s.chars()
+                        .all(|c| c.is_ascii_alphanumeric() || " \"#%(),.;".contains(c));
+                if !ok {
+                    s.clear();
+                }
+            }
+        }
+    }
+}
+
+/// Mermaid's `sanitizeCss`: CSS with unbalanced braces is replaced.
+fn sanitize_css(s: &str) -> String {
+    let (mut open, mut close) = (0, 0);
+    for c in s.chars() {
+        if open < close {
+            return "{ /* ERROR: Unbalanced CSS */ }".into();
+        }
+        match c {
+            '{' => open += 1,
+            '}' => close += 1,
+            _ => {}
+        }
+    }
+    if open != close {
+        return "{ /* ERROR: Unbalanced CSS */ }".into();
+    }
+    s.to_string()
 }
 
 fn scalar_string(v: &Value) -> Option<String> {

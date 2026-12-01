@@ -1,0 +1,36 @@
+>>> ---\ndescription: >-\n  Two parallel paths (a->b->c->d->e and x->c->y) sharing node c, at a fixed\n  width of 410 with useMaxWidth disabled, so node x-positions are deterministic.\n  sankey.nodeAlignment is set to "left".\nconfig:\n  sankey:\n    nodeAlignment: left\n    width: 410\n    useMaxWidth: false\n---\nsankey\n\n  a,b,8\n  b,c,8\n  c,d,8\n  d,e,8\n\n  x,c,4\n  c,y,4\n
+37052b5fc3788bbe	6744	gap
+>>> ---\ndescription: >-\n  Two parallel paths (a->b->c->d->e and x->c->y) sharing node c, at a fixed\n  width of 410 with useMaxWidth disabled, so node x-positions are deterministic.\n  sankey.nodeAlignment is set to "right".\nconfig:\n  sankey:\n    nodeAlignment: right\n    width: 410\n    useMaxWidth: false\n---\nsankey\n\n  a,b,8\n  b,c,8\n  c,d,8\n  d,e,8\n\n  x,c,4\n  c,y,4\n
+8bc804eec1dd8f43	6746	gap
+>>> ---\ndescription: >-\n  Two parallel paths (a->b->c->d->e and x->c->y) sharing node c, at a fixed\n  width of 410 with useMaxWidth disabled, so node x-positions are deterministic.\n  sankey.nodeAlignment is set to "center".\nconfig:\n  sankey:\n    nodeAlignment: center\n    width: 410\n    useMaxWidth: false\n---\nsankey\n\n  a,b,8\n  b,c,8\n  c,d,8\n  d,e,8\n\n  x,c,4\n  c,y,4\n
+f1c03e26f0101cd7	6732	gap
+>>> ---\ndescription: >-\n  A two-link sankey chain (a->b->c) with sankey.nodeColors explicitly set for\n  both a and b.\nconfig:\n  sankey:\n    nodeColors:\n      a: '#ff0000'\n      b: '#00ff00'\n---\nsankey\n  a,b,10\n  b,c,20\n
+2b9472230a4d3a8b	3860	gap
+>>> ---\ndescription: >-\n  A single a->b sankey link with sankey.nodeWidth set to 20 (double the default)\n  and useMaxWidth disabled.\nconfig:\n  sankey:\n    nodeWidth: 20\n    useMaxWidth: false\n---\nsankey\n  a,b,10\n
+6a71978f55069285	3296	gap
+>>> ---\ndescription: >-\n  A single a->b sankey link with no explicit nodeWidth (defaults to 10) and\n  useMaxWidth disabled — baseline companion to custom-node-width.mmd.\nconfig:\n  sankey:\n    useMaxWidth: false\n---\nsankey\n  a,b,10\n
+1432b4b87f572857	3296	gap
+>>> ---\ndescription: >-\n  A two-link sankey chain (a->b->c) with sankey.nodeColors set only for node a —\n  node b (and c) are expected to fall back to the default palette rather than\n  reuse a's colour.\nconfig:\n  sankey:\n    nodeColors:\n      a: '#ff0000'\n---\nsankey\n  a,b,10\n  b,c,20\n
+bd78e72166b5d1f4	3860	gap
+>>> ---\ndescription: >-\n  Two parallel paths (a->b->c->d->e and x->c->y) sharing node c, at a fixed\n  width of 410 with useMaxWidth disabled, so node x-positions are deterministic.\n  sankey.nodeAlignment is set to "justify".\nconfig:\n  sankey:\n    nodeAlignment: justify\n    width: 410\n    useMaxWidth: false\n---\nsankey\n\n  a,b,8\n  b,c,8\n  c,d,8\n  d,e,8\n\n  x,c,4\n  c,y,4\n
+22be89e3441d69fa	6900	gap
+>>> ---\ndescription: >-\n  A two-link sankey chain (a->b->c) with an empty sankey config object —\n  verifies the legacy (plain) label style is the default when labelStyle is not\n  set.\nconfig:\n  sankey: {}\n---\nsankey\n  a,b,10\n  b,c,10\n
+50de1b926b6e50c2	3860	gap
+>>> ---\ndescription: >-\n  A two-link sankey chain (a->b->c) with sankey.labelStyle explicitly set to\n  "legacy" — plain text labels, no background/foreground outline classes.\nconfig:\n  sankey:\n    labelStyle: legacy\n---\nsankey\n  a,b,10\n  b,c,10\n
+50de1b926b6e50c2	3860	gap
+>>> ---\ndescription: >-\n  A single a->b sankey link, with sankey.linkColor set to "gradient" — the link\n  is expected to be painted with a linear gradient from source to target colour.\nconfig:\n  sankey:\n    linkColor: gradient\n---\nsankey\n  a,b,10\n
+fceb72d8865f086f	3310	gap
+>>> ---\ndescription: >-\n  A single a->b sankey link, with sankey.linkColor set to "source" — the link is\n  expected to take its source node's fill colour.\nconfig:\n  sankey:\n    linkColor: source\n---\nsankey\n  a,b,10\n
+0cbbece268c06716	3098	gap
+>>> ---\ndescription: >-\n  A single a->b sankey link, with sankey.linkColor set to "target" — the link is\n  expected to take its target node's fill colour.\nconfig:\n  sankey:\n    linkColor: target\n---\nsankey\n  a,b,10\n
+1130c70d053aef8d	3098	gap
+>>> ---\ndescription: A single a->b sankey link, with sankey.linkColor set to an explicit hex value.\nconfig:\n  sankey:\n    linkColor: '#636465'\n---\nsankey\n  a,b,10\n
+b23371f6dcc6b951	3098	gap
+>>> ---\ndescription: >-\n  A two-link sankey chain (a->b->c) with sankey.labelStyle set to "outlined" —\n  labels get background and foreground outline elements.\nconfig:\n  sankey:\n    labelStyle: outlined\n---\nsankey\n  a,b,10\n  b,c,10\n
+229aef0a118d6181	4209	gap
+>>> ---\ndescription: >-\n  Minimal sankey-beta diagram with a single CSV link between two nodes, no\n  config overrides.\n---\nsankey-beta\n\n  sourceNode,targetNode,10\n
+4963c9457e565348	3328	gap
+>>> ---\ndescription: >-\n  Sankey diagram of an Apple-style financial flow (product lines into\n  Revenue, through Cost of Revenue, Gross Profit, Op Expenses/Profit, Tax,\n  Net Profit) exercising the full set of sankey config options: explicit\n  width/height, outlined label style, showValues, a $/B prefix/suffix, and\n  per-node custom colors. Superset of should-render-labels-with-apple-\n  style-outlined-text.mmd, which uses the same link data but only sets\n  width/height/labelStyle.\nconfig:\n  sankey:\n    width: 800\n    height: 500\n    labelStyle: outlined\n    showValues: true\n    prefix: $\n    suffix: B\n    nodeColors:\n      iPhone: '#6e6e73'\n      Mac: '#6e6e73'\n      iPad: '#6e6e73'\n      Wearables: '#6e6e73'\n      Products: '#6e6e73'\n      Services: '#6e6e73'\n      Revenue: '#424245'\n      Cost of Revenue: '#ff3b30'\n      Gross Profit: '#34c759'\n      Op Expenses: '#ff3b30'\n      Op Profit: '#34c759'\n      Tax: '#ff3b30'\n      Net Profit: '#34c759'\n---\nsankey\n\n  iPhone,Products,205\n  Mac,Products,40\n  iPad,Products,29\n  Wearables,Products,41\n  Products,Revenue,315\n  Services,Revenue,78\n  Revenue,Cost of Revenue,223\n  Revenue,Gross Profit,170\n  Gross Profit,Op Expenses,51\n  Gross Profit,Op Profit,119\n  Op Profit,Tax,19\n  Op Profit,Net Profit,100\n
+f270457da1af22d4	12762	gap
+>>> ---\ndescription: >-\n  Sankey diagram of the same Apple-style financial flow data as should-\n  render-complete-financial-flow-with-custom-colors.mmd, but only setting\n  width/height and labelStyle: outlined (no showValues, prefix/suffix, or\n  per-node colors), isolating the outlined-label-text rendering path.\nconfig:\n  sankey:\n    width: 800\n    height: 500\n    labelStyle: outlined\n---\nsankey\n\n  iPhone,Products,205\n  Mac,Products,40\n  iPad,Products,29\n  Wearables,Products,41\n  Products,Revenue,315\n  Services,Revenue,78\n  Revenue,Cost of Revenue,223\n  Revenue,Gross Profit,170\n  Gross Profit,Op Expenses,51\n  Gross Profit,Op Profit,119\n  Op Profit,Tax,19\n  Op Profit,Net Profit,100\n
+319fde50dc42cb5d	12721	gap

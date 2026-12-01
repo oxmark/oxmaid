@@ -1,10 +1,11 @@
 //! Packet diagrams (`packet` and `packet-beta`).
 
-use std::{borrow::Cow, fmt::Write};
-
 use crate::config::{DiagramConfig, Value};
+use crate::doc;
+use crate::dom::{js_num, Dom};
 use crate::source::{self, decode_entity_markers, Prepared};
-use crate::svg::{esc, safe_css_value};
+use crate::styles::{fill_with, stylesheet, user_styles, StyleOptions};
+use crate::theme::Theme;
 use crate::{Error, ErrorKind, RenderOptions, Result};
 
 const MAX_ROWS: u64 = 10_000;
@@ -345,19 +346,47 @@ impl Geometry {
     }
 }
 
-fn packet_style<'a>(config: &'a DiagramConfig, key: &str, default: &'a str) -> Cow<'a, str> {
-    let variables = config
-        .raw
-        .as_ref()
-        .and_then(|raw| raw.path("themeVariables.packet"));
-    match variables.and_then(|style| style.get(key)) {
-        Some(Value::Str(value)) => safe_css_value(value).unwrap_or(default).into(),
-        Some(Value::Num(value)) if value.is_finite() => value.to_string().into(),
-        _ => default.into(),
-    }
-}
+const STYLES: &str = r#"
+	.packetByte {
+		font-size: ${options.byteFontSize};
+	}
+	.packetByte.start {
+		fill: ${options.startByteColor};
+	}
+	.packetByte.end {
+		fill: ${options.endByteColor};
+	}
+	.packetLabel {
+		fill: ${options.labelColor};
+		font-size: ${options.labelFontSize};
+	}
+	.packetTitle {
+		fill: ${options.titleColor};
+		font-size: ${options.titleFontSize};
+	}
+	.packetBlock {
+		stroke: ${options.blockStrokeColor};
+		stroke-width: ${options.blockStrokeWidth};
+		fill: ${options.blockFillColor};
+	}
+	"#;
 
-/// Renders a packet diagram to SVG.
+/// The style defaults of Mermaid's packet `styles.ts`, overridden by the
+/// `packet` theme variable.
+const STYLE_DEFAULTS: &[(&str, &str)] = &[
+    ("byteFontSize", "10px"),
+    ("startByteColor", "black"),
+    ("endByteColor", "black"),
+    ("labelColor", "black"),
+    ("labelFontSize", "12px"),
+    ("titleColor", "black"),
+    ("titleFontSize", "14px"),
+    ("blockStrokeColor", "black"),
+    ("blockStrokeWidth", "1"),
+    ("blockFillColor", "#efefef"),
+];
+
+/// Renders a packet diagram to SVG, as Mermaid 12.3's packet renderer.
 pub fn render(packet: &Packet, options: &RenderOptions) -> String {
     let geometry = Geometry::new(&packet.config);
     let Geometry {
@@ -370,87 +399,48 @@ pub fn render(packet: &Packet, options: &RenderOptions) -> String {
         descending,
         use_max_width,
     } = geometry;
+    let id = options.id_prefix.as_str();
+    let svg_id = format!("#{id}");
+    let theme = Theme::resolve(&packet.config, "packet");
+    let style_options = StyleOptions {
+        theme: &theme,
+        look: packet.config.look.as_deref().unwrap_or("classic"),
+        svg_id: &svg_id,
+    };
+    let overrides = theme.get("packet");
+    let diagram_css = fill_with(STYLES, &mut |expr| {
+        let key = expr.strip_prefix("options.").unwrap_or(expr);
+        match overrides.get(key) {
+            v if !v.is_nullish() => v.to_js_string(),
+            _ => STYLE_DEFAULTS
+                .iter()
+                .find(|(k, _)| *k == key)
+                .map_or_else(String::new, |(_, v)| (*v).to_string()),
+        }
+    });
+    let css = stylesheet(&style_options, &diagram_css, &user_styles(&packet.config));
+
     let row_pitch = row_height + padding_y;
     let rows = packet.fields.last().map_or(0, |field| {
         (field.end.min(MAX_BIT) / bits_per_row).min(MAX_ROWS - 1) + 1
     });
     let title = packet.title.as_deref().unwrap_or("");
     let width = bit_width * bits_per_row as f64 + 2.0;
-    let height = row_pitch * rows as f64
-        + if title.is_empty() {
-            padding_y
-        } else {
-            row_pitch
-        };
-    let id = esc(&options.id_prefix);
-    let theme = packet.config.theme.as_deref();
-    let (ink, block_fill) = match theme {
-        Some("dark") => ("#e0dfdf", "#333"),
-        Some("forest") => ("#321b67", "#cde498"),
-        _ => ("black", "#efefef"),
-    };
-    let style = |key, default| packet_style(&packet.config, key, default);
-    let byte_size = style("byteFontSize", "10px");
-    let start_color = style("startByteColor", ink);
-    let end_color = style("endByteColor", ink);
-    let label_color = style("labelColor", ink);
-    let label_size = style("labelFontSize", "12px");
-    let title_color = style("titleColor", ink);
-    let title_size = style("titleFontSize", "14px");
-    let block_stroke = style("blockStrokeColor", ink);
-    let stroke_width = style("blockStrokeWidth", "1");
-    let block_fill = style("blockFillColor", block_fill);
-    let (default_font, default_font_size) = match theme {
-        Some("neo" | "neo-dark") => ("arial, sans-serif", "14px"),
-        Some("redux" | "redux-dark" | "redux-color" | "redux-dark-color") => {
-            ("\"Recursive Variable\", arial, sans-serif", "14px")
-        }
-        _ => ("\"trebuchet ms\", verdana, arial, sans-serif", "16px"),
-    };
-    let variable = |name| packet.config.raw.as_ref()?.get("themeVariables")?.get(name);
-    let font = variable("fontFamily")
-        .or_else(|| packet.config.lookup("packet", "fontFamily"))
-        .and_then(Value::as_str)
-        .unwrap_or(default_font);
-    let font_size = variable("fontSize")
-        .and_then(Value::as_str)
-        .and_then(safe_css_value)
-        .unwrap_or(default_font_size);
-    let mut svg = String::new();
-    let _ = write!(
-        svg,
-        r#"<svg id="{id}" xmlns="http://www.w3.org/2000/svg" role="graphics-document document" aria-roledescription="packet" viewBox="0 0 {width} {height}" font-family="{}" font-size="{font_size}""#,
-        esc(font)
+    let height = row_pitch * (rows as f64 + 1.0) - if title.is_empty() { row_height } else { 0.0 };
+    let mut dom = doc::root(id);
+    dom.attr(
+        Dom::ROOT,
+        "viewBox",
+        format!("0 0 {} {}", js_num(width), js_num(height)),
     );
-    if use_max_width {
-        let _ = write!(svg, r#" width="100%" style="max-width: {width}px;""#);
-    } else {
-        let _ = write!(svg, r#" width="{width}" height="{height}""#);
-    }
-    let acc_title = packet.acc_title.as_deref().filter(|text| !text.is_empty());
-    let acc_descr = packet.acc_descr.as_deref().filter(|text| !text.is_empty());
-    if acc_title.is_some() {
-        let _ = write!(svg, r#" aria-labelledby="chart-title-{id}""#);
-    }
-    if acc_descr.is_some() {
-        let _ = write!(svg, r#" aria-describedby="chart-desc-{id}""#);
-    }
-    svg.push('>');
-    if let Some(text) = acc_title {
-        let _ = write!(svg, r#"<title id="chart-title-{id}">{}</title>"#, esc(text));
-    }
-    if let Some(text) = acc_descr {
-        let _ = write!(svg, r#"<desc id="chart-desc-{id}">{}</desc>"#, esc(text));
-    }
-    svg.push_str("<g></g>");
+    doc::configure_size(&mut dom, js_num(height), js_num(width), use_max_width);
 
     let mut fields = packet.fields.iter().peekable();
     for row in 0..rows {
         let first = row * bits_per_row;
         let last = first + bits_per_row - 1;
         let y = row as f64 * row_pitch + padding_y;
-        let label_y = y + row_height / 2.0;
-        svg.push_str("<g>");
+        let g = dom.append(Dom::ROOT, "g");
         while let Some(field) = fields.peek().filter(|field| field.start <= last) {
             let start = field.start.max(first);
             let end = field.end.min(last);
@@ -466,12 +456,19 @@ pub fn render(packet: &Packet, options: &RenderOptions) -> String {
             };
             let x = col as f64 * bit_width + 1.0;
             let field_width = bits as f64 * bit_width - padding_x;
-            let center = x + field_width / 2.0;
-            let _ = write!(
-                svg,
-                r#"<rect x="{x}" y="{y}" width="{field_width}" height="{row_height}" class="packetBlock" stroke="{block_stroke}" stroke-width="{stroke_width}" fill="{block_fill}"></rect><text x="{center}" y="{label_y}" class="packetLabel" fill="{label_color}" font-size="{label_size}" dominant-baseline="middle" text-anchor="middle">{}</text>"#,
-                esc(&field.label)
-            );
+            let rect = dom.append(g, "rect");
+            dom.num(rect, "x", x)
+                .num(rect, "y", y)
+                .num(rect, "width", field_width)
+                .num(rect, "height", row_height)
+                .attr(rect, "class", "packetBlock");
+            let label = dom.append(g, "text");
+            dom.num(label, "x", x + field_width / 2.0)
+                .num(label, "y", y + row_height / 2.0)
+                .attr(label, "class", "packetLabel")
+                .attr(label, "dominant-baseline", "middle")
+                .attr(label, "text-anchor", "middle")
+                .text(label, field.label.clone());
             if show_bits {
                 let number_y = y - 2.0;
                 let (leading, trailing) = if descending {
@@ -479,21 +476,22 @@ pub fn render(packet: &Packet, options: &RenderOptions) -> String {
                 } else {
                     (start, end)
                 };
-                let (leading_x, anchor) = if bits == 1 {
-                    (center, "middle")
-                } else {
-                    (x, "start")
-                };
-                let _ = write!(
-                    svg,
-                    r#"<text x="{leading_x}" y="{number_y}" class="packetByte start" fill="{start_color}" font-size="{byte_size}" dominant-baseline="auto" text-anchor="{anchor}">{leading}</text>"#
-                );
-                if bits > 1 {
-                    let _ = write!(
-                        svg,
-                        r#"<text x="{}" y="{number_y}" class="packetByte end" fill="{end_color}" font-size="{byte_size}" dominant-baseline="auto" text-anchor="end">{trailing}</text>"#,
-                        x + field_width
-                    );
+                let single = bits == 1;
+                let t = dom.append(g, "text");
+                dom.num(t, "x", x + if single { field_width / 2.0 } else { 0.0 })
+                    .num(t, "y", number_y)
+                    .attr(t, "class", "packetByte start")
+                    .attr(t, "dominant-baseline", "auto")
+                    .attr(t, "text-anchor", if single { "middle" } else { "start" })
+                    .text(t, leading.to_string());
+                if !single {
+                    let t = dom.append(g, "text");
+                    dom.num(t, "x", x + field_width)
+                        .num(t, "y", number_y)
+                        .attr(t, "class", "packetByte end")
+                        .attr(t, "dominant-baseline", "auto")
+                        .attr(t, "text-anchor", "end")
+                        .text(t, trailing.to_string());
                 }
             }
             if field.end > last {
@@ -501,14 +499,20 @@ pub fn render(packet: &Packet, options: &RenderOptions) -> String {
             }
             fields.next();
         }
-        svg.push_str("</g>");
     }
-    let _ = write!(
-        svg,
-        r#"<text x="{}" y="{}" dominant-baseline="middle" text-anchor="middle" class="packetTitle" fill="{title_color}" font-size="{title_size}">{}</text></svg>"#,
-        width / 2.0,
-        height - row_pitch / 2.0,
-        esc(title)
-    );
-    svg
+    let t = dom.append(Dom::ROOT, "text");
+    dom.text(t, title.to_string())
+        .num(t, "x", width / 2.0)
+        .num(t, "y", height - row_pitch / 2.0)
+        .attr(t, "dominant-baseline", "middle")
+        .attr(t, "text-anchor", "middle")
+        .attr(t, "class", "packetTitle");
+    doc::finish(
+        dom,
+        id,
+        "packet",
+        packet.acc_title.as_deref(),
+        packet.acc_descr.as_deref(),
+        css,
+    )
 }

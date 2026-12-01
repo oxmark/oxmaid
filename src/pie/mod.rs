@@ -2,7 +2,6 @@
 
 mod parser;
 mod render;
-mod theme;
 
 pub use parser::parse;
 pub use render::render;

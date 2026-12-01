@@ -1,0 +1,12 @@
+>>> ---\ndescription: >-\n  A 5-axis radar chart (Agility/Speed/Strength/Stamina/Intelligence)\n  comparing three curves with mixed value-declaration styles (named\n  key-value pairs, positional array, and unlabeled positional array),\n  plus a legend, custom tick count, explicit max/min, and polygon\n  graticule.\n---\nradar-beta\n  title My favorite ninjas\n  axis Agility, Speed, Strength\n  axis Stam["Stamina"] , Intel["Intelligence"]\n\n  curve Ninja1["Naruto Uzumaki"]{\n      Agility 2, Speed 2,\n      Strength 3, Stam 5,\n      Intel 0\n  }\n  curve Ninja2["Sasuke"]{2, 3, 4, 1, 5}\n  curve Ninja3 {3, 2, 1, 5, 4}\n\n  showLegend true\n  ticks 3\n  max 8\n  min 0\n  graticule polygon\n
+ae4c94ac20e9fba4	8812	ok
+>>> ---\ndescription: >-\n  Radar diagram with a `themeVariables.radar.axisColor` override (red) on\n  the base theme, verifying radar-specific style variables can be\n  overridden independently of general chart theming, using a minimal\n  3-axis single-curve dataset.\nconfig:\n  theme: base\n  themeVariables:\n    radar:\n      axisColor: '#FF0000'\n---\nradar-beta\n  axis A,B,C\n  curve mycurve{1,2,3}\n
+8f194805187f8264	8104	ok
+>>> ---\ndescription: >-\n  Radar diagram testing general (non-radar-specific) themeVariables\n  overrides — a large fontSize (80) and a cScale0 color override — on the\n  base theme, with a minimal 3-axis single-curve dataset.\nconfig:\n  theme: base\n  themeVariables:\n    fontSize: 80\n    cScale0: '#FF0000'\n---\nradar-beta\n  axis A,B,C\n  curve mycurve{1,2,3}\n
+0f12673f72df86d2	7933	ok
+>>> ---\ndescription: >-\n  Radar diagram with a title and two overlapping curves (c1, c2) plotted\n  against the same three axes, testing multi-series rendering.\n---\nradar-beta\n  title Best Radar Ever\n  axis A, B, C\n  curve c1{1, 2, 3}\n  curve c2{2, 3, 1}\n
+b1d419823653c62c	7809	ok
+>>> ---\ndescription: >-\n  Baseline radar diagram smoke test: a title, three axes, and a single\n  curve, with no config or theme overrides.\n---\nradar-beta\n  title Best Radar Ever\n  axis A, B, C\n  curve c1{1, 2, 3}\n
+99258a1f456d47d4	7277	ok
+>>> ---\ndescription: >-\n  Radar diagram with `config.radar` overrides for marginTop (100) and\n  axisScaleFactor (0.5), verifying non-theme radar layout config options\n  take effect on a minimal 3-axis single-curve dataset.\nconfig:\n  radar:\n    marginTop: 100\n    axisScaleFactor: 0.5\n---\nradar-beta\n  title Best Radar Ever\n  axis A,B,C\n  curve mycurve{1,2,3}\n
+a81cba5f293d6883	7278	ok

@@ -92,7 +92,11 @@ fn pie_renders_donut_legend_positions_highlights_and_theme() {
             "translate(-207,-11)",
             Some("<g transform=\"translate("),
         ),
-        ("top", ",-185)\"", Some("<g transform=\"translate(0,44)\"")),
+        (
+            "top",
+            ", -185)\"",
+            Some("<g transform=\"translate(0, 44)\""),
+        ),
         ("bottom", ",207)\"", None),
         ("center", ",-11)\"", None),
     ] {

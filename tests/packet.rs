@@ -36,7 +36,8 @@ packet-beta title Header %% Inline comment
 fn renders_words_and_single_bits_at_mermaid_positions() {
     let svg = render("packet\n0: \"A\"\n1: \"B\"\n+31: \"Across\"").unwrap();
     assert!(svg.contains(r#"viewBox="0 0 1026 109""#));
-    assert!(svg.contains(r#"width="100%" style="max-width: 1026px;""#));
+    assert!(svg.contains(r#"<svg id="oxmaid" width="100%""#));
+    assert!(svg.contains(r#"style="max-width: 1026px;""#));
     assert!(svg.contains(r#"<rect x="65" y="15" width="955" height="32" class="packetBlock""#));
     assert!(svg.contains(r#"<rect x="1" y="62" width="27" height="32" class="packetBlock""#));
     assert!(svg.contains(r#"<text x="14.5" y="60" class="packetByte start""#));
@@ -64,7 +65,7 @@ packet
     )
     .unwrap();
     assert!(svg.contains(r#"viewBox="0 0 162 90""#));
-    assert!(svg.contains(r#"width="162" height="90""#));
+    assert!(svg.contains(r#"width="162""#) && svg.contains(r#"height="90""#));
     assert!(svg.contains(r#"<rect x="41" y="14" width="118" height="24""#));
     assert!(svg.contains(r#"<rect x="1" y="14" width="38" height="24""#));
     assert!(svg.contains(r#"<rect x="101" y="52" width="58" height="24""#));
@@ -84,7 +85,7 @@ packet
     assert!(svg.contains(r#"viewBox="0 0 130 79""#));
     assert!(svg.contains(r#"<rect x="1" y="5" width="123" height="32""#));
     assert!(svg.contains(r#"<rect x="1" y="42" width="27" height="32""#));
-    assert!(!svg.contains("packetByte"));
+    assert!(!svg.contains(r#"class="packetByte"#));
 }
 
 #[test]
@@ -116,12 +117,18 @@ accDescr {
     assert!(svg.contains(r#"aria-labelledby="chart-title-p&quot;acket""#));
     assert!(svg.contains(r#"<title id="chart-title-p&quot;acket">A &amp; B</title>"#));
     assert!(svg.contains("two lines\n&lt;description&gt;</desc>"));
-    assert!(svg.contains(r#"class="packetLabel" fill="red""#));
-    assert!(svg.contains(r##"stroke="#e0dfdf" stroke-width="1" fill="#333""##));
-    assert!(svg.contains(">&lt;svg onload=alert(1)&gt; &amp; &quot;</text>"));
+    assert!(svg.contains(">&lt;svg onload=alert(1)&gt; &amp; \"</text>"));
     assert!(svg.contains(">Front &amp; title</text>"));
     assert!(!svg.contains("<svg onload="));
     assert!(!svg.contains("url("));
+
+    // Mermaid drops `blockFillColor`, which is not one of its config keys.
+    let svg = oxmaid::render(
+        "%%{init: {theme: 'dark', themeVariables: {packet: {labelColor: 'red', blockFillColor: 'url(x)'}}}}%%\npacket\n0: \"A\"",
+    )
+    .unwrap();
+    assert!(svg.contains(".packetLabel{fill:red;font-size:12px;}"));
+    assert!(!svg.contains("url(x)"));
 }
 
 #[test]

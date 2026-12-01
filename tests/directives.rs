@@ -25,13 +25,13 @@ fn multiline_init_works_for_flowchart_and_keeps_error_positions() {
 
 #[test]
 fn quoted_terminators_remain_part_of_the_config() {
-    let init = r#"%%{init: {note: "ends }%% here", look: 'classic'}}%%"#;
+    let init = r#"%%{init: {curve: "ends }%% here", look: 'classic'}}%%"#;
     let src = format!("{init}\nflowchart LR\nA --> B");
     let flow = oxmaid::flowchart::parse(&src).unwrap();
     assert_eq!(flow.config.look.as_deref(), Some("classic"));
     assert_eq!(
         flow.config
-            .lookup("flowchart", "note")
+            .lookup("flowchart", "curve")
             .and_then(oxmaid::config::Value::as_str),
         Some("ends }%% here")
     );
