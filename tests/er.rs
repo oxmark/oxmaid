@@ -59,16 +59,16 @@ fn er_renders_tables_labeled_crow_foot_edges_and_self_loops() {
     let svg = render(input).unwrap();
     assert!(svg.contains(r#"aria-roledescription="er""#));
     assert!(svg.contains(r#"class="label attribute-keys""#));
-    assert!(svg.contains(">PK</text>"));
-    assert!(svg.contains(">display</text>"));
+    assert!(svg.contains("<p>PK</p>"));
+    assert!(svg.contains("<p>display</p>"));
     assert!(svg.contains(r#"class="row-rect-even""#));
     assert!(svg.contains(r#"marker-start="url(#oxmaid_er-onlyOneStart)""#));
     assert!(svg.contains(r#"marker-end="url(#oxmaid_er-zeroOrMoreEnd)""#));
     assert!(svg.contains(r#"class="edge-thickness-normal edge-pattern-dashed relationshipLine""#));
-    assert!(svg.contains(r#"stroke-dasharray="8 8""#));
-    assert!(svg.contains(">places</text>"));
-    assert!(svg.contains(">online</text>"));
-    assert!(svg.contains(">refers</text>"));
+    assert!(svg.contains("stroke-dasharray: 0 0 2 2"));
+    assert!(svg.contains("<p>places<br>online</p>"));
+    assert!(svg.contains("<p>refers</p>"));
+    assert!(svg.contains(r#"id="oxmaid-id_entity-CUSTOMER-0_entity-CUSTOMER-0_1""#));
 }
 
 #[test]
@@ -97,11 +97,12 @@ fn er_keeps_nested_subgraphs_and_styles_their_members() {
     assert_eq!(er.entities[1].classes, ["default", "highlight"]);
     assert_eq!(er.relationships[0].from, "stock");
     let svg = Diagram::Er(er).to_svg(&RenderOptions::default());
-    assert!(svg.contains(">Commerce Data</text>"));
-    assert!(svg.contains(">Stock System</text>"));
-    assert!(svg.contains(r##"fill="#eef""##));
-    assert!(svg.contains(r##"fill="#e9f" stroke="#444""##));
-    assert!(svg.contains(">joins</text>"));
+    assert!(svg.contains("<p>Commerce Data</p>"));
+    assert!(svg.contains("<p>Stock System</p>"));
+    assert!(svg.contains(r#"<rect style="fill:#eef !important""#));
+    assert!(svg.contains(r#"style="fill:#e9f !important;stroke:#444 !important""#));
+    assert!(svg.contains("<p>joins</p>"));
+    assert!(svg.contains(r#"id="oxmaid-id_stock_entity-Customer-0_0""#));
 }
 
 #[test]
@@ -133,13 +134,17 @@ erDiagram
     assert!(svg.contains(r#"aria-labelledby="chart-title-model&quot;er""#));
     assert!(svg.contains("Data &amp; relationships"));
     assert!(svg.contains("API schema\nwith two tables."));
-    assert!(svg.contains(">Tables &amp; columns</text>"));
-    assert!(svg.contains("Customer &lt;script&gt;"));
-    assert!(svg.contains("&lt;svg onload=alert(1)&gt;"));
-    assert!(svg.contains("list&lt;String&gt;"));
-    assert!(svg.contains("points at &amp; names"));
-    assert!(svg.contains(r#"marker-end="url(#_oxmaid_6d6f64656c226572_er-zeroOrOneEnd)""#));
-    assert!(!svg.contains("stroke=\"url("));
+    assert!(svg.contains(r#"class="erDiagramTitleText">Tables &amp; columns</text>"#));
+    assert!(svg.contains("<p>Customer &lt;script&gt;</p>"));
+    assert!(!svg.contains("<script"));
+    assert!(svg.contains("<p>&lt;svg onload=alert(1)&gt;</p>"));
+    assert!(!svg.contains("<svg onload"));
+    // Mermaid drops the text of generic types on the way through its
+    // `&lt;` workaround.
+    assert!(!svg.contains("list&lt;String&gt;"));
+    assert!(svg.contains("<p>points at &amp; names</p>"));
+    assert!(svg.contains(r#"marker-end="url(#model&quot;er_er-zeroOrOneEnd)""#));
+    assert!(!svg.contains("url(bad)"));
     assert!(!svg.contains(r#"width="100%""#));
 }
 
@@ -171,33 +176,43 @@ subgraph G [Group]
 end
 B ||--o{ Z : leaves
 Q ||--o{ A : enters"#;
+    let number = |raw: &str| raw.trim().parse::<f64>().unwrap();
+    // (left, top, width, height) of an entity's box.
     let position = |svg: &str, id| {
         let node = svg
             .split_once(&format!(r#"id="oxmaid-entity-{id}-"#))
             .unwrap()
             .1;
-        let mut attrs = node
-            .split_once(r#"class="basic label-container" "#)
-            .unwrap()
-            .1;
-        let mut number = |key| {
-            let prefix = format!(r#"{key}=""#);
-            let (raw, rest) = attrs
-                .split_once(&prefix)
-                .unwrap()
-                .1
-                .split_once('"')
-                .unwrap();
-            attrs = rest;
-            raw.parse::<f64>().unwrap()
-        };
-        (number("x"), number("y"), number("width"), number("height"))
-    };
-    let path = |svg: &str, edge| {
-        let start = format!(r#"id="oxmaid-relation-{edge}" d=""#);
-        svg.split_once(&start)
+        let (cx, cy) = node
+            .split_once(r#"transform="translate("#)
             .unwrap()
             .1
+            .split_once(')')
+            .unwrap()
+            .0
+            .split_once(',')
+            .unwrap();
+        let attr = |key: &str| {
+            let rect = node
+                .split_once(r#"class="basic label-container""#)
+                .unwrap()
+                .1;
+            number(
+                rect.split_once(&format!(r#" {key}=""#))
+                    .unwrap()
+                    .1
+                    .split_once('"')
+                    .unwrap()
+                    .0,
+            )
+        };
+        let (w, h) = (attr("width"), attr("height"));
+        (number(cx) - w / 2.0, number(cy) - h / 2.0, w, h)
+    };
+    let path = |svg: &str, edge: usize| {
+        svg.split(r#"<path d=""#)
+            .find(|p| p.contains(&format!(r#"_{edge}" class="edge-thickness"#)))
+            .unwrap()
             .split_once('"')
             .unwrap()
             .0
