@@ -248,7 +248,7 @@ pub(crate) fn user_styles(config: &crate::config::DiagramConfig) -> String {
     let raw = config.raw.as_ref();
     let mut out = String::new();
     if let Some(css) = raw.and_then(|r| r.get("themeCSS")).and_then(Value::as_str) {
-        out.push_str(css);
+        out.push_str(&cssom_colors(css));
         out.push('\n');
     }
     let font = match raw.and_then(|r| r.get("fontFamily")) {
@@ -261,4 +261,61 @@ pub(crate) fn user_styles(config: &crate::config::DiagramConfig) -> String {
         font.trim()
     ));
     out
+}
+
+/// The opaque hex colors of declaration values written as Chromium's CSSOM
+/// serializes them (`#fff` becomes `rgb(255, 255, 255)`): Mermaid parses
+/// `themeCSS` into a `CSSStyleSheet` and reads its rules' `cssText` back.
+fn cssom_colors(css: &str) -> String {
+    let mut out = String::with_capacity(css.len());
+    let (mut depth, mut in_value) = (0usize, false);
+    let mut chars = css.char_indices().peekable();
+    while let Some((i, c)) = chars.next() {
+        match c {
+            '{' => (depth, in_value) = (depth + 1, false),
+            '}' => (depth, in_value) = (depth.saturating_sub(1), false),
+            ':' if depth > 0 => in_value = true,
+            ';' => in_value = false,
+            '#' if in_value && !out.ends_with(|p: char| p.is_ascii_alphanumeric()) => {
+                let hex: String = css[i + 1..]
+                    .chars()
+                    .take_while(char::is_ascii_alphanumeric)
+                    .collect();
+                let digits: Vec<u8> = hex
+                    .chars()
+                    .filter_map(|d| d.to_digit(16).map(|d| d as u8))
+                    .collect();
+                let rgb = match (digits.len() == hex.len(), hex.len()) {
+                    (true, 3) => Some([digits[0] * 17, digits[1] * 17, digits[2] * 17]),
+                    (true, 6) => Some([
+                        digits[0] * 16 + digits[1],
+                        digits[2] * 16 + digits[3],
+                        digits[4] * 16 + digits[5],
+                    ]),
+                    _ => None,
+                };
+                if let Some([r, g, b]) = rgb {
+                    out.push_str(&format!("rgb({r}, {g}, {b})"));
+                    for _ in 0..hex.len() {
+                        chars.next();
+                    }
+                    continue;
+                }
+            }
+            _ => {}
+        }
+        out.push(c);
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn theme_css_colors_serialize_like_cssom() {
+        assert_eq!(
+            super::cssom_colors(".a { fill: #fff !important; } #b .c { stroke: #12aB3c; color: red }"),
+            ".a { fill: rgb(255, 255, 255) !important; } #b .c { stroke: rgb(18, 171, 60); color: red }"
+        );
+    }
 }

@@ -11,10 +11,8 @@
 
 use oxmaid::RenderOptions;
 
-/// Mermaid hash, oxmaid hash and byte count for the four known differences.
+/// Mermaid hash, oxmaid hash and byte count for the three known differences.
 const KNOWN: &[(&str, &str, usize)] = &[
-    // Theme overrides on the alt/else label boxes.
-    ("34be7e615feb0a09", "aab7178bfc2b783e", 24803),
     // Classic database label positions differ by Chromium's float32 rounding.
     ("14ce16b3f19755c0", "25f0e4a4ae4f175b", 28407),
     ("cfdc5f9fd264b5a5", "91857a8197a2857f", 35889),
@@ -43,68 +41,6 @@ fn fnv1a64(b: &[u8]) -> u64 {
     b.iter().fold(0xcbf2_9ce4_8422_2325, |h, &x| {
         (h ^ u64::from(x)).wrapping_mul(0x0000_0100_0000_01b3)
     })
-}
-
-// Mermaid's actor IDs are document-global and its mirrored glyphs reuse IDs.
-// Undo only the deliberate ID changes for comparison with the frozen oracle.
-fn mermaid_actor_ids(svg: &str) -> String {
-    let last_actor = svg
-        .split(" id=\"d-actor")
-        .skip(1)
-        .filter_map(|suffix| suffix.split_once('"')?.0.parse::<usize>().ok())
-        .max();
-    let mut out = String::with_capacity(svg.len());
-    for part in svg.split_inclusive('>') {
-        let id = part.split_once(" id=\"d-").and_then(|(head, tail)| {
-            let (id, suffix) = tail.split_once('"')?;
-            let legacy = if id.starts_with("root-")
-                || id
-                    .strip_prefix("actor")
-                    .is_some_and(|n| n.parse::<usize>().is_ok())
-            {
-                id.to_string()
-            } else if let Some(id) = id.strip_prefix("filled-head-control-") {
-                id.split('-').next()?.parse::<usize>().ok()?;
-                "d-filled-head-control".into()
-            } else if let Some((role, count)) = ["actor-man-torso", "actor-man-arms"]
-                .into_iter()
-                .find_map(|role| id.strip_prefix(role).map(|count| (role, count)))
-            {
-                if let Some(n) = count.strip_suffix("-bottom") {
-                    n.parse::<usize>().ok()?;
-                    format!("{role}{}", last_actor?)
-                } else {
-                    count.parse::<usize>().ok()?;
-                    id.to_string()
-                }
-            } else {
-                return None;
-            };
-            Some((head, " id=\"", legacy, '"', suffix))
-        });
-        let attr = id.or_else(|| {
-            let (head, tail) = part.split_once(" marker-end=\"url(#d-filled-head-control-")?;
-            let (count, suffix) = tail.split_once(')')?;
-            count.split('-').next()?.parse::<usize>().ok()?;
-            Some((
-                head,
-                " marker-end=\"url(#",
-                "d-filled-head-control".into(),
-                ')',
-                suffix,
-            ))
-        });
-        if let Some((head, attribute, legacy_id, end, suffix)) = attr {
-            out.push_str(head);
-            out.push_str(attribute);
-            out.push_str(&legacy_id);
-            out.push(end);
-            out.push_str(suffix);
-        } else {
-            out.push_str(part);
-        }
-    }
-    out
 }
 
 #[test]
@@ -150,7 +86,7 @@ fn sequence_svg_matches_mermaid() {
             std::fs::create_dir_all(dir).unwrap();
             std::fs::write(dir.join(format!("{total}.svg")), &svg).unwrap();
         }
-        let oracle_svg = mermaid_actor_ids(&svg);
+        let oracle_svg = svg;
         let got = format!("{:016x}", fnv1a64(oracle_svg.as_bytes()));
         let known = KNOWN.iter().any(|&(mermaid, local, local_len)| {
             hash == mermaid && got == local && oracle_svg.len() == local_len
