@@ -4,8 +4,10 @@
 //! classes with their members and methods, relations, notes, namespaces and
 //! `classDef` style classes, in declaration order.
 
+mod ink;
 mod parser;
 mod render;
+mod svg_text;
 mod tables;
 
 pub use parser::parse;
