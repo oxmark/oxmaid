@@ -332,6 +332,10 @@ mod tests {
         assert_eq!(js_num(0.5), "0.5");
         assert_eq!(js_num(82.5 + 0.055_084_228_515_625), "82.55508422851562");
         assert_eq!(js_num(-82.5 - 0.055_084_228_515_625), "-82.55508422851562");
+        // A 17-digit tie goes to the even candidate, as in JavaScript.
+        let tie: f64 = "254.500152587890625".parse().unwrap();
+        assert_eq!(js_num(tie), "254.50015258789062");
+        assert_eq!(js_num(-tie), "-254.50015258789062");
     }
 
     #[test]
