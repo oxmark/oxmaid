@@ -1037,7 +1037,17 @@ impl Parser {
             curve = Some(cur.read_word());
             cur.skip_ws();
         }
-        let mut styles = parse_styles(&cur.style_rest()?);
+        let rest = cur.style_rest()?;
+        let mut styles = parse_styles(&rest);
+        let mut text: Vec<String> = rest
+            .trim_start()
+            .trim_end_matches(['\n', '\r'])
+            .split(',')
+            .map(str::to_string)
+            .collect();
+        if text.len() == 1 && text[0].trim().is_empty() {
+            text.clear();
+        }
         for p in positions {
             match p {
                 None => {
@@ -1046,6 +1056,9 @@ impl Parser {
                     }
                     if !styles.is_empty() {
                         self.chart.default_link_styles = styles.clone();
+                    }
+                    if !text.is_empty() {
+                        self.chart.default_link_style_text = text.clone();
                     }
                 }
                 Some(i) => {
@@ -1058,6 +1071,12 @@ impl Parser {
                             styles.push(("fill".into(), "none".into()));
                         }
                         edge.styles = styles.clone();
+                    }
+                    if !text.is_empty() {
+                        if !text.iter().any(|t| t.starts_with("fill")) {
+                            text.push("fill:none".into());
+                        }
+                        edge.style_text = text.clone();
                     }
                 }
             }

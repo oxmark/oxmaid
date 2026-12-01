@@ -626,10 +626,13 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     svg.replacen("<g></g>", &format!("<g>{body}</g>{defs}"), 1)
 }
 
+/// The redux-color flowchart stylesheet swimlanes are drawn with.
+const CSS: &str = include_str!("swimlane.css");
+
 /// The flowchart stylesheet with the swimlane rules Mermaid adds.
 fn stylesheet() -> String {
     const ANCHOR: &str = "#ID .node .neo-node{stroke:#28253D;}";
-    neo::CSS.replacen(
+    CSS.replacen(
         ANCHOR,
         &format!(
             "#ID .swimlane.cluster:not([data-color-id]) rect{{stroke:#BDBCCC!important;}}#ID [data-look=\"neo\"].cluster rect{{filter:none;}}{ANCHOR}"
