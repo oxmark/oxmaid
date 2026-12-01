@@ -20,8 +20,8 @@ use crate::svg::{css_color, esc, safe_css_value};
 use crate::text::{arial_width, layout_units, FontStyle};
 use std::fmt::Write;
 
-const FONT_SIZE: f64 = 14.0;
-const LINE_HEIGHT: f64 = 21.0;
+pub(crate) const FONT_SIZE: f64 = 14.0;
+pub(crate) const LINE_HEIGHT: f64 = 21.0;
 /// `flowchart.wrappingWidth` for node labels in the neo look, also their
 /// minimum width (`flowchart.minNodeWidth`).
 pub(crate) const NODE_WRAP: f64 = 120.0;
@@ -42,11 +42,11 @@ pub(crate) const CLUSTER_TITLE_GAP: f64 = 3.0;
 /// `themeVariables.radius` of the redux themes.
 const RADIUS: f64 = 12.0;
 
-const CSS: &str = include_str!("neo.css");
+pub(crate) const CSS: &str = include_str!("neo.css");
 pub(crate) const MARKERS: &str = include_str!("neo_markers.svg");
 
 /// Cluster colors of `redux-color` (stroke, fill), picked by declaration order.
-const CLUSTER_COLORS: usize = 12;
+pub(crate) const CLUSTER_COLORS: usize = 12;
 
 // ---------------------------------------------------------------------------
 // Labels
@@ -65,8 +65,8 @@ pub(crate) struct Label {
     pub(crate) html: String,
     pub(crate) width: f64,
     pub(crate) height: f64,
-    wrapped: bool,
-    markdown: bool,
+    pub(crate) wrapped: bool,
+    pub(crate) markdown: bool,
 }
 
 /// Inline tags kept in plain labels, as Mermaid's sanitizer does.
@@ -457,7 +457,7 @@ pub(crate) fn class_props<'a>(
         .flat_map(|c| c.styles.iter())
 }
 
-fn class_css(fc: &Flowchart, id: &str) -> String {
+pub(crate) fn class_css(fc: &Flowchart, id: &str) -> String {
     let mut out = String::new();
     for def in &fc.class_defs {
         if !def
@@ -976,7 +976,7 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         extent: &extent,
     };
     let geo = if swimlane {
-        super::swimlane::geometry(&graph, &fc.config)
+        super::swimlane_legacy::geometry(&graph, &fc.config)
     } else {
         elk::geometry(&graph)
     };
@@ -1041,7 +1041,7 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         let l = &cluster_labels[s];
         if swimlane && sg.parent.is_none() {
             let horizontal = dir.is_horizontal();
-            let band = super::swimlane::band(horizontal, l.height);
+            let band = super::swimlane_legacy::band(horizontal, l.height);
             let _ = write!(
                 out,
                 r#"<g class="cluster swimlane{classes}" id="{id}-{}" data-id="{}" data-et="cluster" data-look="neo" data-color-id="color-{}">"#,
@@ -1154,7 +1154,7 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         }
         let curve = e.curve.clone().or_else(|| default_curve.clone());
         let hopped = if draw_hops && curve.as_deref() != Some("basis") {
-            super::swimlane::hopped_path(&pts, &polylines[..k], hop_gap)
+            super::swimlane_legacy::hopped_path(&pts, &polylines[..k], hop_gap)
         } else {
             None
         };
@@ -1298,7 +1298,7 @@ pub(crate) fn declaration_order(fc: &Flowchart) -> Vec<usize> {
     out
 }
 
-fn write_node(
+pub(crate) fn write_node(
     out: &mut String,
     id: &str,
     n: &Node,

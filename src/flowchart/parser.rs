@@ -1527,7 +1527,7 @@ impl Parser {
                 .iter()
                 .map(|def| def.lost_duplicate_member)
                 .collect::<Vec<_>>();
-            super::swimlane::finalize_chart(&mut self.chart, &lost_members);
+            super::swimlane_legacy::finalize_chart(&mut self.chart, &lost_members);
         }
         Ok(self.chart)
     }
