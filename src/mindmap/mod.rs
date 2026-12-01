@@ -2,10 +2,11 @@
 
 use crate::config::DiagramConfig;
 
-mod layout;
+mod arcs;
+mod cose;
 mod parser;
 mod render;
-mod theme;
+mod style;
 
 pub use parser::parse;
 pub use render::render;
