@@ -37,9 +37,11 @@ classDef bubble radius: 12, color: #aabbcc, stroke-width: 3px
 "A&B <tag>":::bubble: [0, 1] radius: 7, stroke-color: #fed
 "##;
     let svg = render(input).unwrap();
-    assert!(svg.contains("<title>A &amp; B</title>"));
-    assert!(svg.contains("<desc>Text &amp; notes</desc>"));
-    assert!(svg.contains("width=\"620\" height=\"500\""));
+    assert!(svg.contains("<title id=\"chart-title-oxmaid\">A &amp; B</title>"));
+    assert!(svg.contains("<desc id=\"chart-desc-oxmaid\">Text &amp; notes</desc>"));
+    assert!(svg.contains(
+        "width=\"620\" xmlns=\"http://www.w3.org/2000/svg\" height=\"500\" viewBox=\"0 0 620 500\""
+    ));
     assert!(svg.contains("r=\"7\" fill=\"#aabbcc\" stroke=\"#fed\" stroke-width=\"3px\""));
     assert!(svg.contains("A&amp;amp;B </text>"));
     assert!(!svg.contains("&lt;tag&gt;"));
@@ -75,7 +77,7 @@ fn decodes_quadrant_point_entities() {
 fn accepts_quadrant_description_brace_on_next_line() {
     let input = "quadrantChart\naccDescr\n\n%% metadata\n{\nQuarter one\n}\nA: [0.2, 0.3]";
     let svg = render(input).unwrap();
-    assert!(svg.contains("<desc>Quarter one</desc>"));
+    assert!(svg.contains("<desc id=\"chart-desc-oxmaid\">Quarter one</desc>"));
     assert!(svg.contains(">A</text>"));
     assert!(parse("quadrantChart\naccDescr\nA: [0.2, 0.3]").is_err());
 }
