@@ -121,6 +121,17 @@ impl Dom {
         self
     }
 
+    /// Sets an inline style property to a value already in the form the
+    /// browser serializes it (no color normalization).
+    pub fn style_raw(&mut self, id: NodeId, name: &'static str, value: String) -> &mut Self {
+        let style = &mut self.nodes[id].style;
+        match style.iter_mut().find(|(k, _)| *k == name) {
+            Some(slot) => slot.1 = value,
+            None => style.push((name, value)),
+        }
+        self
+    }
+
     /// Sets the text content (children are dropped).
     pub fn text(&mut self, id: NodeId, text: impl Into<String>) -> &mut Self {
         self.nodes[id].children.clear();

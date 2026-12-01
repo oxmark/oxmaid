@@ -1,9 +1,9 @@
 //! Mermaid Venn diagrams.
 
-mod geometry;
+mod jsmath;
+mod layout;
 mod parser;
 mod render;
-mod theme;
 
 pub use parser::parse;
 pub use render::render;

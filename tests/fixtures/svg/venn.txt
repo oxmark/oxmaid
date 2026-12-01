@@ -1,42 +1,42 @@
 >>> ---\ndescription: >-\n  Two-set venn (Fruits, Vegetables) with a title, where set Fruits has three\n  text children, set Vegetables has two, and their union has one — a denser\n  variant of the text-nodes fixture with more text children spread across\n  more regions.\n---\nvenn-beta\n  title Fruits and Vegetables\n  set Fruits\n    text "Apple"\n    text "Banana"\n    text "Orange"\n  set Vegetables\n    text "Carrot"\n    text "Broccoli"\n  union Fruits, Vegetables\n    text "Tomato"\n
 1e9d05b082505b03	6659	gap
 >>> ---\ndescription: >-\n  Two-set venn with explicit, markedly unequal sizes (A:30, B:10, overlap:5)\n  — tests that circle sizing scales proportionally for an asymmetric size\n  ratio rather than only equal-sized sets.\n---\nvenn-beta\n  set A:30\n  set B:10\n  union A, B:5\n
-40190206e6ad30df	4002	gap
+40190206e6ad30df	4002	ok
 >>> ---\ndescription: >-\n  A comprehensive combination test for the three-set venn syntax: custom\n  set/union display labels via `["..."]`, multiple text-node children per\n  set and per union, all pairwise and triple unions (with one custom\n  union label, "Fullstack"), and `style fill` statements on each set — all\n  exercised together in one diagram rather than in isolation.\n---\nvenn-beta\n  title Software Engineering Skills\n  set Frontend["Frontend"]\n    text "React"\n    text "CSS"\n    text "HTML"\n  set Backend["Backend"]\n    text "Node.js"\n    text "SQL"\n    text "APIs"\n  set DevOps["DevOps"]\n    text "Docker"\n    text "CI/CD"\n  union Frontend, Backend["Fullstack"]\n    text "REST"\n    text "GraphQL"\n  union Backend, DevOps\n    text "Monitoring"\n  union Frontend, DevOps\n    text "Performance"\n  union Frontend, Backend, DevOps\n    text "Architecture"\n  style Frontend fill:#ff6b6b\n  style Backend fill:#4ecdc4\n  style DevOps fill:#45b7d1\n
 b537586e586d9ae0	12320	gap
 >>> ---\ndescription: >-\n  Three-set venn with explicit numeric sizes on every set and every overlap\n  region (sets 20/15/10, pairwise overlaps 5/3/2, triple overlap 1) — tests\n  full custom sizing across a 3-set diagram rather than just the two-set\n  case.\n---\nvenn-beta\n  set A:20\n  set B:15\n  set C:10\n  union A, B:5\n  union B, C:3\n  union A, C:2\n  union A, B, C:1\n
-3892686b4fccc603	6165	gap
+3892686b4fccc603	6165	ok
 >>> ---\ndescription: >-\n  Two-set venn where each set and the union has a custom display label\n  distinct from its id (`Frontend["Frontend"]`, union labeled "Fullstack"),\n  plus a diagram title — tests custom label text separate from plain-id\n  rendering.\n---\nvenn-beta\n  title Team Skills\n  set Frontend["Frontend"]\n  set Backend["Backend"]\n  union Frontend, Backend["Fullstack"]\n
-33096f45383dcef0	3873	gap
+33096f45383dcef0	3873	ok
 >>> ---\ndescription: >-\n  A three-set venn (A, B, C) with only pairwise unions (no triple union)\n  rendered under `config.theme: dark`, verifying the dark theme's colors are\n  applied correctly to a venn diagram.\nconfig:\n  theme: dark\n---\nvenn-beta\n  title Dark Theme\n  set A\n  set B\n  set C\n  union A, B\n  union B, C\n  union A, C\n
-9195d66bebe26bf8	5860	gap
+9195d66bebe26bf8	5860	ok
 >>> ---\ndescription: >-\n  Two sets (A, B) under the "redux-color" theme's automatic palette, where\n  set A also carries an explicit `style A fill:#00ff00` statement — checks\n  that the explicit style takes precedence over the palette-assigned\n  colour.\nconfig:\n  theme: redux-color\n---\nvenn-beta\n  set A\n  set B\n  union A, B\n  style A fill:#00ff00\n
-52a24018a60ac5c6	3660	gap
+52a24018a60ac5c6	3660	ok
 >>> ---\ndescription: >-\n  The simplest possible two-set venn (sets A, B, one union, no title, sizes,\n  or styles) rendered with `look: handDrawn` — a minimal baseline for the\n  hand-drawn look, contrasting with the handdrawn fixture that adds a title\n  and a full 3-set overlap.\nconfig:\n  look: handDrawn\n  handDrawnSeed: 1\n  fontFamily: courier\n---\nvenn-beta\n  set A\n  set B\n  union A, B\n
 4a98deab8aa8d29e	46768	gap
 >>> ---\ndescription: >-\n  Two-set venn combining hand-drawn look with quoted text-node children on\n  both sets and their union, plus `style fill` statements on set A, set B,\n  and the combined `A,B` target — merges the text-nodes and custom-colors\n  patterns together under `look: handDrawn`.\nconfig:\n  look: handDrawn\n  handDrawnSeed: 1\n  fontFamily: courier\n---\nvenn-beta\n  set A\n  text "Item 1"\n  text "Item 2"\n  set B\n  text "Item 3"\n  union A, B\n  text "Shared"\n  style A fill:#ff6b6b\n  style B fill:#4ecdc4\n  style A,B fill:#ffe66d\n
 d69edbfd4bf5a5f7	72553	gap
 >>> ---\ndescription: >-\n  Three sets (Desirable, Feasible, Viable) with a single triple union and a\n  custom label ("Innovation"), rendered under the "redux-color" theme —\n  each set circle should take its own distinct colour from the palette.\n  Companion to three-sets-redux-dark-color-theme.mmd.\nconfig:\n  theme: redux-color\n---\nvenn-beta\n  title Innovation\n  set Desirable\n  set Feasible\n  set Viable\n  union Desirable,Feasible,Viable["Innovation"]\n
-55abf6d75ac30429	6432	gap
+55abf6d75ac30429	6432	ok
 >>> ---\ndescription: >-\n  The same three-set "Innovation" diagram as\n  three-sets-redux-color-theme.mmd, rendered under the "redux-dark-color"\n  theme instead — each set circle should still take its own distinct\n  colour from the dark palette.\nconfig:\n  theme: redux-dark-color\n---\nvenn-beta\n  title Innovation\n  set Desirable\n  set Feasible\n  set Viable\n  union Desirable,Feasible,Viable["Innovation"]\n
-95e01a86bb1a280f	6612	gap
+95e01a86bb1a280f	6612	ok
 >>> ---\ndescription: >-\n  Baseline venn smoke test: two sets, A and B, with a single union declared\n  between them, rendered with no title, sizes, styles, or text nodes.\n---\nvenn-beta\n  set A\n  set B\n  union A, B\n
-b9f5eeb0b584c8d6	3670	gap
+b9f5eeb0b584c8d6	3670	ok
 >>> ---\ndescription: >-\n  Two-set venn where each set and their union has a named text node\n  (A1, B1, AB1), and `style` statements set the text `color` (not `fill`) of\n  each text node individually — tests styling the text-node ids rather than\n  the set/union regions themselves.\n---\nvenn-beta\n  set A\n    text A1["Red Text"]\n  set B\n    text B1["Blue Text"]\n  union A, B\n    text AB1["Green Text"]\n  style A1 color:#ff0000\n  style B1 color:#0000ff\n  style AB1 color:#00ff00\n
 1a4b273d75be3f21	5223	gap
 >>> ---\ndescription: >-\n  A three-set venn (Frontend, Backend, DevOps) with all pairwise unions plus\n  the triple union, rendered under `look: handDrawn` with a fixed\n  handDrawnSeed and courier font, and a diagram `title` — combines\n  hand-drawn styling with a title on top of a full 3-set overlap.\nconfig:\n  look: handDrawn\n  handDrawnSeed: 1\n  fontFamily: courier\n---\nvenn-beta\n  title HandDrawn Skills\n  set Frontend\n  set Backend\n  set DevOps\n  union Frontend, Backend\n  union Backend, DevOps\n  union Frontend, DevOps\n  union Frontend, Backend, DevOps\n
 79f8d8f9ee4eafe0	48652	gap
 >>> ---\ndescription: >-\n  Three sets (Desirable, Feasible, Viable) with only a single triple union\n  declared and a custom label ("Innovation") — no pairwise unions are\n  declared at all, checking that the renderer can still compute and draw all\n  pairwise overlap regions from just the one 3-way union statement.\n---\nvenn-beta\n  title Innovation\n  set Desirable\n  set Feasible\n  set Viable\n  union Desirable,Feasible,Viable["Innovation"]\n
-55abf6d75ac30429	6432	gap
+55abf6d75ac30429	6432	ok
 >>> ---\ndescription: >-\n  Three sets with a triple union (labeled "ABC") plus only two of the three\n  possible pairwise unions declared (A,B and B,C — the A,C union is\n  omitted), checking that a partially-specified set of pairwise subsets\n  still renders correctly.\n---\nvenn-beta\n  title Partial Pairwise\n  set A\n  set B\n  set C\n  union A,B,C["ABC"]\n  union A,B["AB"]\n  union B,C["BC"]\n
-49466a3b48409de6	6232	gap
+49466a3b48409de6	6232	ok
 >>> ---\ndescription: >-\n  Baseline three-set venn smoke test: sets A, B, C with all three pairwise\n  unions and the full triple union declared, no title, sizes, or styling.\n---\nvenn-beta\n  set A\n  set B\n  set C\n  union A, B\n  union B, C\n  union A, C\n  union A, B, C\n
-1cf522126eaf89b2	6098	gap
+1cf522126eaf89b2	6098	ok
 >>> ---\ndescription: >-\n  A three-set venn (Frontend, Backend, DevOps) with all pairwise and triple\n  unions, plus a diagram `title` ("Skills Overlap") — tests title rendering\n  on a plain-themed 3-set venn, as a non-handdrawn counterpart to the\n  handdrawn-look-and-title fixture.\n---\nvenn-beta\n  title Skills Overlap\n  set Frontend\n  set Backend\n  set DevOps\n  union Frontend, Backend\n  union Backend, DevOps\n  union Frontend, DevOps\n  union Frontend, Backend, DevOps\n
-34ef0528a61e03dd	6313	gap
+34ef0528a61e03dd	6313	ok
 >>> ---\ndescription: >-\n  Two-set venn where set A has two inline quoted text children, set B has\n  one, and the A/B union region also has one — tests placing multiple\n  unnamed text nodes inside both plain sets and a union region.\n---\nvenn-beta\n  set A\n    text "Item 1"\n    text "Item 2"\n  set B\n    text "Item 3"\n  union A, B\n    text "Shared"\n
 e937a0556eb9fb7a	5581	gap
 >>> ---\ndescription: >-\n  Two-set venn styled with `style` statements: separate fill colors for set\n  A and set B individually, plus a third `style A,B fill:...` statement\n  targeting both comma-separated ids at once — tests both single-target and\n  multi-target style declarations for set regions.\n---\nvenn-beta\n  set A\n  set B\n  union A, B\n  style A fill:#ff6b6b\n  style B fill:#4ecdc4\n  style A,B fill:#ffe66d\n
-fbf78f95627c37e4	3676	gap
+fbf78f95627c37e4	3676	ok
 >>> ---\ndescription: >-\n  Three sets declared with quoted string identifiers ("JavaScript",\n  "Python", "TypeScript") instead of bare identifiers, with a union only\n  between "JavaScript" and "TypeScript" (leaving "Python" un-overlapped) —\n  tests quoted-string set ids as opposed to plain identifier syntax.\n---\nvenn-beta\n  title Programming Languages\n  set "JavaScript"\n  set "Python"\n  set "TypeScript"\n  union "JavaScript", "TypeScript"\n
-9a042f4a6a95e504	4772	gap
+9a042f4a6a95e504	4772	ok
