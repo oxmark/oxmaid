@@ -1,326 +1,351 @@
-use std::collections::BTreeMap;
+//! The use case stylesheet: Mermaid 12.3's `usecase/styles.ts`, filled from
+//! the theme variables and compiled with the shared base rules.
 
 use crate::config::{DiagramConfig, Value};
-use crate::svg::safe_css_value;
+use crate::styles::{fill, fill_with, stylesheet, user_styles, StyleOptions};
+use crate::theme::{Theme, V};
 
-use super::{ElementStyle, NodeKind};
+/// `getStyles` of `usecase/styles.ts`, comments left out. The two blocks
+/// that are only emitted outside the hand-drawn look are `${neoActor}` and
+/// `${neoElement}`.
+const STYLES: &str = r#"
+  ${genColor(options)}
+  & .usecase-actor {
+    color: ${options.actorTextColor ?? options.primaryTextColor};
+  }
 
-const BORDER: &[&str] = &[
-    "#E879F9", "#2DD4BF", "#FB923C", "#22D3EE", "#4ADE80", "#A78BFA", "#F87171", "#FACC15",
-    "#818CF8", "#A3E635", "#38BDF8", "#FB7185",
-];
-const FILL: &[&str] = &[
-    "#FDF4FF", "#F0FDFA", "#FFF7ED", "#ECFEFF", "#F0FDF4", "#F5F3FF", "#FEF2F2", "#FEFCE8",
-    "#EEF2FF", "#F7FEE7", "#F0F9FF", "#FFF1F2",
-];
-const FONT: &str = "\"Open Sans\", sans-serif";
+  & .usecase-actor-shape,
+  & .usecase-actor-hollow,
+  & .usecase-actor-awesome,
+  & .usecase-actor-icon {
+    fill: ${role.actorBkg};
+    stroke: ${role.actorBorder};
+    stroke-width: 2px;
+  }
+${neoActor}
+  & .usecase-actor .nodeLabel,
+  & .actor-label {
+    color: ${options.actorTextColor ?? options.primaryTextColor};
+    fill: ${options.actorTextColor ?? options.primaryTextColor};
+    font-family: var(--mermaid-usecase-actor-font-family, ${options.fontFamily});
+    font-size: var(--mermaid-usecase-actor-font-size, 14px);
+    font-weight: var(--mermaid-usecase-actor-font-weight, normal);
+  }
 
-pub(super) struct Config<'a> {
-    pub look: &'static str,
-    pub actor_font: &'a str,
-    pub usecase_font: &'a str,
-    pub actor_size: f64,
-    pub usecase_size: f64,
-    pub actor_weight: &'a str,
-    pub usecase_weight: &'a str,
-    pub node_gap: f64,
-    pub rank_gap: f64,
-    pub padding: f64,
-    pub wrap: f64,
-    pub min_node_width: f64,
-    pub responsive: bool,
-    pub text: &'a str,
-    pub line: &'a str,
-    pub include: &'a str,
-    pub extend: &'a str,
-    pub edge_background: &'a str,
-    pub line_width: f64,
-    roles: [[&'a str; 2]; 5],
-    rotate: bool,
-    borders: Vec<&'a str>,
-    fills: Vec<&'a str>,
+  & .usecase-element ellipse,
+  & .usecase-element rect,
+  & .usecase-business ellipse,
+  & .usecase-business rect {
+    fill: ${role.bkg};
+    stroke: ${role.border};
+    stroke-width: 2px;
+  }
+${neoElement}
+  & .usecase-element .nodeLabel,
+  & .usecase-label {
+    color: ${options.primaryTextColor};
+    fill: ${options.primaryTextColor};
+    font-family: var(--mermaid-usecase-font-family, ${options.fontFamily});
+    font-size: var(--mermaid-usecase-font-size, 12px);
+    font-weight: var(--mermaid-usecase-font-weight, normal);
+  }
+
+  & .usecase-stereotype,
+  & .usecase-business-marker {
+    color: ${options.primaryTextColor};
+    fill: ${options.primaryTextColor};
+    stroke: ${role.border};
+  }
+
+  & .system-boundary rect.boundary-body,
+  & .system-boundary rect.boundary-tab,
+  & .system-boundary-package-tab {
+    fill: ${role.boundaryBkg};
+    stroke: ${role.boundaryBorder};
+    stroke-width: 1px;
+  }
+
+  & .system-boundary-title text {
+    fill: ${options.titleColor ?? options.primaryTextColor};
+  }
+
+  & .system-boundary-title span {
+    color: ${options.titleColor ?? options.primaryTextColor};
+  }
+
+  & .usecase-note {
+    fill: ${options.noteBkgColor};
+    stroke: ${options.noteBorderColor};
+    color: ${options.noteTextColor};
+  }
+
+  & .usecase-note .nodeLabel {
+    color: ${options.noteTextColor};
+    fill: ${options.noteTextColor};
+  }
+
+  & .usecase-json-table,
+  & .usecase-json-table rect,
+  & .usecase-json-cell {
+    fill: ${options.mainBkg};
+    stroke: ${options.nodeBorder ?? options.primaryColor};
+  }
+
+  & .usecase-json-title,
+  & .usecase-json-key,
+  & .usecase-json-value {
+    color: ${options.primaryTextColor};
+    fill: ${options.primaryTextColor};
+  }
+
+  & .relationship {
+    fill: none;
+    stroke: ${options.lineColor};
+  }
+
+  & .relationship-include,
+  & .relationship-extend,
+  & .relationship-note {
+    stroke-dasharray: 3;
+  }
+
+  & .relationship-include {
+    stroke: ${role.includeLine};
+  }
+
+  & .relationship-extend {
+    stroke: ${role.extendLine};
+  }
+
+  & .relationship.edge-animation-fast,
+  & .relationship.edge-animation-slow {
+    stroke-linecap: round;
+  }
+
+  & .edgeLabel,
+  & .edgeLabel p {
+    background-color: ${options.edgeLabelBackground};
+  }
+
+  & .labelBkg {
+    background-color: ${options.edgeLabelBackground};
+    padding: 0 2px;
+  }
+
+  & .edgeLabel .label rect {
+    fill: ${options.edgeLabelBackground};
+  }
+
+  & .relationship-label,
+  & .edgeLabel {
+    color: ${options.primaryTextColor};
+    fill: ${options.primaryTextColor};
+    font-family: ${options.fontFamily};
+    font-size: 10px;
+    font-weight: normal;
+  }
+
+  & .marker,
+  & .marker.point,
+  & .marker.circle,
+  & .marker.cross {
+    fill: ${options.lineColor};
+    stroke: ${options.lineColor};
+  }
+
+  & .marker.extension {
+    fill: ${options.mainBkg};
+    stroke: ${options.lineColor};
+  }
+"#;
+
+const NEO_ACTOR: &str = r#"
+  & .node.usecase-actor .usecase-actor-glyph path,
+  & .node.usecase-actor .usecase-actor-glyph circle {
+    stroke: ${role.actorBorder};
+  }
+"#;
+
+const NEO_ELEMENT: &str = r#"
+  & [data-look="${look}"].node.usecase-element ellipse,
+  & [data-look="${look}"].node.usecase-element rect {
+    fill: ${role.bkg};
+    stroke: ${role.border};
+  }
+
+  & [data-look="${look}"].node.usecase-element .usecase-business-marker {
+    stroke: ${role.border};
+  }
+"#;
+
+const BOUNDARY_SLOT: &str = r#"
+
+    & ${slot}.system-boundary rect.boundary-body,
+    & ${slot}.system-boundary rect.boundary-tab,
+    & ${slot}.system-boundary .boundary-body path,
+    & ${slot}.system-boundary .boundary-tab path {
+      stroke: ${borderColor};
+      ${fill}
+    }
+    "#;
+
+const ROTATE_SLOT: &str = r#"
+
+    & ${slot}.usecase-element ellipse,
+    & ${slot}.usecase-element rect {
+      stroke: ${borderColor};
+      ${fill}
+    }
+
+    & ${slot}.usecase-element .usecase-business-marker {
+      stroke: ${borderColor};
+    }
+
+    & ${slot}.usecase-actor .usecase-actor-shape,
+    & ${slot}.usecase-actor .usecase-actor-hollow,
+    & ${slot}.usecase-actor .usecase-actor-awesome,
+    & ${slot}.usecase-actor .usecase-actor-icon {
+      stroke: ${borderColor};
+      ${fill}
+    }
+${neoGlyph}
+    "#;
+
+const ROTATE_NEO_GLYPH: &str = r#"
+    & ${slot}.usecase-actor .usecase-actor-glyph path,
+    & ${slot}.usecase-actor .usecase-actor-glyph circle {
+      stroke: ${borderColor};
+    }
+"#;
+
+/// The palette of `redux-color` and `redux-dark-color`, or nothing for the
+/// other themes (`isColorTheme`).
+pub(super) fn palette(theme: &Theme) -> Vec<String> {
+    if !matches!(theme.name.as_str(), "redux-color" | "redux-dark-color") {
+        return Vec::new();
+    }
+    match theme.get("borderColorArray") {
+        V::Arr(items) => items.iter().map(V::to_js_string).collect(),
+        _ => Vec::new(),
+    }
 }
 
-impl<'a> Config<'a> {
-    pub fn new(config: &'a DiagramConfig) -> Self {
-        let theme = config.theme.as_deref().unwrap_or("redux-color");
-        let look = match config.look.as_deref() {
-            Some("classic") => "classic",
-            Some("handDrawn") => "handDrawn",
-            _ => "neo",
+/// `a ?? b ?? …` over theme variables.
+fn first(theme: &Theme, names: &[&str]) -> String {
+    for name in names {
+        let v = theme.get(name);
+        if !v.is_nullish() {
+            return v.to_js_string();
+        }
+    }
+    "undefined".into()
+}
+
+fn role(theme: &Theme, name: &str) -> String {
+    let chain: &[&str] = match name {
+        "actorBkg" => &["usecaseActorBkg", "actorBkg", "mainBkg"],
+        "actorBorder" => &["usecaseActorBorder", "actorBorder", "primaryColor"],
+        "bkg" => &["usecaseBkg", "mainBkg"],
+        "border" => &["usecaseBorder", "nodeBorder", "primaryColor"],
+        "boundaryBkg" => &["usecaseBoundaryBkg", "clusterBkg"],
+        "boundaryBorder" => &["usecaseBoundaryBorder", "clusterBorder"],
+        "includeLine" => &["usecaseIncludeLine", "lineColor"],
+        "extendLine" => &["usecaseExtendLine", "lineColor"],
+        _ => &[],
+    };
+    first(theme, chain)
+}
+
+fn gen_color(theme: &Theme, look: &str, rotate: bool) -> String {
+    let borders = palette(theme);
+    if borders.is_empty() {
+        return String::new();
+    }
+    let fills: Vec<String> = match theme.get("bkgColorArray") {
+        V::Arr(items) => items.iter().map(V::to_js_string).collect(),
+        _ => Vec::new(),
+    };
+    let hand_drawn = look == "handDrawn";
+    let mut out = String::new();
+    for (i, border) in borders.iter().enumerate() {
+        let fill = if fills.is_empty() {
+            String::new()
+        } else {
+            format!("fill: {};", fills[i % fills.len()])
         };
-        let option = |name| config.lookup("usecase", name);
-        let number = |name, default, min| numeric(option(name), default, min);
-        let font = |key| {
-            option(key)
-                .and_then(Value::as_str)
-                .filter(|font| {
-                    !font.is_empty() && !font.contains([';', '<', '>', '{', '}', '(', ')', '\\'])
+        let slot = format!(r#"[data-look="{look}"][data-color-id="color-{i}"]"#);
+        let put = |tpl: &str| {
+            fill_with(tpl, &mut |expr| match expr {
+                "slot" => slot.clone(),
+                "borderColor" => border.clone(),
+                "fill" => fill.clone(),
+                "neoGlyph" if hand_drawn => String::new(),
+                "neoGlyph" => fill_with(ROTATE_NEO_GLYPH, &mut |e| match e {
+                    "slot" => slot.clone(),
+                    _ => border.clone(),
+                }),
+                _ => String::new(),
+            })
+        };
+        out.push_str(&put(BOUNDARY_SLOT));
+        if rotate {
+            out.push_str(&put(ROTATE_SLOT));
+        }
+    }
+    out
+}
+
+/// The compiled `<style>` content.
+pub(super) fn css(theme: &Theme, look: &str, config: &DiagramConfig, svg_id: &str) -> String {
+    let rotate = config
+        .lookup("usecase", "colorScheme")
+        .and_then(Value::as_str)
+        == Some("rotate");
+    let look = if look
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        && !look.is_empty()
+    {
+        look
+    } else {
+        "classic"
+    };
+    let hand_drawn = look == "handDrawn";
+    let o = StyleOptions {
+        theme,
+        look,
+        svg_id,
+    };
+    let resolve_role =
+        |expr: &str| -> Option<String> { expr.strip_prefix("role.").map(|name| role(theme, name)) };
+    let diagram = fill(STYLES, &o, &mut |expr| {
+        if let Some(v) = resolve_role(expr) {
+            return v;
+        }
+        match expr {
+            "genColor(options)" => gen_color(theme, look, rotate),
+            "neoActor" if hand_drawn => String::new(),
+            "neoElement" if hand_drawn => String::new(),
+            "neoActor" | "neoElement" => {
+                let tpl = if expr == "neoActor" {
+                    NEO_ACTOR
+                } else {
+                    NEO_ELEMENT
+                };
+                fill_with(tpl, &mut |e| match e {
+                    "look" => look.to_string(),
+                    e => resolve_role(e).unwrap_or_default(),
                 })
-                .unwrap_or(FONT)
-        };
-        let weight = |key| {
-            option(key)
-                .and_then(Value::as_str)
-                .filter(|w| valid_weight(w))
-                .unwrap_or("normal")
-        };
-        let v = |key| config.raw.as_ref()?.get("themeVariables")?.get(key);
-        let color = |key, fallback: &'a str| {
-            v(key)
-                .and_then(Value::as_str)
-                .and_then(safe_css_value)
-                .unwrap_or(fallback)
-        };
-        let list = |key, fallback: &[&'a str]| match v(key) {
-            Some(Value::List(items)) => items
-                .iter()
-                .filter_map(Value::as_str)
-                .filter_map(safe_css_value)
-                .collect(),
-            _ => fallback.to_vec(),
-        };
-        let (main, border, text, line, boundary, notes) = match theme {
-            "base" => (
-                "#fff4dd",
-                "#d4c69c",
-                "#333",
-                "#0b0b0b",
-                ["#efecff", "#b7a1ed"],
-                ["#fff5ad", "#aaaa33"],
-            ),
-            "dark" => (
-                "#1f2020",
-                "#ccc",
-                "#e0dfdf",
-                "#ccc",
-                ["#474949", "#888"],
-                ["#fff5ad", "#aaa"],
-            ),
-            "forest" => (
-                "#cde498",
-                "#13540c",
-                "#000",
-                "#000",
-                ["#cdffb2", "#6eaa49"],
-                ["#fff5ad", "#6eaa49"],
-            ),
-            "neutral" => (
-                "#eee",
-                "#999",
-                "#000",
-                "#666",
-                ["#fcfcfc", "#707070"],
-                ["#fff", "#999"],
-            ),
-            "neo" => (
-                "#fff",
-                "#000",
-                "#333",
-                "#000",
-                ["#f9f9f9", "#333"],
-                ["#fff5ad", "#aaa"],
-            ),
-            "neo-dark" => (
-                "#2a2020",
-                "#ccc",
-                "#e0dfdf",
-                "#ccc",
-                ["#333", "#ccc"],
-                ["#fff5ad", "#aaa"],
-            ),
-            "redux" | "redux-color" => (
-                "#fff",
-                "#28253D",
-                "#28253D",
-                "#28253D",
-                ["#FAFAFC", "#BDBCCC"],
-                ["#fff5ad", "#aaa"],
-            ),
-            "redux-dark" | "redux-dark-color" => (
-                "#111113",
-                "#fff",
-                "#e0dfdf",
-                "#ccc",
-                ["#1E1A2E", "#BDBCCC"],
-                ["#fff5ad", "#aaa"],
-            ),
-            _ => (
-                "#ECECFF",
-                "#9370DB",
-                "#333",
-                "#333",
-                ["#ffffde", "#aaaa33"],
-                ["#fff5ad", "#aaaa33"],
-            ),
-        };
-        let color_theme = matches!(theme, "redux-color" | "redux-dark-color");
-        let main = color("mainBkg", main);
-        let border = color("nodeBorder", border);
-        let line = color("lineColor", line);
-        let case = [
-            color(
-                "usecaseBkg",
-                if theme == "redux-color" {
-                    "#F0FDFA"
-                } else {
-                    main
-                },
-            ),
-            color(
-                "usecaseBorder",
-                if color_theme { "#2DD4BF" } else { border },
-            ),
-        ];
-        let actor = [
-            color(
-                "usecaseActorBkg",
-                if theme == "redux-color" {
-                    "#F5F3FF"
-                } else {
-                    main
-                },
-            ),
-            color(
-                "usecaseActorBorder",
-                if color_theme { "#A78BFA" } else { border },
-            ),
-        ];
-        let note = [
-            color("noteBkgColor", notes[0]),
-            color("noteBorderColor", notes[1]),
-        ];
-        let boundary = [
-            color("usecaseBoundaryBkg", color("clusterBkg", boundary[0])),
-            color(
-                "usecaseBoundaryBorder",
-                if color_theme {
-                    "#BDBCCC"
-                } else {
-                    color("clusterBorder", boundary[1])
-                },
-            ),
-        ];
-        Self {
-            look,
-            actor_font: font("actorFontFamily"),
-            usecase_font: font("usecaseFontFamily"),
-            actor_size: number("actorFontSize", 14.0, 1.0),
-            usecase_size: number("usecaseFontSize", 12.0, 1.0),
-            actor_weight: weight("actorFontWeight"),
-            usecase_weight: weight("usecaseFontWeight"),
-            node_gap: number("nodeSpacing", 50.0, 0.0),
-            rank_gap: number("rankSpacing", 50.0, 0.0),
-            padding: number("diagramPadding", 20.0, 0.0),
-            wrap: number("wrappingWidth", 120.0, 1.0),
-            min_node_width: number("minNodeWidth", 120.0, 1.0),
-            responsive: option("useMaxWidth")
-                .and_then(Value::as_bool)
-                .unwrap_or(true),
-            text: color("primaryTextColor", color("textColor", text)),
-            line,
-            include: color(
-                "usecaseIncludeLine",
-                if color_theme { "#38BDF8" } else { line },
-            ),
-            extend: color(
-                "usecaseExtendLine",
-                if color_theme { "#FB923C" } else { line },
-            ),
-            edge_background: color(
-                "edgeLabelBackground",
-                if matches!(
-                    theme,
-                    "dark" | "neo-dark" | "redux-dark" | "redux-dark-color"
-                ) {
-                    "#272535"
-                } else {
-                    "#f2f1f5"
-                },
-            ),
-            line_width: numeric(
-                v("strokeWidth"),
-                if theme.starts_with("redux") || theme == "neo" {
-                    2.0
-                } else {
-                    1.0
-                },
-                0.0,
-            ),
-            roles: [actor, case, note, [main, border], boundary],
-            rotate: option("colorScheme").and_then(Value::as_str) == Some("rotate"),
-            borders: if color_theme {
-                list("borderColorArray", BORDER)
-            } else {
-                Vec::new()
-            },
-            fills: if color_theme {
-                list(
-                    "bkgColorArray",
-                    if theme == "redux-color" { FILL } else { &[] },
-                )
-            } else {
-                Vec::new()
-            },
-        }
-    }
-
-    pub fn node(&self, kind: &NodeKind, index: usize) -> ([&str; 2], Option<usize>) {
-        let role = match kind {
-            NodeKind::Actor(_) => 0,
-            NodeKind::Ellipse | NodeKind::Rectangle => 1,
-            NodeKind::Note { .. } => 2,
-            NodeKind::Json { .. } => 3,
-        };
-        self.color(role, index)
-    }
-
-    pub fn boundary(&self, index: usize) -> ([&str; 2], Option<usize>) {
-        self.color(4, index)
-    }
-
-    fn color(&self, role: usize, index: usize) -> ([&str; 2], Option<usize>) {
-        let mut result = self.roles[role];
-        if self.borders.is_empty() || matches!(role, 2 | 3) {
-            return (result, None);
-        }
-        let slot = index % self.borders.len();
-        if self.rotate || role == 4 {
-            result[1] = self.borders[slot];
-            if !self.fills.is_empty() {
-                result[0] = self.fills[slot % self.fills.len()];
             }
+            e if e.contains("??") => {
+                let names: Vec<&str> = e
+                    .split("??")
+                    .map(|p| p.trim().trim_start_matches("options."))
+                    .collect();
+                first(theme, &names)
+            }
+            e => panic!("unhandled usecase style expression {e}"),
         }
-        (result, Some(slot))
-    }
-}
-
-fn numeric(value: Option<&Value>, default: f64, min: f64) -> f64 {
-    value
-        .and_then(Value::as_f64)
-        .filter(|n| *n >= min && *n <= 100_000.0)
-        .unwrap_or(default)
-}
-
-fn valid_weight(weight: &str) -> bool {
-    matches!(
-        weight,
-        "normal" | "bold" | "bolder" | "lighter" | "inherit" | "initial" | "revert" | "unset"
-    ) || weight.parse::<u16>().is_ok_and(|v| (1..=1000).contains(&v))
-}
-
-pub(super) fn declarations<'a>(
-    node: &'a ElementStyle,
-    class_defs: &'a BTreeMap<String, Vec<String>>,
-) -> BTreeMap<&'a str, &'a str> {
-    std::iter::once("default")
-        .chain(node.classes.iter().map(String::as_str))
-        .filter_map(|key| class_defs.get(key))
-        .flatten()
-        .chain(&node.declarations)
-        .filter_map(|declaration| {
-            let (key, value) = declaration.split_once(':')?;
-            Some((key.trim(), safe_css_value(value)?))
-        })
-        .collect()
+    });
+    stylesheet(&o, &diagram, &user_styles(config))
 }

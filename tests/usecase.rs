@@ -62,7 +62,7 @@ opens@{ animation: slow }"#;
     assert!(svg.contains("«include»"));
     assert!(svg.contains("«extend»"));
     assert!(svg.contains("relationship-generalization"));
-    assert!(svg.contains(r#"marker-start="url(#oxmaid_usecase-crossStart)""#));
+    assert!(svg.contains(r#"marker-start="url(#oxmaid_usecase-crossStart-margin)""#));
     assert!(svg.contains("edge-animation-slow"));
 }
 
@@ -94,8 +94,10 @@ classDef distinct fill:papayawhip,stroke:green"##;
     let svg = render(source).unwrap();
     assert!(svg.contains(r#"data-boundary-type="package""#));
     assert!(svg.contains("boundary-tab"));
-    assert!(svg.contains(r##"fill="papayawhip" stroke="#123456""##));
-    assert!(svg.contains(r#"font-family="Arial" font-size="16""#));
+    assert!(svg.contains(r##"style="fill:papayawhip !important;stroke:#123456 !important""##));
+    assert!(svg.contains(
+        "--mermaid-usecase-actor-font-size: 16px; --mermaid-usecase-actor-font-family: Arial;"
+    ));
     assert!(!svg.contains(r#"width="100%""#));
 }
 
@@ -149,9 +151,9 @@ fn preserves_literal_text_and_scopes_accessible_svg_ids() {
     assert!(svg.contains("Review &amp; approval"));
     assert!(svg.contains("Approve or decline the request."));
     assert!(svg.contains(r#"aria-label="actor **Keep the markers**""#));
-    assert!(svg.contains(r#"font-weight="bold">Approve</tspan>"#));
-    assert!(svg.contains("usecase-_oxmaid_7265766965772231-node-User"));
-    assert!(svg.contains(r#"stroke="red""#));
+    assert!(svg.contains("<strong>Approve</strong>"));
+    assert!(svg.contains(r#"id="review&quot;1-usecase-User""#));
+    assert!(svg.contains("stroke:red !important"));
     assert!(!svg.contains("<img"));
     assert!(!svg.contains("https://example.test/"));
 }
