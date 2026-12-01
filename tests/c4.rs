@@ -59,12 +59,15 @@ BiRel(events, cloud, "Connects")
     assert_eq!(chart.elements[1].shape, Shape::Queue);
     assert_eq!(chart.relationships[0].kind, RelationshipKind::Both);
     let svg = Diagram::C4(chart).to_svg(&RenderOptions::default());
-    assert!(svg.contains(r#"class="c4-boundary c4-deployment-node" data-boundary="cloud""#));
-    assert!(svg.contains(r#"data-shape="cylinder""#));
-    assert!(svg.contains(r#"data-shape="h-cyl""#));
-    assert!(svg.contains("Current, historical data"));
-    assert!(svg.contains(r#"marker-start="url(#oxmaid-arrowend)""#));
-    assert!(svg.contains(r#"marker-end="url(#oxmaid-arrowhead)""#));
+    // Mermaid 12.3's output: deployment nodes draw solid boundaries, a
+    // queue is a horizontal cylinder and a database a vertical one.
+    assert!(svg.contains(r##"<rect x="150" y="315" fill="none" stroke="#444444" width="416" height="370.50733184814453" rx="2.5" ry="2.5" stroke-width="1"></rect>"##));
+    assert!(svg.contains(
+        r#"<g class="node c4-shape c4-component_queue" id="oxmaid-events"><path d="M0,0"#
+    ));
+    assert!(svg.contains(r#"<g class="node c4-shape c4-external_container_db c4-external" id="oxmaid-store"><path d="M0,15.835777126099707 a108,15.835777126099707 0,0,0 216,0"#));
+    assert!(svg.contains(r#"<tspan class="text-inner-tspan"> historical</tspan>"#));
+    assert!(svg.contains(r##"<line x1="273.5221660424186" y1="209" x2="304.2673598276808" y2="315" stroke-width="1" stroke="#444444" marker-end="url(#oxmaid-arrowhead)" marker-start="url(#oxmaid-arrowend)" style="fill: none;"></line>"##));
 }
 
 #[test]
@@ -90,11 +93,12 @@ UpdateElementStyle(d, $shape="database")
     assert_eq!(chart.layout.shapes_in_row, Some(2));
     assert_eq!(chart.layout.boundaries_in_row, Some(1));
     let svg = Diagram::C4(chart).to_svg(&RenderOptions::default());
-    assert!(svg.contains(r#"width="832""#));
-    assert!(svg.contains(r#"translate(258, 212)"#));
-    assert!(svg.contains(r#"translate(258, 388)"#));
-    assert!(svg.contains(r##"fill="#AA3344" stroke="#55AA22""##));
-    assert!(svg.contains(r#"id="oxmaid-d" data-shape="cylinder""#));
+    assert!(svg
+        .contains(r#"width="832" xmlns="http://www.w3.org/2000/svg" height="548.5073318481445""#));
+    assert!(svg.contains(r#"<g transform="translate(258, 203)">"#));
+    assert!(svg.contains(r#"<g transform="translate(258, 375)">"#));
+    assert!(svg.contains(r##"style="fill:#AA3344 !important;stroke:#55AA22 !important;rx:12px !important;ry:12px !important""##));
+    assert!(svg.contains(r#"id="oxmaid-d"><path d="M0,15.835777126099707"#));
 }
 
 #[test]
@@ -119,7 +123,10 @@ UpdateRelStyle(person, app, $textColor="red", $lineColor="blue", $offsetX="14", 
     assert!(svg.contains(r#"fill="red""#));
     assert_eq!(svg.matches("marker-end=").count(), 1);
     assert_eq!(svg.matches("marker-start=").count(), 1);
-    assert!(svg.contains(r#"data-shape="h-cyl""#));
+    assert!(svg.contains(
+        r#"<g class="node c4-shape c4-system" id="oxmaid-app"><path d="M0,0
+    a6.287425149700599,21 0,0,1 0,-42"#
+    ));
 }
 
 #[test]
@@ -150,7 +157,8 @@ UpdateElementStyle(a, $bgColor="url(https://example.invalid)")
     .unwrap();
     assert!(svg.contains(r#"aria-describedby="chart-desc-c4&quot;safe""#));
     assert!(svg.contains("Things &amp; relationships"));
-    assert!(svg.contains("A &amp; &lt;svg onload=alert(1)&gt;"));
+    assert!(svg.contains(r#"<tspan class="text-inner-tspan"> &amp;</tspan>"#));
+    assert!(!svg.contains("onload"));
     assert!(!svg.contains("javascript:"));
     assert!(!svg.contains("example.invalid"));
     assert!(render("C4Context\ntitle Standalone title")

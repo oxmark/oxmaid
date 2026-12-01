@@ -152,7 +152,22 @@ pub(crate) fn css_color(v: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::safe_css_value;
+    use super::{safe_css_value, Decimal};
+
+    #[test]
+    fn spells_ties_like_javascript() {
+        // Halfway between two shortest spellings, JavaScript keeps the even one.
+        assert_eq!(
+            Decimal(587.415_588_378_906_3).to_string(),
+            "587.4155883789062"
+        );
+        assert_eq!(
+            Decimal(-587.415_588_378_906_3).to_string(),
+            "-587.4155883789062"
+        );
+        assert_eq!(Decimal(0.1).to_string(), "0.1");
+        assert_eq!(Decimal(77.28633880615234).to_string(), "77.28633880615234");
+    }
 
     #[test]
     fn keeps_only_safe_css_values() {
