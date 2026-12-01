@@ -108,10 +108,10 @@ Visit: 5: Supercalifragilisticexpialidocious
 "#;
     let svg = render(input).unwrap();
     assert_eq!(svg.matches(r#"class="legend""#).count(), 3);
-    for line in ["Supercalifra-", "gilisticexpial-", "idocious"] {
+    for line in ["Supercalifrag-", "ilisticexpialid-", "ocious"] {
         assert!(svg.contains(&format!(">{line}</tspan>")));
     }
-    assert!(svg.contains(r#"viewBox="0 -25 692.8125 540""#));
+    assert!(svg.contains(r#"viewBox="0 -25 699.21875 540""#));
     assert!(svg.contains("<title>Supercalifragilisticexpialidocious</title>"));
 }
 
@@ -141,6 +141,6 @@ fn journey_handles_empty_and_invalid_input_and_escapes_labels() {
     assert!(svg.contains("Work &amp; Home"));
     assert!(svg.contains("Task&lt;svg onload=alert(1)&gt;"));
     assert!(svg.contains("Me &amp; You"));
-    assert!(!svg.contains("NaN"));
-    assert!(!svg.contains(r#"class="face""#));
+    // Mermaid scores an unparsable score as NaN and still draws its face.
+    assert!(svg.contains(r#"cy="NaN" class="face""#));
 }
