@@ -1,5 +1,6 @@
 //! Event Modeling diagrams (`eventmodeling`).
 
+mod bold;
 mod parser;
 mod svg;
 

@@ -49,10 +49,10 @@ fn event_modeling_parses_frames_blocks_notes_and_scenarios() {
 fn event_modeling_matches_the_reference_state_view_layout() {
     let svg = render("eventmodeling\ntf 01 ui CartScreen\ntf 02 cmd AddItem\ntf 03 evt ItemAdded")
         .unwrap();
-    assert!(svg.contains(r#"viewBox="-30 -30 728 470""#));
-    assert!(svg.contains(r#"<rect x="250" y="15" rx="3" width="185" height="100""#));
-    assert!(svg.contains(r#"<rect x="365" y="155" rx="3" width="165" height="100""#));
-    assert!(svg.contains(r#"<rect x="460" y="295" rx="3" width="183" height="100""#));
+    assert!(svg.contains(r#"viewBox="-30 -30 731 470""#));
+    assert!(svg.contains(r#"<rect x="250" y="15" rx="3" width="187" height="100""#));
+    assert!(svg.contains(r#"<rect x="367" y="155" rx="3" width="165" height="100""#));
+    assert!(svg.contains(r#"<rect x="462" y="295" rx="3" width="184" height="100""#));
     assert!(svg.contains("UI/Automation"));
     assert!(svg.contains("Command/Read Model"));
     assert!(svg.contains(">Events</text>"));
@@ -96,7 +96,7 @@ fn event_modeling_applies_theme_config_and_escapes_payloads() {
     assert!(svg.contains(r#"stroke="blue""#));
     assert!(svg.contains(r##"marker-end="url(#em-arrowhead-checkout)""##));
     assert!(svg.contains(r#"fill="purple""#));
-    assert!(svg.contains("Name\u{a0}&amp;\u{a0}Value"));
+    assert!(svg.contains("Name&nbsp;&amp;&nbsp;Value"));
     for forbidden in ["discarded", "<script>", "alert(1)", "<img", "onerror"] {
         assert!(!svg.contains(forbidden), "{forbidden}: {svg}");
     }
