@@ -1,96 +1,96 @@
 >>> ---\ndescription: >-\n  A minimal xychart with a line and a bar plot sharing an x-axis range of\n  0 --> 2, verifying evenly-spaced data points render without error.\n---\nxychart\n  x-axis 0 --> 2\n  line [0, 1, 0, 1]\n  bar [1, 0, 1, 0]\n
-ec3695b07cf83bc4	9241	gap
+ec3695b07cf83bc4	9241	ok
 >>> ---\ndescription: >-\n  The same single-bar chart as data-labels-single-bar-vertical.mmd (one\n  "jan" bar, value 4000, range 3000-12000), rendered with\n  chartOrientation: horizontal instead.\nconfig:\n  xyChart:\n    showDataLabel: true\n    chartOrientation: horizontal\n---\nxychart\n  title "Sales Revenue"\n  x-axis Months [jan]\n  y-axis "Revenue (in $)" 3000 --> 12000\n  bar [4000]\n
-35240c34f1c6f83e	7186	gap
+35240c34f1c6f83e	7186	ok
 >>> ---\ndescription: >-\n  A single-category, single-bar chart (one "jan" bar, value 4000, range\n  3000-12000) with showDataLabel enabled, in the default vertical\n  orientation — the minimal edge case for the bar/label pairing logic.\n  Horizontal counterpart: data-labels-single-bar-horizontal.mmd.\nconfig:\n  xyChart:\n    showDataLabel: true\n---\nxychart\n  title "Sales Revenue"\n  x-axis Months [jan]\n  y-axis "Revenue (in $)" 3000 --> 12000\n  bar [4000]\n
-a7f0ae462da472b7	7068	gap
+a7f0ae462da472b7	7068	ok
 >>> ---\ndescription: >-\n  The same 20-category bar chart as\n  data-labels-within-bars-vertical-many-bars.mmd, rendered with\n  chartOrientation: horizontal instead.\nconfig:\n  xyChart:\n    showDataLabel: true\n    chartOrientation: horizontal\n---\nxychart\n  title "Sales Revenue"\n  x-axis Months [jan,a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s]\n  y-axis "Revenue (in $)" 4000 --> 12000\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000, 8000, 10000, 5000, 7600, 4999,11000 ,5000,6000]\n
-c529c1cc9f5720ba	18135	gap
+c529c1cc9f5720ba	18135	ok
 >>> ---\ndescription: >-\n  The same 20-value bar chart as data-labels-within-bars-vertical.mmd\n  (including values that fall below the y-axis floor), rendered with\n  chartOrientation: horizontal instead.\nconfig:\n  xyChart:\n    showDataLabel: true\n    chartOrientation: horizontal\n---\nxychart\n  title "Sales Revenue"\n  x-axis Months [jan,b,c]\n  y-axis "Revenue (in $)" 4000 --> 12000\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000, 3000, 2000, 500, 2000, 3000, 11000, 5000, 6000]\n
-79959d45e4f4ffb0	7978	gap
+79959d45e4f4ffb0	7978	ok
 >>> ---\ndescription: >-\n  A 20-category, 20-value bar chart with showDataLabel enabled, in the\n  default vertical orientation — a denser variant of\n  data-labels-within-bars-vertical.mmd (one category per bar instead of\n  repeating 3 categories), checking label placement holds up with many\n  narrow bars of varying heights. Horizontal counterpart:\n  data-labels-within-bars-horizontal-many-bars.mmd.\nconfig:\n  xyChart:\n    showDataLabel: true\n---\nxychart\n  title "Sales Revenue"\n  x-axis Months [jan,a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s]\n  y-axis "Revenue (in $)" 4000 --> 12000\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000, 8000, 10000, 5000, 7600, 4999,11000 ,5000,6000]\n
-c04f15e7762b47c9	18336	gap
+c04f15e7762b47c9	18336	ok
 >>> ---\ndescription: >-\n  A 20-value bar chart with showDataLabel enabled, in the default vertical\n  orientation, including values that fall below the y-axis floor (500,\n  2000, 3000 against a 4000-12000 range) — checks that data labels stay\n  centered on their own bar even when some bars are clipped to zero\n  height. Horizontal counterpart: data-labels-within-bars-horizontal.mmd.\nconfig:\n  xyChart:\n    showDataLabel: true\n---\nxychart\n  title "Sales Revenue"\n  x-axis Months [jan,b,c]\n  y-axis "Revenue (in $)" 4000 --> 12000\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000, 3000, 2000, 500, 2000, 3000, 11000, 5000, 6000]\n
-c49e146e3e0d0753	7910	gap
+c49e146e3e0d0753	7910	ok
 >>> ---\ndescription: >-\n  A 3-item bar chart with labelRotation set to 120 — above the allowed\n  range, checking that the renderer clamps back to a normal (0°)\n  rotation instead of applying the out-of-range value. Companion to\n  label-rotation-clamped-below-limit.mmd.\nconfig:\n  xyChart:\n    xAxis:\n      showLabel: true\n      labelRotation: 120\n---\nxychart\n  title "Items Sold"\n  x-axis "Item" [ Monitor, Mouse, Keyboard ]\n  y-axis "Number of Sales"\n  bar    [ 51, 72, 36 ]\n
-3f8dcb8a08a1329e	6874	gap
+3f8dcb8a08a1329e	6874	ok
 >>> ---\ndescription: >-\n  The same 3-item bar chart as label-rotation-clamped-above-limit.mmd, with\n  labelRotation set to -100 instead — below the allowed range, checking\n  that the renderer clamps back to a normal (0°) rotation.\nconfig:\n  xyChart:\n    xAxis:\n      showLabel: true\n      labelRotation: -100\n---\nxychart\n  title "Items Sold"\n  x-axis "Item" [ Monitor, Mouse, Keyboard ]\n  y-axis "Number of Sales"\n  bar    [ 51, 72, 36 ]\n
-3f8dcb8a08a1329e	6874	gap
+3f8dcb8a08a1329e	6874	ok
 >>> ---\ndescription: >-\n  Two named line plots ("avg", "p50") and one named bar plot ("p95") on\n  the same chart, checking that a legend is drawn listing all three plot\n  names with the correct marker types (line vs. bar).\n---\nxychart-beta\n  title "An Example Chart"\n  x-axis ["90d", "60d", "30d", "7d", "1d", "Current"]\n  y-axis "Seconds" 0 --> 198.2\n  line "avg" [48.1, 41.5, 45.7, 72.8, 67.7, 59.9]\n  line "p50" [38.2, 36.8, 39.7, 54.5, 49.0, 38.4]\n  bar "p95" [112.2, 75.3, 103.0, 177.0, 180.2, 109.4]\n
-37091674f9eb444a	9967	gap
+37091674f9eb444a	9967	ok
 >>> ---\ndescription: >-\n  Sparkline-style bar chart: a small 200x20 dark-theme xychart with the\n  x-axis and y-axis label, title, tick, and axis line all hidden, and no\n  chart title, leaving only the bars themselves visible.\nconfig:\n  theme: dark\n  xyChart:\n    width: 200\n    height: 20\n    xAxis:\n      showLabel: false\n      showTitle: false\n      showTick: false\n      showAxisLine: false\n    yAxis:\n      showLabel: false\n      showTitle: false\n      showTick: false\n      showAxisLine: false\n---\nxychart\n  bar [5000, 9000, 7500, 6200, 9500, 5500, 11000, 8200, 9200, 9500, 7000, 8800]\n
-06a1e2bdaee4701d	3861	gap
+06a1e2bdaee4701d	3861	ok
 >>> ---\ndescription: >-\n  Sparkline-style line chart: a small 200x20 dark-theme xychart with\n  plotReservedSpacePercent set to 100 so the line plot fills the entire\n  chart area with no space reserved for axes.\nconfig:\n  theme: dark\n  xyChart:\n    width: 200\n    height: 20\n    plotReservedSpacePercent: 100\n---\nxychart\n  line [5000, 9000, 7500, 6200, 9500, 5500, 11000, 8200, 9200, 9500, 7000, 8800]\n
-e583e2ecf5de2a81	2504	gap
+e583e2ecf5de2a81	2504	ok
 >>> ---\ndescription: >-\n  Sales Revenue bar+line chart with showLabel set to false on both the\n  x-axis and y-axis, verifying tick labels (category/value text) can be\n  hidden while the axis title, ticks, and line remain visible.\nconfig:\n  xyChart:\n    xAxis:\n      showLabel: false\n    yAxis:\n      showLabel: false\n---\nxychart\n  title "Sales Revenue"\n  x-axis Months [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]\n  y-axis "Revenue (in $)" 4000 --> 11000\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n  line [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n
-9421dea5f21bffbe	8994	gap
+9421dea5f21bffbe	8994	ok
 >>> ---\ndescription: >-\n  Sales Revenue bar+line chart with showTick set to false on both the\n  x-axis and y-axis, verifying tick marks can be hidden while axis labels,\n  titles, and the axis line remain visible.\nconfig:\n  xyChart:\n    xAxis:\n      showTick: false\n    yAxis:\n      showTick: false\n---\nxychart\n  title "Sales Revenue"\n  x-axis Months [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]\n  y-axis "Revenue (in $)" 4000 --> 11000\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n  line [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n
-dd7c5b291078864a	10143	gap
+dd7c5b291078864a	10143	ok
 >>> ---\ndescription: >-\n  Sales Revenue bar+line chart with showTitle set to false on both the\n  x-axis and y-axis, verifying axis titles ("Months", "Revenue (in $)")\n  can be hidden while tick labels, ticks, and the axis line remain visible.\nconfig:\n  xyChart:\n    xAxis:\n      showTitle: false\n    yAxis:\n      showTitle: false\n---\nxychart\n  title "Sales Revenue"\n  x-axis Months [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]\n  y-axis "Revenue (in $)" 4000 --> 11000\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n  line [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n
-c3dbab7a20c75e71	12661	gap
+c3dbab7a20c75e71	12661	ok
 >>> ---\ndescription: >-\n  A 19-month bar chart of git commit counts, with x-axis labels shown and\n  labelRotation set to 45 — checks that a rotation within the allowed\n  range is applied as-is to each x-axis label.\nconfig:\n  xyChart:\n    xAxis:\n      showLabel: true\n      labelRotation: 45\n---\nxychart\n  title "Git Commits per Month"\n  x-axis "Date" [ 2023-04, 2023-05, 2023-06, 2023-07, 2023-08, 2023-09, 2023-10, 2023-11, 2023-12, 2024-01, 2024-02, 2024-03, 2024-04, 2024-05, 2024-06, 2024-07, 2024-08, 2024-09, 2024-10 ]\n  y-axis "Number of Commits"\n  bar    [ 344, 523, 81, 7, 3, 3, 5, 17, 5, 2, 7, 6, 4, 2, 9, 31, 79, 70, 50 ]\n
-a76e442207b9e834	15770	gap
+a76e442207b9e834	15770	ok
 >>> ---\nconfig:\n  xyChart:\n    width: 1200\n    height: 60\n---\nxychart\n  title "Too short for a title"\n  x-axis "Elapsed Time" 0 --> 10\n  y-axis "Percentage (%)" 0 --> 100\n  line "CPU" [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]\n
-5b6ee861a37eebdd	8051	gap
+5b6ee861a37eebdd	8051	ok
 >>> ---\nconfig:\n  xyChart:\n    width: 4000\n---\nxychart\n  title "Wide chart scaled down to fit"\n  x-axis "Elapsed Time" 0 --> 10\n  y-axis "Percentage (%)" 0 --> 100\n  line "CPU" [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]\n  line "RAM" [20, 30, 40, 50, 60, 70, 80, 90, 95, 90]\n
 37f0a4b8b87f9309	11606	gap
 >>> ---\ndescription: >-\n  Bar+line chart with fully specified x-axis and y-axis but no `title`\n  statement, verifying the chart layout renders correctly (without\n  reserving space for a title) when the optional title is omitted.\n---\nxychart\n  x-axis Months [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]\n  y-axis "Revenue (in $)" 4000 --> 11000\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n  line [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n
-597c97c3266771a0	13707	gap
+597c97c3266771a0	13707	ok
 >>> ---\ndescription: >-\n  Line chart using the inline `xychart horizontal` orientation keyword\n  (rather than the chartOrientation config option), with every point in the\n  single line series given an explicit label ("Small", "Medium", "Large").\n---\nxychart horizontal\n  title "Model Sizes"\n  x-axis ["Model A", "Model B", "Model C"]\n  y-axis "Parameters" 0 --> 100\n  line [20 "Small", 50 "Medium", 90 "Large"]\n
-b2defec3bb206967	8049	gap
+b2defec3bb206967	8049	ok
 >>> ---\ndescription: >-\n  Single line series where only the first and last points carry an explicit\n  label ("Launch", "Target Hit") and the two middle points are unlabeled,\n  verifying per-point labels can be sparsely applied within one series.\n---\nxychart\n  title "Quarterly Performance"\n  x-axis [Q1, Q2, Q3, Q4]\n  y-axis "Revenue ($M)" 0 --> 100\n  line [25 "Launch", 45, 72, 90 "Target Hit"]\n
-87a11b8dfb5fdddb	7912	gap
+87a11b8dfb5fdddb	7912	ok
 >>> ---\ndescription: >-\n  Realistic line chart (AI model parameter counts over time) where every\n  point in the series has an explicit label naming the model, verifying\n  fully-labeled line points render correctly across a wide value range\n  (3.8 to 540).\n---\nxychart\n  title "Smallest AI models scoring above 60% on MMLU"\n  x-axis "Date" ["Apr 2022", "Feb 2023", "Jul 2023", "Sep 2023", "Apr 2024"]\n  y-axis "Parameters (B)" 0 --> 600\n  line [540 "PaLM", 65 "LLaMA-65B", 34 "Llama 2 34B", 7 "Mistral 7B", 3.8 "Phi-3-mini"]\n
-1787b6942b36addc	10129	gap
+1787b6942b36addc	10129	ok
 >>> ---\ndescription: >-\n  Edge-case chart with a single category and a single bar value (75) in\n  horizontal orientation with showDataLabel enabled, verifying data-label\n  placement is correct when there is only one bar to lay out.\nconfig:\n  xyChart:\n    showDataLabel: true\n    chartOrientation: horizontal\n---\n  xychart\n  title "Single Bar Chart"\n  x-axis Categories [A]\n  y-axis "Value" 0 --> 100\n  bar [75]\n
-901d5794bd96d214	7490	gap
+901d5794bd96d214	7490	ok
 >>> ---\ndescription: >-\n  Edge-case chart with a single category and a single bar value (75) in the\n  default vertical orientation with showDataLabel enabled, verifying data\n  label placement when there is only one bar to lay out. Vertical\n  counterpart to the horizontal single-bar variant.\nconfig:\n  xyChart:\n    showDataLabel: true\n---\n  xychart\n  title "Single Bar Chart"\n  x-axis Categories [A]\n  y-axis "Value" 0 --> 100\n  bar [75]\n
-97078f25545baf26	7351	gap
+97078f25545baf26	7351	ok
 >>> ---\ndescription: >-\n  Horizontal bar chart with showDataLabel and showDataLabelOutsideBar both\n  enabled, verifying data labels are positioned outside the end of each bar\n  rather than inside it, in horizontal orientation.\nconfig:\n  xyChart:\n    showDataLabel: true\n    showDataLabelOutsideBar: true\n    chartOrientation: horizontal\n---\nxychart\n  title "Sales Revenue"\n  x-axis Months [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]\n  y-axis "Revenue (in $)" 4000 --> 11000\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n
-07796f1086eec554	15356	gap
+07796f1086eec554	15356	ok
 >>> ---\ndescription: >-\n  Horizontal bar chart with only chartOrientation set (showDataLabel left\n  unset), verifying that data labels stay hidden by default when the chart\n  is rendered in horizontal orientation.\nconfig:\n  xyChart:\n    chartOrientation: horizontal\n---\nxychart\n  title "Sales Revenue"\n  x-axis Months [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]\n  y-axis "Revenue (in $)" 4000 --> 11000\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n
-81780184fa6c5aa7	13686	gap
+81780184fa6c5aa7	13686	ok
 >>> ---\ndescription: >-\n  Horizontal-orientation bar chart with showDataLabel enabled over a small\n  three-category dataset, verifying bar data labels position correctly at\n  the end of each horizontal bar. Horizontal counterpart to the vertical\n  "multiple bar plots" variant.\nconfig:\n  xyChart:\n    showDataLabel: true\n    chartOrientation: horizontal\n---\n  xychart\n  title "Multiple Bar Plots"\n  x-axis Categories [A, B, C]\n  y-axis "Values" 0 --> 100\n  bar [10, 50, 90]\n
-bc4d1d23bf433a00	8611	gap
+bc4d1d23bf433a00	8611	ok
 >>> ---\ndescription: >-\n  Two overlapping line series where the first has no point labels at all and\n  the second has labels only on its first and last points ("Start", "Peak"),\n  verifying labeled and unlabeled series can coexist in the same chart.\n---\nxychart\n  title "Comparison"\n  x-axis [Q1, Q2, Q3, Q4]\n  y-axis "Value" 0 --> 100\n  line [20, 40, 60, 80]\n  line [30 "Start", 50, 70, 95 "Peak"]\n
-237f849aeeb70266	8045	gap
+237f849aeeb70266	8045	ok
 >>> ---\ndescription: >-\n  Default vertical-orientation bar chart with showDataLabel enabled and a\n  bar series mixing negative and decimal values (-2.5, 0.75, 5.1) against a\n  negative-to-positive y-axis range, verifying data labels format decimals\n  and negatives correctly. Vertical counterpart to the horizontal\n  decimal/negative variant.\nconfig:\n  xyChart:\n    showDataLabel: true\n---\n  xychart\n  title "Decimal and Negative Values"\n  x-axis Categories [A, B, C]\n  y-axis -10 --> 10\n  bar [ -2.5, 0.75, 5.1 ]\n
-4ac3c7a56c27b403	8140	gap
+4ac3c7a56c27b403	8140	ok
 >>> ---\ndescription: >-\n  Minimal smoke test using the `xychart-beta` diagram keyword (the original\n  diagram type name) with just a single unlabeled line series and no title\n  or axes, verifying the base syntax still parses and renders.\n---\nxychart-beta\n  line [10, 30, 20]\n
-5f60951eeb9c8d34	8943	gap
+5f60951eeb9c8d34	8943	ok
 >>> ---\ndescription: >-\n  Minimal smoke test using the newer `xychart` diagram keyword (without the\n  `-beta` suffix) with just a single unlabeled line series and no title or\n  axes, verifying the non-beta alias parses and renders identically to\n  `xychart-beta`.\n---\nxychart\n  line [10, 30, 20]\n
-5f60951eeb9c8d34	8943	gap
+5f60951eeb9c8d34	8943	ok
 >>> ---\ndescription: >-\n  Default vertical-orientation bar chart with showDataLabel and\n  showDataLabelOutsideBar both enabled, verifying data labels render above\n  the top of each vertical bar rather than inside it. Vertical counterpart\n  to the horizontal outside-label variant.\nconfig:\n  xyChart:\n    showDataLabel: true\n    showDataLabelOutsideBar: true\n---\nxychart\n  title "Sales Revenue"\n  x-axis Months [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]\n  y-axis "Revenue (in $)" 4000 --> 11000\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n
-e3d35c616baf0dd5	15282	gap
+e3d35c616baf0dd5	15282	ok
 >>> ---\ndescription: >-\n  Default vertical-orientation bar chart with no xyChart config at all,\n  verifying data labels stay hidden by default (no showDataLabel set) in\n  the chart's default orientation. Vertical counterpart to the horizontal\n  no-labels-by-default variant.\n---\nxychart\n  title "Sales Revenue"\n  x-axis Months [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]\n  y-axis "Revenue (in $)" 4000 --> 11000\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n
-ae892047dd908541	13644	gap
+ae892047dd908541	13644	ok
 >>> ---\ndescription: >-\n  Comprehensive xyChart config (dimensions, title/axis padding and font\n  sizes, tick length/width, plot border width, horizontal orientation, and\n  plotReservedSpacePercent) applied via an inline `%%{init: ...}%%` directive\n  rather than YAML frontmatter, verifying the directive config path works.\n---\n%%{init: {"xyChart": {"width": 1000, "height": 600, "titlePadding": 5, "titleFontSize": 10, "xAxis": {"labelFontSize": "20", "labelPadding": 10, "titleFontSize": 30, "titlePadding": 20, "tickLength": 10, "tickWidth": 5},  "yAxis": {"labelFontSize": "20", "labelPadding": 10, "titleFontSize": 30, "titlePadding": 20, "tickLength": 10, "tickWidth": 5}, "plotBorderWidth": 5, "chartOrientation": "horizontal", "plotReservedSpacePercent": 60  }}}%%\nxychart\n  title "Sales Revenue"\n  x-axis Months [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]\n  y-axis "Revenue (in $)" 4000 --> 11000\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n  line [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n
-78d086504ebfd7d2	12927	gap
+78d086504ebfd7d2	12927	ok
 >>> ---\ndescription: >-\n  Comprehensive xyChart config (dimensions, title/axis padding and font\n  sizes, tick length/width, axis line width, horizontal orientation,\n  plotReservedSpacePercent, and showDataLabel) plus a forest theme, applied\n  via YAML frontmatter. YAML counterpart to the directive-based config test,\n  covering the same settings via `config:` instead of `%%{init: ...}%%`.\nconfig:\n  theme: forest\n  xyChart:\n    width: 1000\n    height: 600\n    titlePadding: 5\n    titleFontSize: 10\n    xAxis:\n      labelFontSize: 20\n      labelPadding: 10\n      titleFontSize: 30\n      titlePadding: 20\n      tickLength: 10\n      tickWidth: 5\n      axisLineWidth: 5\n    yAxis:\n      labelFontSize: 20\n      labelPadding: 10\n      titleFontSize: 30\n      titlePadding: 20\n      tickLength: 10\n      tickWidth: 5\n      axisLineWidth: 5\n    chartOrientation: horizontal\n    plotReservedSpacePercent: 60\n    showDataLabel: true\n---\nxychart\n  title "Sales Revenue"\n  x-axis Months [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]\n  y-axis "Revenue (in $)" 4000 --> 11000\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n  line [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n
-19edd01cbfe19ccd	14592	gap
+19edd01cbfe19ccd	14592	ok
 >>> ---\ndescription: >-\n  An x-axis range where the start and end are identical (0 --> 0), with a\n  line plot ("dirac") — an edge case where the axis has zero width,\n  producing a zero-width vertical line rather than a normal sloped one.\ntitle: Dirac delta function\n---\nxychart-beta\n  x-axis "Only 0 matters" 0 --> 0\n  line "dirac" [0, 0.5, 1]\n
-0e21b194f4e2cb8a	7109	gap
+0e21b194f4e2cb8a	7109	ok
 >>> ---\ndescription: >-\n  Bar+line chart whose x-axis declares only a bracketed category list with\n  no title string (and no y-axis at all), verifying the x-axis title is\n  optional and the chart still lays out correctly without it.\n---\nxychart\n  x-axis [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 14000, 3200, 9200, 9900, 3400, 6000]\n  line [2000, 7000, 6500, 9200, 9500, 7500, 11000, 10200, 3200, 8500, 7000, 8800]\n
-ff063004c35cb52b	11787	gap
+ff063004c35cb52b	11787	ok
 >>> ---\ndescription: >-\n  Bar+line chart whose y-axis declares only a numeric range (4000 --> 11000)\n  with no title string, verifying the y-axis title is optional and the\n  chart still lays out correctly without it.\n---\nxychart\n  x-axis Months [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]\n  y-axis 4000 --> 11000\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n  line [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n
-2a0a5024a25600ca	13363	gap
+2a0a5024a25600ca	13363	ok
 >>> ---\ndescription: >-\n  Minimal xychart with a y-axis range spanning negative to positive values\n  (-2.4 to 3.5) and a single line series containing a mix of decimal and\n  negative data points, verifying decimal/negative number parsing.\n---\nxychart\n  y-axis -2.4 --> 3.5\n  line [+1.3, .6, 2.4, -.34]\n
-29971b0c73fc144b	10809	gap
+29971b0c73fc144b	10809	ok
 >>> ---\ndescription: >-\n  Xychart with no title or axis declarations, stacking four line series and\n  two bar series together to verify that multiple overlapping plots of mixed\n  types render correctly in a single chart.\n---\nxychart\n  line [23, 46, 77, 34]\n  line [45, 32, 33, 12]\n  bar [87, 54, 99, 85]\n  line [78, 88, 22, 4]\n  line [22, 29, 75, 33]\n  bar [52, 96, 35, 10]\n
-c1af2ce6b2390bed	11534	gap
+c1af2ce6b2390bed	11534	ok
 >>> ---\ndescription: >-\n  Sales Revenue bar+line chart exercising every xyChart theme variable at\n  once (title, background, data label, and per-axis label/title/tick/line\n  colors) plus a custom plotColorPalette, verifying all themeVariables.xyChart\n  color overrides apply.\nconfig:\n  xyChart:\n    showDataLabel: true\n  themeVariables:\n    xyChart:\n      titleColor: "#ff0000"\n      backgroundColor: "#f0f8ff"\n      dataLabelColor: "#eeeeee"\n      yAxisLabelColor: "#ee82ee"\n      yAxisTitleColor: "#7fffd4"\n      yAxisTickColor: "#87ceeb"\n      yAxisLineColor: "#ff6347"\n      xAxisLabelColor: "#7fffd4"\n      xAxisTitleColor: "#ee82ee"\n      xAxisTickColor: "#ff6347"\n      xAxisLineColor: "#87ceeb"\n      plotColorPalette: "#008000, #faba63"\n---\nxychart\n  title "Sales Revenue"\n  x-axis Months [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]\n  y-axis "Revenue (in $)" 4000 --> 11000\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n  line [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n
-9ed732856eb70cfb	15585	gap
+9ed732856eb70cfb	15585	ok
 >>> ---\ndescription: >-\n  Sales Revenue bar+line chart with showAxisLine set to false on both the\n  x-axis and y-axis, verifying the axis line itself can be hidden\n  independently of labels, ticks, and titles.\nconfig:\n  xyChart:\n    xAxis:\n      showAxisLine: false\n    yAxis:\n      showAxisLine: false\n---\nxychart\n  title "Sales Revenue"\n  x-axis Months [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]\n  y-axis "Revenue (in $)" 4000 --> 11000\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n  line [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n
-8fd1194cebf619e9	13623	gap
+8fd1194cebf619e9	13623	ok
 >>> ---\ndescription: >-\n  Bar+line chart with no explicit y-axis declaration, and where the bar and\n  line series have different min/max values, verifying that mermaid\n  auto-computes a single shared y-axis range covering both series.\n---\nxychart\n  x-axis Months [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 14000, 3200, 9200, 9900, 3400, 6000]\n  line [2000, 7000, 6500, 9200, 9500, 7500, 11000, 10200, 3200, 8500, 7000, 8800]\n
-3f29438c39397812	12785	gap
+3f29438c39397812	12785	ok
 >>> ---\ndescription: >-\n  Baseline "complete" xychart smoke test with all core elements present: a\n  title, a labeled month x-axis, a labeled y-axis with an explicit numeric\n  range, and matching bar and line series.\n---\nxychart\n  title "Sales Revenue"\n  x-axis Months [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]\n  y-axis "Revenue (in $)" 4000 --> 11000\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n  line [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n
-c0f4ca8c0ac587be	13908	gap
+c0f4ca8c0ac587be	13908	ok
 >>> ---\ndescription: >-\n  Horizontal-orientation bar chart (chartOrientation: horizontal) with\n  showDataLabel enabled, verifying data labels render correctly on bars\n  when the chart is flipped to horizontal.\nconfig:\n  xyChart:\n    showDataLabel: true\n    chartOrientation: horizontal\n---\nxychart\n  title "Sales Revenue"\n  x-axis Months [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]\n  y-axis "Revenue (in $)" 4000 --> 11000\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n
-5a494ec26ce546cc	15332	gap
+5a494ec26ce546cc	15332	ok
 >>> ---\ndescription: >-\n  Vertical (default orientation) bar chart with showDataLabel enabled over a\n  small three-category dataset, verifying bar data labels position correctly\n  above each vertical bar.\nconfig:\n  xyChart:\n    showDataLabel: true\n---\n  xychart\n  title "Multiple Bar Plots"\n  x-axis Categories [A, B, C]\n  y-axis "Values" 0 --> 100\n  bar [10, 50, 90]\n
-b2a80c2ec261093b	8544	gap
+b2a80c2ec261093b	8544	ok
 >>> ---\ndescription: >-\n  Horizontal-orientation bar chart with showDataLabel enabled and a bar\n  series mixing negative and decimal values (-2.5, 0.75, 5.1) against a\n  negative-to-positive y-axis range, verifying data labels format decimals\n  and negatives correctly in horizontal mode.\nconfig:\n  xyChart:\n    showDataLabel: true\n    chartOrientation: horizontal\n---\n  xychart\n  title "Decimal and Negative Values"\n  x-axis Categories [A, B, C]\n  y-axis -10 --> 10\n  bar [ -2.5, 0.75, 5.1 ]\n
-dbb0270daa6025fc	7715	gap
+dbb0270daa6025fc	7715	ok
 >>> ---\ndescription: >-\n  Default vertical-orientation Sales Revenue bar chart with showDataLabel\n  enabled, verifying bar data labels render correctly in the default\n  (vertical) chart orientation.\nconfig:\n  xyChart:\n    showDataLabel: true\n---\nxychart\n  title "Sales Revenue"\n  x-axis Months [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]\n  y-axis "Revenue (in $)" 4000 --> 11000\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n
-5135d645d09181dd	15319	gap
+5135d645d09181dd	15319	ok

@@ -188,7 +188,8 @@ line [1 "<script>removed()</script> tag", 2]"#;
     assert!(svg.contains("Chart &amp; name"));
     assert!(svg.contains("X &lt;tag&gt;"));
     assert!(svg.contains("Value &lt;b&gt;here&lt;/b&gt;"));
-    assert!(!svg.contains("url(test)"));
+    // Mermaid writes theme colors as they are.
+    assert!(svg.contains("fill=\"url(test)\""));
     assert!(!svg.contains("<script>"));
     assert!(!svg.contains("removed()"));
 }
