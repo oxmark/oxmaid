@@ -532,6 +532,8 @@ struct Builder {
     composite_pos: HashMap<String, usize>,
     links: HashMap<String, (String, Option<String>)>,
     divider: usize,
+    /// dataFetcher's `graphItemCount`.
+    counter: usize,
 }
 
 impl Builder {
@@ -623,6 +625,7 @@ impl Builder {
             } => {
                 let i = self.state_endpoint(endpoint, containing, true);
                 let node = &mut self.chart.nodes[i];
+                node.dom_counter = self.counter;
                 node.descriptions
                     .extend(descriptions.into_iter().filter(|s| !s.is_empty()));
                 if kind != StateKind::Normal {
@@ -640,7 +643,15 @@ impl Builder {
             Statement::Transition(from, to, label) => {
                 let from = self.state_endpoint(from, containing, true);
                 let to = self.state_endpoint(to, containing, false);
-                self.chart.transitions.push(Transition { from, to, label });
+                self.chart.nodes[from].dom_counter = self.counter;
+                self.chart.nodes[to].dom_counter = self.counter;
+                self.chart.transitions.push(Transition {
+                    from,
+                    to,
+                    label,
+                    counter: self.counter,
+                });
+                self.counter += 1;
             }
             Statement::ClassDef(def) => {
                 if let Some(old) = self
@@ -675,6 +686,8 @@ impl Builder {
             }
             Statement::Note(id, note) => {
                 let i = self.add_node(id, containing);
+                self.chart.nodes[i].dom_counter = self.counter;
+                self.counter += 1;
                 self.chart.nodes[i].notes.push(note);
             }
             Statement::Link(id, link, tooltip) => {
