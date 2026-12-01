@@ -68,11 +68,11 @@ fn renders_pinned_bars_shaded_ranges_and_axes() {
     assert_eq!(svg.matches(r#"class="tick""#).count(), 22);
     assert_eq!(svg.matches(r#"class="exclude-range""#).count(), 3);
     assert!(
-        svg.contains(r#"id="oxmaid-exclude-2024-01-13" x="515" y="35" width="110" height="135""#)
+        svg.contains(r#"id="oxmaid-exclude-2024-01-13" x="515" y="35" width="110" height="135" transform-origin="542.5px 158px""#)
     );
-    assert!(svg.contains(r#"id="oxmaid-b" rx="3" ry="3" x="240" y="74" width="110" height="20" class="task activeCrit0""#));
-    assert!(svg.contains(r#"id="oxmaid-d" rx="3" ry="3" x="505" y="122" width="20" height="20" class="task milestone task1""#));
-    assert!(svg.contains(r#"id="oxmaid-v" rx="3" ry="3" x="350" y="35" width="1.6" height="160" class="task vert task1""#));
+    assert!(svg.contains(r#"id="oxmaid-b" rx="3" ry="3" x="240" y="74" width="110" height="20" transform-origin="322.5px 84px" class="task activeCrit0""#));
+    assert!(svg.contains(r#"id="oxmaid-d" rx="3" ry="3" x="505" y="122" width="20" height="20" transform-origin="515px 132px" class="task milestone  task1""#));
+    assert!(svg.contains(r#"id="oxmaid-v" rx="3" ry="3" x="350" y="35" width="1.6" height="160" transform-origin="350px 36px" class="task vert  task1""#));
     assert!(svg.contains(">01/07</text>"));
     assert!(!svg.contains(r#"class="today""#));
 }
@@ -142,7 +142,8 @@ fn handles_legacy_directives_short_dates_and_empty_marker_ends() {
         panic!("expected a Gantt diagram");
     };
     assert_eq!(chart.date_format, ":YYYY-MM-DD");
-    assert_eq!(chart.title, ":Project");
+    // Mermaid keeps everything after `title` and one space.
+    assert_eq!(chart.title, "  :Project");
     assert_eq!(chart.tasks[0].start.to_string(), "2019-09-01T00:00:00.000Z");
     assert_eq!(chart.tasks[1].start.to_string(), "0202-12-01T00:00:00.000Z");
 
@@ -204,10 +205,12 @@ gantt
     assert!(svg.contains(">Project &amp; schedule</title>"));
     assert!(svg.contains(">Work A\nWork B</desc>"));
     assert!(svg.contains("A &lt;script&gt;"));
-    assert!(svg.contains("https://example.com/?q=1&amp;x=2"));
-    assert!(svg.contains("stroke:#0f0;stroke-width:5px;"));
+    // Outside the sandbox, Mermaid only marks linked tasks as clickable.
+    assert!(svg.contains(r#"class="task task0 clickable""#));
     assert!(!svg.contains("javascript:"));
-    assert!(!svg.contains("url(test)"));
+    assert!(!svg.contains("<a "));
+    // Mermaid copies the marker style, commas turned into semicolons.
+    assert!(svg.contains(r#"style="stroke:#0f0;stroke-width:5px;stroke-dasharray:url(test)""#));
 }
 
 #[test]
