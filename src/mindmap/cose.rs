@@ -668,15 +668,10 @@ impl Layout {
                 return true;
             }
             *cooling_cycle += 1.0;
-            let initial = 1.0;
-            let max_cycle = (MAX_ITERATIONS / CONVERGENCE_CHECK_PERIOD) as f64;
-            let fin = CONVERGENCE_CHECK_PERIOD as f64 / MAX_ITERATIONS as f64;
-            self.cooling_factor = f64::max(
-                initial
-                    - cooling_cycle.powf((100.0 * (initial - fin)).ln() / max_cycle.ln()) / 100.0
-                        * 1.0,
-                fin,
-            );
+            // `max(1 - pow(cycle, ln(96) / ln(25)) / 100, 0.04)`, as Chromium
+            // computes it; tabulated so no platform `pow` or `ln` is needed.
+            let cycle = (*cooling_cycle as usize).clamp(1, COOLING.len());
+            self.cooling_factor = COOLING[cycle - 1];
         }
         self.total_displacement = 0.0;
         self.update_bounds();
@@ -686,6 +681,35 @@ impl Layout {
         false
     }
 }
+
+/// The cooling factor after each of the 25 convergence checks.
+const COOLING: [f64; 25] = [
+    0.99,
+    0.9732786204428374,
+    0.9525151236535068,
+    0.9285967874562051,
+    0.9020204102886729,
+    0.8731138595920421,
+    0.8421137294634122,
+    0.8092007656016499,
+    0.774518651835825,
+    0.738185019446856,
+    0.7002983789437909,
+    0.6609427281615525,
+    0.6201907491560341,
+    0.5781061038126976,
+    0.5347451298077495,
+    0.4901581238425645,
+    0.4443903325565851,
+    0.39748273126443445,
+    0.34947264538900424,
+    0.3003942530888285,
+    0.2502789966761161,
+    0.19915592298601115,
+    0.14705196767651163,
+    0.09399219475887743,
+    0.04,
+];
 
 // Chromium's `Math.sin` and `Math.cos` (glibc's, as V8 ships them) round
 // correctly where the system libm may be off by one unit in the last place,

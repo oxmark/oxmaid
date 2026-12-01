@@ -4,6 +4,7 @@
 //! each arc into conics (`SkPath::arcTo`) and `computeTightBounds` finds the
 //! conics' extremes, all in `f32`.
 
+use super::libm32::{atan2f, cosf, sinf, tanf};
 use super::render::BBox;
 
 /// Blink's `GenericParseNumber` for `float`: digits accumulated one by one,
@@ -81,7 +82,7 @@ fn nearly_zero(v: f32) -> bool {
 }
 
 fn sin_snap(v: f32) -> f32 {
-    let s = v.sin();
+    let s = sinf(v);
     if nearly_zero(s) {
         0.0
     } else {
@@ -90,7 +91,7 @@ fn sin_snap(v: f32) -> f32 {
 }
 
 fn cos_snap(v: f32) -> f32 {
-    let c = v.cos();
+    let c = cosf(v);
     if nearly_zero(c) {
         0.0
     } else {
@@ -188,8 +189,8 @@ fn arc_to_conics(
     center = (center.0 - delta.1, center.1 + delta.0);
     u0 = (u0.0 - center.0, u0.1 - center.1);
     u1 = (u1.0 - center.0, u1.1 - center.1);
-    let theta1 = u0.1.atan2(u0.0);
-    let theta2 = u1.1.atan2(u1.0);
+    let theta1 = atan2f(u0.1, u0.0);
+    let theta2 = atan2f(u1.1, u1.0);
     let pi = std::f32::consts::PI;
     let mut theta_arc = theta2 - theta1;
     if theta_arc < 0.0 && sweep {
@@ -203,12 +204,12 @@ fn arc_to_conics(
     let from_unit = Matrix::rotate(angle).pre_scale(rx, ry);
     let segments = (theta_arc / (2.0 * pi / 3.0)).abs().ceil() as i32;
     let theta_width = theta_arc / segments as f32;
-    let t = (0.5 * theta_width).tan();
+    let t = tanf(0.5 * theta_width);
     if !t.is_finite() {
         return Some(Vec::new());
     }
     let mut start = theta1;
-    let w = (0.5 + theta_width.cos() * 0.5).sqrt();
+    let w = (0.5 + cosf(theta_width) * 0.5).sqrt();
     let integer = |v: f32| v == v.floor();
     let expect_integers = (pi / 2.0 - theta_width.abs()).abs() <= 1.0 / 4096.0
         && integer(rx)

@@ -867,7 +867,10 @@ fn path_length(d: &str) -> f32 {
     // split in halves until their control polygon is as long as their chord.
     type P = (f32, f32);
     fn dist(a: P, b: P) -> f32 {
-        (b.0 - a.0).hypot(b.1 - a.1)
+        // glibc 2.39's `hypotf`, which Chromium calls: the sum of squares
+        // and its root in double precision, rounded once to single.
+        let (dx, dy) = (f64::from(b.0 - a.0), f64::from(b.1 - a.1));
+        (dx * dx + dy * dy).sqrt() as f32
     }
     fn mid(a: P, b: P) -> P {
         ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0)
