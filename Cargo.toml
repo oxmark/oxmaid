@@ -5,6 +5,7 @@ edition = "2021"
 rust-version = "1.70"
 license = "Apache-2.0"
 description = "A dependency-free Rust renderer for Mermaid 12.3 diagrams."
+repository = "https://github.com/oxmark/oxmaid"
 keywords = ["mermaid", "diagram", "flowchart", "sequence", "svg"]
 categories = ["visualization", "parser-implementations"]
 
