@@ -131,6 +131,19 @@ pub fn parse(src: &str) -> Result<Architecture> {
         }
         parser.end_of_line()?;
     }
+    let mut order: Vec<(usize, String)> = services
+        .iter()
+        .zip(&diagram.services)
+        .map(|(&at, s)| (at, s.id.clone()))
+        .chain(
+            junctions
+                .iter()
+                .zip(&diagram.junctions)
+                .map(|(&at, j)| (at, j.id.clone())),
+        )
+        .collect();
+    order.sort_by_key(|(at, _)| *at);
+    diagram.node_order = order.into_iter().map(|(_, id)| id).collect();
     let mut registered = HashMap::new();
     for (group, at) in diagram.groups.iter().zip(groups) {
         register(&mut registered, &group.id, group.parent.as_deref(), true)

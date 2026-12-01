@@ -341,11 +341,16 @@ pub(crate) fn arial_bbox_width(line: &str, font_size: f64) -> f64 {
     right - left
 }
 
-/// Horizontal extent of an SVG text line set in Arial, relative to its start
-/// point, as Chromium's `getBBox()` reports it: `(left, right)`, where `left`
-/// is the ink left of the origin (zero or negative) and `right` the advance
-/// in layout units or the ink, whichever reaches further.
+/// The horizontal extent of [`arial_bbox_width`] relative to the start of
+/// the line, `(left, right)`.
 pub(crate) fn arial_bbox_extent(line: &str, font_size: f64) -> (f64, f64) {
+    let (left, right, _) = arial_bbox_metrics(line, font_size);
+    (left, right)
+}
+
+/// [`arial_bbox_extent`], plus the advance of the line (what
+/// `getComputedTextLength()` reports).
+pub(crate) fn arial_bbox_metrics(line: &str, font_size: f64) -> (f64, f64, f64) {
     use crate::font_metrics as m;
     use crate::font_metrics_svg as s;
     let px = font_size / 2048.0;
@@ -377,7 +382,7 @@ pub(crate) fn arial_bbox_extent(line: &str, font_size: f64) -> (f64, f64) {
         units += advance;
         prev = Some(c);
     }
-    (left, layout_units(units * px).max(right))
+    (left, layout_units(units * px).max(right), units * px)
 }
 
 #[cfg(test)]

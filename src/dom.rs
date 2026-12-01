@@ -372,3 +372,17 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod js_num_tests {
+    #[test]
+    fn ties_round_to_even_like_javascript() {
+        assert_eq!(
+            super::js_num(-187.244_415_283_203_12),
+            "-187.24441528320312"
+        );
+        assert_eq!(super::js_num(729.336_975_097_656_2), "729.3369750976562");
+        assert_eq!(super::js_num(0.1), "0.1");
+        assert_eq!(super::js_num(-219.936_523_437_5), "-219.9365234375");
+    }
+}
