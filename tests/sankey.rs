@@ -27,11 +27,14 @@ fn parses_both_aliases_quoted_fields_and_numeric_prefixes() {
 fn renders_weighted_node_totals_and_keeps_parallel_links() {
     let svg = render("sankey\nA,B,1\nA,B,2\nB,C,5\nA,C,1").unwrap();
     assert!(svg.contains(r#"viewBox="0 0 600 400""#));
-    assert!(svg.contains(r#"<rect height="266.67" width="10""#));
-    assert!(svg.contains(r#"<rect height="333.33" width="10""#));
+    assert!(svg.contains(r#"<rect height="266.66666666666674" width="10""#));
+    assert!(svg.contains(r#"<rect height="333.33333333333337" width="10""#));
     assert!(svg.contains(r#"<rect height="400" width="10""#));
     assert_eq!(svg.matches(r#"class="link""#).count(), 4);
-    assert_eq!(svg.matches(r#"stroke-width="66.67""#).count(), 2);
+    assert_eq!(
+        svg.matches(r#"stroke-width="66.66666666666667""#).count(),
+        2
+    );
     assert!(svg.contains("A\n4</text>"));
     assert!(svg.contains("B\n5</text>"));
     assert!(svg.contains("C\n6</text>"));
@@ -49,13 +52,9 @@ fn applies_each_alignment_for_shorter_paths() {
             "---\nconfig:\n  sankey:\n    width: 410\n    nodeAlignment: {align}\n    useMaxWidth: false\n---\nsankey\na,b,8\nb,c,8\nc,d,8\nd,e,8\nx,c,4\nc,y,4"
         );
         let svg = render(&input).unwrap();
-        assert!(svg.contains(r#"width="410" height="400""#));
-        assert!(svg.contains(&format!(
-            r#"id="oxmaid-node-5" transform="translate({source_x},"#
-        )));
-        assert!(svg.contains(&format!(
-            r#"id="oxmaid-node-6" transform="translate({sink_x},"#
-        )));
+        assert!(svg.contains(r#"width="410""#) && svg.contains(r#"height="400""#));
+        assert!(svg.contains(&format!(r#"id="node-6" transform="translate({source_x},"#)));
+        assert!(svg.contains(&format!(r#"id="node-7" transform="translate({sink_x},"#)));
     }
 }
 
@@ -97,12 +96,14 @@ fn emits_safe_svg_for_node_labels_ids_and_zero_flows() {
         },
     )
     .unwrap();
-    assert!(svg.contains(r#"id="san&quot;key-node-0""#));
-    assert!(svg.contains(r#"id="san&quot;key-gradient-0""#));
+    assert!(svg.starts_with(r#"<svg id="san&quot;key""#));
+    assert!(svg.contains(r#"id="node-1""#));
+    assert!(svg.contains(r#"id="linearGradient-3""#));
     assert!(svg.contains("&lt;i&gt;Test&lt;/i&gt;"));
-    assert!(svg.contains("with &quot;quotes&quot; &amp; text"));
-    assert!(svg.contains(r#"stroke-width="1""#));
-    assert!(!svg.contains("NaN"));
+    assert!(svg.contains(r#"with "quotes" &amp; text"#));
+    // Zero flows leave d3-sankey's geometry undefined, as in Mermaid.
+    assert!(svg.contains(r#"stroke-width="NaN""#));
+    assert!(svg.contains(r#"viewBox="16 -13 568.20703125 16""#));
     assert!(!svg.contains("<i>"));
 }
 
@@ -154,13 +155,13 @@ fn sankey_dense_adjacency_keeps_stable_geometry() {
     assert_eq!(
         paths[..3],
         [
-            "M10,40.208C152.5,40.208,152.5,275.509,295,275.509",
-            "M10,40.947C152.5,40.947,152.5,276.247,295,276.247",
-            "M10,5.252C152.5,5.252,152.5,5.252,295,5.252",
+            "M10,40.20833333333333C152.5,40.20833333333333,152.5,275.50850340136043,295,275.50850340136043",
+            "M10,40.9468537414966C152.5,40.9468537414966,152.5,276.2470238095237,295,276.2470238095237",
+            "M10,5.2517006802721085C152.5,5.2517006802721085,152.5,5.2517006802721085,295,5.2517006802721085",
         ]
     );
     assert_eq!(
         paths[69],
-        "M305,356.12C447.5,356.12,447.5,234.108,590,234.108"
+        "M305,356.11989795918356C447.5,356.11989795918356,447.5,234.10800823159445,590,234.10800823159445"
     );
 }

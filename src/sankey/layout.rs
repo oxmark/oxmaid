@@ -2,7 +2,7 @@
 //! Copyright 2015, Mike Bostock. See LICENSE.d3-sankey.
 
 use std::cmp::Ordering;
-use std::collections::{HashMap, VecDeque};
+use std::collections::VecDeque;
 
 use super::Link;
 
@@ -92,6 +92,7 @@ impl<'a> Graph<'a> {
     }
 }
 
+/// `sankeyLeft`, `sankeyRight`, `sankeyCenter` and `sankeyJustify`.
 #[derive(Clone, Copy)]
 pub(super) enum Alignment {
     Left,
@@ -108,425 +109,408 @@ pub(super) struct Parameters {
     pub alignment: Alignment,
 }
 
-#[derive(Clone, Copy, Default)]
-pub(super) struct NodePosition {
+/// A laid out node, with d3-sankey's fields.
+#[derive(Clone, Debug, Default)]
+pub(super) struct Node {
     pub layer: usize,
-    pub x: f64,
-    pub y: f64,
-    pub height: f64,
+    pub x0: f64,
+    pub x1: f64,
+    pub y0: f64,
+    pub y1: f64,
     pub value: f64,
+    source_links: Vec<usize>,
+    target_links: Vec<usize>,
 }
 
-#[derive(Clone, Copy, Default)]
+/// A laid out link: its width and the vertical centers of its ends.
+#[derive(Clone, Copy, Debug, Default)]
 pub(super) struct LinkPosition {
-    pub from_y: f64,
-    pub to_y: f64,
+    pub source: usize,
+    pub target: usize,
+    pub value: f64,
     pub width: f64,
+    pub y0: f64,
+    pub y1: f64,
 }
 
 #[derive(Default)]
 pub(super) struct Layout {
-    pub nodes: Vec<NodePosition>,
+    pub nodes: Vec<Node>,
     pub links: Vec<LinkPosition>,
 }
 
+/// d3-sankey's `sankey(graph)` with Mermaid's settings: the extent
+/// `[[0, 0], [width, height]]`, six iterations and the default node and link
+/// sorts. The arithmetic follows d3-sankey step by step, so that positions
+/// match it to the last bit.
 pub(super) fn compute(graph: Graph<'_>, params: Parameters) -> Layout {
-    let layers = graph
+    let (x0, y0, x1, y1) = (0.0, 0.0, params.width, params.height);
+    let dx = params.node_width;
+    let dy = params.padding;
+    let mut nodes: Vec<Node> = graph
         .connections
         .iter()
-        .map(|node| node.depth)
-        .max()
-        .map_or(0, |depth| depth + 1);
-    let mut columns = vec![Vec::new(); layers];
-    let stride = if layers > 1 {
-        (params.width - params.node_width) / (layers - 1) as f64
-    } else {
-        0.0
-    };
-    let nodes = graph
-        .connections
+        .map(|c| Node {
+            value: c.value,
+            y0: f64::NAN,
+            y1: f64::NAN,
+            source_links: c.outgoing.clone(),
+            target_links: c.incoming.clone(),
+            ..Node::default()
+        })
+        .collect();
+    let links: Vec<LinkPosition> = graph
+        .edges
         .iter()
-        .enumerate()
-        .map(|(index, node)| {
-            let layer = match params.alignment {
-                Alignment::Left => node.depth,
-                Alignment::Right => layers - 1 - node.height,
-                Alignment::Center if node.incoming.is_empty() => node
-                    .outgoing
-                    .iter()
-                    .map(|&edge| {
-                        graph.connections[graph.edges[edge].target]
-                            .depth
-                            .saturating_sub(1)
-                    })
-                    .min()
-                    .unwrap_or(0),
-                Alignment::Justify if node.outgoing.is_empty() => layers - 1,
-                Alignment::Center | Alignment::Justify => node.depth,
-            };
-            columns[layer].push(index);
-            NodePosition {
-                layer,
-                x: layer as f64 * stride,
-                y: f64::NAN,
-                value: node.value,
-                ..NodePosition::default()
+        .map(|e| LinkPosition {
+            source: e.source,
+            target: e.target,
+            value: e.value,
+            width: f64::NAN,
+            y0: f64::NAN,
+            y1: f64::NAN,
+        })
+        .collect();
+
+    // computeNodeLayers
+    let x = graph.connections.iter().map(|c| c.depth).max().unwrap_or(0) + 1;
+    let kx = (x1 - x0 - dx) / (x as f64 - 1.0);
+    let mut columns: Vec<Vec<usize>> = vec![Vec::new(); x];
+    for (i, c) in graph.connections.iter().enumerate() {
+        let align = match params.alignment {
+            Alignment::Left => c.depth as f64,
+            Alignment::Right => x as f64 - 1.0 - c.height as f64,
+            Alignment::Justify => {
+                if c.outgoing.is_empty() {
+                    x as f64 - 1.0
+                } else {
+                    c.depth as f64
+                }
             }
-        })
-        .collect::<Vec<_>>();
-    let largest_column = columns.iter().map(Vec::len).max().unwrap_or(0);
-    let padding = if largest_column > 1 {
-        params
-            .padding
-            .min(params.height / (largest_column - 1) as f64)
-    } else {
-        params.padding
-    };
-    let max_weight = nodes.iter().map(|node| node.value).fold(0.0, f64::max);
-    let normalization = if max_weight > 0.0 && !(1e-100..=1e100).contains(&max_weight) {
-        max_weight
-    } else {
-        1.0
-    };
-    let scale = columns
-        .iter()
-        .filter_map(|column| {
-            let weight = column
-                .iter()
-                .map(|&node| nodes[node].value / normalization)
-                .sum::<f64>();
-            (weight > 0.0)
-                .then(|| (params.height - column.len().saturating_sub(1) as f64 * padding) / weight)
-        })
-        .reduce(f64::min)
-        .unwrap_or(0.0)
-        .max(0.0);
-    let links = graph
-        .edges
-        .iter()
-        .map(|edge| LinkPosition {
-            width: edge.value / normalization * scale,
-            ..LinkPosition::default()
-        })
-        .collect();
-    let mut group_by_pair = HashMap::new();
-    let mut groups: Vec<LinkGroup> = Vec::new();
-    let link_groups = graph
-        .edges
-        .iter()
-        .enumerate()
-        .map(|(i, edge)| {
-            let group = *group_by_pair
-                .entry((edge.source, edge.target))
-                .or_insert_with(|| {
-                    groups.push(LinkGroup {
-                        first_edge: i,
-                        ..LinkGroup::default()
-                    });
-                    groups.len() - 1
-                });
-            groups[group].len += 1;
-            group
-        })
-        .collect();
-    let dirty = vec![[true; 2]; nodes.len()];
+            Alignment::Center => {
+                if !c.incoming.is_empty() {
+                    c.depth as f64
+                } else if !c.outgoing.is_empty() {
+                    c.outgoing
+                        .iter()
+                        .map(|&l| graph.connections[graph.edges[l].target].depth as f64)
+                        .fold(f64::INFINITY, f64::min)
+                        - 1.0
+                } else {
+                    0.0
+                }
+            }
+        };
+        let layer = align.floor().min(x as f64 - 1.0).max(0.0) as usize;
+        let node = &mut nodes[i];
+        node.layer = layer;
+        node.x0 = x0 + layer as f64 * kx;
+        node.x1 = node.x0 + dx;
+        columns[layer].push(i);
+    }
+    // Empty columns cannot occur for an acyclic graph whose nodes all have links.
+    columns.retain(|c| !c.is_empty());
+
+    let longest = columns.iter().map(Vec::len).max().unwrap_or(1);
+    let py = js_min(dy, (y1 - y0) / (longest as f64 - 1.0));
     let mut engine = Engine {
-        graph,
-        columns,
-        layout: Layout { nodes, links },
-        normalization,
-        height: params.height,
-        padding,
-        link_groups,
-        groups,
-        dirty,
+        nodes,
+        links,
+        py,
+        y0,
+        y1,
     };
-    engine.initialize(scale);
-    for iteration in 0..6 {
-        let alpha = 0.99_f64.powi(iteration);
-        let beta = (1.0 - alpha).max(f64::from(iteration + 1) / 6.0);
-        for layer in (0..layers.saturating_sub(1)).rev() {
-            engine.relax(layer, true, alpha, beta);
-        }
-        for layer in 1..layers {
-            engine.relax(layer, false, alpha, beta);
-        }
+    engine.initialize(&columns);
+    const ITERATIONS: i32 = 6;
+    for i in 0..ITERATIONS {
+        let alpha = 0.99_f64.powf(f64::from(i));
+        let beta = (1.0 - alpha).max(f64::from(i + 1) / f64::from(ITERATIONS));
+        engine.relax_right_to_left(&mut columns, alpha, beta);
+        engine.relax_left_to_right(&mut columns, alpha, beta);
     }
-    engine.place_links();
-    engine.layout
-}
-
-#[derive(Clone, Copy, Default)]
-struct LinkOrder {
-    first: usize,
-    last: usize,
-    has_width_before: bool,
-    padded_top: f64,
-}
-
-#[derive(Default)]
-struct LinkGroup {
-    first_edge: usize,
-    len: usize,
-    order: [LinkOrder; 2],
-    ideal_top: f64,
-}
-
-struct Engine<'a> {
-    graph: Graph<'a>,
-    columns: Vec<Vec<usize>>,
-    layout: Layout,
-    normalization: f64,
-    height: f64,
-    padding: f64,
-    link_groups: Vec<usize>,
-    groups: Vec<LinkGroup>,
-    dirty: Vec<[bool; 2]>,
-}
-
-impl Engine<'_> {
-    fn initialize(&mut self, scale: f64) {
-        for layer in 0..self.columns.len() {
-            let column = &self.columns[layer];
-            let mut y = 0.0;
-            for &i in column {
-                let node = &mut self.layout.nodes[i];
-                node.y = y;
-                node.height = node.value / self.normalization * scale;
-                y += node.height + self.padding;
-            }
-            let gap = (self.height - y + self.padding) / (column.len() + 1) as f64;
-            for (index, &i) in column.iter().enumerate() {
-                self.layout.nodes[i].y += gap * (index + 1) as f64;
-            }
-            for position in 0..self.columns[layer].len() {
-                let i = self.columns[layer][position];
-                self.sort_links(i, true);
-                self.sort_links(i, false);
-            }
-        }
-        // Initialization sorts against positions in layers that may not be initialized yet.
-        self.dirty.fill([true; 2]);
+    engine.compute_link_breadths();
+    Layout {
+        nodes: engine.nodes,
+        links: engine.links,
     }
+}
 
-    fn adjacent(&self, index: usize, outgoing: bool) -> &[usize] {
-        if outgoing {
-            &self.graph.connections[index].outgoing
+/// `Math.min` of two numbers.
+fn js_min(a: f64, b: f64) -> f64 {
+    if a.is_nan() || b.is_nan() {
+        f64::NAN
+    } else {
+        a.min(b)
+    }
+}
+
+/// A JavaScript comparator result, turned into an ordering the way
+/// `Array.prototype.sort` reads it (NaN counts as equal).
+fn order(v: f64) -> Ordering {
+    if v < 0.0 {
+        Ordering::Less
+    } else if v > 0.0 {
+        Ordering::Greater
+    } else {
+        Ordering::Equal
+    }
+}
+
+/// A stable merge sort that, unlike `slice::sort_by`, accepts comparators
+/// that are not total orders (NaN positions) without panicking.
+fn stable_sort(v: &mut Vec<usize>, cmp: &mut dyn FnMut(usize, usize) -> Ordering) {
+    if v.len() < 2 {
+        return;
+    }
+    let mut right = v.split_off(v.len() / 2);
+    stable_sort(v, cmp);
+    stable_sort(&mut right, cmp);
+    let left = std::mem::take(v);
+    let (mut i, mut j) = (0, 0);
+    v.reserve(left.len() + right.len());
+    while i < left.len() && j < right.len() {
+        if cmp(right[j], left[i]) == Ordering::Less {
+            v.push(right[j]);
+            j += 1;
         } else {
-            &self.graph.connections[index].incoming
+            v.push(left[i]);
+            i += 1;
         }
     }
+    v.extend_from_slice(&left[i..]);
+    v.extend_from_slice(&right[j..]);
+}
 
-    fn other(&self, edge: usize, outgoing: bool) -> usize {
-        let edge = self.graph.edges[edge];
-        if outgoing {
-            edge.target
-        } else {
-            edge.source
-        }
-    }
+struct Engine {
+    nodes: Vec<Node>,
+    links: Vec<LinkPosition>,
+    py: f64,
+    y0: f64,
+    y1: f64,
+}
 
-    fn sort_links(&mut self, index: usize, outgoing: bool) {
-        let node = &mut self.graph.connections[index];
-        let connected = if outgoing {
-            &mut node.outgoing
-        } else {
-            &mut node.incoming
-        };
-        let edges = self.graph.edges;
-        let positions = &self.layout.nodes;
-        let other = |edge: usize| {
-            if outgoing {
-                edges[edge].target
+impl Engine {
+    /// `ascendingTargetBreadth` on `node.sourceLinks`.
+    fn sort_source_links(&mut self, node: usize) {
+        let mut list = std::mem::take(&mut self.nodes[node].source_links);
+        let (nodes, links) = (&self.nodes, &self.links);
+        stable_sort(&mut list, &mut |a, b| {
+            let d = nodes[links[a].target].y0 - nodes[links[b].target].y0;
+            if d != 0.0 && !d.is_nan() {
+                order(d)
             } else {
-                edges[edge].source
+                a.cmp(&b)
             }
-        };
-        connected.sort_unstable_by(|&a, &b| {
-            cmp(positions[other(a)].y, positions[other(b)].y).then_with(|| a.cmp(&b))
         });
-        self.dirty[index][usize::from(outgoing)] = false;
-        self.refresh_offsets(index, outgoing);
+        self.nodes[node].source_links = list;
     }
 
-    fn refresh_offsets(&mut self, index: usize, outgoing: bool) {
-        let side = usize::from(outgoing);
-        let node = &self.graph.connections[index];
-        let links = if outgoing {
-            &node.outgoing
-        } else {
-            &node.incoming
-        };
-        let mut padded_top =
-            self.layout.nodes[index].y - links.len().saturating_sub(1) as f64 * self.padding / 2.0;
-        let mut has_width_before = false;
-        for &edge in links {
-            self.groups[self.link_groups[edge]].order[side].first = usize::MAX;
-        }
-        for (position, &edge) in links.iter().enumerate() {
-            let order = &mut self.groups[self.link_groups[edge]].order[side];
-            if order.first == usize::MAX {
-                order.first = position;
-                order.has_width_before = has_width_before;
-                order.padded_top = padded_top;
+    /// `ascendingSourceBreadth` on `node.targetLinks`.
+    fn sort_target_links(&mut self, node: usize) {
+        let mut list = std::mem::take(&mut self.nodes[node].target_links);
+        let (nodes, links) = (&self.nodes, &self.links);
+        stable_sort(&mut list, &mut |a, b| {
+            let d = nodes[links[a].source].y0 - nodes[links[b].source].y0;
+            if d != 0.0 && !d.is_nan() {
+                order(d)
+            } else {
+                a.cmp(&b)
             }
-            order.last = position;
-            let width = self.layout.links[edge].width;
-            padded_top += width + self.padding;
-            has_width_before |= width != 0.0;
+        });
+        self.nodes[node].target_links = list;
+    }
+
+    /// `ascendingBreadth` on a column.
+    fn sort_column(&self, column: &mut Vec<usize>) {
+        let nodes = &self.nodes;
+        stable_sort(column, &mut |a, b| order(nodes[a].y0 - nodes[b].y0));
+    }
+
+    fn initialize(&mut self, columns: &[Vec<usize>]) {
+        let (y0, y1, py) = (self.y0, self.y1, self.py);
+        // d3's `min` skips NaN; `sum` skips NaN and zero.
+        let mut ky = f64::NAN;
+        for c in columns {
+            let total = c
+                .iter()
+                .map(|&i| self.nodes[i].value)
+                .filter(|v| *v != 0.0 && !v.is_nan())
+                .fold(0.0, |s, v| s + v);
+            let k = (y1 - y0 - (c.len() as f64 - 1.0) * py) / total;
+            if !k.is_nan() && (ky.is_nan() || ky > k) {
+                ky = k;
+            }
+        }
+        for column in columns {
+            let mut y = y0;
+            for &i in column {
+                let node = &mut self.nodes[i];
+                node.y0 = y;
+                node.y1 = y + node.value * ky;
+                y = node.y1 + py;
+                for &l in &self.nodes[i].source_links {
+                    self.links[l].width = self.links[l].value * ky;
+                }
+            }
+            let y = (y1 - y + py) / (column.len() as f64 + 1.0);
+            for (k, &i) in column.iter().enumerate() {
+                let node = &mut self.nodes[i];
+                node.y0 += y * (k as f64 + 1.0);
+                node.y1 += y * (k as f64 + 1.0);
+            }
+            for &i in column {
+                self.sort_source_links(i);
+                self.sort_target_links(i);
+            }
         }
     }
 
-    fn reorder_neighbors(&mut self, index: usize, previous_y: f64) {
-        for outgoing in [false, true] {
-            for j in 0..self.adjacent(index, outgoing).len() {
-                let edge = self.adjacent(index, outgoing)[j];
-                let group = &self.groups[self.link_groups[edge]];
-                if edge != group.first_edge {
+    fn reorder_node_links(&mut self, node: usize) {
+        for k in 0..self.nodes[node].target_links.len() {
+            let source = self.links[self.nodes[node].target_links[k]].source;
+            self.sort_source_links(source);
+        }
+        for k in 0..self.nodes[node].source_links.len() {
+            let target = self.links[self.nodes[node].source_links[k]].target;
+            self.sort_target_links(target);
+        }
+    }
+
+    fn target_top(&self, source: usize, target: usize) -> f64 {
+        let s = &self.nodes[source];
+        let mut y = s.y0 - (s.source_links.len() as f64 - 1.0) * self.py / 2.0;
+        for &l in &s.source_links {
+            if self.links[l].target == target {
+                break;
+            }
+            y += self.links[l].width + self.py;
+        }
+        for &l in &self.nodes[target].target_links {
+            if self.links[l].source == source {
+                break;
+            }
+            y -= self.links[l].width;
+        }
+        y
+    }
+
+    fn source_top(&self, source: usize, target: usize) -> f64 {
+        let t = &self.nodes[target];
+        let mut y = t.y0 - (t.target_links.len() as f64 - 1.0) * self.py / 2.0;
+        for &l in &t.target_links {
+            if self.links[l].source == source {
+                break;
+            }
+            y += self.links[l].width + self.py;
+        }
+        for &l in &self.nodes[source].source_links {
+            if self.links[l].target == target {
+                break;
+            }
+            y -= self.links[l].width;
+        }
+        y
+    }
+
+    fn relax_left_to_right(&mut self, columns: &mut [Vec<usize>], alpha: f64, beta: f64) {
+        for column in columns.iter_mut().skip(1) {
+            for &target in column.iter() {
+                let (mut y, mut w) = (0.0, 0.0);
+                for &l in &self.nodes[target].target_links {
+                    let link = self.links[l];
+                    let v = link.value
+                        * (self.nodes[target].layer as f64 - self.nodes[link.source].layer as f64);
+                    y += self.target_top(link.source, target) * v;
+                    w += v;
+                }
+                if w.partial_cmp(&0.0) != Some(Ordering::Greater) {
                     continue;
                 }
-                let neighbor = self.other(edge, outgoing);
-                let side = usize::from(!outgoing);
-                let original_order = group.order[side];
-                let links = self.adjacent(neighbor, !outgoing);
-                let y = self.layout.nodes[index].y;
-                let stays_sorted = || {
-                    if previous_y == y {
-                        return true;
-                    }
-                    let LinkOrder { first, last, .. } = original_order;
-                    // Tied positions can interleave parallel links with other groups.
-                    if last - first + 1 != group.len {
-                        return false;
-                    }
-                    let order = |a, b| {
-                        cmp(
-                            self.layout.nodes[self.other(a, !outgoing)].y,
-                            self.layout.nodes[self.other(b, !outgoing)].y,
-                        )
-                        .then_with(|| a.cmp(&b))
-                    };
-                    (first == 0 || order(links[first - 1], links[first]).is_le())
-                        && (last + 1 == links.len() || order(links[last], links[last + 1]).is_le())
-                };
-                if links.len() > 1 && (self.dirty[neighbor][side] || !stays_sorted()) {
-                    self.sort_links(neighbor, !outgoing);
+                let dy = (y / w - self.nodes[target].y0) * alpha;
+                self.nodes[target].y0 += dy;
+                self.nodes[target].y1 += dy;
+                self.reorder_node_links(target);
+            }
+            self.sort_column(column);
+            self.resolve_collisions(column, beta);
+        }
+    }
+
+    fn relax_right_to_left(&mut self, columns: &mut [Vec<usize>], alpha: f64, beta: f64) {
+        let n = columns.len();
+        for column in columns[..n.saturating_sub(1)].iter_mut().rev() {
+            for &source in column.iter() {
+                let (mut y, mut w) = (0.0, 0.0);
+                for &l in &self.nodes[source].source_links {
+                    let link = self.links[l];
+                    let v = link.value
+                        * (self.nodes[link.target].layer as f64 - self.nodes[source].layer as f64);
+                    y += self.source_top(source, link.target) * v;
+                    w += v;
                 }
-            }
-        }
-    }
-
-    fn push_node(&mut self, index: usize, shift: f64) {
-        self.layout.nodes[index].y += shift;
-        for outgoing in [false, true] {
-            self.refresh_offsets(index, outgoing);
-            for j in 0..self.adjacent(index, outgoing).len() {
-                let edge = self.adjacent(index, outgoing)[j];
-                let neighbor = self.other(edge, outgoing);
-                // Collision resolution moves nodes without resorting their neighbors.
-                self.dirty[neighbor][usize::from(!outgoing)] = true;
-            }
-        }
-    }
-
-    fn relax(&mut self, layer: usize, outgoing: bool, alpha: f64, beta: f64) {
-        for position in 0..self.columns[layer].len() {
-            let i = self.columns[layer][position];
-            let mut offset = 0.0;
-            let mut weights = 0.0;
-            let side = usize::from(outgoing);
-            for j in 0..self.adjacent(i, outgoing).len() {
-                let edge = self.adjacent(i, outgoing)[j];
-                let other = self.other(edge, outgoing);
-                let span = self.layout.nodes[other].layer.abs_diff(layer);
-                let weight = self.graph.edges[edge].value / self.normalization * span as f64;
-                let group_index = self.link_groups[edge];
-                let group = &self.groups[group_index];
-                // Parallel links retain edge-index order, so the first link fills the cache.
-                if edge == group.first_edge {
-                    let source = group.order[side];
-                    let mut top = group.order[1 - side].padded_top;
-                    if source.has_width_before {
-                        // Preserve subtraction order: rounding can change later layout ties.
-                        for &prefix in &self.adjacent(i, outgoing)[..source.first] {
-                            top -= self.layout.links[prefix].width;
-                        }
-                    }
-                    self.groups[group_index].ideal_top = top;
+                if w.partial_cmp(&0.0) != Some(Ordering::Greater) {
+                    continue;
                 }
-                offset += self.groups[group_index].ideal_top * weight;
-                weights += weight;
+                let dy = (y / w - self.nodes[source].y0) * alpha;
+                self.nodes[source].y0 += dy;
+                self.nodes[source].y1 += dy;
+                self.reorder_node_links(source);
             }
-            if weights > 0.0 {
-                let previous_y = self.layout.nodes[i].y;
-                self.layout.nodes[i].y += (offset / weights - previous_y) * alpha;
-                self.refresh_offsets(i, false);
-                self.refresh_offsets(i, true);
-                self.reorder_neighbors(i, previous_y);
-            }
-        }
-        let column = &mut self.columns[layer];
-        let nodes = &mut self.layout.nodes;
-        column.sort_by(|&a, &b| cmp(nodes[a].y, nodes[b].y));
-        if !column.is_empty() {
-            let middle = column.len() / 2;
-            let pivot = nodes[column[middle]];
-            let count = column.len();
-            self.push_up(layer, middle, pivot.y - self.padding, beta);
-            self.push_down(
-                layer,
-                middle + 1,
-                pivot.y + pivot.height + self.padding,
-                beta,
-            );
-            self.push_up(layer, count, self.height, beta);
-            self.push_down(layer, 0, 0.0, beta);
+            self.sort_column(column);
+            self.resolve_collisions(column, beta);
         }
     }
 
-    fn push_up(&mut self, layer: usize, end: usize, mut bottom: f64, alpha: f64) {
-        for position in (0..end).rev() {
-            let i = self.columns[layer][position];
-            let node = self.layout.nodes[i];
-            let overlap = (node.y + node.height - bottom) * alpha;
-            if overlap > 1e-6 {
-                self.push_node(i, -overlap);
+    fn resolve_collisions(&mut self, nodes: &[usize], alpha: f64) {
+        let i = nodes.len() >> 1;
+        let subject = &self.nodes[nodes[i]];
+        let (top, bottom) = (subject.y0 - self.py, subject.y1 + self.py);
+        self.bottom_to_top(nodes, top, i as isize - 1, alpha);
+        self.top_to_bottom(nodes, bottom, i + 1, alpha);
+        self.bottom_to_top(nodes, self.y1, nodes.len() as isize - 1, alpha);
+        self.top_to_bottom(nodes, self.y0, 0, alpha);
+    }
+
+    fn top_to_bottom(&mut self, nodes: &[usize], mut y: f64, start: usize, alpha: f64) {
+        for &i in nodes.iter().skip(start) {
+            let node = &mut self.nodes[i];
+            let dy = (y - node.y0) * alpha;
+            if dy > 1e-6 {
+                node.y0 += dy;
+                node.y1 += dy;
             }
-            bottom = self.layout.nodes[i].y - self.padding;
+            y = node.y1 + self.py;
         }
     }
 
-    fn push_down(&mut self, layer: usize, start: usize, mut top: f64, alpha: f64) {
-        for position in start..self.columns[layer].len() {
-            let i = self.columns[layer][position];
-            let node = self.layout.nodes[i];
-            let overlap = (top - node.y) * alpha;
-            if overlap > 1e-6 {
-                self.push_node(i, overlap);
+    fn bottom_to_top(&mut self, nodes: &[usize], mut y: f64, start: isize, alpha: f64) {
+        let mut i = start;
+        while i >= 0 {
+            let node = &mut self.nodes[nodes[i as usize]];
+            let dy = (node.y1 - y) * alpha;
+            if dy > 1e-6 {
+                node.y0 -= dy;
+                node.y1 -= dy;
             }
-            top = self.layout.nodes[i].y + node.height + self.padding;
+            y = node.y0 - self.py;
+            i -= 1;
         }
     }
 
-    fn place_links(&mut self) {
-        for (i, node) in self.graph.connections.iter().enumerate() {
-            let node_y = self.layout.nodes[i].y;
-            let mut y = node_y;
-            for &edge in &node.outgoing {
-                let link = &mut self.layout.links[edge];
-                link.from_y = y + link.width / 2.0;
-                y += link.width;
+    fn compute_link_breadths(&mut self) {
+        for node in &self.nodes {
+            let mut y0 = node.y0;
+            let mut y1 = y0;
+            for &l in &node.source_links {
+                let link = &mut self.links[l];
+                link.y0 = y0 + link.width / 2.0;
+                y0 += link.width;
             }
-            y = node_y;
-            for &edge in &node.incoming {
-                let link = &mut self.layout.links[edge];
-                link.to_y = y + link.width / 2.0;
-                y += link.width;
+            for &l in &node.target_links {
+                let link = &mut self.links[l];
+                link.y1 = y1 + link.width / 2.0;
+                y1 += link.width;
             }
         }
     }
-}
-
-fn cmp(a: f64, b: f64) -> Ordering {
-    a.partial_cmp(&b).unwrap_or(Ordering::Equal)
 }
