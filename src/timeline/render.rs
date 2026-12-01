@@ -1,646 +1,1115 @@
-use std::{collections::BTreeMap, fmt::Write};
+//! Timeline rendering, after Mermaid 12.3's `timelineRenderer.ts` (left to
+//! right), `timelineRendererVertical.ts` (`timeline TD`), `svgDraw.js` and
+//! `styles.js`.
+//!
+//! Mermaid sizes nodes and the view box with `getBBox()`; the boxes are
+//! reproduced here for Arial (Liberation Sans), the font Chromium falls back
+//! to, with the float32 precision Chromium reports them in.
 
+use super::style::diagram_styles;
+use super::{Direction, Timeline};
 use crate::config::Value;
-use crate::source::decode_entity_markers;
-use crate::svg::{esc, num};
-use crate::text::{arial_width, svg_text_height, FontStyle, SvgFont};
+use crate::doc;
+use crate::dom::{js_num, Dom, NodeId};
+use crate::styles::{stylesheet, user_styles, StyleOptions};
+use crate::text::{arial_width, layout_units, FontStyle};
+use crate::theme::Theme;
 use crate::RenderOptions;
 
-use super::style::Style;
-use super::{Direction, Period, Timeline};
-use crate::text::trebuchet_width;
-
-type Point = (f64, f64);
-
-const HORIZONTAL_WIDTH: f64 = 150.0;
-const VERTICAL_WIDTH: f64 = 200.0;
-const VERTICAL_EVENT_WIDTH: f64 = 300.0;
-const VERTICAL_SECTION_WIDTH: f64 = 580.0;
-const EVENT_SPACING: f64 = 10.0;
-
-#[derive(Clone, Copy)]
-enum NodeKind {
-    Section,
-    Task,
-    Event,
+/// SVG white space handling: runs collapse to one space, the ends go.
+fn collapse(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut ws = false;
+    for c in s.chars() {
+        if matches!(c, ' ' | '\t' | '\n' | '\r') {
+            ws = true;
+        } else {
+            if ws && !out.is_empty() {
+                out.push(' ');
+            }
+            ws = false;
+            out.push(c);
+        }
+    }
+    out
 }
 
-impl NodeKind {
-    fn wrapper(self) -> &'static str {
-        match self {
-            Self::Section => "",
-            Self::Task => r#" class="taskWrapper""#,
-            Self::Event => r#" class="eventWrapper" style="filter: brightness(120%);""#,
+/// JavaScript's `\s`.
+fn js_space(c: char) -> bool {
+    c.is_whitespace() || c == '\u{feff}'
+}
+
+/// `text.split(/(\s+|<br>)/)`, separators included.
+fn split_words(text: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut last = 0;
+    let mut i = 0;
+    while i < text.len() {
+        let rest = &text[i..];
+        let len = if rest.starts_with(js_space) {
+            rest.find(|c| !js_space(c)).unwrap_or(rest.len())
+        } else if rest.starts_with("<br>") {
+            4
+        } else {
+            0
+        };
+        if len > 0 {
+            out.push(&text[last..i]);
+            out.push(&rest[..len]);
+            i += len;
+            last = i;
+        } else {
+            i += rest.chars().next().map_or(1, char::len_utf8);
         }
+    }
+    out.push(&text[last..]);
+    out
+}
+
+/// Text measurement in the diagram's CSS font size.
+#[derive(Clone, Copy)]
+struct Font {
+    size: f64,
+    style: FontStyle,
+}
+
+impl Font {
+    /// `getComputedTextLength()`.
+    fn length(self, s: &str) -> f64 {
+        layout_units(arial_width(&collapse(s), self.size, self.style))
+    }
+
+    /// `(shift, ascent, descent)` of a line set with
+    /// `dominant-baseline: middle`: the baseline offset and the box above and
+    /// below it, as Chromium reports them.
+    fn metrics(self) -> (f64, f64, f64) {
+        use crate::font_metrics_svg as m;
+        let s = self.size / 2048.0;
+        if self.size == 16.0 {
+            (4.21875, 14.0, 3.015625)
+        } else if self.size == 14.0 {
+            (3.703125, 13.0, 3.0)
+        } else {
+            (
+                (1082.0 * s / 2.0 * 64.0).round() / 64.0,
+                (m::ARIAL_ASCENT * s).round(),
+                (m::ARIAL_DESCENT * s).round(),
+            )
+        }
+    }
+
+    /// Glyph ink above and below the baseline, rounded out to pixels.
+    fn ink(self, line: &str) -> (f64, f64) {
+        use crate::font_metrics_svg as m;
+        let s = self.size / 2048.0;
+        let (mut up, mut down) = (0.0_f64, 0.0_f64);
+        for c in line.chars() {
+            if let Some(&(y0, y1)) = (c as u32)
+                .checked_sub(32)
+                .and_then(|i| m::ARIAL_EXTENT.get(i as usize))
+            {
+                if y0 != 0 || y1 != 0 {
+                    up = up.max((f64::from(y1) * s).ceil());
+                    down = down.max((-f64::from(y0) * s).ceil());
+                }
+            }
+        }
+        (up, down)
     }
 }
 
-#[derive(Clone, Copy)]
-struct Bounds {
+/// Mermaid's `wrap(text, width)`: the texts of the `<tspan>`s.
+fn wrap(text: &str, width: f64, font: Font) -> Vec<String> {
+    let mut tspans = vec![String::new()];
+    let mut line: Vec<&str> = Vec::new();
+    let join = |line: &[&str]| line.join(" ").trim_matches(js_space).to_string();
+    for word in split_words(text) {
+        line.push(word);
+        let cur = join(&line);
+        if font.length(&cur) > width || word == "<br>" {
+            line.pop();
+            *tspans.last_mut().unwrap() = join(&line);
+            line = vec![if word == "<br>" { "" } else { word }];
+            tspans.push(word.to_string());
+        } else {
+            *tspans.last_mut().unwrap() = cur;
+        }
+    }
+    tspans
+}
+
+/// A box in user space.
+#[derive(Clone, Copy, Debug)]
+struct Rect {
     x0: f64,
     y0: f64,
     x1: f64,
     y1: f64,
 }
 
-impl Bounds {
-    fn point((x, y): Point) -> Self {
-        Self {
-            x0: x,
-            y0: y,
-            x1: x,
-            y1: y,
+impl Rect {
+    fn union(a: Option<Rect>, b: Rect) -> Option<Rect> {
+        Some(match a {
+            None => b,
+            Some(a) => Rect {
+                x0: a.x0.min(b.x0),
+                y0: a.y0.min(b.y0),
+                x1: a.x1.max(b.x1),
+                y1: a.y1.max(b.y1),
+            },
+        })
+    }
+}
+
+/// A `getBBox()` rectangle: single precision, united and translated the way
+/// Chromium's `gfx::RectF` does it.
+#[derive(Clone, Copy, Debug)]
+struct BBox {
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+}
+
+impl BBox {
+    fn edges(x0: f64, y0: f64, x1: f64, y1: f64) -> BBox {
+        BBox {
+            x: x0 as f32,
+            y: y0 as f32,
+            w: (x1 - x0) as f32,
+            h: (y1 - y0) as f32,
         }
     }
 
-    fn include(&mut self, (x, y): Point) {
-        self.x0 = self.x0.min(x);
-        self.y0 = self.y0.min(y);
-        self.x1 = self.x1.max(x);
-        self.y1 = self.y1.max(y);
-    }
-
-    fn width(self) -> f64 {
-        self.x1 - self.x0
-    }
-}
-
-struct Scene<'a> {
-    style: Style<'a>,
-    id: &'a str,
-    content: String,
-    bounds: Option<Bounds>,
-    node_count: usize,
-    node_padding: f64,
-}
-
-impl Scene<'_> {
-    fn include(&mut self, point: Point) {
-        self.bounds
-            .get_or_insert_with(|| Bounds::point(point))
-            .include(point);
-    }
-
-    fn bounds(&self) -> Bounds {
-        self.bounds.unwrap_or_else(|| Bounds::point((0.0, 0.0)))
-    }
-
-    fn text(&self, label: &str, width: f64, measured: bool) -> Wrapped {
-        let style = if !measured && self.style.bold {
-            FontStyle::Bold
-        } else {
-            FontStyle::Regular
-        };
-        let trebuchet = self
-            .style
-            .font
-            .to_ascii_lowercase()
-            .contains("trebuchet ms");
-        wrap(label, width, self.style.font_size, style, trebuchet)
-    }
-
-    fn virtual_height(&self, label: &str, width: f64) -> f64 {
-        self.text(label, width, true).height + self.padding_height()
-    }
-
-    fn padding_height(&self) -> f64 {
-        self.style.layout_font_size * 0.55 + self.node_padding
-    }
-
-    fn block(
-        &mut self,
-        kind: NodeKind,
-        label: &str,
-        color_index: usize,
-        (x, y): Point,
-        wrap_width: f64,
-        min_height: f64,
-    ) -> f64 {
-        let width = wrap_width + 2.0 * self.node_padding;
-        let label = self.text(label, wrap_width, false);
-        let height = (label.height + self.padding_height()).max(min_height);
-        let slot = color_index % self.style.section_count;
-        let class = slot as i32 - 1;
-        let colors = self.style.colors(slot);
-        let id = self.id;
-        let count = self.node_count;
-        self.node_count += 1;
-        let look = if self.style.neo {
-            r#" data-look="neo""#
-        } else {
-            ""
-        };
-        let shadow = if self.style.neo && self.style.redux {
-            format!(r#" filter="url(#{id}-drop-shadow)""#)
-        } else {
-            String::new()
-        };
-        let path = if self.style.redux {
-            format!(
-                "M0 {} V0 H{} V{} H0 Z",
-                num(height - 5.0),
-                num(width),
-                num(height)
-            )
-        } else {
-            format!(
-                "M0 {} v{} q0,-5,5,-5 h{} q5,0,5,5 v{} H0 Z",
-                num(height - 5.0),
-                num(10.0 - height),
-                num(width - 10.0),
-                num(height - 5.0)
-            )
-        };
-        let stroke = if self.style.gradient.is_some() {
-            format!("url(#{id}-gradient)")
-        } else {
-            colors.stroke.to_string()
-        };
-        let stroke_width = if self.style.gradient.is_some() {
-            2.0
-        } else {
-            self.style.stroke_width
-        };
-        let _ = write!(
-            self.content,
-            r#"<g{} transform="translate({}, {})"><g class="timeline-node section-{class}"{look}><g><path id="{id}-node-{count}" class="node-bkg node-undefined" d="{path}" fill="{}" stroke="{stroke}" stroke-width="{}"{shadow}/>"#,
-            kind.wrapper(),
-            num(x),
-            num(y),
-            colors.fill,
-            num(stroke_width)
-        );
-        if !self.style.redux {
-            let (underline, thickness) = if self.style.gradient.is_some() {
-                (stroke.as_str(), 2)
-            } else {
-                (colors.underline, 3)
-            };
-            let _ = write!(
-                self.content,
-                r#"<line class="node-line-{class}" x1="0" y1="{}" x2="{}" y2="{}" stroke="{underline}" stroke-width="{thickness}"/>"#,
-                num(height),
-                num(width),
-                num(height)
-            );
+    fn translate(self, dx: f64, dy: f64) -> BBox {
+        BBox {
+            x: self.x + dx as f32,
+            y: self.y + dy as f32,
+            ..self
         }
-        let text_y = if self.style.redux {
-            if matches!(kind, NodeKind::Event) && self.node_padding == 20.0 {
-                self.node_padding / 2.0 + 3.0
-            } else {
-                self.node_padding
-            }
-        } else {
-            self.node_padding / 2.0
-        };
-        let text_weight = if self.style.bold { "600" } else { "400" };
-        let center = width / 2.0;
-        let _ = write!(
-            self.content,
-            r#"</g><g transform="translate({}, {})"><text dy="1em" alignment-baseline="middle" dominant-baseline="middle" text-anchor="middle" fill="{}" font-weight="{text_weight}">"#,
-            num(center),
-            num(text_y),
-            colors.text
-        );
-        for (index, line) in label.lines.iter().enumerate() {
-            let dy = if index == 0 { "1em" } else { "1.1em" };
-            let _ = write!(
-                self.content,
-                r#"<tspan x="0" dy="{dy}">{}</tspan>"#,
-                esc(&decode_entity_markers(line))
-            );
+    }
+
+    fn union(a: Option<BBox>, b: BBox) -> BBox {
+        let Some(a) = a else { return b };
+        let (x, y) = (a.x.min(b.x), a.y.min(b.y));
+        let r = (a.x + a.w).max(b.x + b.w);
+        let bottom = (a.y + a.h).max(b.y + b.h);
+        BBox {
+            x,
+            y,
+            w: r - x,
+            h: bottom - y,
         }
-        self.content.push_str("</text></g></g></g>");
-        self.include((x.min(x + center - label.width / 2.0), y));
-        self.include(((x + width).max(x + center + label.width / 2.0), y + height));
-        height
-    }
-
-    fn line(&mut self, a: Point, b: Point, dashed: bool) {
-        let dash = if dashed {
-            r#" stroke-dasharray="5,5""#
-        } else {
-            ""
-        };
-        let width = if self.style.redux {
-            self.style.stroke_width
-        } else if dashed {
-            2.0
-        } else {
-            4.0
-        };
-        let _ = write!(
-            self.content,
-            r#"<g class="lineWrapper"><line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{}" stroke-width="{}" marker-end="url(#{}-arrowhead)"{dash}/></g>"#,
-            num(a.0),
-            num(a.1),
-            num(b.0),
-            num(b.1),
-            self.style.line_color(),
-            num(width),
-            self.id
-        );
-        self.include(a);
-        self.include(b);
-    }
-
-    fn title(&mut self, title: &str, x: f64) {
-        let title = decode_entity_markers(title);
-        let _ = write!(
-            self.content,
-            r#"<text x="{}" y="20" font-size="4ex" font-weight="bold" fill="{}">{}</text>"#,
-            num(x),
-            self.style.title_color,
-            esc(&title)
-        );
-        let font_size = self.style.font_size * 2.1;
-        let width = arial_width(&collapsed(&title), font_size, FontStyle::Bold);
-        let ascent = if self.style.font_size == 14.0 {
-            26.0
-        } else {
-            (font_size * 0.92).round()
-        };
-        self.include((x, 20.0 - ascent));
-        self.include((x + width, 20.0 + (font_size * 0.2).round()));
     }
 }
 
-struct Wrapped {
-    lines: Vec<String>,
-    width: f64,
-    height: f64,
-}
-
-fn collapsed(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
-fn wrap(mut text: &str, width: f64, size: f64, style: FontStyle, trebuchet: bool) -> Wrapped {
-    let measure = |line: &str| {
-        let line = collapsed(line);
-        if trebuchet {
-            trebuchet_width(&line, size)
-        } else {
-            arial_width(&line, size, style)
-        }
-    };
-    let mut lines = Vec::new();
-    let mut line = String::new();
-    while !text.is_empty() {
-        if let Some(rest) = text.strip_prefix("<br>") {
-            lines.push(line.trim().to_owned());
-            line.clear();
-            text = rest;
+/// The bounding box of the wrapped `<text>`, in its own coordinates.
+/// Chromium lays the lines out in single precision.
+fn text_box(tspans: &[String], font: Font) -> Option<Rect> {
+    let (shift, asc, desc) = font.metrics();
+    let size = font.size as f32;
+    let dy = 1.1_f32 * size;
+    let mut baseline: Option<f32> = None;
+    let mut first: Option<f32> = None;
+    let mut out: Option<Rect> = None;
+    for (i, t) in tspans.iter().enumerate() {
+        let line = collapse(t);
+        if line.is_empty() {
             continue;
         }
-        let leading_space = text.starts_with(char::is_whitespace);
-        let end = text
-            .char_indices()
-            .find(|(offset, c)| {
-                c.is_whitespace() != leading_space || text[*offset..].starts_with("<br>")
-            })
-            .map_or(text.len(), |(offset, _)| offset);
-        let (token, rest) = text.split_at(end);
-        let old = line.len();
-        if old > 0 {
-            line.push(' ');
-        }
-        line.push_str(token);
-        if measure(&line) > width {
-            lines.push(line[..old].trim().to_owned());
-            line.clear();
-            line.push_str(token);
-        }
-        text = rest;
+        let b = match baseline {
+            None if i == 0 => size,
+            None => dy,
+            Some(b) => b + dy,
+        };
+        baseline = Some(b);
+        let (up, down) = font.ink(&line);
+        let top = (b - asc.max(up) as f32) + shift as f32;
+        let bottom = (b + desc.max(down) as f32) + shift as f32;
+        first.get_or_insert(top);
+        let half = font.length(&line) / 2.0;
+        let w = layout_units(arial_width(&line, font.size, font.style));
+        out = Rect::union(
+            out,
+            Rect {
+                x0: -half,
+                y0: f64::from(top),
+                x1: -half + w.max(crate::text::arial_bbox_width(&line, font.size)),
+                y1: f64::from(bottom),
+            },
+        );
     }
-    lines.push(line.trim().to_owned());
-    let longest = lines.iter().map(|text| measure(text)).fold(0.0, f64::max);
-    let height = lines
-        .iter()
-        .position(|line| !line.is_empty())
-        .zip(lines.iter().rposition(|line| !line.is_empty()))
-        .map_or(0.0, |(first, last)| {
-            let text_height = if trebuchet {
-                (size * 19.0 / 16.0).round()
-            } else {
-                svg_text_height(&lines[first], size, SvgFont::Arial)
-            };
-            (last - first) as f64 * size * 1.1 + text_height
-        });
-    Wrapped {
-        lines,
-        width: longest,
-        height,
-    }
+    out
 }
 
-type Groups<'a> = Vec<(Option<&'a str>, Vec<&'a Period>)>;
+/// The height of a text box, as `getBBox()` reports it.
+fn box_height(r: Option<Rect>) -> f64 {
+    r.map_or(0.0, |r| f64::from(r.y1 as f32 - r.y0 as f32))
+}
 
-fn groups(timeline: &Timeline) -> Groups<'_> {
-    if timeline.sections.is_empty() {
-        return vec![(None, timeline.periods.iter().collect())];
+struct Node<'a> {
+    descr: &'a str,
+    width: f64,
+    padding: f64,
+    max_height: f64,
+}
+
+struct Ctx<'a> {
+    dom: Dom,
+    svg_id: &'a str,
+    theme_name: String,
+    look: String,
+    /// `THEME_COLOR_LIMIT ?? 12`.
+    max_sections: f64,
+    /// `conf.fontSize`.
+    conf_font_size: f64,
+    font: Font,
+    defs: NodeId,
+    node_count: usize,
+    has_shadow: bool,
+    /// Everything drawn so far, for `getBBox()`.
+    bounds: Option<BBox>,
+}
+
+impl Ctx<'_> {
+    fn redux(&self) -> bool {
+        self.theme_name.contains("redux")
     }
-    let mut periods: BTreeMap<&str, Vec<&Period>> = BTreeMap::new();
-    for period in &timeline.periods {
-        if let Some(section) = period.section.as_deref() {
-            periods.entry(section).or_default().push(period);
+
+    fn add(&mut self, b: BBox) {
+        self.bounds = Some(BBox::union(self.bounds, b));
+    }
+
+    /// `getVirtualNodeHeight`.
+    fn virtual_height(&self, node: &Node) -> f64 {
+        let lines = wrap(node.descr, node.width, self.font);
+        let h = box_height(text_box(&lines, self.font));
+        h + self.conf_font_size * 1.1 * 0.5 + node.padding
+    }
+
+    /// `drawNode`: appends the node to `parent` at `(x, y)` (the parent's
+    /// translation) and returns its height and width.
+    #[allow(clippy::too_many_arguments)]
+    fn draw_node(
+        &mut self,
+        parent: NodeId,
+        node: &Node,
+        full_section: f64,
+        diagram_id: &str,
+        is_event: bool,
+        x: f64,
+        y: f64,
+    ) -> (f64, f64) {
+        let redux = self.redux();
+        let section = (full_section % self.max_sections) - 1.0;
+        let dom = &mut self.dom;
+        let node_elem = dom.append(parent, "g");
+        dom.attr(
+            node_elem,
+            "class",
+            format!("timeline-node section-{}", js_num(section)),
+        );
+        let bkg = dom.append(node_elem, "g");
+        let text_g = dom.append(node_elem, "g");
+        let text = dom.append(text_g, "text");
+        dom.attr(text, "dy", "1em")
+            .attr(text, "alignment-baseline", "middle")
+            .attr(text, "dominant-baseline", "middle")
+            .attr(text, "text-anchor", "middle");
+        // The drawn text takes the section's `font-weight` (600 in redux
+        // themes, which Liberation Sans renders bold).
+        let font = Font {
+            style: if redux {
+                FontStyle::Bold
+            } else {
+                FontStyle::Regular
+            },
+            ..self.font
+        };
+        let lines = wrap(node.descr, node.width, font);
+        for (i, l) in lines.iter().enumerate() {
+            let t = dom.append(text, "tspan");
+            dom.attr(t, "x", "0")
+                .attr(t, "dy", if i == 0 { "1em" } else { "1.1em" });
+            dom.text(t, l.clone());
         }
-    }
-    timeline
-        .sections
-        .iter()
-        .map(|name| {
+        let tbox = text_box(&lines, font);
+        let bh = box_height(tbox);
+        let height = (bh + self.conf_font_size * 1.1 * 0.5 + node.padding).max(node.max_height);
+        let width = node.width + 2.0 * node.padding;
+        let (tx, ty) = if redux {
             (
-                Some(name.as_str()),
-                periods.get(name.as_str()).cloned().unwrap_or_default(),
+                width / 2.0,
+                if is_event {
+                    node.padding / 2.0 + 3.0
+                } else {
+                    node.padding
+                },
             )
-        })
-        .collect()
-}
-
-fn max_event_height(scene: &Scene<'_>, timeline: &Timeline, width: f64) -> f64 {
-    timeline
-        .periods
-        .iter()
-        .map(|period| {
-            period
-                .events
-                .iter()
-                .map(|event| scene.virtual_height(event, width))
-                .sum::<f64>()
-                + EVENT_SPACING * period.events.len().saturating_sub(1) as f64
-        })
-        .fold(0.0, f64::max)
-}
-
-fn horizontal(scene: &mut Scene<'_>, timeline: &Timeline, margin: f64, multicolor: bool) {
-    let mut x = 50.0 + margin;
-    let sections = !timeline.sections.is_empty();
-    let section_height = timeline
-        .sections
-        .iter()
-        .map(|section| scene.virtual_height(section, HORIZONTAL_WIDTH) + 20.0)
-        .fold(0.0, f64::max);
-    // Mermaid's sizing pass measures the task object before the visible task label.
-    let task_height = if timeline.periods.is_empty() {
-        0.0
-    } else {
-        scene.virtual_height("[object Object]", HORIZONTAL_WIDTH) + 20.0
-    };
-    let max_events = max_event_height(scene, timeline, HORIZONTAL_WIDTH);
-    let depth = if sections {
-        section_height + task_height + 150.0
-    } else {
-        task_height + 100.0
-    };
-    for (group_index, (section, periods)) in groups(timeline).into_iter().enumerate() {
-        let task_y = if let Some(section) = section {
-            let width = periods.len().max(1) as f64 * 200.0 - 50.0;
-            scene.block(
-                NodeKind::Section,
-                section,
-                group_index,
-                (x, 50.0),
-                width,
-                section_height,
-            );
-            100.0 + section_height
         } else {
-            50.0
+            (width / 2.0, node.padding / 2.0)
         };
-        let empty = periods.is_empty();
-        let mut row_height = task_height;
-        for (period_index, period) in periods.into_iter().enumerate() {
-            let color = if sections || !multicolor {
-                group_index
-            } else {
-                period_index
-            };
-            row_height = scene.block(
-                NodeKind::Task,
-                &period.label,
-                color,
-                (x, task_y),
-                HORIZONTAL_WIDTH,
-                row_height,
-            );
-            scene.line(
-                (x + 95.0, task_y + row_height),
-                (x + 95.0, task_y + row_height + max_events + 200.0),
-                true,
-            );
-            let mut event_y = task_y + 200.0;
-            for event in &period.events {
-                event_y += scene.block(
-                    NodeKind::Event,
-                    event,
-                    color,
-                    (x, event_y),
-                    HORIZONTAL_WIDTH,
-                    50.0,
-                ) + EVENT_SPACING;
+        dom.attr(
+            text_g,
+            "transform",
+            format!("translate({}, {})", js_num(tx), js_num(ty)),
+        );
+
+        // defaultBkg
+        let rd = 5.0;
+        let d = if !redux {
+            let r = 5.0;
+            format!(
+                "M0 {} v{} q0,-{r},{r},-{r} h{} q{r},0,{r},{r} v{} H0 Z",
+                js_num(height - rd),
+                js_num(-height + 2.0 * rd),
+                js_num(width - 2.0 * rd),
+                js_num(height - rd),
+            )
+        } else {
+            format!(
+                "M0 {} v{} h{} v{} H0 Z",
+                js_num(height - rd),
+                js_num(-(height - rd)),
+                js_num(width),
+                js_num(height)
+            )
+        };
+        let path = dom.append(bkg, "path");
+        dom.attr(path, "id", format!("{diagram_id}-node-{}", self.node_count))
+            .attr(path, "class", "node-bkg node-undefined")
+            .attr(path, "d", d);
+        self.node_count += 1;
+        if !redux {
+            let line = dom.append(bkg, "line");
+            dom.attr(line, "class", format!("node-line-{}", js_num(section)))
+                .attr(line, "x1", "0")
+                .attr(line, "y1", js_num(height))
+                .attr(line, "x2", js_num(width))
+                .attr(line, "y2", js_num(height));
+        }
+        if self.look == "neo" {
+            dom.attr(node_elem, "data-look", "neo");
+            if redux && !self.has_shadow {
+                self.has_shadow = true;
+                let dark = self.theme_name.contains("dark");
+                let f = dom.append(self.defs, "filter");
+                dom.attr(f, "id", format!("{}-drop-shadow", self.svg_id))
+                    .attr(f, "height", "130%")
+                    .attr(f, "width", "130%");
+                let s = dom.append(f, "feDropShadow");
+                dom.attr(s, "dx", "4")
+                    .attr(s, "dy", "4")
+                    .attr(s, "stdDeviation", "0")
+                    .attr(s, "flood-opacity", if dark { "0.2" } else { "0.06" })
+                    .attr(s, "flood-color", if dark { "#FFFFFF" } else { "#000000" });
             }
-            x += 200.0;
         }
-        if empty {
-            x += 200.0;
-        }
-    }
-    let b = scene.bounds();
-    if let Some(title) = timeline.title.as_deref().filter(|s| !s.is_empty()) {
-        let x = if scene.style.neo {
-            b.x0 * 2.0 + margin
+        // The path's box, from the points Skia parses (single precision).
+        let f = |v: f64| v as f32;
+        let (right, bottom) = if redux {
+            (f(width), f(height))
         } else {
-            b.width() / 2.0 - margin
+            let start = f(height - rd);
+            (
+                (5.0 + f(width - 2.0 * rd)) + 5.0,
+                start.max(5.0 + f(height - rd)),
+            )
         };
-        scene.title(title, x);
+        let mut b = BBox {
+            x: 0.0,
+            y: 0.0,
+            w: right,
+            h: bottom,
+        };
+        if !redux {
+            b = BBox::union(Some(b), BBox::edges(0.0, height, width, height));
+        }
+        if let Some(r) = tbox {
+            let t = BBox::edges(r.x0, r.y0, r.x1, r.y1).translate(tx, ty);
+            b = BBox::union(Some(b), t);
+        }
+        self.add(b.translate(x, y));
+        (height, width)
     }
-    scene.line((margin, depth), (b.width() + 3.0 * margin, depth), false);
-}
 
-fn vertical(scene: &mut Scene<'_>, timeline: &Timeline, margin: f64, multicolor: bool) -> String {
-    let x = 50.0 + margin;
-    let axis_x = x + 230.0;
-    let event_x = axis_x + 50.0;
-    let mut y = 50.0;
-    let sections = !timeline.sections.is_empty();
-    let section_height = timeline
-        .sections
-        .iter()
-        .map(|section| scene.virtual_height(section, VERTICAL_SECTION_WIDTH))
-        .fold(0.0, f64::max);
-    let task_height = if timeline.periods.is_empty() {
-        0.0
-    } else {
-        scene.virtual_height("[object Object]", VERTICAL_WIDTH)
-    };
-    let spacing = task_height.max(max_event_height(scene, timeline, VERTICAL_EVENT_WIDTH)) + 30.0;
-    for (group_index, (section, periods)) in groups(timeline).into_iter().enumerate() {
-        let mut task_height = task_height;
-        let next_section_y = section.map(|section| {
-            let h = scene.block(
-                NodeKind::Section,
-                section,
-                group_index,
-                (x, y),
-                VERTICAL_SECTION_WIDTH,
-                section_height,
-            );
-            y += h + 20.0;
-            y + spacing * periods.len().max(1) as f64 - if periods.is_empty() { 0.0 } else { 60.0 }
+    /// A `<g class="lineWrapper">` with a `<line>`.
+    #[allow(clippy::too_many_arguments)]
+    fn line(
+        &mut self,
+        wrapper: NodeId,
+        (x1, y1, x2, y2): (f64, f64, f64, f64),
+        width: &str,
+        marker: &str,
+        dashed: bool,
+    ) {
+        let dom = &mut self.dom;
+        let l = dom.append(wrapper, "line");
+        dom.attr(l, "x1", js_num(x1))
+            .attr(l, "y1", js_num(y1))
+            .attr(l, "x2", js_num(x2))
+            .attr(l, "y2", js_num(y2))
+            .attr(l, "stroke-width", width.to_string())
+            .attr(l, "stroke", "black")
+            .attr(l, "marker-end", marker.to_string());
+        if dashed {
+            dom.attr(l, "stroke-dasharray", "5,5");
+        }
+        self.add(BBox::edges(x1.min(x2), y1.min(y2), x1.max(x2), y1.max(y2)));
+    }
+
+    fn wrapper(&mut self, class: Option<&'static str>) -> NodeId {
+        let g = self.dom.append(Dom::ROOT, "g");
+        if let Some(c) = class {
+            self.dom.attr(g, "class", c);
+        }
+        g
+    }
+
+    fn translate(&mut self, g: NodeId, x: f64, y: f64) {
+        self.dom.attr(
+            g,
+            "transform",
+            format!("translate({}, {})", js_num(x), js_num(y)),
+        );
+    }
+
+    /// `getBBox()` of the whole SVG.
+    /// `getBBox()` of the whole SVG: `(x, y, width, height)`.
+    fn bbox(&self) -> (f64, f64, f64, f64) {
+        let b = self.bounds.unwrap_or(BBox {
+            x: 0.0,
+            y: 0.0,
+            w: 0.0,
+            h: 0.0,
         });
-        for (period_index, period) in periods.into_iter().enumerate() {
-            let color = if sections || !multicolor {
-                group_index
-            } else {
-                period_index
-            };
-            task_height = scene.block(
-                NodeKind::Task,
-                &period.label,
-                color,
-                (x, y),
-                VERTICAL_WIDTH,
-                task_height,
-            );
-            let mut event_y = y;
-            for event in &period.events {
-                let h = scene.block(
-                    NodeKind::Event,
-                    event,
-                    color,
-                    (event_x, event_y),
-                    VERTICAL_EVENT_WIDTH,
-                    0.0,
-                );
-                let middle = event_y + h / 2.0;
-                scene.line((axis_x, middle), (event_x, middle), true);
-                event_y += h + EVENT_SPACING;
-            }
-            y += spacing;
-        }
-        if let Some(next_y) = next_section_y {
-            y = next_y;
+        (
+            f64::from(b.x),
+            f64::from(b.y),
+            f64::from(b.w),
+            f64::from(b.h),
+        )
+    }
+
+    /// Appends the title and adds its box.
+    fn title(&mut self, title: &str, x: f64) {
+        let t = self.dom.append(Dom::ROOT, "text");
+        self.dom.text(t, title.to_string());
+        self.dom
+            .attr(t, "x", js_num(x))
+            .attr(t, "font-size", "4ex")
+            .attr(t, "font-weight", "bold")
+            .attr(t, "y", "20");
+        use crate::font_metrics_svg as m;
+        // 4ex of the inherited font: Liberation Sans' x-height is 1082 units.
+        let size = 4.0 * self.font.size * 1082.0 / 2048.0;
+        let w = layout_units(arial_width(&collapse(title), size, FontStyle::Bold));
+        let s = size / 2048.0;
+        if !collapse(title).is_empty() {
+            self.add(BBox::edges(
+                x,
+                20.0 - (m::ARIAL_ASCENT * s).round(),
+                x + w,
+                20.0 + (m::ARIAL_DESCENT * s).round(),
+            ));
         }
     }
-    if let Some(title) = timeline.title.as_deref().filter(|s| !s.is_empty()) {
-        scene.title(title, scene.bounds().width() / 2.0 - margin);
-    }
-    let offset = scene.style.layout_font_size;
-    let before = scene.content.len();
-    scene.line(
-        (axis_x, 50.0 - offset * 2.0),
-        (axis_x, scene.bounds().y1 + offset * 0.5 + 20.0),
-        false,
-    );
-    scene.content.split_off(before)
 }
 
-/// Renders the chronology to a standalone SVG.
-pub fn render(timeline: &Timeline, options: &RenderOptions) -> String {
-    let lookup = |key| timeline.config.lookup("timeline", key);
-    let dimension = |key, default| {
-        lookup(key)
-            .and_then(Value::as_f64)
-            .filter(|n| (0.0..=1_000_000.0).contains(n))
-            .unwrap_or(default)
-    };
-    let id = esc(&options.id_prefix);
-    let top_down = timeline.direction == Direction::TopDown;
-    let mut scene = Scene {
-        id: &id,
-        style: Style::new(&timeline.config),
-        content: String::new(),
-        bounds: None,
-        node_count: 0,
-        node_padding: if top_down { 5.0 } else { 20.0 },
-    };
-    let margin = dimension("leftMargin", 150.0);
-    let padding = dimension("padding", 50.0);
-    let multicolor = !lookup("disableMulticolor")
+/// Renders a timeline to SVG, as Mermaid 12.3 does.
+pub fn render(t: &Timeline, options: &RenderOptions) -> String {
+    let config = &t.config;
+    let raw = config.raw.as_ref();
+    let setting = |key: &str| raw.and_then(|r| r.path(&format!("timeline.{key}")));
+    let left_margin = setting("leftMargin")
+        .and_then(Value::as_f64)
+        .unwrap_or(150.0);
+    let padding = setting("padding").and_then(Value::as_f64).unwrap_or(50.0);
+    let use_max_width = setting("useMaxWidth")
+        .and_then(Value::as_bool)
+        .unwrap_or(true);
+    let multicolor = !setting("disableMulticolor")
         .and_then(Value::as_bool)
         .unwrap_or(false);
-    let axis = if top_down {
-        vertical(&mut scene, timeline, margin, multicolor)
-    } else {
-        horizontal(&mut scene, timeline, margin, multicolor);
-        String::new()
+    let conf_font_size = raw
+        .and_then(|r| r.get("fontSize"))
+        .and_then(Value::as_f64)
+        .unwrap_or(16.0);
+
+    let theme = Theme::resolve(config, "timeline");
+    let look = config.look.clone().unwrap_or_else(|| "classic".into());
+    let id = options.id_prefix.as_str();
+    let svg_id = format!("#{id}");
+    let style_options = StyleOptions {
+        theme: &theme,
+        look: &look,
+        svg_id: &svg_id,
     };
-    let bounds = scene.bounds();
-    let width = bounds.width() + 2.0 * padding;
-    let height = bounds.y1 - bounds.y0 + 2.0 * padding;
-    let mut svg = String::new();
-    let _ = write!(
-        svg,
-        r#"<svg id="{id}" xmlns="http://www.w3.org/2000/svg" role="graphics-document document" aria-roledescription="timeline" viewBox="{} {} {} {}" font-family="{}" font-size="{}px""#,
-        num(bounds.x0 - padding),
-        num(bounds.y0 - padding),
-        num(width),
-        num(height),
-        esc(scene.style.font),
-        num(scene.style.font_size)
+    let css = stylesheet(
+        &style_options,
+        &diagram_styles(&style_options),
+        &user_styles(config),
     );
-    if lookup("useMaxWidth")
-        .and_then(Value::as_bool)
-        .unwrap_or(true)
-    {
-        let _ = write!(svg, r#" width="100%" style="max-width: {}px;""#, num(width));
+    let css_size = theme
+        .s("fontSize")
+        .trim_end_matches("px")
+        .trim()
+        .parse::<f64>()
+        .unwrap_or(16.0);
+    let limit = theme.get("THEME_COLOR_LIMIT");
+    let max_sections = if limit.is_nullish() {
+        12.0
     } else {
-        let _ = write!(svg, r#" width="{}" height="{}""#, num(width), num(height));
-    }
-    let acc_title = timeline.acc_title.as_deref().filter(|s| !s.is_empty());
-    let acc_descr = timeline.acc_descr.as_deref().filter(|s| !s.is_empty());
-    if acc_title.is_some() {
-        let _ = write!(svg, r#" aria-labelledby="chart-title-{id}""#);
-    }
-    if acc_descr.is_some() {
-        let _ = write!(svg, r#" aria-describedby="chart-desc-{id}""#);
-    }
-    svg.push('>');
-    if let Some(title) = acc_title {
-        let _ = write!(
-            svg,
-            r#"<title id="chart-title-{id}">{}</title>"#,
-            esc(&decode_entity_markers(title))
+        limit.to_num()
+    };
+
+    let mut dom = doc::root(id);
+    dom.append(Dom::ROOT, "g");
+    let vertical = t.direction == Direction::TopDown;
+    // initGraphics
+    let defs = dom.append(Dom::ROOT, "defs");
+    let marker = dom.append(defs, "marker");
+    let marker_owner = if vertical { "undefined" } else { id };
+    dom.attr(marker, "id", format!("{marker_owner}-arrowhead"))
+        .attr(marker, "refX", "5")
+        .attr(marker, "refY", "2")
+        .attr(marker, "markerWidth", "6")
+        .attr(marker, "markerHeight", "4")
+        .attr(marker, "orient", "auto");
+    let p = dom.append(marker, "path");
+    dom.attr(p, "d", "M 0,0 V 4 L6,2 Z");
+
+    let mut cx = Ctx {
+        dom,
+        svg_id: id,
+        theme_name: theme.name.clone(),
+        look: look.clone(),
+        max_sections,
+        conf_font_size,
+        font: Font {
+            size: css_size,
+            style: FontStyle::Regular,
+        },
+        defs,
+        node_count: 0,
+        has_shadow: false,
+        bounds: None,
+    };
+    let title = t.title.as_deref().filter(|s| !s.is_empty());
+
+    let tasks: Vec<Task> = t
+        .periods
+        .iter()
+        .map(|p| Task {
+            task: &p.label,
+            section: p.section.as_deref().unwrap_or(""),
+            events: p.events.iter().map(String::as_str).collect(),
+        })
+        .collect();
+
+    let mut lowered_markup = String::new();
+    if vertical {
+        lowered_markup = draw_vertical(
+            &mut cx,
+            &tasks,
+            &t.sections,
+            title,
+            left_margin,
+            multicolor,
+            conf_font_size,
         );
+    } else {
+        draw_horizontal(&mut cx, &tasks, &t.sections, title, left_margin, multicolor);
+        if look == "neo" && theme.get("useGradient").truthy() && theme.name != "neutral" {
+            let dom = &mut cx.dom;
+            let g = dom.append(defs, "linearGradient");
+            dom.attr(g, "id", format!("{id}-gradient"))
+                .attr(g, "gradientUnits", "objectBoundingBox")
+                .attr(g, "x1", "0%")
+                .attr(g, "y1", "0%")
+                .attr(g, "x2", "100%")
+                .attr(g, "y2", "0%");
+            for (offset, color) in [("0%", "gradientStart"), ("100%", "gradientStop")] {
+                let s = dom.append(g, "stop");
+                dom.attr(s, "offset", offset)
+                    .attr(s, "stop-color", theme.s(color))
+                    .attr(s, "stop-opacity", "1");
+            }
+        }
     }
-    if let Some(desc) = acc_descr {
-        let _ = write!(
-            svg,
-            r#"<desc id="chart-desc-{id}">{}</desc>"#,
-            esc(&decode_entity_markers(desc))
-        );
-    }
-    svg.push_str(&axis);
-    let _ = write!(
-        svg,
-        r#"<g></g><g></g><defs><marker id="{id}-arrowhead" refX="5" refY="2" markerWidth="6" markerHeight="4" orient="auto"><path d="M 0,0 V 4 L6,2 Z" fill="{}"/></marker>"#,
-        scene.style.title_color
+
+    // setupGraphViewbox
+    let (bx, by, bw, bh) = cx.bbox();
+    let mut dom = cx.dom;
+    let width = bw + padding * 2.0;
+    let height = bh + padding * 2.0;
+    doc::configure_size(&mut dom, js_num(height), js_num(width), use_max_width);
+    dom.attr(
+        Dom::ROOT,
+        "viewBox",
+        format!(
+            "{} {} {} {}",
+            js_num(bx - padding),
+            js_num(by - padding),
+            js_num(bw + 2.0 * padding),
+            js_num(bh + 2.0 * padding)
+        ),
     );
-    if let Some([start, stop]) = scene.style.gradient {
-        let _ = write!(
-            svg,
-            r#"<linearGradient id="{id}-gradient" gradientUnits="objectBoundingBox" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="{start}" stop-opacity="1"/><stop offset="100%" stop-color="{stop}" stop-opacity="1"/></linearGradient>"#
+    let svg = doc::finish(
+        dom, id, "timeline",
+        // The timeline database only exposes them through `getCommonDb()`,
+        // which Mermaid's accessibility pass does not look at.
+        None, None, css,
+    );
+    if lowered_markup.is_empty() {
+        return svg;
+    }
+    // `lineWrapper.lower()` moved the axis before everything Mermaid had
+    // inserted by then: the stylesheet, but not the accessibility elements.
+    match svg.find("<style>") {
+        Some(i) => format!("{}{}{}", &svg[..i], lowered_markup, &svg[i..]),
+        None => svg,
+    }
+}
+
+struct Task<'a> {
+    task: &'a str,
+    section: &'a str,
+    events: Vec<&'a str>,
+}
+
+fn draw_horizontal(
+    cx: &mut Ctx,
+    tasks: &[Task],
+    sections: &[String],
+    title: Option<&str>,
+    left_margin: f64,
+    multicolor: bool,
+) {
+    let mut max_section_height: f64 = 0.0;
+    let mut max_task_height: f64 = 0.0;
+    let mut master_x = 50.0 + left_margin;
+    let section_begin_y = 50.0;
+    let mut master_y = 50.0;
+
+    for s in sections {
+        let h = cx.virtual_height(&Node {
+            descr: s,
+            width: 150.0,
+            padding: 20.0,
+            max_height: max_section_height,
+        });
+        max_section_height = max_section_height.max(h + 20.0);
+    }
+    let mut max_event_line_length: f64 = 0.0;
+    for task in tasks {
+        // Mermaid measures the task object itself here.
+        let h = cx.virtual_height(&Node {
+            descr: "[object Object]",
+            width: 150.0,
+            padding: 20.0,
+            max_height: max_task_height,
+        });
+        max_task_height = max_task_height.max(h + 20.0);
+        let mut len = 0.0;
+        for e in &task.events {
+            len += cx.virtual_height(&Node {
+                descr: e,
+                width: 150.0,
+                padding: 20.0,
+                max_height: 50.0,
+            });
+        }
+        if !task.events.is_empty() {
+            len += (task.events.len() as f64 - 1.0) * 10.0;
+        }
+        max_event_line_length = max_event_line_length.max(len);
+    }
+
+    let has_sections = !sections.is_empty();
+    if has_sections {
+        for (number, section) in sections.iter().enumerate() {
+            let number = number as f64;
+            let for_section: Vec<&Task> = tasks.iter().filter(|t| t.section == section).collect();
+            let n = (for_section.len() as f64).max(1.0);
+            let wrapper = cx.wrapper(None);
+            let id = cx.svg_id;
+            cx.draw_node(
+                wrapper,
+                &Node {
+                    descr: section,
+                    width: 200.0 * n - 50.0,
+                    padding: 20.0,
+                    max_height: max_section_height,
+                },
+                number,
+                id,
+                false,
+                master_x,
+                section_begin_y,
+            );
+            cx.translate(wrapper, master_x, section_begin_y);
+            master_y += max_section_height + 50.0;
+            if !for_section.is_empty() {
+                draw_tasks_h(
+                    cx,
+                    &for_section,
+                    number,
+                    master_x,
+                    master_y,
+                    max_task_height,
+                    max_event_line_length,
+                    false,
+                    multicolor,
+                );
+            }
+            master_x += 200.0 * n;
+            master_y = section_begin_y;
+        }
+    } else {
+        let all: Vec<&Task> = tasks.iter().collect();
+        draw_tasks_h(
+            cx,
+            &all,
+            0.0,
+            master_x,
+            master_y,
+            max_task_height,
+            max_event_line_length,
+            true,
+            multicolor,
         );
     }
-    if scene.style.neo && scene.style.redux {
-        let dark = timeline
-            .config
-            .theme
-            .as_deref()
-            .is_some_and(|theme| theme.contains("dark"));
-        let (color, opacity) = if dark {
-            ("#fff", "0.2")
+
+    let (bx, _, bw, _) = cx.bbox();
+    if let Some(title) = title {
+        let x = if cx.look == "neo" {
+            bx * 2.0 + left_margin
         } else {
-            ("#000", "0.06")
+            bw / 2.0 - left_margin
         };
-        let _ = write!(
-            svg,
-            r#"<filter id="{id}-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="{opacity}" flood-color="{color}"/></filter>"#
+        cx.title(title, x);
+    }
+    let depth_y = if has_sections {
+        max_section_height + max_task_height + 150.0
+    } else {
+        max_task_height + 100.0
+    };
+    let wrapper = cx.wrapper(Some("lineWrapper"));
+    let marker = format!("url(#{}-arrowhead)", cx.svg_id);
+    cx.line(
+        wrapper,
+        (left_margin, depth_y, bw + 3.0 * left_margin, depth_y),
+        "4",
+        &marker,
+        false,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_tasks_h(
+    cx: &mut Ctx,
+    tasks: &[&Task],
+    mut section_color: f64,
+    mut master_x: f64,
+    mut master_y: f64,
+    mut max_task_height: f64,
+    max_event_line_length: f64,
+    without_sections: bool,
+    multicolor: bool,
+) {
+    let id = cx.svg_id.to_string();
+    let marker = format!("url(#{id}-arrowhead)");
+    for task in tasks {
+        let wrapper = cx.wrapper(Some("taskWrapper"));
+        let (h, _) = cx.draw_node(
+            wrapper,
+            &Node {
+                descr: task.task,
+                width: 150.0,
+                padding: 20.0,
+                max_height: max_task_height,
+            },
+            section_color,
+            &id,
+            false,
+            master_x,
+            master_y,
+        );
+        cx.translate(wrapper, master_x, master_y);
+        max_task_height = max_task_height.max(h);
+        let line_wrapper = cx.wrapper(Some("lineWrapper"));
+        master_y += 100.0;
+        // drawEvents
+        let mut y = master_y + 100.0;
+        for e in &task.events {
+            let w = cx.wrapper(Some("eventWrapper"));
+            let (eh, _) = cx.draw_node(
+                w,
+                &Node {
+                    descr: e,
+                    width: 150.0,
+                    padding: 20.0,
+                    max_height: 50.0,
+                },
+                section_color,
+                &id,
+                true,
+                master_x,
+                y,
+            );
+            cx.translate(w, master_x, y);
+            y = y + 10.0 + eh;
+        }
+        master_y -= 100.0;
+        let x = master_x + 190.0 / 2.0;
+        cx.line(
+            line_wrapper,
+            (
+                x,
+                master_y + max_task_height,
+                x,
+                master_y + max_task_height + 100.0 + max_event_line_length + 100.0,
+            ),
+            "2",
+            &marker,
+            true,
+        );
+        master_x += 200.0;
+        if without_sections && multicolor {
+            section_color += 1.0;
+        }
+    }
+}
+
+const NODE_WIDTH: f64 = 200.0;
+const NODE_PADDING: f64 = 5.0;
+const NODE_TOTAL_WIDTH: f64 = NODE_WIDTH + NODE_PADDING * 2.0;
+const EVENT_WIDTH: f64 = NODE_WIDTH + 100.0;
+const EVENT_TOTAL_WIDTH: f64 = EVENT_WIDTH + NODE_PADDING * 2.0;
+const EVENT_SPACING: f64 = 10.0;
+const SECTION_TASK_GAP: f64 = 20.0;
+const TASK_AXIS_GAP: f64 = 20.0;
+const TASK_VERTICAL_GAP: f64 = 30.0;
+const EVENT_AXIS_GAP: f64 = 50.0;
+
+/// The vertical renderer; returns the markup of the axis, which Mermaid
+/// lowers to the front of the SVG.
+fn draw_vertical(
+    cx: &mut Ctx,
+    tasks: &[Task],
+    sections: &[String],
+    title: Option<&str>,
+    left_margin: f64,
+    multicolor: bool,
+    conf_font_size: f64,
+) -> String {
+    let mut max_section_height: f64 = 0.0;
+    let mut max_task_height: f64 = 0.0;
+    let master_x = 50.0 + left_margin;
+    let mut master_y = 50.0;
+    let content_top_y = master_y;
+    let left_width = NODE_TOTAL_WIDTH + TASK_AXIS_GAP;
+    let right_width = EVENT_TOTAL_WIDTH + EVENT_AXIS_GAP;
+    let axis_x = master_x + left_width;
+    let has_sections = !sections.is_empty();
+    let timeline_x = if has_sections {
+        axis_x
+    } else {
+        master_x + left_width
+    };
+    let section_width = (left_width + right_width - NODE_PADDING * 2.0).max(50.0);
+
+    for s in sections {
+        let h = cx.virtual_height(&Node {
+            descr: s,
+            width: section_width,
+            padding: NODE_PADDING,
+            max_height: max_section_height,
+        });
+        max_section_height = max_section_height.max(h);
+    }
+    let mut max_event_stack: f64 = 0.0;
+    for task in tasks {
+        let h = cx.virtual_height(&Node {
+            descr: "[object Object]",
+            width: NODE_WIDTH,
+            padding: NODE_PADDING,
+            max_height: max_task_height,
+        });
+        max_task_height = max_task_height.max(h);
+        let mut len = 0.0;
+        for e in &task.events {
+            len += cx.virtual_height(&Node {
+                descr: e,
+                width: EVENT_WIDTH,
+                padding: NODE_PADDING,
+                max_height: 50.0,
+            });
+        }
+        if !task.events.is_empty() {
+            len += (task.events.len() as f64 - 1.0) * EVENT_SPACING;
+        }
+        max_event_stack = max_event_stack.max(len) + 0.0;
+    }
+    let task_spacing = max_task_height.max(max_event_stack) + TASK_VERTICAL_GAP;
+
+    if has_sections {
+        for (number, section) in sections.iter().enumerate() {
+            let number = number as f64;
+            let for_section: Vec<&Task> = tasks.iter().filter(|t| t.section == section).collect();
+            let wrapper = cx.wrapper(None);
+            let section_x = timeline_x - left_width;
+            let (h, _) = cx.draw_node(
+                wrapper,
+                &Node {
+                    descr: section,
+                    width: section_width,
+                    padding: NODE_PADDING,
+                    max_height: max_section_height,
+                },
+                number,
+                "undefined",
+                false,
+                section_x,
+                master_y,
+            );
+            cx.translate(wrapper, section_x, master_y);
+            let task_start_y = master_y + h + SECTION_TASK_GAP;
+            if !for_section.is_empty() {
+                draw_tasks_v(
+                    cx,
+                    &for_section,
+                    number,
+                    timeline_x,
+                    task_start_y,
+                    max_task_height,
+                    task_spacing,
+                    false,
+                    multicolor,
+                );
+            }
+            let count = for_section.len() as f64;
+            let section_height = h + SECTION_TASK_GAP + task_spacing * count.max(1.0)
+                - if count > 0.0 {
+                    TASK_VERTICAL_GAP * 2.0
+                } else {
+                    0.0
+                };
+            master_y += section_height;
+        }
+    } else {
+        let all: Vec<&Task> = tasks.iter().collect();
+        draw_tasks_v(
+            cx,
+            &all,
+            0.0,
+            timeline_x,
+            master_y,
+            max_task_height,
+            task_spacing,
+            true,
+            multicolor,
         );
     }
-    svg.push_str("</defs>");
-    svg.push_str(&scene.content);
-    svg.push_str("</svg>");
-    svg
+
+    let mut b = cx.bbox();
+    if let Some(title) = title {
+        cx.title(title, b.2 / 2.0 - left_margin);
+        b = cx.bbox();
+    }
+    let arrow_top = conf_font_size * 2.0;
+    let arrow_bottom = conf_font_size * 0.5 + 20.0;
+    // The axis goes in a document of its own: `lineWrapper.lower()` puts it
+    // in front of the stylesheet, which `render` inserts it before.
+    let main = std::mem::replace(&mut cx.dom, Dom::new("g"));
+    cx.dom.attr(Dom::ROOT, "class", "lineWrapper");
+    cx.line(
+        Dom::ROOT,
+        (
+            timeline_x,
+            content_top_y - arrow_top,
+            timeline_x,
+            b.1 + b.3 + arrow_bottom,
+        ),
+        "4",
+        "url(#arrowhead)",
+        false,
+    );
+    let axis = std::mem::replace(&mut cx.dom, main);
+    let mut out = String::new();
+    axis.serialize(Dom::ROOT, &mut out);
+    out
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_tasks_v(
+    cx: &mut Ctx,
+    tasks: &[&Task],
+    mut section_color: f64,
+    timeline_x: f64,
+    mut master_y: f64,
+    mut max_task_height: f64,
+    task_spacing: f64,
+    without_sections: bool,
+    multicolor: bool,
+) {
+    for task in tasks {
+        let wrapper = cx.wrapper(Some("taskWrapper"));
+        let node = Node {
+            descr: task.task,
+            width: NODE_WIDTH,
+            padding: NODE_PADDING,
+            max_height: max_task_height,
+        };
+        let task_x = timeline_x - TASK_AXIS_GAP - (NODE_WIDTH + 2.0 * NODE_PADDING);
+        let (h, _) = cx.draw_node(
+            wrapper,
+            &node,
+            section_color,
+            "undefined",
+            false,
+            task_x,
+            master_y,
+        );
+        cx.translate(wrapper, task_x, master_y);
+        max_task_height = max_task_height.max(h);
+        if !task.events.is_empty() {
+            let events_x = timeline_x + EVENT_AXIS_GAP;
+            let mut y = master_y;
+            for e in &task.events {
+                let w = cx.wrapper(Some("eventWrapper"));
+                let (eh, _) = cx.draw_node(
+                    w,
+                    &Node {
+                        descr: e,
+                        width: EVENT_WIDTH,
+                        padding: NODE_PADDING,
+                        max_height: 0.0,
+                    },
+                    section_color,
+                    "undefined",
+                    false,
+                    events_x,
+                    y,
+                );
+                cx.translate(w, events_x, y);
+                let lw = cx.wrapper(Some("lineWrapper"));
+                let line_y = y + eh / 2.0;
+                cx.line(
+                    lw,
+                    (timeline_x, line_y, events_x, line_y),
+                    "2",
+                    "url(#arrowhead)",
+                    true,
+                );
+                y = y + eh + EVENT_SPACING;
+            }
+        }
+        master_y += task_spacing;
+        if without_sections && multicolor {
+            section_color += 1.0;
+        }
+    }
+    let _ = max_task_height;
 }

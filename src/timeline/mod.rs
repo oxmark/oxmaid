@@ -67,7 +67,9 @@ pub fn parse(src: &str) -> Result<Timeline> {
     };
     let mut timeline = Timeline {
         direction,
-        title: config.title.clone(),
+        // Mermaid's timeline database has no `setDiagramTitle`, so a front
+        // matter title is not drawn.
+        title: None,
         acc_title: None,
         acc_descr: None,
         sections: Vec::new(),
