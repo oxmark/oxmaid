@@ -1,30 +1,30 @@
 >>> ---\ndescription: >-\n  Tests suppressing a node's default icon via `icon(none)` and via an empty\n  `icon()` call, alongside a sibling node with no icon annotation at all\n  (which falls back to its default icon), all with showIcons enabled.\nconfig:\n  treeView:\n    showIcons: true\n---\ntreeView-beta\n  src/\n      index.js icon(none)\n      App.tsx icon()\n  package.json\n
-fd5c7a38a04368a3	4757	gap
+fd5c7a38a04368a3	4757	ok
 >>> ---\ndescription: >-\n  Minimal smoke test rendering a tree-view diagram containing a single\n  quoted-label root node, verifying the simplest possible valid diagram\n  renders correctly.\n---\ntreeView-beta\n  "file1.ts"\n
-637ded3f32b01d8a	3040	gap
+637ded3f32b01d8a	3040	ok
 >>> ---\ndescription: >-\n  Tests combining multiple per-node annotations together on a single node\n  (App.tsx carries a class annotation, an explicit icon override, and a\n  description comment simultaneously), alongside sibling nodes that use only\n  a subset of those annotations.\n---\ntreeView-beta\n  my-project/\n  src/\n      App.tsx :::highlight icon(fa:bell) ## main component\n      index.js ## entry point\n      styles.css\n  .env ## environment variables\n  Dockerfile\n  package.json\n
-a8a0e7e140f3a189	5493	gap
+a8a0e7e140f3a189	5493	ok
 >>> ---\ndescription: >-\n  Tests explicit per-node `icon(...)` overrides using a prefixed icon name\n  (fa:bell) and a bare icon-pack name (folder) on files, overriding whatever\n  default icon would otherwise be inferred from the file extension.\n---\ntreeView-beta\n  data/\n  model.bin icon(fa:bell)\n  weights.h5 icon(folder)\n  src/\n  index.js\n
-f0d9a4544e4e64df	4594	gap
+f0d9a4544e4e64df	4594	ok
 >>> ---\ndescription: >-\n  Tests that an unprefixed icon name in an `icon(...)` override (`bell`)\n  resolves against the configured `defaultIconPack` (fa) rather than\n  requiring an explicit pack prefix.\nconfig:\n  treeView:\n    defaultIconPack: fa\n---\ntreeView-beta\n  src/\n      alarm.txt icon(bell)\n      index.js\n
-9c0697a8cfa718f5	3976	gap
+9c0697a8cfa718f5	3976	ok
 >>> ---\ndescription: >-\n  Tests icon resolution priority via config maps: an explicit filenameIcons\n  override for README.md, extensionIcons mappings for .ts/.py/.xyz (with .py\n  deliberately mapped to "none" to suppress its icon), and an unmapped .bin\n  extension falling back to the configured default icon pack\n  (material-icon-theme).\nconfig:\n  treeView:\n    showIcons: true\n    defaultIconPack: material-icon-theme\n    filenameIcons:\n      README.md: 'fa:bell'\n    extensionIcons:\n      .ts: typescript\n      .py: none\n      .xyz: javascript\n---\ntreeView-beta\n  src/\n      main.py\n      data.xyz\n      index.ts\n      unmapped.bin\n  README.md\n
-7d82f44b5191aef2	6361	gap
+7d82f44b5191aef2	6361	ok
 >>> ---\ndescription: >-\n  Tests that tree-view label parsing preserves consecutive spaces,\n  underscores, and unicode/emoji characters verbatim in an unquoted file\n  label ("But  _  _ton💓.tsx").\n---\ntreeView-beta\n  src/\n      But  _  _ton💓.tsx\n      index.js\n
-c9b1c089b8887015	3585	gap
+c9b1c089b8887015	3585	ok
 >>> ---\ndescription: >-\n  Renders a deeper, multi-level nested tree-view (four levels of folder\n  nesting) using quoted string labels throughout, exercising\n  indentation-based hierarchy with more depth than the simpler quoted-label\n  smoke tests.\n---\ntreeView-beta\n  "root"\n  "folder1"\n      "file1.js"\n      "file2.ts"\n  "folder2"\n      "file3.spec.ts"\n      "folder3"\n          "file4.ts"\n          "file5.ts"\n          "folder4"\n              "file6.ts"\n  "file7.ts"\n
-b8cdfc01f86d6640	5800	gap
+b8cdfc01f86d6640	5800	ok
 >>> ---\ndescription: >-\n  Tests a nested tree of bare (unquoted) labels, including a dotfile\n  (.gitignore) and mixed file extensions, with showIcons enabled to confirm\n  icons render correctly when labels are not quoted.\nconfig:\n  treeView:\n    showIcons: true\n---\ntreeView-beta\n  my-project/\n  src/\n      components/\n          Button.tsx\n          Header.tsx\n      App.tsx\n      index.js\n  .gitignore\n  package.json\n  README.md\n
-b8462a324dc926e5	9067	gap
+b8462a324dc926e5	9067	ok
 >>> ---\ndescription: >-\n  Tests the `:::className` class-annotation syntax for highlighting specific\n  tree nodes (Button.tsx and App.tsx marked with `:::highlight`) while\n  sibling nodes remain unstyled.\n---\ntreeView-beta\n  src/\n  components/\n      Button.tsx :::highlight\n      Header.tsx\n  App.tsx :::highlight\n  index.js\n  package.json\n
-1b164b5f8a9a1157	4651	gap
+1b164b5f8a9a1157	4651	ok
 >>> ---\ndescription: >-\n  Tests the `##` trailing description annotation on tree-view nodes, applied\n  to a mix of files and a folder, with one sibling node (README.md) left\n  without a description to confirm the annotation is optional per node.\n---\ntreeView-beta\n  src/\n  index.js ## app entry point\n  config.ts ## runtime configuration\n  utils/ ## shared helpers\n  package.json ## project manifest\n  README.md\n
-2f2b440ef26c9f7f	4591	gap
+2f2b440ef26c9f7f	4591	ok
 >>> ---\ndescription: >-\n  Tests emoji characters used inline as part of node labels (rocket, package,\n  palette, memo emoji) for folders and a file, with no icon config supplied\n  so no config-driven default icon is rendered alongside the emoji text.\n---\ntreeView-beta\n  🚀 rocket-app/\n      📦 packages/\n          🎨 ui/\n      📝 README.md\n
-63a8d3f49220fc46	3951	gap
+63a8d3f49220fc46	3951	ok
 >>> ---\ndescription: >-\n  Tests the fallback rendering when an explicit `icon(...)` reference names\n  an icon that isn't registered in any loaded icon pack\n  (`unregistered:icon`), confirming an unknown/fallback icon is shown\n  instead of an error.\n---\ntreeView-beta\n  src/\n      index.js icon(unregistered:icon)\n
-c5d739f6a5bc970e	3749	gap
+c5d739f6a5bc970e	3749	ok
 >>> ---\ndescription: >-\n  Tests custom treeView layout config (rowIndent, lineThickness) combined\n  with custom themeVariables (labelFontSize, labelColor, lineColor) applied\n  to a multi-level nested tree of quoted labels.\nconfig:\n  treeView:\n      rowIndent: 80\n      lineThickness: 3\n  themeVariables:\n      treeView:\n          labelFontSize: '20px'\n          labelColor: '#FF0000'\n          lineColor: '#00FF00'\n---      \ntreeView-beta\n  "folder1"\n  "file1.js"\n  "file2.ts"\n  "folder2"\n  "file3.spec.ts"\n  "folder3"\n      "file4.ts"\n      "file5.ts"\n      "folder4"\n          "file6.ts"\n  "file7.ts"\n
-8b6b42295905b4cd	5076	gap
+8b6b42295905b4cd	5076	ok
 >>> ---\ndescription: >-\n  Renders the same nested folder/file structure as the custom-config quoted\n  label variant, but without any config overrides and with several\n  top-level nodes ("folder1", "file1.js", "file2.ts", "folder2", ...) acting\n  as independent roots rather than being nested under a single root.\n---\ntreeView-beta\n  "folder1"\n  "file1.js"\n  "file2.ts"\n  "folder2"\n  "file3.spec.ts"\n  "folder3"\n      "file4.ts"\n      "file5.ts"\n      "folder4"\n          "file6.ts"\n  "file7.ts"\n
-b0f1772d2340923d	5365	gap
+b0f1772d2340923d	5365	ok

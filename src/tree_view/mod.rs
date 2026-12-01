@@ -1,5 +1,6 @@
 //! Mermaid TreeView diagrams.
 
+mod metrics;
 mod parser;
 mod render;
 

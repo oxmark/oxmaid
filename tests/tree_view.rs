@@ -28,10 +28,10 @@ fn box_drawing_and_indentation_produce_the_same_hierarchy() {
     let indent_input = "treeView-beta\nproject/\n  src/\n    main.rs\n  README.md";
     assert_eq!(parse(box_input).unwrap(), parse(indent_input).unwrap());
     let base = render("treeView-beta").unwrap();
-    assert!(base.contains("viewBox=\"-0.5 0 16.25 29\""));
+    assert!(base.contains("viewBox=\"-0.5 0 15 27.015625\""));
     let svg = render(box_input).unwrap();
     assert_eq!(svg.matches("class=\"treeView-node-line\"").count(), 8);
-    assert!(svg.contains("x1=\"20\" y1=\"58\" x2=\"20\" y2=\"131\""));
+    assert!(svg.contains("x1=\"20\" y1=\"55.015625\" x2=\"20\" y2=\"123.0546875\""));
 }
 
 #[test]
