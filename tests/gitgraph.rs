@@ -52,7 +52,10 @@ cherry-pick id:"work" tag:""
     let svg = render(source).unwrap();
     assert!(svg.contains(r#"class="branch branch0""#));
     assert!(svg.contains(r#"class="arrow arrow1""#));
-    assert!(svg.contains(r#"data-from="work" data-to="integrated""#));
+    // The merge arrow from feat/changes curves up into main.
+    assert!(svg.contains(
+        r#"<path d="M 60 88 L 90 88 A 20 20, 0, 0, 0, 110 68 L 110 -2" class="arrow arrow1">"#
+    ));
     assert!(svg.contains("commit-reverse"));
     assert!(svg.contains("commit-highlight-outer"));
     assert!(svg.contains("commit-merge"));
@@ -88,12 +91,14 @@ commit id:"c"
     assert_eq!(chart.branches[0].name, "trunk");
     assert_eq!(chart.branches[0].order, 3.0);
     let svg = Diagram::GitGraph(chart).to_svg(&RenderOptions::default());
-    assert!(svg.contains(r#"class="commit b commit0" cx="0" cy="90""#));
+    assert!(svg.contains(r#"<circle cx="0" cy="90" r="10" class="commit b commit0">"#));
     assert!(svg.contains("feature-ready"));
     assert!(!svg.contains("branchLabel"));
     assert!(!svg.contains(r#"class="commit-label""#));
-    assert!(svg.contains(r#"data-from="a" data-to="b""#));
-    assert!(svg.contains(r#"data-from="a" data-to="c""#));
+    assert!(svg.contains(
+        r#"<path d="M 77.5703125 40 L 20 40 A 20 20, 0, 0, 0, 0 60 L 0 90" class="arrow arrow0">"#
+    ));
+    assert!(svg.contains(r#"<path d="M 77.5703125 40 L 77.5703125 90" class="arrow arrow1">"#));
 }
 
 #[test]
@@ -106,8 +111,8 @@ fn gitgraph_uses_bottom_to_top_order_and_deterministic_automatic_ids() {
     assert_eq!(chart.commits[0].id, "0-0000000");
     assert_eq!(chart.commits[2].parents, ["1-0000000"]);
     let svg = render(source).unwrap();
-    assert!(svg.contains(r#"class="commit 2-0000000 commit0" cx="0" cy="40""#));
-    assert!(svg.contains(r#"class="commit 0-0000000 commit0" cx="0" cy="140""#));
+    assert!(svg.contains(r#"<circle cx="0" cy="40" r="10" class="commit 2-0000000 commit0">"#));
+    assert!(svg.contains(r#"<circle cx="0" cy="140" r="10" class="commit 0-0000000 commit0">"#));
     assert_eq!(svg, render(source).unwrap());
 }
 
@@ -196,6 +201,6 @@ cherry-pick id:"2-0000000" parent:"2-0000001"
         Some("2-0000001")
     );
     let svg = render(source).unwrap();
-    assert!(svg.contains(r#"data-from="2-0000001" data-to="2-0000000""#));
+    assert!(svg.contains(r#"class="commit commit-merge 2-0000000 commit0""#));
     assert_eq!(svg, render(source).unwrap());
 }

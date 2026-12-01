@@ -113,6 +113,13 @@ impl DiagramConfig {
             }
         }
         let mut init = Value::Map(BTreeMap::new());
+        // `detectDirective` reads directives with `JSON.parse`: one that is
+        // not JSON (a trailing comma) makes it drop them all.
+        let directives = if directives.iter().any(|d| has_trailing_comma(d)) {
+            &[][..]
+        } else {
+            directives
+        };
         for d in directives {
             let mut p = JsonParser {
                 s: format!("{{{d}}}").chars().collect(),
@@ -148,6 +155,37 @@ impl DiagramConfig {
         }
         cfg
     }
+}
+
+/// Whether a directive has a comma right before a closing `}` or `]`
+/// (outside strings), which `JSON.parse` rejects.
+fn has_trailing_comma(d: &str) -> bool {
+    let mut quote = None;
+    let mut comma = false;
+    let mut escaped = false;
+    for c in d.chars() {
+        if let Some(q) = quote {
+            if escaped {
+                escaped = false;
+            } else if c == '\\' {
+                escaped = true;
+            } else if c == q {
+                quote = None;
+            }
+            continue;
+        }
+        match c {
+            '"' | '\'' => {
+                quote = Some(c);
+                comma = false;
+            }
+            ',' => comma = true,
+            '}' | ']' if comma => return true,
+            c if c.is_whitespace() => {}
+            _ => comma = false,
+        }
+    }
+    false
 }
 
 /// Mermaid's `sanitizeDirective`, minus its check of key names against the

@@ -206,32 +206,6 @@ fn escape(s: &str, out: &mut String, quote: bool) {
     out.push_str(&s[start..]);
 }
 
-/// When the shortest spelling `s` of `v` lies exactly halfway between two
-/// spellings of the same length that both read back as `v`, V8 keeps the
-/// one ending in an even digit, where Rust rounds the half up.
-fn shortest_tie_even(v: f64, s: String) -> String {
-    let Some(dot) = s.find('.') else { return s };
-    let last = s.as_bytes()[s.len() - 1];
-    if last == b'0' || last % 2 == 0 {
-        return s;
-    }
-    let decimals = s.len() - dot - 1;
-    // The exact binary value, as a decimal expansion.
-    let exact = format!("{:.1$}", v.abs(), decimals + 40);
-    let tail = &exact[exact.find('.').unwrap() + 1 + decimals..];
-    if !tail.starts_with('5') || tail[1..].bytes().any(|b| b != b'0') {
-        return s;
-    }
-    let mut lower = s.clone();
-    lower.pop();
-    lower.push(char::from(last - 1));
-    if lower.parse::<f64>() == Ok(v) {
-        lower
-    } else {
-        s
-    }
-}
-
 /// Formats a number like JavaScript's `String(n)`.
 pub(crate) fn js_num(v: f64) -> String {
     if v.is_nan() {
@@ -245,7 +219,7 @@ pub(crate) fn js_num(v: f64) -> String {
     }
     let a = v.abs();
     if (1e-6..1e21).contains(&a) {
-        return shortest_tie_even(v, crate::svg::Decimal(v).to_string());
+        return ties_to_even(v, crate::svg::Decimal(v).to_string());
     }
     // Exponent form: `1e-7`, `1.5e+21`.
     let s = format!("{v:e}");
@@ -255,6 +229,36 @@ pub(crate) fn js_num(v: f64) -> String {
         format!("{mant}e+{exp}")
     } else {
         format!("{mant}e{exp}")
+    }
+}
+
+/// JavaScript's `Number::toString` picks the even last digit when the value
+/// lies exactly halfway between the two shortest spellings that round-trip
+/// (`82.555084228515625` is `82.55508422851562`); Rust's formatting rounds
+/// such ties up.
+fn ties_to_even(v: f64, s: String) -> String {
+    let Some(dot) = s.find('.') else {
+        return s;
+    };
+    let digits = s.len() - dot - 1;
+    let last = s.as_bytes()[s.len() - 1];
+    if (last - b'0') % 2 == 0 {
+        return s;
+    }
+    // The exact expansion, far enough to see whether it ends in a lone 5.
+    let exact = format!("{:.*}", digits + 30, v);
+    let tail = &exact[exact.len() - 30..];
+    if !tail.starts_with('5') || tail[1..].bytes().any(|b| b != b'0') {
+        return s;
+    }
+    let truncated = &exact[..exact.len() - 30];
+    let mut other = s[..s.len() - 1].to_string();
+    // Rust rounded the tie away from the truncated spelling, or kept it.
+    other.push(if truncated == s { last + 1 } else { last - 1 } as char);
+    if other.parse::<f64>() == Ok(v) {
+        other
+    } else {
+        s
     }
 }
 
@@ -326,6 +330,8 @@ mod tests {
         assert_eq!(js_num(20.307692307692307), "20.307692307692307");
         assert_eq!(js_num(1e-7), "1e-7");
         assert_eq!(js_num(0.5), "0.5");
+        assert_eq!(js_num(82.5 + 0.055_084_228_515_625), "82.55508422851562");
+        assert_eq!(js_num(-82.5 - 0.055_084_228_515_625), "-82.55508422851562");
     }
 
     #[test]

@@ -2,9 +2,9 @@
 
 use crate::config::DiagramConfig;
 
+mod bold;
 mod parser;
 mod render;
-mod style;
 
 pub use parser::parse;
 pub use render::render;
