@@ -153,11 +153,11 @@ fn renders_reference_tracks_and_accessible_dialect_names() {
     let svg =
         render("railroad-beta\nzero = zeroOrMore(terminal(\"a\"));\nopt = optional(terminal(''));")
             .unwrap();
-    assert!(svg.contains("viewBox=\"0 0 187.75 195\""));
+    assert!(svg.contains("viewBox=\"0 0 188.921875 193\""));
     assert_eq!(svg.matches("class=\"railroad-rule\"").count(), 2);
     assert_eq!(svg.matches("class=\"railroad-start\"").count(), 2);
     assert_eq!(svg.matches("class=\"railroad-end\"").count(), 2);
-    assert!(svg.contains("M 48.40625 39.5 A 10 10 0 0 1 58.40625 49.5 L 58.40625 69"));
+    assert!(svg.contains("M 49 38.5 A 10 10 0 0 1 59 48.5 L 59 67"));
     assert!(svg.contains("class=\"railroad-optional\""));
     for (header, name, expr) in [
         (
@@ -214,8 +214,13 @@ value = optional(terminal('safe <script>removed()</script> #lt;text#gt;'));"#;
     assert!(svg.contains("chart-title-syntax&quot; &lt;id&gt;"));
     assert!(svg.contains(">A &amp; B</title>"));
     assert!(svg.contains(">First line\nsecond line</desc>"));
-    assert!(svg.contains("fill=\"#99ffcc\""));
-    assert!(svg.contains("font-size=\"18\""));
+    // Mermaid styles the shapes from the stylesheet, after sanitizing
+    // each configured value.
+    let styled = render(src).unwrap();
+    assert!(styled.contains("rect{fill:#99ffcc;stroke:hsl(180, 0%, 18.3529411765%);"));
+    assert!(styled.contains("railroad-diagram{font-family:sans-serif;font-size:18px;}"));
+    assert!(!styled.contains("url(test)"));
+    assert!(svg.contains(r#"<text x="90.890625" y="18">safe  &lt;text&gt;</text>"#));
     assert!(svg.contains("&lt;text&gt;"));
     assert!(!svg.contains("removed()"));
     assert!(!svg.contains("url(test)"));
