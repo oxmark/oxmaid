@@ -3,13 +3,11 @@
 mod geometry;
 mod parser;
 mod render;
-mod theme;
 
 pub use parser::parse;
 pub use render::render;
 
 use crate::config::DiagramConfig;
-use std::collections::BTreeMap;
 
 /// Weighted leaves and their enclosing sections in source order.
 #[derive(Debug, Clone, PartialEq)]
@@ -18,7 +16,8 @@ pub struct Treemap {
     pub title: Option<String>,
     pub acc_title: Option<String>,
     pub acc_description: Option<String>,
-    pub classes: BTreeMap<String, BTreeMap<String, String>>,
+    /// `classDef` styles in definition order, split like Mermaid's `addClass`.
+    pub classes: Vec<(String, Vec<String>)>,
     pub config: DiagramConfig,
 }
 

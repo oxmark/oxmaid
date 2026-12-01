@@ -13,7 +13,7 @@ fn lays_out_weighted_sections_and_leaves_at_mermaid_coordinates() {
     let svg = render(src).unwrap();
     assert!(svg.contains("viewBox=\"2 27 996 371\""));
     assert!(
-        svg.contains("translate(20,70)\"><rect class=\"treemapLeaf\" width=\"331\" height=\"310\"")
+        svg.contains("translate(20,70)\"><rect width=\"331\" height=\"310\" class=\"treemapLeaf\"")
     );
     assert!(svg.contains(">Item B2</text>"));
     assert_eq!(svg.matches("class=\"treemapLeaf\"").count(), 4);
@@ -30,7 +30,7 @@ treemap
   title Expenses
   accTitle: Budget & Costs
   'All'
-    'A & B', 1,234.5 :::highlight
+    'A & B', 1,234.5:::highlight
   classDef highlight fill:#fff, color:#abc, stroke:#222
 "##;
     let svg = render(src).unwrap();
@@ -38,8 +38,8 @@ treemap
     assert!(svg.contains(">Expenses</text>"));
     assert!(svg.contains(">A &amp; B</text>"));
     assert!(svg.contains(">$1234.50</text>"));
-    assert!(svg.contains("fill=\"#fff\""));
-    assert!(svg.contains("stroke=\"#222\""));
+    assert!(svg.contains("style=\"fill:#fff !important;stroke:#222 !important\""));
+    assert!(svg.contains("#oxmaid .highlight&gt;*{fill:rgb(255, 255, 255)!important;color:rgb(170, 187, 204)!important;stroke:rgb(34, 34, 34)!important;}"));
 }
 
 #[test]
@@ -49,6 +49,7 @@ fn rejects_malformed_treemap_items() {
         "\"a\": -5",
         "\"a\": not-a-number",
         "\"a\" :::name?",
+        "\"a\": 1 :::name",
     ] {
         let error = parse(&format!("treemap\n{tail}")).unwrap_err();
         assert_eq!((error.kind(), error.line()), (ErrorKind::Syntax, 2));
