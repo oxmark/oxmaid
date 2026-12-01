@@ -241,8 +241,7 @@ impl Stylis {
         let blank = [String::new()];
         let rule: &[String] = if offset == 0 { rules } else { &blank };
         let mut props = Vec::new();
-        for i in 0..index {
-            let j = self.points[i];
+        for &j in self.points.iter().take(index) {
             let y = substr(value, post + 1, Some(j.abs()));
             post = j.abs();
             for r in rule {
