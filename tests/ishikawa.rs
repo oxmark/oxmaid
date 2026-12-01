@@ -37,7 +37,11 @@ fn renders_the_head_main_branches_sub_branches_and_escaped_text() {
 fn renders_an_effect_without_causes_and_rejects_empty_sources() {
     let svg=render("---\nconfig:\n  look: handDrawn\n  ishikawa:\n    useMaxWidth: true\n---\nishikawa-beta Outcome").unwrap();
     assert!(svg.contains("width=\"100%\""));
-    assert!(svg.contains("<pattern "));
+    // Mermaid draws the hand-drawn look with rough.js: no arrow marker, a
+    // hachure-filled head and the spine as a stroked group.
+    assert!(!svg.contains("<marker"));
+    assert!(svg.contains("<g class=\"ishikawa-head\"><path d="));
+    assert!(svg.contains("<g class=\"ishikawa-spine\"><path d="));
     assert!(!svg.contains("class=\"ishikawa-branch\""));
     assert_eq!(
         parse("ishikawa-beta").unwrap_err().kind(),
