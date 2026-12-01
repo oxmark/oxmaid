@@ -7,11 +7,11 @@ import glob, json, os, sys
 # e2e corpus directory -> fixture name (tests/fixtures/svg/<name>.txt)
 TYPES = {
     'agentflow': 'agentflow', 'architecture': 'architecture', 'block': 'block', 'c4': 'c4',
-    'cynefin': 'cynefin', 'er-diagram': 'er', 'eventmodeling': 'event_modeling',
-    'gantt': 'gantt', 'git': 'gitgraph', 'info': 'info', 'ishikawa': 'ishikawa',
+    'class-diagram': 'class', 'cynefin': 'cynefin', 'er-diagram': 'er', 'eventmodeling': 'event_modeling',
+    'flowchart': 'flowchart', 'gantt': 'gantt', 'git': 'gitgraph', 'info': 'info', 'ishikawa': 'ishikawa',
     'journey': 'journey', 'kanban': 'kanban', 'mindmap': 'mindmap', 'packet': 'packet',
     'pie': 'pie', 'quadrant-chart': 'quadrant_chart', 'radar': 'radar', 'railroad': 'railroad',
-    'requirement': 'requirement', 'sankey': 'sankey', 'state-diagram': 'state',
+    'requirement': 'requirement', 'sankey': 'sankey', 'sequence': 'sequence', 'state-diagram': 'state',
     'state-diagram-v2': 'state', 'swimlanes': 'swimlane', 'timeline': 'timeline',
     'tree-view': 'tree_view', 'treemap': 'treemap', 'usecase': 'usecase', 'venn': 'venn',
     'wardley': 'wardley', 'xychart': 'xychart',
