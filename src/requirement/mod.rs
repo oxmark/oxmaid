@@ -1,8 +1,8 @@
 //! SysML requirement diagrams.
 
+mod ink;
 mod parser;
 mod render;
-mod style;
 
 use crate::config::DiagramConfig;
 use crate::flowchart::Direction;

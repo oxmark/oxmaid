@@ -77,7 +77,11 @@ R - contains -> R"#;
             .count(),
         6
     );
-    assert_eq!(svg.matches("stroke-dasharray=\"10,7\"").count(), 6);
+    assert_eq!(
+        svg.matches("fill:none;stroke-dasharray: 10,7;;;fill:none;stroke-dasharray: 10,7\"")
+            .count(),
+        6
+    );
     assert_eq!(svg.matches("&lt;&lt;contains&gt;&gt;").count(), 2);
 }
 
@@ -106,8 +110,8 @@ classDef accent color:red"##;
         ["fill:pink", "color:navy", "fill:#ddeeff", "stroke:blue"]
     );
     let svg = render(source).unwrap();
-    assert!(svg.contains(r##"fill="#ddeeff" stroke="blue""##));
-    assert!(svg.contains("color:red;"));
+    assert!(svg.contains("fill:#ddeeff !important;stroke:blue !important"));
+    assert!(svg.contains("color:red !important"));
     assert!(svg.contains("&lt;&lt;Design Constraint&gt;&gt;"));
     assert!(svg.contains("&lt;&lt;Physical Requirement&gt;&gt;"));
 }
@@ -149,8 +153,10 @@ Unit - satisfies -> "Entry & exit""#;
     assert!(svg.contains(r#"<title id="chart-title-sys&quot;ml">A &amp; B</title>"#));
     assert!(svg.contains("First line\nSecond line</desc>"));
     assert!(svg.contains(">Design &amp; review</text>"));
-    assert!(svg.contains(r#"<tspan font-weight="bold">important</tspan>"#));
-    assert!(svg.contains(r#"<tspan font-style="italic">note</tspan>"#));
+    assert!(svg.contains(r#"font-weight="bold"> important</tspan>"#));
+    assert!(svg.contains(
+        r#"<tspan font-style="italic" class="text-inner-tspan" font-weight="normal"> note</tspan>"#
+    ));
     assert!(!svg.contains("<foreignObject"));
     assert!(!svg.contains(r#"width="100%""#));
 }

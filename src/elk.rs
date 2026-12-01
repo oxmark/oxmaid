@@ -147,12 +147,22 @@ pub(crate) fn base64(data: &[u8]) -> String {
 
 /// Lays out the graph and routes its links.
 pub(crate) fn geometry(g: &Graph) -> Geometry {
-    geometry_with(g, None)
+    geometry_impl(g, None, false)
 }
 
 /// [`geometry`], with `cluster_rank_sep` as the layer gap inside a cluster
 /// (see [`layout::layout_with`]).
 pub(crate) fn geometry_with(g: &Graph, cluster_rank_sep: Option<f64>) -> Geometry {
+    geometry_impl(g, cluster_rank_sep, false)
+}
+
+/// Like [`geometry`], with link labels sized as ELK sizes Mermaid's: their
+/// exact size along the ranks, the next whole pixel across them.
+pub(crate) fn geometry_exact_labels(g: &Graph) -> Geometry {
+    geometry_impl(g, None, true)
+}
+
+fn geometry_impl(g: &Graph, cluster_rank_sep: Option<f64>, exact_labels: bool) -> Geometry {
     let sp = g.spacing;
     let dir = g.dir;
     let horizontal = dir.is_horizontal();
@@ -228,7 +238,14 @@ pub(crate) fn geometry_with(g: &Graph, cluster_rank_sep: Option<f64>) -> Geometr
                 from,
                 to,
                 min_len: e.min_len,
-                label: e.label.map(|(w, h)| swap(w.ceil(), h.ceil())),
+                label: e.label.map(|(w, h)| {
+                    if exact_labels {
+                        let (across, along) = swap(w, h);
+                        (across.floor() + 1.0, along)
+                    } else {
+                        swap(w.ceil(), h.ceil())
+                    }
+                }),
                 rank_only: false,
                 from_any: match e.from {
                     End::Cluster(s) => sg_members[s].clone(),
