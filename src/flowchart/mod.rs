@@ -6,10 +6,12 @@ use std::fmt::Write;
 
 use crate::svg::{esc, safe_css_value};
 
+mod lanes;
 pub(crate) mod neo;
 mod parser;
 mod render;
 mod swimlane;
+mod swimlane_legacy;
 
 pub(crate) use parser::format_url;
 pub use parser::parse;

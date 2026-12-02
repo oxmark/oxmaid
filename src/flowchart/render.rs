@@ -813,7 +813,7 @@ fn lane_geometry(
             _ => half,
         }
     };
-    super::swimlane::geometry(
+    super::swimlane_legacy::geometry(
         &Graph {
             dir: fc.direction,
             nodes: &nodes,
@@ -975,7 +975,7 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         );
         let title = &titles[s];
         if lane {
-            let band = super::swimlane::band(horizontal, title.height);
+            let band = super::swimlane_legacy::band(horizontal, title.height);
             let (header, body) = if horizontal {
                 let split = (r.x0 + band).min(r.x1);
                 (Rect { x1: split, ..r }, Rect { x0: split, ..r })
@@ -1039,7 +1039,7 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
             let path = if curve == Some("basis") {
                 basis_path(pts)
             } else if let Some(path) = draw_hops
-                .then(|| super::swimlane::hopped_path(pts, &geo.polylines[..i], hop_gap))
+                .then(|| super::swimlane_legacy::hopped_path(pts, &geo.polylines[..i], hop_gap))
                 .flatten()
             {
                 path

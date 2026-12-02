@@ -1,656 +1,1253 @@
-//! Lane bands over the shared flowchart graph geometry.
+//! `swimlane-beta` diagrams (and `layout: swimlane` flowcharts) as Mermaid
+//! 12.3 draws them: the flowchart data prepared for lanes
+//! (`prepareLayoutForSwimlanes`, `createEdgeLabelNodes`), the swimlane
+//! layout ([`super::lanes`]), then the common painter: lanes and nested
+//! subgraphs, links docked on their nodes, nodes and edge-label nodes.
 
-use crate::config::{DiagramConfig, Value};
-use crate::elk::{self, End, Geometry, Graph, Rect};
-use crate::flowchart::{EdgeEnd, Flowchart, Subgraph};
+use super::lanes::{self, pt, LEdge, LNode, Layout, Pt};
+use super::neo::{
+    self, build_label, class_props, label_div, marker_gap, marker_name, shape, split_styles,
+    style_attr, write_node, Label, Shape, CLUSTER_COLORS, NODE_WRAP,
+};
+use super::{Arrow, Direction, Flowchart, LabelType, NodeShape, Stroke};
+use crate::dom::js_num as js;
+use crate::elk::base64;
 use crate::layout::Point;
-use crate::svg::num;
-use std::collections::{BTreeSet, HashMap};
+use crate::options::RenderOptions;
+use crate::svg::esc;
+use crate::text::arial_bbox_width;
+use crate::theme::Theme;
+use std::collections::HashMap;
 use std::fmt::Write;
 
-pub(crate) fn finalize_chart(chart: &mut Flowchart, lost_members: &[bool]) {
-    let count = chart.subgraphs.len();
-    let top: Vec<_> = (0..count)
-        .map(|index| {
-            elk::cluster_ancestors(count, Some(index), |i| chart.subgraphs[i].parent)
-                .last()
-                .unwrap_or(index)
-        })
-        .collect();
-    let mut populated = vec![false; count];
-    for parent in chart.subgraphs.iter().filter_map(|group| group.parent) {
-        populated[top[parent]] = true;
-    }
-    for node in &chart.nodes {
-        if let Some(lane) = node.subgraph {
-            populated[top[lane]] = true;
-        }
-    }
-    for edge in &chart.edges {
-        for end in [edge.from, edge.to] {
-            if let EdgeEnd::Subgraph(lane) = end {
-                populated[top[lane]] = true;
-            }
-        }
-    }
-    if (0..count).any(|i| top[i] == i && lost_members[i] && !populated[i]) {
-        let mut remap = vec![None; count];
-        let mut kept = Vec::new();
-        for (index, subgraph) in std::mem::take(&mut chart.subgraphs).into_iter().enumerate() {
-            let lane = top[index];
-            if populated[lane] || !lost_members[lane] {
-                remap[index] = Some(kept.len());
-                kept.push(subgraph);
-            }
-        }
-        for group in &mut kept {
-            group.parent = group.parent.and_then(|i| remap[i]);
-        }
-        for node in &mut chart.nodes {
-            node.subgraph = node.subgraph.and_then(|i| remap[i]);
-        }
-        for edge in &mut chart.edges {
-            for end in [&mut edge.from, &mut edge.to] {
-                if let EdgeEnd::Subgraph(i) = end {
-                    *i = remap[*i].expect("referenced swimlanes are retained");
-                }
-            }
-        }
-        chart.subgraphs = kept;
-    }
-}
+const DEFAULT_LANE: &str = "__swimlane_default__";
+/// `markerOffsets` of the point, circle and cross arrow heads.
+const AXIS_TOLERANCE: f64 = 0.5;
+/// Height of a one-line SVG `<text>` label in 14px Arial, as `getBBox()`
+/// reports it (16px in `float`).
+const SVG_LINE_HEIGHT: f64 = 16.0 - 1.0 / 1_048_576.0;
+const CORNER_RADIUS: f64 = 5.0;
+const VIEW_PADDING: f64 = 8.0;
 
-pub(crate) fn render(chart: &Flowchart, options: &crate::RenderOptions) -> String {
-    let paint = if chart.config.look.as_deref() == Some("classic") {
-        super::render::render
-    } else {
-        super::neo::render
+pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
+    let look = fc.config.look.as_deref();
+    if look == Some("classic") {
+        return super::swimlane_legacy::render(fc, o);
+    }
+    let id = esc(&o.id_prefix);
+    let theme = Theme::resolve(&fc.config, "flowchart");
+    let palette = matches!(theme.name.as_str(), "redux-color" | "redux-dark-color");
+    let html_labels = fc
+        .config
+        .lookup("flowchart", "htmlLabels")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true);
+    let use_max_width = fc
+        .config
+        .lookup("flowchart", "useMaxWidth")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true);
+    let direction = match fc.direction {
+        Direction::TopBottom => "TB",
+        Direction::BottomTop => "BT",
+        Direction::LeftRight => "LR",
+        Direction::RightLeft => "RL",
     };
-    if chart.nodes.iter().all(|node| node.subgraph.is_some()) {
-        return paint(chart, options);
-    }
-    // Mermaid synthesizes the implicit lane during layout, after parsing.
-    let mut chart = chart.clone();
-    let mut id = "__swimlane_default__".to_owned();
-    while chart.nodes.iter().any(|node| node.id == id)
-        || chart.subgraphs.iter().any(|group| group.id == id)
-    {
-        id.push('_');
-    }
-    let index = chart.subgraphs.len();
-    chart.subgraphs.push(Subgraph {
-        id,
-        ..Subgraph::default()
-    });
-    for node in &mut chart.nodes {
-        node.subgraph.get_or_insert(index);
-    }
-    paint(&chart, options)
-}
+    let horizontal = fc.direction.is_horizontal();
 
-/// The extra space before each lane's content along the flow direction.
-pub(crate) fn band(horizontal: bool, title_height: f64) -> f64 {
-    title_height.max(16.0) + if horizontal { 8.0 } else { 2.0 }
-}
-
-pub(crate) fn geometry(graph: &Graph<'_>, config: &DiagramConfig) -> Geometry {
-    let horizontal = graph.dir.is_horizontal();
-    let top = |cluster: Option<usize>| {
-        elk::cluster_ancestors(graph.clusters.len(), cluster, |index| {
-            graph.clusters[index].parent
-        })
-        .last()
-    };
-    let lanes: Vec<_> = graph
-        .clusters
+    // Node labels, outlines and styles, as `neo` measures them.
+    let node_styles: Vec<(String, String)> = fc
+        .nodes
         .iter()
-        .enumerate()
-        .filter_map(|(i, c)| c.parent.is_none().then_some(i))
+        .map(|n| {
+            let props: Vec<(String, String)> = class_props(fc, &n.classes)
+                .chain(n.styles.iter())
+                .cloned()
+                .collect();
+            split_styles(&props)
+        })
         .collect();
-    if lanes.is_empty() {
-        return elk::geometry(graph);
+    let node_labels: Vec<Label> = fc
+        .nodes
+        .iter()
+        .map(|n| {
+            let round = matches!(n.shape, NodeShape::Circle | NodeShape::DoubleCircle);
+            let min = if round || n.label.is_empty() {
+                0.0
+            } else {
+                NODE_WRAP
+            };
+            build_label(&n.label, n.label_type, NODE_WRAP, min)
+        })
+        .collect();
+    let shapes: Vec<Shape> = fc
+        .nodes
+        .iter()
+        .zip(&node_labels)
+        .zip(&node_styles)
+        .map(|((n, l), (s, _))| shape(n.shape, l, s))
+        .collect();
+
+    // `getData`: subgraphs (last closed first), then vertices.
+    let declared = neo::declaration_order(fc);
+    let mut nodes: Vec<LNode> = Vec::new();
+    let mut color_index: HashMap<String, usize> = HashMap::new();
+    let mut subgraph_of: HashMap<String, usize> = HashMap::new();
+    for s in (0..fc.subgraphs.len()).rev() {
+        let sg = &fc.subgraphs[s];
+        color_index.insert(sg.id.clone(), declared[s]);
+        subgraph_of.insert(sg.id.clone(), s);
+        nodes.push(LNode {
+            id: sg.id.clone(),
+            is_group: true,
+            parent_id: sg.parent.map(|p| fc.subgraphs[p].id.clone()),
+            padding: Some(8.0),
+            shape: if sg.parent.is_none() {
+                "swimlane".into()
+            } else {
+                "rect".into()
+            },
+            ..LNode::default()
+        });
     }
-    let node_lane: Vec<_> = graph.nodes.iter().map(|node| top(node.cluster)).collect();
-    let cluster_lane: Vec<_> = (0..graph.clusters.len()).map(|i| top(Some(i))).collect();
-    let end_lane = |end| match end {
-        End::Node(i) => node_lane.get(i).copied().flatten(),
-        End::Cluster(i) => cluster_lane.get(i).copied().flatten(),
-    };
-    let flag = |key, default| {
-        config
+    let mut vertex_of: HashMap<String, usize> = HashMap::new();
+    for (i, n) in fc.nodes.iter().enumerate() {
+        vertex_of.insert(n.id.clone(), i);
+        nodes.push(LNode {
+            id: n.id.clone(),
+            parent_id: n.subgraph.map(|s| fc.subgraphs[s].id.clone()),
+            width: Some(shapes[i].w),
+            height: Some(shapes[i].h),
+            shape: match n.shape {
+                NodeShape::Diamond => "diamond".into(),
+                NodeShape::Hexagon => "hexagon".into(),
+                other => other.name().into(),
+            },
+            ..LNode::default()
+        });
+    }
+    // Loose nodes go to a synthesized lane, drawn last.
+    let default_color = fc.subgraphs.len();
+    if nodes.iter().any(|n| !n.is_group && n.parent_id.is_none()) {
+        for n in nodes
+            .iter_mut()
+            .filter(|n| !n.is_group && n.parent_id.is_none())
+        {
+            n.parent_id = Some(DEFAULT_LANE.into());
+        }
+        nodes.push(LNode {
+            id: DEFAULT_LANE.into(),
+            is_group: true,
+            padding: Some(20.0),
+            shape: "swimlane".into(),
+            ..LNode::default()
+        });
+    }
+
+    // `createEdgeLabelNodes`: a node per labeled link, in the target's lane
+    // when the link crosses lanes.
+    let parent_of: HashMap<String, Option<String>> = nodes
+        .iter()
+        .map(|n| (n.id.clone(), n.parent_id.clone()))
+        .collect();
+    let mut edges: Vec<LEdge> = Vec::new();
+    let mut extra_edges: Vec<LEdge> = Vec::new();
+    let mut label_nodes: Vec<LNode> = Vec::new();
+    let mut edge_labels: HashMap<String, (usize, Label)> = HashMap::new();
+    for (k, e) in fc.edges.iter().enumerate() {
+        let start = fc.end_id(e.from).to_string();
+        let end = fc.end_id(e.to).to_string();
+        let mut edge = LEdge {
+            id: e.id.clone(),
+            start: start.clone(),
+            end: end.clone(),
+            curve: e.curve.clone(),
+            source: Some(k),
+            ..LEdge::default()
+        };
+        if let Some(text) = e.label.as_deref().filter(|t| !t.is_empty()) {
+            if let (Some(sp), Some(tp)) = (parent_of.get(&start), parent_of.get(&end)) {
+                let label_id = format!("edge-label-{start}-{end}-{}", e.id);
+                let lane = if sp != tp { tp.clone() } else { sp.clone() };
+                let label = build_label(text, e.label_type, NODE_WRAP, 0.0);
+                label_nodes.push(LNode {
+                    id: label_id.clone(),
+                    parent_id: lane,
+                    width: Some(label.width),
+                    height: Some(label.height),
+                    shape: "labelRect".into(),
+                    is_edge_label: true,
+                    ..LNode::default()
+                });
+                edge_labels.insert(label_id.clone(), (k, label));
+                edge.label_node_id = Some(label_id.clone());
+                extra_edges.push(LEdge {
+                    id: format!("{}-to-label", e.id),
+                    start: start.clone(),
+                    end: label_id.clone(),
+                    is_layout_only: true,
+                    ..LEdge::default()
+                });
+                extra_edges.push(LEdge {
+                    id: format!("{}-from-label", e.id),
+                    start: label_id,
+                    end: end.clone(),
+                    is_layout_only: true,
+                    ..LEdge::default()
+                });
+            }
+        }
+        edges.push(edge);
+    }
+    nodes.extend(label_nodes);
+    edges.extend(extra_edges);
+
+    let swimlane_flag = |key: &str, default: bool| {
+        fc.config
             .lookup("swimlane", key)
-            .and_then(Value::as_bool)
+            .and_then(|v| v.as_bool())
             .unwrap_or(default)
     };
-    let ignore = flag("ignoreCrossLaneEdges", true);
-    let internal: Vec<_> = graph
-        .edges
-        .iter()
-        .enumerate()
-        .filter_map(|(i, e)| (!ignore || end_lane(e.from) == end_lane(e.to)).then_some(i))
-        .collect();
-    let layout_edges: Vec<_> = internal.iter().map(|&i| graph.edges[i]).collect();
-    let mut geo = elk::geometry(&Graph {
-        edges: &layout_edges,
-        ..*graph
-    });
-    let mut order = lanes.clone();
-    if flag("automaticLaneOrdering", false) {
-        let mut connections = vec![(0.0_f64, 0.0_f64); graph.clusters.len()];
-        let lane_order: Vec<_> = (0..graph.clusters.len())
-            .map(|i| lanes.iter().position(|&j| i == j).unwrap_or(0))
-            .collect();
-        for e in graph.edges {
-            if let Some((a, b)) = end_lane(e.from).zip(end_lane(e.to)) {
-                if a != b {
-                    connections[a].0 += lane_order[b] as f64;
-                    connections[a].1 += 1.0;
-                    connections[b].0 += lane_order[a] as f64;
-                    connections[b].1 += 1.0;
-                }
-            }
-        }
-        order.sort_by(|&a, &b| {
-            let rank = |i: usize| {
-                if connections[i].1 > 0.0 {
-                    connections[i].0 / connections[i].1
-                } else {
-                    lane_order[i] as f64
-                }
-            };
-            rank(a).total_cmp(&rank(b))
-        });
-    }
-    let pad = graph.spacing.cluster_padding.max(10.0);
-    let mut starts = vec![0.0; graph.clusters.len()];
-    let mut widths = vec![0.0; graph.clusters.len()];
-    let mut offsets = vec![0.0; graph.clusters.len()];
-    let mut cursor = 0.0;
-    for &lane in &order {
-        let mut rects = geo
-            .node_rects
-            .iter()
-            .enumerate()
-            .filter_map(|(i, rect)| (node_lane[i] == Some(lane)).then_some(*rect))
-            .chain(
-                geo.cluster_rects
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(i, rect)| {
-                        (i != lane && cluster_lane[i] == Some(lane))
-                            .then_some(*rect)
-                            .flatten()
-                    }),
-            );
-        let (mut lower, mut upper) = rects
-            .next()
-            .map_or((0.0, 0.0), |rect| secondary(rect, horizontal));
-        for rect in rects {
-            let (lo, hi) = secondary(rect, horizontal);
-            lower = lower.min(lo);
-            upper = upper.max(hi);
-        }
-        let label = graph.clusters[lane].title.0;
-        let width = (upper - lower + 2.0 * pad).max(label + 2.0 * pad).max(58.0);
-        starts[lane] = cursor;
-        widths[lane] = width;
-        offsets[lane] = cursor + (width - (upper - lower)) / 2.0 - lower;
-        cursor += width;
-    }
-    let loose = geo
-        .node_rects
-        .iter()
-        .enumerate()
-        .filter_map(|(i, r)| {
-            node_lane[i]
-                .is_none()
-                .then_some(secondary(*r, horizontal).0)
-        })
-        .fold(f64::INFINITY, f64::min);
-    let root_offset = if loose.is_finite() {
-        cursor + pad - loose
-    } else {
-        0.0
+    let spacing = |key: &str| {
+        fc.config
+            .raw
+            .as_ref()
+            .and_then(|r| r.path(&format!("flowchart.{key}")))
+            .and_then(|v| v.as_f64())
+            .filter(|v| *v != 0.0)
+            .unwrap_or(50.0)
     };
-    let offset = |lane: Option<usize>| lane.map_or(root_offset, |i| offsets[i]);
-    for (index, rect) in geo.node_rects.iter_mut().enumerate() {
-        shift_rect(rect, offset(node_lane[index]), horizontal);
-    }
-    for (index, rect) in geo.cluster_rects.iter_mut().enumerate() {
-        if let Some(rect) = rect.as_mut() {
-            shift_rect(rect, offset(cluster_lane[index]), horizontal);
-        }
-    }
-    let title_width = lanes
-        .iter()
-        .map(|&i| band(horizontal, graph.clusters[i].title.1))
-        .fold(0.0, f64::max);
-    let mut low = f64::INFINITY;
-    let mut high = f64::NEG_INFINITY;
-    for rect in
-        geo.node_rects
-            .iter()
-            .copied()
-            .chain(
-                geo.cluster_rects
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(i, rect)| {
-                        graph.clusters[i]
-                            .parent
-                            .is_some()
-                            .then_some(*rect)
-                            .flatten()
-                    }),
-            )
-    {
-        let (lo, hi) = secondary(rect, !horizontal);
-        low = low.min(lo);
-        high = high.max(hi);
-    }
-    if !low.is_finite() {
-        low = 0.0;
-        high = 70.0;
-    }
-    low -= pad + title_width;
-    high += pad;
-    for &lane in &lanes {
-        let start = starts[lane];
-        let width = widths[lane];
-        geo.cluster_rects[lane] = Some(if horizontal {
-            Rect {
-                x: low,
-                y: start,
-                w: high - low,
-                h: width,
-            }
-        } else {
-            Rect {
-                x: start,
-                y: low,
-                w: width,
-                h: high - low,
-            }
-        });
-    }
-    let mut old = vec![None; graph.edges.len()];
-    for (index, &original) in internal.iter().enumerate() {
-        old[original] = Some(index);
-    }
-    let edge_box = |end: End| match end {
-        End::Node(i) => geo.node_rects.get(i).copied(),
-        End::Cluster(i) => geo.cluster_rects.get(i).copied().flatten(),
+    let mut layout = Layout {
+        nodes,
+        edges,
+        direction: direction.into(),
+        node_gap: spacing("nodeSpacing"),
+        layer_gap: spacing("rankSpacing"),
+        ignore_cross_lane_edges: swimlane_flag("ignoreCrossLaneEdges", true),
+        optimize_ranks_by_crossings: swimlane_flag("optimizeRanksByCrossings", true),
+        automatic_lane_ordering: swimlane_flag("automaticLaneOrdering", false),
     };
-    let mut polylines = Vec::with_capacity(graph.edges.len());
-    let mut labels = Vec::with_capacity(graph.edges.len());
-    for (index, edge) in graph.edges.iter().enumerate() {
-        let from_lane = end_lane(edge.from);
-        let to_lane = end_lane(edge.to);
-        let between_bands = from_lane != to_lane;
-        let own_lane_box = matches!(edge.from,End::Cluster(i) if graph.clusters.get(i).is_some_and(|c|c.parent.is_none()))
-            || matches!(edge.to,End::Cluster(i) if graph.clusters.get(i).is_some_and(|c|c.parent.is_none()));
-        if !between_bands && !own_lane_box {
-            if let Some((line, label)) = old[index].and_then(|i| {
-                geo.polylines[i]
-                    .as_ref()
-                    .map(|line| (line, geo.label_rects[i]))
-            }) {
-                let off = offset(from_lane);
-                polylines.push(Some(
-                    line.iter().map(|p| shift(*p, off, horizontal)).collect(),
-                ));
-                labels.push(label.map(|mut rect| {
-                    shift_rect(&mut rect, off, horizontal);
-                    rect
-                }));
-                continue;
-            }
-        }
-        let Some((from, to)) = edge_box(edge.from).zip(edge_box(edge.to)) else {
-            polylines.push(None);
-            labels.push(None);
+    lanes::run_layout_core(&mut layout);
+
+    let mut bbox = BBox::default();
+    let by_id = layout.index();
+    let cluster_bkg = theme.s("clusterBkg");
+    let cluster_border = theme.s("clusterBorder");
+
+    // Clusters, in node order.
+    let mut clusters = String::new();
+    for n in layout.nodes.iter().filter(|n| n.is_group) {
+        let (Some(x), Some(y), Some(w), Some(h)) = (n.x, n.y, n.width, n.height) else {
             continue;
         };
-        let by_side = between_bands
-            && ((primary(to.center(), horizontal) - primary(from.center(), horizontal)).abs()
-                < 40.0);
-        let travel_along_x = horizontal != by_side;
-        let direction_positive =
-            primary(to.center(), travel_along_x) >= primary(from.center(), travel_along_x);
-        let port = |end, rect: Rect, positive: bool| {
-            let center = rect.center();
-            let extent = match end {
-                End::Node(i) => (graph.extent)(i, rect.w, rect.h, !travel_along_x, 0.0, positive),
-                End::Cluster(_) => {
-                    if travel_along_x {
-                        rect.w / 2.0
-                    } else {
-                        rect.h / 2.0
-                    }
-                }
-            };
-            shift(
-                center,
-                if positive { extent } else { -extent },
-                !travel_along_x,
-            )
+        let sg = subgraph_of.get(&n.id).map(|&s| &fc.subgraphs[s]);
+        let (title, label_type) =
+            sg.map_or(("", LabelType::Text), |s| (s.title.as_str(), s.label_type));
+        let props: Vec<(String, String)> = sg
+            .map(|s| {
+                class_props(fc, &s.classes)
+                    .filter(|_| true)
+                    .chain(s.styles.iter())
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default();
+        let (style, label_style) = split_styles(&props);
+        let classes: String = sg
+            .map(|s| s.classes.iter().map(|c| format!(" {}", esc(c))).collect())
+            .unwrap_or_default();
+        let color = if palette {
+            let index = color_index.get(&n.id).copied().unwrap_or(default_color);
+            format!(r#" data-color-id="color-{}""#, index % CLUSTER_COLORS)
+        } else {
+            String::new()
         };
-        let a = port(edge.from, from, direction_positive);
-        let b = port(edge.to, to, !direction_positive);
-        let m = (primary(a, travel_along_x) + primary(b, travel_along_x)) / 2.0;
-        let d = |p| {
-            if travel_along_x {
-                Point { x: m, y: p }
+        let padding = n.padding.unwrap_or(0.0);
+        if n.shape == "swimlane" {
+            let text = if html_labels {
+                let l = build_label(title, label_type, w, 0.0);
+                let (bw, bh) = (l.width, l.height);
+                (
+                    format!(
+                        r#"<foreignObject width="{}" height="{}">{}</foreignObject>"#,
+                        js(bw),
+                        js(bh),
+                        label_div(&l, Some(w), 0.0, "", "nodeLabel").replacen(
+                            &format!("max-width: {}px", js(w)),
+                            &format!("max-width: {}px", css_num(w)),
+                            1
+                        )
+                    ),
+                    bw,
+                    bh,
+                )
             } else {
-                Point { x: p, y: m }
+                svg_text(title)
+            };
+            let (label_svg, bw, bh) = text;
+            let width = if w <= bw + padding { bw + padding } else { w };
+            let lane_top = y - h / 2.0;
+            let lane_left = x - width / 2.0;
+            let content_top = n.swimlane_content_top.unwrap_or(lane_top + h / 3.0);
+            let (title_rect, body_rect, transform) = if horizontal {
+                let tw = bh + 8.0;
+                (
+                    [lane_left, lane_top, tw, h],
+                    [lane_left + tw, lane_top, (width - tw).max(0.0), h],
+                    format!(
+                        "translate({}, {}) rotate(-90) translate({}, {})",
+                        js(lane_left + tw / 2.0),
+                        js(y),
+                        js(-bw / 2.0),
+                        js(-bh / 2.0)
+                    ),
+                )
+            } else {
+                let th = bh.min((content_top - lane_top).max(0.0));
+                let body_y = lane_top + th;
+                (
+                    [lane_left, lane_top, width, th],
+                    [lane_left, body_y, width, (y + h / 2.0 - body_y).max(0.0)],
+                    format!(
+                        "translate({}, {})",
+                        js(x - bw / 2.0),
+                        js(lane_top + (th - bh) / 2.0)
+                    ),
+                )
+            };
+            // The synthesized lane has no `domId`.
+            let dom_id = if sg.is_some() {
+                format!("{id}-{}", esc(&n.id))
+            } else {
+                esc(&n.id).to_string()
+            };
+            let _ = write!(
+                clusters,
+                r#"<g class="cluster swimlane{classes}" id="{dom_id}" data-id="{}" data-et="cluster" data-look="neo"{color}>"#,
+                esc(&n.id),
+            );
+            for (class, [rx, ry, rw, rh], fill) in [
+                ("swimlane-body", body_rect, "none"),
+                ("swimlane-title", title_rect, cluster_bkg.as_str()),
+            ] {
+                bbox.rect(rx, ry, rw, rh);
+                let _ = write!(
+                    clusters,
+                    r#"<rect class="{class}" style="{}" x="{}" y="{}" width="{}" height="{}" fill="{}" stroke="{}"></rect>"#,
+                    esc(&style),
+                    js(rx),
+                    js(ry),
+                    js(rw),
+                    js(rh),
+                    esc(fill),
+                    esc(&cluster_border)
+                );
+            }
+            let _ = write!(
+                clusters,
+                r#"<g class="cluster-label swimlane-label" transform="{transform}">{label_svg}</g></g>"#
+            );
+            let _ = label_style;
+            continue;
+        }
+        // A subgraph nested in a lane: a plain `neo` cluster.
+        let l = build_label(title, label_type, f64::INFINITY, 0.0);
+        let width = if w <= l.width + padding {
+            l.width + padding
+        } else {
+            w
+        };
+        let (rx, ry) = (x - width / 2.0, y - h / 2.0);
+        bbox.rect(rx, ry, width, h);
+        let _ = write!(
+            clusters,
+            r#"<g class="cluster{classes}" id="{id}-{}" data-look="neo"{color}><rect style="{}" x="{}" y="{}" width="{}" height="{}"></rect>"#,
+            esc(&n.id),
+            esc(&style),
+            js(rx),
+            js(ry),
+            js(width),
+            js(h)
+        );
+        let _ = write!(
+            clusters,
+            r#"<g class="cluster-label"{} transform="translate({}, {})"><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
+            if label_style.is_empty() {
+                String::new()
+            } else {
+                style_attr(&label_style)
+            },
+            js(rx + (width - l.width) / 2.0),
+            js(ry),
+            js(l.width),
+            js(l.height),
+            label_div(&l, None, 0.0, "", "nodeLabel")
+        );
+    }
+
+    // Links.
+    let mut paths = String::new();
+    let mut colored: Vec<(String, String, String)> = Vec::new();
+    for edge in layout.edges.iter().filter(|e| !e.is_layout_only) {
+        let Some(k) = edge.source else { continue };
+        let e = &fc.edges[k];
+        let Some(raw) = edge.points.as_ref().filter(|p| p.len() >= 2) else {
+            continue;
+        };
+        let (Some(&si), Some(&ti)) = (by_id.get(&edge.start), by_id.get(&edge.end)) else {
+            continue;
+        };
+        let (tail, head) = (&layout.nodes[si], &layout.nodes[ti]);
+        let points = dock(raw, tail, head, e.end);
+        let curve = e
+            .curve
+            .clone()
+            .or_else(|| fc.default_curve.clone())
+            .or_else(|| {
+                fc.config
+                    .lookup("flowchart", "curve")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_string)
+            })
+            .filter(|c| c != "basis");
+        let (shown, d, len) = match curve.as_deref() {
+            // Other curves are drawn straight between the route's points.
+            Some(c) if c != "rounded" => {
+                let line = fix_corners(&points);
+                let mut d = String::new();
+                for (i, p) in line.iter().enumerate() {
+                    let _ = write!(
+                        d,
+                        "{}{},{}",
+                        if i == 0 { "M" } else { "L" },
+                        js(p.x),
+                        js(p.y)
+                    );
+                }
+                let len = polyline_length(&line);
+                (line, d, len)
+            }
+            _ => {
+                let shown = offset_markers(&points, e.start, e.end);
+                let d = rounded_path(&shown, CORNER_RADIUS);
+                let len = path_length(&shown, CORNER_RADIUS);
+                (shown, d, len)
             }
         };
-        let mid_a = d(primary(a, !travel_along_x));
-        let mid_b = d(primary(b, !travel_along_x));
-        let mut line = vec![a, mid_a, mid_b, b];
-        line.dedup_by(|a, b| (a.x - b.x).abs() < 1e-8 && (a.y - b.y).abs() < 1e-8);
-        if line.len() == 1 {
-            line.push(b);
+        for p in &shown {
+            bbox.point(p.x, p.y);
         }
-        let mut middle = midpoint(mid_a, mid_b);
-        if between_bands {
-            let blockers: Vec<_> = geo
-                .node_rects
-                .iter()
-                .enumerate()
-                .filter_map(|(i, &rect)| {
-                    (End::Node(i) != edge.from && End::Node(i) != edge.to).then_some(rect)
-                })
-                .collect();
-            if !clear(&line, &blockers) {
-                let from_lead = (a, from, direction_positive);
-                let to_lead = (b, to, !direction_positive);
-                for clearance in [8.0, 2.0] {
-                    if let Some(detour) =
-                        route_around(from_lead, to_lead, travel_along_x, &blockers, clearance)
-                    {
-                        if let Some(segment) = detour
-                            .windows(2)
-                            .max_by(|a, b| distance(a[0], a[1]).total_cmp(&distance(b[0], b[1])))
-                        {
-                            middle = midpoint(segment[0], segment[1]);
-                        }
-                        line = guide_corners(&detour, clearance);
-                        break;
+        let (thickness, pattern) = match e.stroke {
+            Stroke::Normal => ("normal", "solid"),
+            Stroke::Thick => ("thick", "solid"),
+            Stroke::Dotted => ("normal", "dotted"),
+            Stroke::Invisible => ("invisible", "solid"),
+        };
+        let animated = e.animate || e.animation.is_some();
+        let animation_class = if animated {
+            format!(
+                " edge-animation-{}",
+                e.animation
+                    .as_deref()
+                    .filter(|a| *a == "fast" || *a == "slow")
+                    .unwrap_or("fast")
+            )
+        } else {
+            String::new()
+        };
+        let (os, oe) = (marker_gap(e.start), marker_gap(e.end));
+        let mut style = String::new();
+        if !animated {
+            let dash = if e.stroke == Stroke::Dotted {
+                let pairs = ((len - os - oe) / 4.0).floor().max(0.0) as usize;
+                format!("0 {} {} {}", js(os), vec!["2 2"; pairs].join(" "), js(oe))
+            } else {
+                format!("0 {} {} {}", js(os), js(len - os - oe), js(oe))
+            };
+            let _ = write!(style, "stroke-dasharray: {dash}; stroke-dashoffset: 0;");
+        }
+        let mut list = String::new();
+        super::write_link_styles(&mut list, fc, e);
+        let decls: Vec<&str> = list.split(';').filter(|s| !s.is_empty()).collect();
+        for d in &decls {
+            let _ = write!(style, "{d};");
+        }
+        style.push(';');
+        for d in &decls {
+            let _ = write!(style, ";{d}");
+        }
+        let _ = write!(
+            paths,
+            r#"<path d="{d}" id="{id}-{}" class="edge-thickness-{thickness} edge-pattern-{pattern} edge-thickness-normal edge-pattern-solid flowchart-link{animation_class}" style="{}" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="neo""#,
+            esc(&e.id),
+            esc(&style),
+            esc(&e.id),
+            base64(points_json(&points).as_bytes())
+        );
+        // A colored link gets copies of its markers in that color.
+        let color = style
+            .split(';')
+            .find_map(|d| d.strip_prefix("stroke:"))
+            .map(str::to_string);
+        for (attr, m) in [
+            ("marker-start", marker_name(e.start, false)),
+            ("marker-end", marker_name(e.end, true)),
+        ] {
+            let Some(m) = m else { continue };
+            let base = format!("{id}_swimlane-{m}");
+            let marker_id = match &color {
+                Some(c) => {
+                    let suffix: String = c
+                        .chars()
+                        .map(|ch| if ch.is_ascii_alphanumeric() { ch } else { '_' })
+                        .collect();
+                    let marker_id = format!("{base}_{suffix}");
+                    if !colored.iter().any(|(k, _, _)| *k == marker_id) {
+                        colored.push((marker_id.clone(), base.clone(), c.clone()));
                     }
+                    marker_id
                 }
+                None => base,
+            };
+            let _ = write!(paths, r#" {attr}="url(#{marker_id})""#);
+        }
+        paths.push_str("></path>");
+    }
+
+    // Nodes, then edge-label nodes, in node order.
+    let mut node_svg = String::new();
+    for n in layout.nodes.iter().filter(|n| !n.is_group) {
+        let (Some(x), Some(y)) = (n.x, n.y) else {
+            continue;
+        };
+        if let Some((_, l)) = edge_labels.get(&n.id) {
+            bbox.rect(x - l.width / 2.0, y - l.height / 2.0, l.width, l.height);
+            let _ = write!(
+                node_svg,
+                r#"<g class="label edgeLabel" id="{}" transform="translate({}, {})"><rect width="0.1" height="0.1"></rect><g class="label" transform="translate({}, {})"><rect></rect><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
+                esc(&n.id),
+                js(x),
+                js(y),
+                js(-l.width / 2.0),
+                js(-l.height / 2.0),
+                js(l.width),
+                js(l.height),
+                label_div(l, Some(NODE_WRAP), 0.0, "", "nodeLabel")
+            );
+            continue;
+        }
+        let Some(&i) = vertex_of.get(&n.id) else {
+            continue;
+        };
+        let s = &shapes[i];
+        bbox.rect(x - s.w / 2.0, y - s.h / 2.0, s.w, s.h);
+        let mut one = String::new();
+        write_node(
+            &mut one,
+            &id,
+            &fc.nodes[i],
+            s,
+            &node_labels[i],
+            &node_styles[i].1,
+            Point { x, y },
+        );
+        node_svg.push_str(&with_label_style(one, &node_styles[i].1));
+    }
+
+    // Document.
+    let (vx, vy, vw, vh) = bbox.view_box();
+    let mut dom = crate::doc::root(&id);
+    dom.attr(crate::dom::Dom::ROOT, "class", "flowchart");
+    crate::doc::configure_size(&mut dom, js(vh), js(vw), use_max_width);
+    dom.attr(
+        crate::dom::Dom::ROOT,
+        "viewBox",
+        format!("{} {} {} {}", js(vx), js(vy), js(vw), js(vh)),
+    );
+    let mut body = String::new();
+    // Labels break lines with `<br>` here.
+    let clusters = clusters.replace("<br/>", "<br>");
+    let node_svg = node_svg.replace("<br/>", "<br>");
+    let markers = neo::MARKERS
+        .replace("id=\"ID_", &format!("id=\"{id}_"))
+        .replace("flowchart-v2", "swimlane");
+    body.push_str(&markers);
+    let _ = write!(
+        body,
+        r#"<g class="root"><g class="clusters">{clusters}</g><g class="edges edgePaths">{paths}</g><g class="edgeLabels"></g><g class="nodes">{node_svg}</g></g>"#
+    );
+    for (marker_id, base, color) in &colored {
+        let open = format!(r#"<marker id="{base}""#);
+        let Some(at) = markers.find(&open) else {
+            continue;
+        };
+        let Some(len) = markers[at..].find("</marker>") else {
+            continue;
+        };
+        let def = &markers[at..at + len + "</marker>".len()];
+        let def = def.replacen(&open, &format!(r#"<marker id="{marker_id}""#), 1);
+        let c = esc(color);
+        let def = match def.find("></") {
+            Some(k) if def[..k].ends_with('"') => {
+                let mut d = def.clone();
+                d.insert_str(k, &format!(r#" stroke="{c}" fill="{c}""#));
+                d
+            }
+            _ => def,
+        };
+        body.push_str(&def);
+    }
+    let mut css = String::new();
+    let sheet = stylesheet();
+    let mut parts = sheet.split("#ID");
+    css.push_str(parts.next().unwrap_or_default());
+    for part in parts {
+        css.push('#');
+        css.push_str(&id);
+        css.push_str(part);
+    }
+    if html_labels {
+        css.push_str(&neo::class_css(fc, &id));
+    } else {
+        css.push_str(&shape_class_css(fc, &id));
+    }
+    let svg = crate::doc::finish(
+        dom,
+        &id,
+        "swimlane",
+        fc.acc_title.as_deref(),
+        fc.acc_descr.as_deref(),
+        css,
+    );
+    let defs = format!(
+        r##"<defs><filter id="{id}-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><defs><filter id="{id}-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs>"##
+    );
+    // The placeholder `<g>` from `root` holds the drawing; the filters follow it.
+    svg.replacen("<g></g>", &format!("<g>{body}</g>{defs}"), 1)
+}
+
+/// The flowchart stylesheet with the swimlane rules Mermaid adds.
+fn stylesheet() -> String {
+    const ANCHOR: &str = "#ID .node .neo-node{stroke:#28253D;}";
+    neo::CSS.replacen(
+        ANCHOR,
+        &format!(
+            "#ID .swimlane.cluster:not([data-color-id]) rect{{stroke:#BDBCCC!important;}}#ID [data-look=\"neo\"].cluster rect{{filter:none;}}{ANCHOR}"
+        ),
+        1,
+    )
+}
+
+/// A one-line SVG `<text>` label (`createText` without HTML labels), with
+/// its `getBBox()` width and height.
+fn svg_text(text: &str) -> (String, f64, f64) {
+    let lines: Vec<&str> = crate::text::split_breaks(text);
+    let mut out = String::from(
+        r#"<g><rect class="background" style="stroke: none"></rect><text y="-10.1" style="">"#,
+    );
+    let mut width: f64 = 0.0;
+    let mut height: f64 = 0.0;
+    for (i, line) in lines.iter().enumerate() {
+        let _ = write!(
+            out,
+            r#"<tspan class="text-outer-tspan row" x="0" y="{}em" dy="1.1em">"#,
+            js(i as f64 * 1.1 - 0.1)
+        );
+        for (k, word) in line.split(' ').filter(|w| !w.is_empty()).enumerate() {
+            let _ = write!(
+                out,
+                r#"<tspan font-style="normal" class="text-inner-tspan" font-weight="normal">{}{}</tspan>"#,
+                if k == 0 { "" } else { " " },
+                esc(word)
+            );
+        }
+        out.push_str("</tspan>");
+        if !line.trim().is_empty() {
+            width = width.max(arial_bbox_width(line, 14.0));
+            height = SVG_LINE_HEIGHT + i as f64 * 15.4;
+        }
+    }
+    out.push_str("</text></g>");
+    (out, width, height)
+}
+
+/// `classDef` rules without HTML labels: on the shapes, and the text color
+/// on `<tspan>`s.
+fn shape_class_css(fc: &Flowchart, id: &str) -> String {
+    let mut out = String::new();
+    for def in &fc.class_defs {
+        if !def
+            .name
+            .chars()
+            .all(|c| c.is_alphanumeric() || c == '-' || c == '_')
+        {
+            continue;
+        }
+        let decl = |k: &str, v: &str| -> Option<String> {
+            let v = crate::svg::safe_css_value(v)?;
+            k.chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-')
+                .then(|| format!("{k}:{}!important;", crate::svg::css_color(v)))
+        };
+        let decls: String = def
+            .styles
+            .iter()
+            .filter(|(_, v)| !v.is_empty())
+            .filter_map(|(k, v)| decl(k, v))
+            .collect();
+        if !decls.is_empty() {
+            for el in ["rect", "polygon", "ellipse", "circle", "path"] {
+                let _ = write!(out, "#{id} .{} {el}{{{decls}}}", def.name);
             }
         }
-        polylines.push(Some(line));
-        labels.push(edge.label.map(|(w, h)| Rect::around(middle, w, h)));
+        let text: String = def
+            .styles
+            .iter()
+            .filter(|(k, v)| k.contains("color") && !v.is_empty())
+            .filter_map(|(k, v)| decl(&k.replace("fill", "bgFill").replace("color", "fill"), v))
+            .collect();
+        if !text.is_empty() {
+            let _ = write!(out, "#{id} .{} tspan{{{text}}}", def.name);
+        }
     }
-    geo.polylines = polylines;
-    geo.label_rects = labels;
-    geo.bounds = bounds(&geo);
-    geo
+    out
 }
 
-fn midpoint(a: Point, b: Point) -> Point {
-    Point {
-        x: (a.x + b.x) / 2.0,
-        y: (a.y + b.y) / 2.0,
+/// Label styles also go on the label's `<div>` (as the browser serializes
+/// them) and `<span>`.
+fn with_label_style(svg: String, label_style: &str) -> String {
+    if label_style.is_empty() {
+        return svg;
     }
+    let mut decls = Vec::new();
+    for decl in label_style.split(';') {
+        let Some((k, v)) = decl.split_once(':') else {
+            continue;
+        };
+        let v = v.trim();
+        let (v, important) = match v.strip_suffix("!important") {
+            Some(v) => (v.trim(), " !important"),
+            None => (v, ""),
+        };
+        let v = crate::dom::normalize_color(v).unwrap_or_else(|| v.to_string());
+        decls.push(format!("{}: {v}{important};", k.trim()));
+    }
+    const OPEN: &str = r#"<div xmlns="http://www.w3.org/1999/xhtml" style=""#;
+    let mut svg = svg;
+    if let Some(at) = svg.find(OPEN) {
+        let body = at + OPEN.len();
+        if let Some(len) = svg[body..].find('"') {
+            let style = svg[body..body + len].to_string();
+            let div = format!(
+                r#"<div style="{} {style}" xmlns="http://www.w3.org/1999/xhtml""#,
+                esc(&decls.join(" "))
+            );
+            svg.replace_range(at..body + len + 1, &div);
+        }
+    }
+    svg.replacen(
+        r#"<span class="nodeLabel">"#,
+        &format!(r#"<span style="{}" class="nodeLabel">"#, esc(label_style)),
+        1,
+    )
 }
 
-fn distance(a: Point, b: Point) -> f64 {
-    (a.x - b.x).abs() + (a.y - b.y).abs()
-}
-
-fn clear(line: &[Point], blockers: &[Rect]) -> bool {
-    line.windows(2).all(|pair| {
-        let (a, b) = (pair[0], pair[1]);
-        let horizontal = a.y == b.y;
-        let fixed = primary(a, !horizontal);
-        let a = primary(a, horizontal);
-        let b = primary(b, horizontal);
-        blockers.iter().all(|&rect| {
-            let (lo, hi) = secondary(rect, horizontal);
-            let (start, end) = secondary(rect, !horizontal);
-            fixed <= lo + 1e-7
-                || fixed >= hi - 1e-7
-                || a.max(b) <= start + 1e-7
-                || a.min(b) >= end - 1e-7
-        })
-    })
-}
-
-fn route_around(
-    from: (Point, Rect, bool),
-    to: (Point, Rect, bool),
-    along_x: bool,
-    blockers: &[Rect],
-    clearance: f64,
-) -> Option<Vec<Point>> {
-    let expand = |r: Rect| Rect::around(r.center(), r.w + 2.0 * clearance, r.h + 2.0 * clearance);
-    let mut obstacles: Vec<_> = blockers.iter().copied().map(expand).collect();
-    let lead = |(point, rect, positive)| {
-        let (lo, hi) = secondary(expand(rect), !along_x);
-        let axis = if positive { hi } else { lo };
-        shift(point, axis - primary(point, along_x), !along_x)
+/// A CSS length as Chromium serializes it: six significant digits.
+fn css_num(v: f64) -> String {
+    if v == 0.0 || !v.is_finite() {
+        return js(v);
+    }
+    let digits = v.abs().log10().floor() as i32 + 1;
+    let decimals = (6 - digits).max(0) as usize;
+    let s = format!("{v:.decimals$}");
+    let s = if s.contains('.') {
+        s.trim_end_matches('0').trim_end_matches('.').to_string()
+    } else {
+        s
     };
-    let (a, b) = (lead(from), lead(to));
-    if !clear(&[from.0, a], &obstacles) || !clear(&[b, to.0], &obstacles) {
+    s
+}
+
+// ---------------------------------------------------------------------------
+// Links
+
+fn shares_column(a: Pt, b: Pt) -> bool {
+    (a.x - b.x).abs() < AXIS_TOLERANCE
+}
+
+fn shares_row(a: Pt, b: Pt) -> bool {
+    (a.y - b.y).abs() < AXIS_TOLERANCE
+}
+
+fn coincides(a: Pt, b: Pt) -> bool {
+    shares_column(a, b) && shares_row(a, b)
+}
+
+/// `intersectLine`.
+fn intersect_line(p1: Pt, p2: Pt, q1: Pt, q2: Pt) -> Option<Pt> {
+    let same_sign = |a: f64, b: f64| a * b > 0.0;
+    let a1 = p2.y - p1.y;
+    let b1 = p1.x - p2.x;
+    let c1 = p2.x * p1.y - p1.x * p2.y;
+    let r3 = a1 * q1.x + b1 * q1.y + c1;
+    let r4 = a1 * q2.x + b1 * q2.y + c1;
+    if r3 != 0.0 && r4 != 0.0 && same_sign(r3, r4) {
         return None;
     }
-    obstacles.extend([expand(from.1), expand(to.1)]);
-    let axis = |horizontal| {
-        let mut coordinates = vec![primary(a, horizontal), primary(b, horizontal)];
-        for &rect in &obstacles {
-            let (lo, hi) = secondary(rect, !horizontal);
-            coordinates.extend([lo, hi]);
+    let a2 = q2.y - q1.y;
+    let b2 = q1.x - q2.x;
+    let c2 = q2.x * q1.y - q1.x * q2.y;
+    let r1 = a2 * p1.x + b2 * p1.y + c2;
+    let r2 = a2 * p2.x + b2 * p2.y + c2;
+    if r1.abs() < 1e-6 && r2.abs() < 1e-6 && same_sign(r1, r2) {
+        return None;
+    }
+    let denom = a1 * b2 - a2 * b1;
+    if denom == 0.0 {
+        return None;
+    }
+    Some(pt((b1 * c2 - b2 * c1) / denom, (a2 * c1 - a1 * c2) / denom))
+}
+
+/// `intersect.polygon`.
+fn intersect_polygon(n: &LNode, poly: &[Pt], p: Pt) -> Pt {
+    let (x, y) = (n.x.unwrap_or(0.0), n.y.unwrap_or(0.0));
+    let min_x = poly.iter().map(|q| q.x).fold(f64::INFINITY, f64::min);
+    let min_y = poly.iter().map(|q| q.y).fold(f64::INFINITY, f64::min);
+    let left = x - n.width.unwrap_or(0.0) / 2.0 - min_x;
+    let top = y - n.height.unwrap_or(0.0) / 2.0 - min_y;
+    let mut hits: Vec<Pt> = Vec::new();
+    for i in 0..poly.len() {
+        let (q1, q2) = (poly[i], poly[(i + 1) % poly.len()]);
+        if let Some(h) = intersect_line(
+            pt(x, y),
+            p,
+            pt(left + q1.x, top + q1.y),
+            pt(left + q2.x, top + q2.y),
+        ) {
+            hits.push(h);
         }
-        coordinates.sort_by(f64::total_cmp);
-        coordinates.dedup_by(|a, b| a.total_cmp(b).is_eq());
-        coordinates
-    };
-    let (xs, ys) = (axis(true), axis(false));
-    let key = |p: Point| {
-        (
-            xs.binary_search_by(|x| x.total_cmp(&p.x))
-                .expect("x on grid"),
-            ys.binary_search_by(|y| y.total_cmp(&p.y))
-                .expect("y on grid"),
-        )
-    };
-    let point = |(x, y): (usize, usize)| Point { x: xs[x], y: ys[y] };
-    let (start, goal) = (key(a), key(b));
-    // Visit grid cells lazily. The grid lines run along padded rectangle sides,
-    // so they include both narrow gaps and routes around the outside.
-    let mut open = BTreeSet::from([(distance(a, b).to_bits(), distance(a, b).to_bits(), start)]);
-    let mut visited = HashMap::from([(start, (0.0, None))]);
-    while let Some((priority, remaining, here @ (x, y))) = open.pop_first() {
-        let (cost, _) = visited[&here];
-        if here == goal {
-            let mut route = vec![to.0];
-            let mut current = Some(here);
-            while let Some(next) = current {
-                route.push(point(next));
-                current = visited[&next].1;
-            }
-            route.push(from.0);
-            route.reverse();
-            let keep = vec![false; route.len()];
-            return Some(elk::simplify(route, &keep));
+    }
+    if hits.is_empty() {
+        return pt(x, y);
+    }
+    let d = |q: &Pt| ((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y)).sqrt();
+    lanes::js_sort(&mut hits, |a, b| {
+        let (da, db) = (d(a), d(b));
+        if da < db {
+            std::cmp::Ordering::Less
+        } else if da == db {
+            std::cmp::Ordering::Equal
+        } else {
+            std::cmp::Ordering::Greater
         }
-        if (cost + f64::from_bits(remaining)).to_bits() != priority {
+    });
+    hits[0]
+}
+
+/// The node's `intersect`: polygons for diamonds and hexagons, the box for
+/// the other shapes.
+fn intersect(n: &LNode, p: Pt) -> Pt {
+    let (w, h) = (n.width.unwrap_or(0.0), n.height.unwrap_or(0.0));
+    match n.shape.as_str() {
+        "diamond" => {
+            let s = w;
+            let poly = [
+                pt(s / 2.0, 0.0),
+                pt(s, -s / 2.0),
+                pt(s / 2.0, -s),
+                pt(0.0, -s / 2.0),
+            ];
+            intersect_polygon(n, &poly, p)
+        }
+        "hexagon" => {
+            let m = h / 3.5;
+            let poly = [
+                pt(m, 0.0),
+                pt(w - m, 0.0),
+                pt(w, -h / 2.0),
+                pt(w - m, -h),
+                pt(m, -h),
+                pt(0.0, -h / 2.0),
+            ];
+            intersect_polygon(n, &poly, p)
+        }
+        _ => intersect_rect(n, p),
+    }
+}
+
+/// `intersect.rect`.
+fn intersect_rect(n: &LNode, p: Pt) -> Pt {
+    let (x, y) = (n.x.unwrap_or(0.0), n.y.unwrap_or(0.0));
+    let (dx, dy) = (p.x - x, p.y - y);
+    let (mut w, mut h) = (n.width.unwrap_or(0.0) / 2.0, n.height.unwrap_or(0.0) / 2.0);
+    let (sx, sy);
+    if dy.abs() * w > dx.abs() * h {
+        if dy < 0.0 {
+            h = -h;
+        }
+        sx = if dy == 0.0 { 0.0 } else { h * dx / dy };
+        sy = h;
+    } else {
+        if dx < 0.0 {
+            w = -w;
+        }
+        sx = w;
+        sy = if dx == 0.0 { 0.0 } else { w * dy / dx };
+    }
+    pt(x + sx, y + sy)
+}
+
+fn keeps_arrival_axis(last: Pt, inner: Pt, candidate: Pt) -> bool {
+    if shares_column(last, inner) && !shares_row(last, inner) {
+        return shares_column(candidate, inner);
+    }
+    if shares_row(last, inner) && !shares_column(last, inner) {
+        return shares_row(candidate, inner);
+    }
+    shares_column(candidate, inner) || shares_row(candidate, inner)
+}
+
+fn dock_final_point(last: Pt, inner: Pt, before: Pt, candidate: Pt) -> Pt {
+    let orthogonal = shares_column(last, inner) || shares_row(last, inner);
+    if orthogonal && !keeps_arrival_axis(last, inner, candidate) {
+        return last;
+    }
+    let (heading, from) = if coincides(last, inner) {
+        (inner, before)
+    } else {
+        (last, inner)
+    };
+    if (heading.x - from.x) * (candidate.x - inner.x)
+        + (heading.y - from.y) * (candidate.y - inner.y)
+        < 0.0
+    {
+        return inner;
+    }
+    if shares_row(heading, from) && !shares_column(heading, from) {
+        return pt(candidate.x, inner.y);
+    }
+    if shares_column(heading, from) && !shares_row(heading, from) {
+        return pt(inner.x, candidate.y);
+    }
+    candidate
+}
+
+fn marker_offset(a: Arrow) -> f64 {
+    match a {
+        Arrow::None => 0.0,
+        Arrow::Point => 4.0,
+        Arrow::Circle | Arrow::Cross => 0.0,
+    }
+}
+
+/// `insertEdge`'s swimlane branch: the route docked on both nodes.
+fn dock(points: &[Pt], tail: &LNode, head: &LNode, end: Arrow) -> Vec<Pt> {
+    if points.len() == 2 {
+        let (first, last) = (points[0], points[1]);
+        return if shares_column(first, last) || shares_row(first, last) {
+            vec![intersect(tail, first), intersect(head, last)]
+        } else {
+            vec![intersect(tail, last), intersect(head, first)]
+        };
+    }
+    let inner = &points[1..points.len() - 1];
+    let (first_inner, last_inner) = (inner[0], inner[inner.len() - 1]);
+    let new_first = intersect(tail, first_inner);
+    let original_last = points[points.len() - 1];
+    let candidate = intersect(head, last_inner);
+    let before = if inner.len() >= 2 {
+        inner[inner.len() - 2]
+    } else {
+        points[0]
+    };
+    let new_last = dock_final_point(original_last, last_inner, before, candidate);
+    let turned = !coincides(original_last, last_inner);
+    let length = (new_last.x - last_inner.x).hypot(new_last.y - last_inner.y);
+    let final_point = if length >= AXIS_TOLERANCE.max(marker_offset(end)) {
+        Some(new_last)
+    } else if turned && length >= AXIS_TOLERANCE {
+        Some(original_last)
+    } else {
+        None
+    };
+    let duplicate = (new_first.x - first_inner.x).abs() < AXIS_TOLERANCE
+        && (new_first.y - first_inner.y).abs() < AXIS_TOLERANCE;
+    let mut out = Vec::new();
+    if !duplicate {
+        out.push(new_first);
+    }
+    out.extend_from_slice(inner);
+    out.extend(final_point);
+    out
+}
+
+/// `fixCorners`: right-angle corners of straight-drawn links cut by a
+/// small diagonal.
+fn fix_corners(points: &[Pt]) -> Vec<Pt> {
+    let corner = |i: usize| {
+        let (prev, cur, next) = (points[i - 1], points[i], points[i + 1]);
+        (prev.x == cur.x
+            && cur.y == next.y
+            && (cur.x - next.x).abs() > 5.0
+            && (cur.y - prev.y).abs() > 5.0)
+            || (prev.y == cur.y
+                && cur.x == next.x
+                && (cur.x - prev.x).abs() > 5.0
+                && (cur.y - next.y).abs() > 5.0)
+    };
+    let adjacent = |a: Pt, b: Pt, distance: f64| {
+        let (dx, dy) = (b.x - a.x, b.y - a.y);
+        let ratio = distance / (dx * dx + dy * dy).sqrt();
+        pt(b.x - ratio * dx, b.y - ratio * dy)
+    };
+    let mut out = Vec::new();
+    for i in 0..points.len() {
+        if i == 0 || i + 1 >= points.len() || !corner(i) {
+            out.push(points[i]);
             continue;
         }
-        for next @ (nx, ny) in [
-            (x.wrapping_sub(1), y),
-            (x + 1, y),
-            (x, y.wrapping_sub(1)),
-            (x, y + 1),
-        ] {
-            if nx >= xs.len() || ny >= ys.len() {
-                continue;
-            }
-            let p = point(next);
-            let next_cost = cost + distance(point(here), p);
-            if visited
-                .get(&next)
-                .is_some_and(|&(cost, _)| next_cost >= cost)
-                || !clear(&[point(here), p], &obstacles)
-            {
-                continue;
-            }
-            visited.insert(next, (next_cost, Some(here)));
-            let remaining = distance(p, b);
-            open.insert(((next_cost + remaining).to_bits(), remaining.to_bits(), next));
-        }
-    }
-    None
-}
-
-fn guide_corners(line: &[Point], clearance: f64) -> Vec<Point> {
-    // Basis curves must round the detour within the obstacle clearance.
-    let mut points = vec![line[0]];
-    for turn in line.windows(3) {
-        let (a, corner, b) = (turn[0], turn[1], turn[2]);
-        points.extend([
-            elk::pull(corner, a, (clearance / 2.0).min(distance(corner, a) / 3.0)),
-            corner,
-            elk::pull(corner, b, (clearance / 2.0).min(distance(corner, b) / 3.0)),
-        ]);
-    }
-    if line.len() > 1 {
-        points.push(line[line.len() - 1]);
-    }
-    points
-}
-
-fn primary(point: Point, horizontal: bool) -> f64 {
-    if horizontal {
-        point.x
-    } else {
-        point.y
-    }
-}
-fn secondary(rect: Rect, horizontal: bool) -> (f64, f64) {
-    if horizontal {
-        (rect.y, rect.y + rect.h)
-    } else {
-        (rect.x, rect.x + rect.w)
-    }
-}
-fn shift(point: Point, amount: f64, horizontal: bool) -> Point {
-    if horizontal {
-        Point {
-            x: point.x,
-            y: point.y + amount,
-        }
-    } else {
-        Point {
-            x: point.x + amount,
-            y: point.y,
-        }
-    }
-}
-fn shift_rect(rect: &mut Rect, amount: f64, horizontal: bool) {
-    if horizontal {
-        rect.y += amount;
-    } else {
-        rect.x += amount;
-    }
-}
-fn bounds(geo: &Geometry) -> (f64, f64, f64, f64) {
-    geo.node_rects
-        .iter()
-        .copied()
-        .chain(geo.cluster_rects.iter().flatten().copied())
-        .chain(geo.label_rects.iter().flatten().copied())
-        .chain(geo.polylines.iter().flatten().flatten().map(|p| Rect {
-            x: p.x,
-            y: p.y,
-            w: 0.0,
-            h: 0.0,
-        }))
-        .fold(
-            (
-                f64::INFINITY,
-                f64::INFINITY,
-                f64::NEG_INFINITY,
-                f64::NEG_INFINITY,
-            ),
-            |(x0, y0, x1, y1), r| {
-                (
-                    x0.min(r.x),
-                    y0.min(r.y),
-                    x1.max(r.x + r.w),
-                    y1.max(r.y + r.h),
+        let (prev, cur, next) = (points[i - 1], points[i], points[i + 1]);
+        let new_prev = adjacent(prev, cur, 5.0);
+        let new_next = adjacent(next, cur, 5.0);
+        let (dx, dy) = (new_next.x - new_prev.x, new_next.y - new_prev.y);
+        out.push(new_prev);
+        let a = 2.0_f64.sqrt() * 2.0;
+        let mut new_corner = cur;
+        if (next.x - prev.x).abs() > 10.0 && (next.y - prev.y).abs() >= 10.0 {
+            let r = 5.0;
+            new_corner = if cur.x == new_prev.x {
+                pt(
+                    if dx < 0.0 {
+                        new_prev.x - r + a
+                    } else {
+                        new_prev.x + r - a
+                    },
+                    if dy < 0.0 {
+                        new_prev.y - a
+                    } else {
+                        new_prev.y + a
+                    },
                 )
-            },
-        )
+            } else {
+                pt(
+                    if dx < 0.0 {
+                        new_prev.x - a
+                    } else {
+                        new_prev.x + a
+                    },
+                    if dy < 0.0 {
+                        new_prev.y - r + a
+                    } else {
+                        new_prev.y + r - a
+                    },
+                )
+            };
+        }
+        out.push(new_corner);
+        out.push(new_next);
+    }
+    out
 }
 
-/// Inserts hops where a straight segment crosses a previously drawn edge.
-pub(crate) fn hopped_path(
-    points: &[Point],
-    earlier: &[Option<Vec<Point>>],
-    gap: bool,
-) -> Option<String> {
-    let mut d = format!("M{},{}", num(points[0].x), num(points[0].y));
-    let mut has_crossing = false;
-    let size = 4.0;
-    for segment in points.windows(2) {
-        let (a, b) = (segment[0], segment[1]);
-        let horizontal = (a.y - b.y).abs() < 1e-7;
-        let vertical = (a.x - b.x).abs() < 1e-7;
-        let start = primary(a, horizontal);
-        let end = primary(b, horizontal);
-        let offset = primary(a, !horizontal);
-        let mut hits = Vec::<f64>::new();
-        if horizontal || vertical {
-            for other in earlier.iter().flatten() {
-                for pair in other.windows(2) {
-                    let (x, y) = (pair[0], pair[1]);
-                    let crossing = primary(x, horizontal);
-                    let lo = primary(x, !horizontal);
-                    let hi = primary(y, !horizontal);
-                    if (crossing - primary(y, horizontal)).abs() < 1e-7
-                        && offset > lo.min(hi) + 1.0
-                        && offset < lo.max(hi) - 1.0
-                        && crossing > start.min(end) + 2.0 * size
-                        && crossing < start.max(end) - 2.0 * size
-                    {
-                        hits.push(crossing);
-                    }
-                }
-            }
-        }
-        let forward = end > start;
-        hits.sort_by(|a, b| {
-            if forward {
-                a.total_cmp(b)
-            } else {
-                b.total_cmp(a)
-            }
-        });
-        hits.dedup_by(|a, b| (*a - *b).abs() < 2.0 * size);
-        let point = |(v, o)| {
-            if horizontal {
-                format!("{},{}", num(v), num(o))
-            } else {
-                format!("{},{}", num(o), num(v))
-            }
-        };
-        let signed = if forward { size } else { -size };
-        for cross in hits {
-            has_crossing = true;
-            let left = point((cross - signed, offset));
-            let right = point((cross + signed, offset));
-            let _ = write!(d, "L{left}");
-            if gap {
-                let _ = write!(d, "M{right}");
-            } else {
-                let _ = write!(d, "Q{} {right}", point((cross, offset - 2.0 * size)));
-            }
-        }
-        let _ = write!(d, "L{},{}", num(b.x), num(b.y));
+/// Length of a polyline, measured in `float` as Chromium does.
+fn polyline_length(points: &[Pt]) -> f64 {
+    let mut total: f32 = 0.0;
+    for w in points.windows(2) {
+        let (dx, dy) = (
+            (w[1].x as f32) - (w[0].x as f32),
+            (w[1].y as f32) - (w[0].y as f32),
+        );
+        total += (dx * dx + dy * dy).sqrt();
     }
-    has_crossing.then_some(d)
+    f64::from(total)
+}
+
+/// `applyMarkerOffsetsToPoints`.
+fn offset_markers(points: &[Pt], start: Arrow, end: Arrow) -> Vec<Pt> {
+    let mut out = points.to_vec();
+    let n = points.len();
+    if n < 2 {
+        return out;
+    }
+    let o = marker_offset(start);
+    if o != 0.0 {
+        let angle = (points[1].y - points[0].y).atan2(points[1].x - points[0].x);
+        out[0] = pt(points[0].x + o * angle.cos(), points[0].y + o * angle.sin());
+    }
+    let o = marker_offset(end);
+    if o != 0.0 {
+        let (a, b) = (points[n - 2], points[n - 1]);
+        let angle = (b.y - a.y).atan2(b.x - a.x);
+        out[n - 1] = pt(b.x - o * angle.cos(), b.y - o * angle.sin());
+    }
+    out
+}
+
+/// One piece of `generateRoundedPath`: a line to `to`, or a quadratic
+/// corner through `ctrl`.
+enum Piece {
+    Line(Pt),
+    Quad(Pt, Pt),
+}
+
+fn rounded_pieces(points: &[Pt], radius: f64) -> Vec<Piece> {
+    let mut out = Vec::new();
+    let n = points.len();
+    for i in 1..n {
+        let cur = points[i];
+        if i == n - 1 {
+            out.push(Piece::Line(cur));
+            continue;
+        }
+        let (prev, next) = (points[i - 1], points[i + 1]);
+        let (dx1, dy1) = (cur.x - prev.x, cur.y - prev.y);
+        let (dx2, dy2) = (next.x - cur.x, next.y - cur.y);
+        let (len1, len2) = (dx1.hypot(dy1), dx2.hypot(dy2));
+        if len1 < 1e-5 || len2 < 1e-5 {
+            out.push(Piece::Line(cur));
+            continue;
+        }
+        let (nx1, ny1, nx2, ny2) = (dx1 / len1, dy1 / len1, dx2 / len2, dy2 / len2);
+        let dot = (nx1 * nx2 + ny1 * ny2).clamp(-1.0, 1.0);
+        let angle = dot.acos();
+        if angle < 1e-5 || (std::f64::consts::PI - angle).abs() < 1e-5 {
+            out.push(Piece::Line(cur));
+            continue;
+        }
+        let cut = (radius / (angle / 2.0).sin())
+            .min(len1 / 2.0)
+            .min(len2 / 2.0);
+        out.push(Piece::Line(pt(cur.x - nx1 * cut, cur.y - ny1 * cut)));
+        out.push(Piece::Quad(cur, pt(cur.x + nx2 * cut, cur.y + ny2 * cut)));
+    }
+    out
+}
+
+/// `generateRoundedPath`.
+fn rounded_path(points: &[Pt], radius: f64) -> String {
+    let mut d = String::new();
+    if points.len() < 2 {
+        return d;
+    }
+    let _ = write!(d, "M{},{}", js(points[0].x), js(points[0].y));
+    for piece in rounded_pieces(points, radius) {
+        match piece {
+            Piece::Line(p) => {
+                let _ = write!(d, "L{},{}", js(p.x), js(p.y));
+            }
+            Piece::Quad(c, p) => {
+                let _ = write!(d, "Q{},{} {},{}", js(c.x), js(c.y), js(p.x), js(p.y));
+            }
+        }
+    }
+    d
+}
+
+/// `getTotalLength()` of [`rounded_path`], measured as Chromium does: in
+/// `float`, segment by segment.
+fn path_length(points: &[Pt], radius: f64) -> f64 {
+    let f = |p: Pt| (p.x as f32, p.y as f32);
+    let Some(&first) = points.first() else {
+        return 0.0;
+    };
+    let mut at = f(first);
+    let mut total: f32 = 0.0;
+    for piece in rounded_pieces(points, radius) {
+        match piece {
+            Piece::Line(p) => {
+                let to = f(p);
+                let (dx, dy) = (to.0 - at.0, to.1 - at.1);
+                total += (dx * dx + dy * dy).sqrt();
+                at = to;
+            }
+            Piece::Quad(c, p) => {
+                let (c, to) = (f(c), f(p));
+                total = quad_segs([at, c, to], total);
+                at = to;
+            }
+        }
+    }
+    f64::from(total)
+}
+
+/// Length of a quadratic as Blink's path traversal measures it: the
+/// control polygon, split in halves until within a millionth of its chord.
+fn quad_segs(p: [(f32, f32); 3], distance: f32) -> f32 {
+    let dist = |a: (f32, f32), b: (f32, f32)| {
+        let (dx, dy) = (a.0 - b.0, a.1 - b.1);
+        (dx * dx + dy * dy).sqrt()
+    };
+    let mid = |a: (f32, f32), b: (f32, f32)| ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
+    let mut stack: Vec<[(f32, f32); 3]> = Vec::new();
+    let mut total: f32 = 0.0;
+    let mut cur = p;
+    loop {
+        let [s, c, e] = cur;
+        let length = dist(s, c) + dist(c, e);
+        if length - dist(s, e) > 1e-6 && stack.len() < 20 {
+            let (lc, rc) = (mid(s, c), mid(c, e));
+            let m = mid(lc, rc);
+            cur = [s, lc, m];
+            stack.push([m, rc, e]);
+            continue;
+        }
+        total += length;
+        match stack.pop() {
+            Some(next) => cur = next,
+            None => break,
+        }
+    }
+    distance + total
+}
+
+/// `data-points`: the docked route as JSON.
+fn points_json(points: &[Pt]) -> String {
+    let mut out = String::from("[");
+    for (i, p) in points.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        let _ = write!(out, r#"{{"x":{},"y":{}}}"#, js(p.x), js(p.y));
+    }
+    out.push(']');
+    out
+}
+
+// ---------------------------------------------------------------------------
+// Bounds
+
+/// The drawing's `getBBox()`, accumulated in `float` as Chromium does.
+#[derive(Default)]
+struct BBox {
+    b: Option<(f32, f32, f32, f32)>,
+}
+
+impl BBox {
+    fn add(&mut self, x0: f32, y0: f32, x1: f32, y1: f32) {
+        self.b = Some(match self.b {
+            None => (x0, y0, x1, y1),
+            Some((a, b, c, d)) => (a.min(x0), b.min(y0), c.max(x1), d.max(y1)),
+        });
+    }
+
+    fn rect(&mut self, x: f64, y: f64, w: f64, h: f64) {
+        let (x, y, w, h) = (x as f32, y as f32, w as f32, h as f32);
+        self.add(x, y, x + w, y + h);
+    }
+
+    fn point(&mut self, x: f64, y: f64) {
+        let (x, y) = (x as f32, y as f32);
+        self.add(x, y, x, y);
+    }
+
+    fn view_box(&self) -> (f64, f64, f64, f64) {
+        let (x0, y0, x1, y1) = self.b.unwrap_or_default();
+        (
+            f64::from(x0) - VIEW_PADDING,
+            f64::from(y0) - VIEW_PADDING,
+            f64::from(x1 - x0) + 2.0 * VIEW_PADDING,
+            f64::from(y1 - y0) + 2.0 * VIEW_PADDING,
+        )
+    }
 }

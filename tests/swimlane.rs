@@ -116,7 +116,9 @@ fn cross_lane_links_avoid_intermediate_nodes() {
         assert!(points.len() > 2, "no detour in {direction}");
         for segment in points.windows(2) {
             let [(ax, ay), (bx, by)] = [segment[0], segment[1]];
-            assert!(ax == bx || ay == by);
+            // Mermaid's `fixCorners` chamfers linear corners with short
+            // diagonal cuts; every longer run stays orthogonal.
+            assert!(ax == bx || ay == by || (ax - bx).abs().max((ay - by).abs()) <= 10.0);
             assert!(
                 ax.max(bx) <= left
                     || ax.min(bx) >= right
