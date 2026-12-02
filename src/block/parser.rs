@@ -1,466 +1,1223 @@
-use super::{Block, Direction, Edge, Node, Shape};
-use crate::config::DiagramConfig;
-use crate::source;
-use crate::{Error, ErrorKind, Result};
-use std::collections::BTreeMap;
+//! Block diagram parser.
+//!
+//! Mermaid 12.3 parses block diagrams with a Jison grammar (`block.jison`).
+//! The LALR tables are Mermaid's own (see [`super::tables`]), run by
+//! [`crate::jison`]; this module ports the lexer rule by rule, the
+//! productions' actions, and `BlockDB.populateBlockDatabase`.
 
-/// Parses block grids, shape definitions, spans, nested blocks and connections.
+use std::collections::HashMap;
+
+use super::tables::{sym, TABLES};
+use super::{Block, ClassDef, Edge, Node};
+use crate::config::DiagramConfig;
+use crate::error::{Error, ErrorKind};
+use crate::jison::{self, Failure, Grammar, Token};
+use crate::source::{self, Prepared};
+use crate::Result;
+
+/// Parses a block diagram source (front matter and header included).
 pub fn parse(src: &str) -> Result<Block> {
     let split = source::split(src);
-    let mut lines = split.lines.iter();
-    let first = lines
-        .next()
-        .ok_or_else(|| Error::new(ErrorKind::Empty, 0, 0, "diagram is empty"))?;
-    let header_end = first
-        .text
-        .find(|ch: char| ch.is_whitespace() || ch == '%')
-        .unwrap_or(first.text.len());
-    if !matches!(&first.text[..header_end], "block" | "block-beta") {
-        return Err(error(
-            first.number,
-            first.offset + 1,
-            "expected `block` or `block-beta`",
-        ));
+    if split.lines.is_empty() {
+        return Err(Error::new(ErrorKind::Empty, 0, 0, "diagram is empty"));
     }
     let config =
         DiagramConfig::from_source(split.front_matter.as_deref(), &split.directives, "block");
-    let mut diagram = Block {
-        columns: None,
-        nodes: Vec::new(),
-        edges: Vec::new(),
-        classes: BTreeMap::new(),
-        config,
+    let prepared = Prepared::new(src);
+    let mut g = Parser {
+        lexer: Lexer {
+            s: &prepared.text,
+            pos: 0,
+            stack: vec![St::Initial],
+            done: false,
+        },
+        ids: 0,
+        hierarchy: None,
     };
-    let mut stack = Vec::<usize>::new();
-    let mut ids = BTreeMap::<String, usize>::new();
-    let mut applied = Vec::new();
-    let mut buffer = String::new();
-    let mut positions = Vec::new();
-    for (line, text) in std::iter::once((first, &first.text[header_end..]))
-        .chain(lines.map(|line| (line, line.text)))
-    {
-        let offset = line.offset + line.text[..line.text.len() - text.len()].chars().count();
-        positions.push((buffer.len(), line.number, offset));
-        buffer.push_str(text);
-        buffer.push('\n');
-    }
-    let mut cursor = Cursor {
-        input: &buffer,
-        offset: 0,
-        positions: &positions,
-    };
-    while !cursor.done() {
-        if cursor.keyword("end") {
-            if stack.pop().is_none() {
-                return Err(cursor.error("unexpected block end"));
-            }
-            continue;
-        }
-        if cursor.keyword("columns") {
-            let mut count = None;
-            if !cursor.keyword("auto") {
-                count =
-                    Some(cursor.positive().ok_or_else(|| {
-                        cursor.error("expected a positive column count or `auto`")
-                    })?);
-            }
-            if let Some(&index) = stack.last() {
-                diagram.nodes[index].columns = count;
-            } else {
-                diagram.columns = count;
-            }
-            continue;
-        }
-        if cursor.keyword("classDef") {
-            let ids = cursor.line_part();
-            let (name, style) = ids
-                .split_once(char::is_whitespace)
-                .ok_or_else(|| cursor.error("expected class name and styles"))?;
-            diagram
-                .classes
-                .entry(name.to_owned())
-                .or_default()
-                .extend(parse_styles(style));
-            continue;
-        }
-        if cursor.keyword("class") {
-            let (ids, class) = field_targets(cursor.line_part())
-                .ok_or_else(|| cursor.error("expected block ids and a class"))?;
-            applied.push((ids, Some(class.to_owned()), BTreeMap::new()));
-            continue;
-        }
-        if cursor.keyword("style") {
-            let (ids, style) = field_targets(cursor.line_part())
-                .ok_or_else(|| cursor.error("expected block ids and styles"))?;
-            applied.push((ids, None, parse_styles(style)));
-            continue;
-        }
-        let parent = stack.last().copied();
-        if cursor.take("block:") {
-            let node = cursor.node(parent, true)?;
-            let index = insert(&mut diagram, &mut ids, node, true);
-            stack.push(index);
-            continue;
-        }
-        if cursor.keyword("block") || cursor.keyword("block-beta") {
-            let span = cursor.span()?;
-            let index = diagram.nodes.len();
-            diagram.nodes.push(Node {
-                id: format!("block-{index}"),
-                label: String::new(),
-                shape: Shape::Composite,
-                parent,
-                span,
-                columns: None,
-                directions: Vec::new(),
-                classes: Vec::new(),
-                style: BTreeMap::new(),
-            });
-            stack.push(index);
-            continue;
-        }
-        if cursor.keyword("space") {
-            let span = cursor.span()?;
-            diagram.nodes.push(Node {
-                id: String::new(),
-                label: String::new(),
-                shape: Shape::Space,
-                parent,
-                span,
-                columns: None,
-                directions: Vec::new(),
-                classes: Vec::new(),
-                style: BTreeMap::new(),
-            });
-            continue;
-        }
-        let node = cursor.node(parent, false)?;
-        let mut from = node.id.clone();
-        insert(&mut diagram, &mut ids, node, false);
-        while let Some(operator) = cursor.operator() {
-            let mut label = None;
-            let mut operator = operator.to_owned();
-            cursor.whitespace();
-            if cursor.input.starts_with('"') {
-                label = Some(crate::purify::sanitize(&cursor.quote()?));
-                cursor.whitespace();
-                operator = cursor
-                    .operator()
-                    .ok_or_else(|| cursor.error("expected link tail after label"))?
-                    .to_owned();
-            }
-            let to = cursor.node(parent, false)?;
-            diagram.edges.push(Edge {
-                from,
-                to: to.id.clone(),
-                label,
-                operator,
-            });
-            from = to.id.clone();
-            insert(&mut diagram, &mut ids, to, false);
-        }
-    }
-    if !stack.is_empty() {
-        return Err(cursor.error("unclosed `block`"));
-    }
-    if diagram.nodes.is_empty() {
-        return Err(cursor.error("expected at least one block"));
-    }
-    for (targets, class, style) in applied {
-        for target in targets {
-            if let Some(&index) = ids.get(&target) {
-                if let Some(class) = &class {
-                    diagram.nodes[index].classes.push(class.clone());
-                }
-                diagram.nodes[index].style.extend(style.clone());
-            }
-        }
-    }
-    Ok(diagram)
+    jison::parse(&TABLES, &mut g).map_err(|f| {
+        let (pos, msg) = match f {
+            Failure::Lex(p) => (p, "unrecognized text".to_string()),
+            Failure::Parse(p, t) if t.is_empty() => (p, "unexpected end of input".to_string()),
+            Failure::Parse(p, t) => (p, format!("unexpected `{t}`")),
+            Failure::Action(m, p) => (p, m),
+        };
+        let (l, c) = prepared.line_col(pos);
+        Error::new(ErrorKind::Syntax, l, c, msg)
+    })?;
+    let mut db = Db::new(config);
+    let statements = g.hierarchy.take().unwrap_or_default();
+    db.populate(statements, 0)
+        .map_err(|m| Error::new(ErrorKind::Syntax, 1, 1, m))?;
+    db.check_columns()
+        .map_err(|m| Error::new(ErrorKind::Syntax, 1, 1, m))?;
+    Ok(Block {
+        nodes: db.nodes,
+        root: 0,
+        edges: db.edges,
+        classes: db.classes,
+        config: db.config,
+    })
 }
 
-fn insert(
-    diagram: &mut Block,
-    ids: &mut BTreeMap<String, usize>,
-    node: Node,
-    composite: bool,
-) -> usize {
-    if let Some(&index) = ids.get(&node.id) {
-        let previous = &mut diagram.nodes[index];
-        if composite || node.shape != Shape::Rect || node.label != node.id {
-            previous.shape = node.shape;
-            previous.label = node.label;
-            previous.directions = node.directions;
-        }
-        return index;
-    }
-    let index = diagram.nodes.len();
-    ids.insert(node.id.clone(), index);
-    diagram.nodes.push(node);
-    index
+// ---------------------------------------------------------------------------
+// Lexer
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum St {
+    Initial,
+    AccTitle,
+    AccDescr,
+    AccDescrMultiline,
+    Str,
+    MdString,
+    Shape,
+    BlockArrow,
+    ArrowDir,
+    LLabel,
+    Class,
+    ClassStyle,
+    ClassDef,
+    ClassDefId,
+    StyleStmnt,
+    StyleDefinition,
 }
 
-fn field_targets(text: &str) -> Option<(Vec<String>, &str)> {
-    let mut last = 0;
-    let mut targets = Vec::new();
-    loop {
-        let rest = text.get(last..)?.trim_start();
-        let end = rest
-            .find(|c: char| c.is_whitespace() || c == ',')
-            .unwrap_or(rest.len());
-        if end == 0 {
+/// Rules tried in each state, in order (from the compiled lexer).
+fn rules(st: St) -> &'static [u8] {
+    match st {
+        St::Initial => &[
+            0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 14, 15, 16, 17, 18, 19, 23, 26, 29, 31, 33, 36, 54, 55,
+            56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 92, 93,
+            94, 95, 96, 97, 98, 104,
+        ],
+        St::AccTitle => &[30],
+        St::AccDescr => &[32],
+        St::AccDescrMultiline => &[34, 35],
+        St::Str => &[12, 13, 82, 83],
+        St::MdString => &[9, 10, 78, 79],
+        St::Shape => &[
+            37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 77, 80,
+        ],
+        St::BlockArrow => &[76, 81, 84],
+        St::ArrowDir => &[85, 86, 87, 88, 89, 90, 91],
+        St::LLabel => &[99, 100, 101, 102, 103],
+        St::Class => &[24],
+        St::ClassStyle => &[25],
+        St::ClassDef => &[20, 21],
+        St::ClassDefId => &[22],
+        St::StyleStmnt => &[27],
+        St::StyleDefinition => &[28],
+    }
+}
+
+/// JavaScript's `\s`.
+fn is_space(c: char) -> bool {
+    matches!(
+        c,
+        '\t' | '\n' | '\u{b}' | '\u{c}' | '\r' | ' ' | '\u{a0}' | '\u{1680}' | '\u{2000}'
+            ..='\u{200a}'
+                | '\u{2028}'
+                | '\u{2029}'
+                | '\u{202f}'
+                | '\u{205f}'
+                | '\u{3000}'
+                | '\u{feff}'
+    )
+}
+
+/// JavaScript's `\w`.
+fn is_word(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c == '_'
+}
+
+struct Lexer<'a> {
+    s: &'a [char],
+    pos: usize,
+    stack: Vec<St>,
+    done: bool,
+}
+
+impl Lexer<'_> {
+    fn state(&self) -> St {
+        *self.stack.last().unwrap_or(&St::Initial)
+    }
+
+    fn push(&mut self, st: St) {
+        self.stack.push(st);
+    }
+
+    fn pop(&mut self) {
+        if self.stack.len() > 1 {
+            self.stack.pop();
+        }
+    }
+
+    fn at(&self, i: usize) -> Option<char> {
+        self.s.get(self.pos + i).copied()
+    }
+
+    fn lit(&self, i: usize, text: &str) -> Option<usize> {
+        let mut k = i;
+        for c in text.chars() {
+            if self.at(k) != Some(c) {
+                return None;
+            }
+            k += 1;
+        }
+        Some(k)
+    }
+
+    /// `\b` after a word char at `i - 1`.
+    fn boundary(&self, i: usize) -> bool {
+        !self.at(i).is_some_and(is_word)
+    }
+
+    fn count(&self, i: usize, f: impl Fn(char) -> bool) -> usize {
+        let mut k = i;
+        while self.at(k).is_some_and(&f) {
+            k += 1;
+        }
+        k - i
+    }
+
+    fn spaces(&self, i: usize) -> usize {
+        i + self.count(i, is_space)
+    }
+
+    fn word_then(&self, word: &str) -> Option<usize> {
+        let k = self.lit(0, word)?;
+        self.boundary(k).then_some(k)
+    }
+
+    /// `(\w+)+((,\s*\w+)*)`.
+    fn id_list(&self) -> Option<usize> {
+        let n = self.count(0, is_word);
+        if n == 0 {
             return None;
         }
-        targets.push(rest[..end].to_owned());
-        let tail = rest[end..].trim_start();
-        if let Some(after) = tail.strip_prefix(',') {
-            last = text.len() - after.len();
-        } else {
-            return (!tail.is_empty()).then_some((targets, tail));
-        }
-    }
-}
-
-fn parse_styles(input: &str) -> BTreeMap<String, String> {
-    let mut items = BTreeMap::new();
-    let mut part = String::new();
-    let mut depth = 0usize;
-    let mut escaped = false;
-    for ch in input.chars().chain(std::iter::once(';')) {
-        if escaped {
-            part.push(ch);
-            escaped = false;
-            continue;
-        }
-        match ch {
-            '\\' => escaped = true,
-            '(' => {
-                depth += 1;
-                part.push(ch);
-            }
-            ')' => {
-                depth = depth.saturating_sub(1);
-                part.push(ch);
-            }
-            ',' | ';' if depth == 0 => {
-                if let Some((key, value)) = part.split_once(':') {
-                    items.insert(key.trim().to_owned(), value.trim().to_owned());
-                }
-                part.clear();
-            }
-            _ => part.push(ch),
-        }
-    }
-    items
-}
-
-struct Cursor<'a> {
-    input: &'a str,
-    offset: usize,
-    positions: &'a [(usize, usize, usize)],
-}
-
-impl<'a> Cursor<'a> {
-    fn advance(&mut self, count: usize) -> &'a str {
-        let part = &self.input[..count];
-        self.input = &self.input[count..];
-        self.offset += count;
-        part
-    }
-    fn whitespace(&mut self) {
-        let chars = self.input.len() - self.input.trim_start().len();
-        self.advance(chars);
-    }
-    fn done(&mut self) -> bool {
+        let mut k = n;
         loop {
-            self.whitespace();
-            if !self.input.starts_with("%%") {
-                return self.input.is_empty();
+            if self.at(k) != Some(',') {
+                break;
             }
-            self.line_part();
+            let after = self.spaces(k + 1);
+            let w = self.count(after, is_word);
+            if w == 0 {
+                break;
+            }
+            k = after + w;
         }
+        Some(k)
     }
-    fn line_part(&mut self) -> &'a str {
-        let len = self.input.find('\n').unwrap_or(self.input.len());
-        self.advance(len).trim()
-    }
-    fn take(&mut self, needle: &str) -> bool {
-        if self.input.starts_with(needle) {
-            self.advance(needle.len());
-            true
-        } else {
-            false
-        }
-    }
-    fn keyword(&mut self, word: &str) -> bool {
-        let rest = self.input.strip_prefix(word);
-        if rest.is_some_and(|tail| {
-            tail.is_empty() || tail.starts_with(char::is_whitespace) || tail.starts_with(':')
-        }) {
-            self.advance(word.len());
-            true
-        } else {
-            false
-        }
-    }
-    fn span(&mut self) -> Result<usize> {
-        if self.take(":") {
-            self.positive()
-                .ok_or_else(|| self.error("expected a positive block span"))
-        } else {
-            Ok(1)
-        }
-    }
-    fn positive(&mut self) -> Option<usize> {
-        self.whitespace();
-        let len = self.input.bytes().take_while(u8::is_ascii_digit).count();
-        self.advance(len).parse().ok().filter(|&n| n > 0)
-    }
-    fn quote(&mut self) -> Result<String> {
-        let Some(body) = self.input.strip_prefix('"') else {
-            return Err(self.error("expected a quoted label"));
+
+    /// `\s*[xo<]?` + body + `\s*`, where body is one of the link forms.
+    fn link(&self, kind: u8) -> Option<usize> {
+        let start = self.spaces(0);
+        let try_from = |p: usize| -> Option<usize> {
+            let end = match kind {
+                // `--+[-xo>]`
+                b'-' | b'=' => {
+                    let c = if kind == b'-' { '-' } else { '=' };
+                    let n = self.count(p, |x| x == c);
+                    if n < 2 {
+                        return None;
+                    }
+                    let heads = "xo>";
+                    match self.at(p + n) {
+                        Some(h) if heads.contains(h) => p + n + 1,
+                        _ if n >= 3 => p + n,
+                        _ => return None,
+                    }
+                }
+                // `-?\.+-[xo>]?`
+                b'.' => {
+                    let attempt = |q: usize| -> Option<usize> {
+                        let dots = self.count(q, |x| x == '.');
+                        if dots == 0 || self.at(q + dots) != Some('-') {
+                            return None;
+                        }
+                        let e = q + dots + 1;
+                        Some(match self.at(e) {
+                            Some('x' | 'o' | '>') => e + 1,
+                            _ => e,
+                        })
+                    };
+                    if self.at(p) == Some('-') {
+                        attempt(p + 1).or_else(|| attempt(p))?
+                    } else {
+                        attempt(p)?
+                    }
+                }
+                // `~~[\~]+`
+                b'~' => {
+                    let n = self.count(p, |x| x == '~');
+                    if n < 3 {
+                        return None;
+                    }
+                    p + n
+                }
+                // `--`, `==`, `-\.` (link starts)
+                b's' => self.lit(p, "--")?,
+                b'S' => self.lit(p, "==")?,
+                b'd' => self.lit(p, "-.")?,
+                _ => return None,
+            };
+            Some(self.spaces(end))
         };
-        let len = body
-            .find('"')
-            .ok_or_else(|| self.error("unclosed quoted label"))?;
-        let text = &self.advance(len + 2)[1..len + 1];
-        Ok(text
-            .strip_prefix('`')
-            .and_then(|s| s.strip_suffix('`'))
-            .unwrap_or(text)
-            .to_owned())
-    }
-    fn node(&mut self, parent: Option<usize>, composite: bool) -> Result<Node> {
-        self.whitespace();
-        let len = self
-            .input
-            .char_indices()
-            .find_map(|(i, ch)| (ch.is_whitespace() || "([{<>=):-~\"%;".contains(ch)).then_some(i))
-            .unwrap_or(self.input.len());
-        if len == 0 {
-            return Err(self.error("expected a block id"));
+        if kind != b'~' && matches!(self.at(start), Some('x' | 'o' | '<')) {
+            if let Some(e) = try_from(start + 1) {
+                return Some(e);
+            }
         }
-        let id = self.advance(len).to_owned();
-        let mut directions = Vec::new();
-        let label;
-        let shape;
-        if self.take("<[") {
-            label = self.quote()?;
-            if !self.take("]>") {
-                return Err(self.error("unclosed arrow block label"));
-            }
-            self.whitespace();
-            if !self.take("(") {
-                return Err(self.error("expected arrow block directions"));
-            }
-            let end = self
-                .input
-                .find(')')
-                .ok_or_else(|| self.error("unclosed arrow directions"))?;
-            let opts = self.advance(end + 1);
-            for name in opts[..end]
-                .split(|ch: char| ch == ',' || ch.is_whitespace())
-                .filter(|name| !name.is_empty())
-            {
-                match name {
-                    "left" => directions.push(Direction::Left),
-                    "right" => directions.push(Direction::Right),
-                    "up" => directions.push(Direction::Up),
-                    "down" => directions.push(Direction::Down),
-                    "x" => directions.extend([Direction::Left, Direction::Right]),
-                    "y" => directions.extend([Direction::Up, Direction::Down]),
-                    _ => return Err(self.error("unknown arrow block direction")),
+        try_from(start)
+    }
+
+    /// The length of rule `r`'s match at the cursor.
+    fn matches(&self, r: u8) -> Option<usize> {
+        let lit = |t: &str| self.lit(0, t);
+        match r {
+            0 => self.word_then("block-beta"),
+            1 => lit("block:"),
+            2 => self.word_then("block"),
+            3 => Some(self.count(0, is_space)).filter(|&n| n > 0),
+            4 => Some(self.count(0, |c| c == '\n')).filter(|&n| n > 0),
+            5 => lit("\r\n").or_else(|| lit("\n")),
+            6 => {
+                let k = lit("columns")?;
+                let k2 = self.spaces(k);
+                if k2 == k {
+                    return None;
                 }
+                let k3 = self.lit(k2, "auto")?;
+                self.boundary(k3).then_some(k3)
             }
-            if directions.is_empty() {
-                return Err(self.error("expected an arrow direction"));
+            7 => {
+                let k = lit("columns")?;
+                let k2 = self.spaces(k);
+                let d = self.count(k2, |c| c.is_ascii_digit());
+                (k2 > k && d > 0).then_some(k2 + d)
             }
-            shape = Shape::Arrow;
-        } else if let Some((open, _, _)) = SHAPES
-            .iter()
-            .find(|(open, _, _)| self.input.starts_with(open))
-        {
-            self.advance(open.len());
-            self.whitespace();
-            label = self.quote()?;
-            self.whitespace();
-            let close = [
-                ")))", "}}", "))", "])", "]]", "(-", "-)", "((", "\\]", "/]", ")]", "]>", "}", "(",
-                ")", "]",
-            ]
-            .into_iter()
-            .find(|close| self.input.starts_with(close))
-            .ok_or_else(|| self.error("unclosed block shape"))?;
-            self.advance(close.len());
-            shape = SHAPES
+            8 | 76 | 77 | 99 => lit("\"`"),
+            9 | 78 => Some(self.count(0, |c| c != '`' && c != '"')).filter(|&n| n > 0),
+            10 | 79 => lit("`\""),
+            11 | 12 | 80 | 81 | 83 | 100 => lit("\""),
+            13 => Some(self.count(0, |c| c != '"')),
+            82 => Some(self.count(0, |c| c != '"')).filter(|&n| n > 0),
+            14 => {
+                let k = lit("space:")?;
+                let d = self.count(k, |c| c.is_ascii_digit());
+                (d > 0).then_some(k + d)
+            }
+            15 => self.word_then("space"),
+            16 => self.word_then("default"),
+            17 => self.word_then("linkStyle"),
+            18 => self.word_then("interpolate"),
+            19 | 23 | 26 => {
+                let w = match r {
+                    19 => "classDef",
+                    23 => "class",
+                    _ => "style",
+                };
+                let k = lit(w)?;
+                let k2 = self.spaces(k);
+                (k2 > k).then_some(k2)
+            }
+            20 => {
+                let k = lit("DEFAULT")?;
+                let k2 = self.spaces(k);
+                (k2 > k).then_some(k2)
+            }
+            21 => {
+                let n = self.count(0, is_word);
+                if n == 0 {
+                    return None;
+                }
+                // `\w+\s+` backtracks inside a word only when spaces follow.
+                let k2 = self.spaces(n);
+                (k2 > n).then_some(k2)
+            }
+            22 | 25 | 28 | 30 | 32 => Some(self.count(0, |c| c != '\n')),
+            24 | 27 => self.id_list(),
+            29 | 31 => {
+                let k = lit(if r == 29 { "accTitle" } else { "accDescr" })?;
+                let k = self.spaces(k);
+                let k = self.lit(k, ":")?;
+                Some(self.spaces(k))
+            }
+            33 => {
+                let k = lit("accDescr")?;
+                let k = self.spaces(k);
+                let k = self.lit(k, "{")?;
+                Some(self.spaces(k))
+            }
+            34 => lit("}"),
+            35 => Some(self.count(0, |c| c != '}')),
+            36 => {
+                let k = lit("end")?;
+                self.boundary(k).then(|| self.spaces(k))
+            }
+            37 | 58 => lit("((("),
+            38 | 68 => lit(")))"),
+            39 | 56 => lit("))"),
+            40 => lit("}}"),
+            41 => lit("}"),
+            42 | 55 => lit("(-"),
+            43 | 54 => lit("-)"),
+            44 | 59 => lit("(("),
+            45 => lit("]]"),
+            46 | 64 => lit("("),
+            47 => lit("])"),
+            48 => lit("\\]"),
+            49 => lit("/]"),
+            50 => lit(")]"),
+            51 | 57 => lit(")"),
+            52 => lit("]>"),
+            53 => lit("]"),
+            60 => lit("{{"),
+            61 => lit("{"),
+            62 => lit(">"),
+            63 => lit("(["),
+            65 => lit("[["),
+            66 => lit("[|"),
+            67 => lit("[("),
+            69 | 71 => lit("[\\"),
+            70 => lit("[/"),
+            72 => lit("["),
+            73 => lit("<["),
+            74 => Some(self.count(0, |c| {
+                !matches!(
+                    c,
+                    '(' | '[' | '\n' | '-' | ')' | '{' | '}' | '<' | '>' | ':' | '='
+                ) && !is_space(c)
+            }))
+            .filter(|&n| n > 0),
+            75 => (self.pos >= self.s.len()).then_some(0),
+            84 => {
+                let k = lit("]>")?;
+                let k = self.spaces(k);
+                self.lit(k, "(")
+            }
+            85..=90 => {
+                let mut k = 0;
+                if self.at(0) == Some(',') {
+                    k = 1;
+                }
+                let k = self.spaces(k);
+                let w = ["right", "left", "x", "y", "up", "down"][usize::from(r - 85)];
+                let k = self.lit(k, w)?;
+                Some(self.spaces(k))
+            }
+            91 => {
+                let k = lit(")")?;
+                Some(self.spaces(k))
+            }
+            92 | 101 => self.link(b'-'),
+            93 | 102 => self.link(b'='),
+            94 | 103 => self.link(b'.'),
+            95 => self.link(b'~'),
+            96 => self.link(b's'),
+            97 => self.link(b'S'),
+            98 => self.link(b'd'),
+            104 => {
+                let k = lit(":")?;
+                let d = self.count(k, |c| c.is_ascii_digit());
+                (d > 0).then_some(k + d)
+            }
+            _ => None,
+        }
+    }
+
+    fn lex(&mut self) -> std::result::Result<Token, usize> {
+        loop {
+            if self.done {
+                return Ok(Token {
+                    symbol: Some(sym::N_END),
+                    text: String::new(),
+                    pos: self.pos,
+                });
+            }
+            if self.pos >= self.s.len() {
+                self.done = true;
+            }
+            let found = rules(self.state())
                 .iter()
-                .find(|(start, end, _)| start == open && *end == close)
-                .map_or(Shape::Rect, |(_, _, kind)| *kind);
-        } else {
-            shape = Shape::Rect;
-            label = if composite { String::new() } else { id.clone() };
-        }
-        let span = self.span()?;
-        Ok(Node {
-            id,
-            label: crate::purify::sanitize(&label),
-            shape: if composite { Shape::Composite } else { shape },
-            parent,
-            span,
-            columns: None,
-            directions,
-            classes: Vec::new(),
-            style: BTreeMap::new(),
-        })
-    }
-    fn operator(&mut self) -> Option<&'a str> {
-        self.whitespace();
-        let mut end = 0;
-        let mut count = 0;
-        for (i, c) in self.input.char_indices() {
-            if "-~=<>.xo".contains(c) {
-                end = i + c.len_utf8();
-                if matches!(c, '-' | '=' | '~' | '.') {
-                    count += 1;
+                .find_map(|&r| self.matches(r).map(|n| (r, n)));
+            let Some((rule, n)) = found else {
+                if self.pos >= self.s.len() {
+                    return Ok(Token {
+                        symbol: Some(sym::N_END),
+                        text: String::new(),
+                        pos: self.pos,
+                    });
                 }
-            } else {
-                break;
-            }
-            if count >= 2 && matches!(c, '>' | 'o' | 'x') {
-                break;
+                return Err(self.pos);
+            };
+            let start = self.pos;
+            let mut text: String = self.s[start..start + n].iter().collect();
+            self.pos += n;
+            let symbol: Option<Option<u16>> = match rule {
+                0 | 2 => Some(Some(sym::BLOCK_DIAGRAM_KEY)),
+                1 => Some(Some(sym::ID_BLOCK)),
+                3 | 4 => None,
+                5 => Some(Some(sym::NL)),
+                6 => {
+                    text = "-1".into();
+                    Some(Some(sym::COLUMNS))
+                }
+                7 => {
+                    text = text
+                        .trim_start_matches("columns")
+                        .trim_start_matches(is_space)
+                        .to_string();
+                    Some(Some(sym::COLUMNS))
+                }
+                8 | 76 | 77 | 99 => {
+                    self.push(St::MdString);
+                    None
+                }
+                9 => Some(None), // MD_STR is not a grammar symbol
+                10 | 79 => {
+                    self.pop();
+                    None
+                }
+                11 | 80 | 81 => {
+                    self.push(St::Str);
+                    None
+                }
+                12 | 83 => {
+                    self.pop();
+                    None
+                }
+                13 => Some(Some(sym::STR)),
+                82 | 78 => Some(None), // NODE_DESCR is not a grammar symbol
+                14 => {
+                    text = text["space:".len()..].to_string();
+                    Some(Some(sym::SPACE_BLOCK))
+                }
+                15 => {
+                    text = "1".into();
+                    Some(Some(sym::SPACE_BLOCK))
+                }
+                16 => Some(Some(sym::DEFAULT)),
+                17 | 18 => Some(None),
+                19 => {
+                    self.push(St::ClassDef);
+                    Some(Some(sym::CLASSDEF))
+                }
+                20 => {
+                    self.pop();
+                    self.push(St::ClassDefId);
+                    Some(None) // DEFAULT_CLASSDEF_ID
+                }
+                21 => {
+                    self.pop();
+                    self.push(St::ClassDefId);
+                    Some(Some(sym::CLASSDEF_ID))
+                }
+                22 => {
+                    self.pop();
+                    Some(Some(sym::CLASSDEF_STYLEOPTS))
+                }
+                23 => {
+                    self.push(St::Class);
+                    Some(Some(sym::CLASS))
+                }
+                24 => {
+                    self.pop();
+                    self.push(St::ClassStyle);
+                    Some(Some(sym::CLASSENTITY_IDS))
+                }
+                25 => {
+                    self.pop();
+                    Some(Some(sym::STYLECLASS))
+                }
+                26 => {
+                    self.push(St::StyleStmnt);
+                    Some(Some(sym::STYLE))
+                }
+                27 => {
+                    self.pop();
+                    self.push(St::StyleDefinition);
+                    Some(Some(sym::STYLE_ENTITY_IDS))
+                }
+                28 => {
+                    self.pop();
+                    Some(Some(sym::STYLE_DEFINITION_DATA))
+                }
+                29 => {
+                    self.push(St::AccTitle);
+                    Some(None)
+                }
+                30 | 32 => {
+                    self.pop();
+                    Some(None)
+                }
+                31 => {
+                    self.push(St::AccDescr);
+                    Some(None)
+                }
+                33 => {
+                    self.push(St::AccDescrMultiline);
+                    None
+                }
+                34 => {
+                    self.pop();
+                    None
+                }
+                35 => Some(None),
+                36 => Some(Some(sym::END)),
+                37..=53 => {
+                    self.pop();
+                    Some(Some(sym::NODE_DEND))
+                }
+                54..=72 => {
+                    self.push(St::Shape);
+                    Some(Some(sym::NODE_DSTART))
+                }
+                73 => {
+                    self.push(St::BlockArrow);
+                    Some(Some(sym::BLOCK_ARROW_START))
+                }
+                74 => Some(Some(sym::NODE_ID)),
+                75 => Some(Some(sym::EOF)),
+                84 => {
+                    self.push(St::ArrowDir);
+                    None
+                }
+                85..=90 => {
+                    if let Some(rest) = text.strip_prefix(',') {
+                        text = rest.trim_start_matches(is_space).to_string();
+                    }
+                    Some(Some(sym::DIR))
+                }
+                91 => {
+                    text = "]>".into();
+                    self.pop();
+                    self.pop();
+                    Some(Some(sym::BLOCK_ARROW_END))
+                }
+                92..=95 => Some(Some(sym::LINK)),
+                96..=98 => {
+                    self.push(St::LLabel);
+                    Some(Some(sym::START_LINK))
+                }
+                100 => {
+                    self.push(St::Str);
+                    Some(Some(sym::LINK_LABEL))
+                }
+                101..=103 => {
+                    self.pop();
+                    Some(Some(sym::LINK))
+                }
+                104 => {
+                    text = text[1..].to_string();
+                    Some(Some(sym::SIZE))
+                }
+                _ => None,
+            };
+            match symbol {
+                None => {
+                    if n == 0 && rule != 75 {
+                        // An empty match that returns nothing would loop.
+                        if self.pos >= self.s.len() {
+                            continue;
+                        }
+                        return Err(self.pos);
+                    }
+                    continue;
+                }
+                Some(symbol) => {
+                    return Ok(Token {
+                        symbol,
+                        text,
+                        pos: start,
+                    })
+                }
             }
         }
-        (count >= 2).then(|| self.advance(end))
-    }
-    fn error(&self, message: &str) -> Error {
-        let line = self
-            .positions
-            .partition_point(|&(offset, _, _)| offset <= self.offset)
-            .saturating_sub(1);
-        let (start, number, offset) = self.positions[line];
-        error(number, offset + self.offset - start + 1, message)
     }
 }
 
-const SHAPES: [(&str, &str, Shape); 16] = [
-    ("(((", ")))", Shape::DoubleCircle),
-    ("((", "))", Shape::Circle),
-    ("([", "])", Shape::Stadium),
-    ("[[", "]]", Shape::Subroutine),
-    ("[(", ")]", Shape::Cylinder),
-    ("{{", "}}", Shape::Hexagon),
-    ("[/", "/]", Shape::LeanRight),
-    ("[/", "\\]", Shape::Trapezoid),
-    ("[\\", "\\]", Shape::LeanLeft),
-    ("[\\", "/]", Shape::InvertedTrapezoid),
-    ("[", "]", Shape::Rect),
-    ("(", ")", Shape::Round),
-    ("{", "}", Shape::Diamond),
-    (">", "]", Shape::Flag),
-    ("(-", "-)", Shape::Round),
-    (")", "(", Shape::Round),
-];
+// ---------------------------------------------------------------------------
+// Grammar values
 
-fn error(line: usize, column: usize, message: &str) -> Error {
-    Error::new(ErrorKind::Syntax, line, column, message)
+/// A Jison value: a token's text, or the objects and arrays the actions
+/// build.
+#[derive(Debug, Clone, Default)]
+enum V {
+    #[default]
+    None,
+    Str(String),
+    Obj(Box<Rec>),
+    List(Vec<V>),
+    Link(String, String),
+}
+
+impl V {
+    fn s(&self) -> String {
+        match self {
+            V::Str(s) => s.clone(),
+            _ => String::new(),
+        }
+    }
+
+    fn rec(&self) -> Rec {
+        match self {
+            V::Obj(r) => (**r).clone(),
+            _ => Rec::default(),
+        }
+    }
+
+    fn list(self) -> Vec<V> {
+        match self {
+            V::List(l) => l,
+            V::None => Vec::new(),
+            v => vec![v],
+        }
+    }
+}
+
+/// A JavaScript object built by the grammar's actions.
+#[derive(Debug, Clone, Default)]
+struct Rec {
+    id: Option<String>,
+    label: Option<String>,
+    kind: Option<String>,
+    type_str: Option<String>,
+    directions: Option<Vec<String>>,
+    width_in_columns: Option<f64>,
+    children: Option<Vec<V>>,
+    start: Option<String>,
+    end: Option<String>,
+    thickness: String,
+    pattern: String,
+    arrow_end: String,
+    arrow_start: String,
+    width: Option<f64>,
+    columns: Option<f64>,
+    css: String,
+    style_class: String,
+    styles_str: String,
+}
+
+/// JavaScript's `parseInt` of a digit string.
+fn parse_int(s: &str) -> f64 {
+    let t = s.trim_start();
+    let (neg, digits) = match t.strip_prefix('-') {
+        Some(r) => (true, r),
+        None => (false, t.strip_prefix('+').unwrap_or(t)),
+    };
+    let end = digits
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(digits.len());
+    match digits[..end].parse::<f64>() {
+        Ok(v) if neg => -v,
+        Ok(v) => v,
+        Err(_) => f64::NAN,
+    }
+}
+
+fn type_str_to_type(s: Option<&str>) -> String {
+    match s.unwrap_or("") {
+        "[]" => "square",
+        "()" => "round",
+        "(())" => "circle",
+        ">]" => "rect_left_inv_arrow",
+        "{}" => "diamond",
+        "{{}}" => "hexagon",
+        "([])" => "stadium",
+        "[[]]" => "subroutine",
+        "[()]" => "cylinder",
+        "((()))" => "doublecircle",
+        "[//]" => "lean_right",
+        "[\\\\]" => "lean_left",
+        "[/\\]" => "trapezoid",
+        "[\\/]" => "inv_trapezoid",
+        "<[]>" => "block_arrow",
+        _ => "na",
+    }
+    .to_string()
+}
+
+fn edge_end(s: &str) -> String {
+    match s.trim().chars().last() {
+        Some('x') => "arrow_cross",
+        Some('o') => "arrow_circle",
+        Some('>') => "arrow_point",
+        _ => "",
+    }
+    .to_string()
+}
+
+fn edge_start(s: &str) -> String {
+    match s.trim().chars().next() {
+        Some('x') => "arrow_cross",
+        Some('o') => "arrow_circle",
+        Some('<') => "arrow_point",
+        _ => "arrow_open",
+    }
+    .to_string()
+}
+
+struct Parser<'a> {
+    lexer: Lexer<'a>,
+    /// `generateId`'s counter.
+    ids: usize,
+    hierarchy: Option<Vec<V>>,
+}
+
+impl Parser<'_> {
+    /// `generateId`: `id-<random>-<count>`. Mermaid draws the middle part
+    /// from `Math.random`; a fixed pseudo-random one keeps renders stable.
+    fn generate_id(&mut self) -> String {
+        self.ids += 1;
+        let mut x = (self.ids as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0x5DEE_CE66_D1CE_5EED;
+        let mut s = String::new();
+        for _ in 0..12 {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            let d = (x % 36) as u32;
+            s.push(char::from_digit(d, 36).unwrap_or('0'));
+        }
+        format!("id-{s}-{}", self.ids)
+    }
+}
+
+impl Grammar for Parser<'_> {
+    type Value = V;
+
+    fn lex(&mut self) -> std::result::Result<Token, usize> {
+        self.lexer.lex()
+    }
+
+    fn token_value(&mut self, token: &Token) -> V {
+        V::Str(token.text.clone())
+    }
+
+    fn reduce(&mut self, prod: usize, rhs: Vec<V>) -> std::result::Result<V, String> {
+        let mut rhs = rhs;
+        let mut take = |n: usize| std::mem::take(&mut rhs[n - 1]);
+        let v = match prod {
+            7 => {
+                self.hierarchy = Some(take(2).list());
+                V::None
+            }
+            12 => match take(1) {
+                V::List(l) => V::List(l),
+                v => V::List(vec![v]),
+            },
+            13 => {
+                let mut out = vec![take(1)];
+                out.extend(take(2).list());
+                V::List(out)
+            }
+            14 => V::Link(take(1).s(), String::new()),
+            15 => V::Link(take(4).s(), take(3).s()),
+            18 => {
+                let width = parse_int(&take(1).s());
+                let id = self.generate_id();
+                V::Obj(Box::new(Rec {
+                    id: Some(id),
+                    kind: Some("space".into()),
+                    label: Some(String::new()),
+                    width: Some(width),
+                    children: Some(Vec::new()),
+                    ..Rec::default()
+                }))
+            }
+            23 => {
+                let a = match take(1) {
+                    V::Obj(r) => *r,
+                    _ => Rec::default(),
+                };
+                let (edge_type, label) = match take(2) {
+                    V::Link(t, l) => (t, l),
+                    _ => (String::new(), String::new()),
+                };
+                let b = take(3).rec();
+                let a_id = a.id.clone().unwrap_or_else(|| "undefined".into());
+                let b_id = b.id.clone().unwrap_or_else(|| "undefined".into());
+                V::List(vec![
+                    V::Obj(Box::new(Rec {
+                        id: a.id.clone(),
+                        label: a.label.clone(),
+                        kind: a.kind.clone(),
+                        directions: a.directions.clone(),
+                        ..Rec::default()
+                    })),
+                    V::Obj(Box::new(Rec {
+                        id: Some(format!("{a_id}-{b_id}")),
+                        start: Some(a_id),
+                        end: Some(b_id),
+                        label: Some(label),
+                        kind: Some("edge".into()),
+                        thickness: if edge_type.contains("==") {
+                            "thick"
+                        } else {
+                            "normal"
+                        }
+                        .into(),
+                        pattern: if edge_type.contains(".-") {
+                            "dotted"
+                        } else {
+                            "solid"
+                        }
+                        .into(),
+                        directions: b.directions.clone(),
+                        arrow_end: edge_end(&edge_type),
+                        arrow_start: edge_start(&edge_type),
+                        ..Rec::default()
+                    })),
+                    V::Obj(Box::new(Rec {
+                        id: b.id.clone(),
+                        label: b.label.clone(),
+                        kind: Some(type_str_to_type(b.type_str.as_deref())),
+                        directions: b.directions,
+                        ..Rec::default()
+                    })),
+                ])
+            }
+            24 | 25 => {
+                let size = if prod == 24 {
+                    parse_int(&take(2).s())
+                } else {
+                    1.0
+                };
+                let n = take(1).rec();
+                V::Obj(Box::new(Rec {
+                    id: n.id,
+                    label: n.label,
+                    kind: Some(type_str_to_type(n.type_str.as_deref())),
+                    directions: n.directions,
+                    width_in_columns: Some(size),
+                    ..Rec::default()
+                }))
+            }
+            26 => V::Obj(Box::new(Rec {
+                kind: Some("column-setting".into()),
+                columns: Some(parse_int(&take(1).s())),
+                ..Rec::default()
+            })),
+            27 => {
+                self.generate_id();
+                let mut r = take(2).rec();
+                r.kind = Some("composite".into());
+                r.children = Some(take(3).list());
+                V::Obj(Box::new(r))
+            }
+            28 => {
+                let id = self.generate_id();
+                V::Obj(Box::new(Rec {
+                    id: Some(id),
+                    kind: Some("composite".into()),
+                    label: Some(String::new()),
+                    children: Some(take(2).list()),
+                    ..Rec::default()
+                }))
+            }
+            29 => V::Obj(Box::new(Rec {
+                id: Some(take(1).s()),
+                ..Rec::default()
+            })),
+            30 => {
+                let shape = take(2).rec();
+                V::Obj(Box::new(Rec {
+                    id: Some(take(1).s()),
+                    label: shape.label,
+                    type_str: shape.type_str,
+                    directions: shape.directions,
+                    ..Rec::default()
+                }))
+            }
+            31 => V::List(vec![take(1)]),
+            32 => {
+                let mut out = vec![take(1)];
+                out.extend(take(2).list());
+                V::List(out)
+            }
+            33 => V::Obj(Box::new(Rec {
+                type_str: Some(format!("{}{}", take(1).s(), take(3).s())),
+                label: Some(take(2).s()),
+                ..Rec::default()
+            })),
+            34 => {
+                let dirs = take(3)
+                    .list()
+                    .into_iter()
+                    .map(|d| d.s())
+                    .collect::<Vec<_>>();
+                V::Obj(Box::new(Rec {
+                    type_str: Some(format!("{}{}", take(1).s(), take(4).s())),
+                    label: Some(take(2).s()),
+                    directions: Some(dirs),
+                    ..Rec::default()
+                }))
+            }
+            35 | 36 => V::Obj(Box::new(Rec {
+                kind: Some("classDef".into()),
+                id: Some(js_trim(&take(2).s()).to_string()),
+                css: js_trim(&take(3).s()).to_string(),
+                ..Rec::default()
+            })),
+            37 => V::Obj(Box::new(Rec {
+                kind: Some("applyClass".into()),
+                id: Some(js_trim(&take(2).s()).to_string()),
+                style_class: js_trim(&take(3).s()).to_string(),
+                ..Rec::default()
+            })),
+            38 => V::Obj(Box::new(Rec {
+                kind: Some("applyStyles".into()),
+                id: Some(js_trim(&take(2).s()).to_string()),
+                styles_str: js_trim(&take(3).s()).to_string(),
+                ..Rec::default()
+            })),
+            _ => rhs.into_iter().next().unwrap_or_default(),
+        };
+        Ok(v)
+    }
+}
+
+fn js_trim(s: &str) -> &str {
+    s.trim_matches(is_space)
+}
+
+// ---------------------------------------------------------------------------
+// BlockDB
+
+struct Db {
+    nodes: Vec<Node>,
+    map: HashMap<String, usize>,
+    edges: Vec<Edge>,
+    edge_count: HashMap<String, usize>,
+    classes: Vec<ClassDef>,
+    next_color: usize,
+    config: DiagramConfig,
+}
+
+impl Db {
+    fn new(config: DiagramConfig) -> Self {
+        let root = Node {
+            id: "root".into(),
+            kind: "composite".into(),
+            columns: Some(-1.0),
+            registered: true,
+            ..Node::default()
+        };
+        let mut map = HashMap::new();
+        map.insert("root".to_string(), 0);
+        Db {
+            nodes: vec![root],
+            map,
+            edges: Vec::new(),
+            edge_count: HashMap::new(),
+            classes: Vec::new(),
+            next_color: 0,
+            config,
+        }
+    }
+
+    fn set(&mut self, id: &str, idx: usize) {
+        if let Some(&old) = self.map.get(id) {
+            if old != idx {
+                self.nodes[old].registered = false;
+            }
+        }
+        self.map.insert(id.to_string(), idx);
+        self.nodes[idx].registered = true;
+    }
+
+    fn add_style_class(&mut self, id: &str, attrs: &str) {
+        let i = match self.classes.iter().position(|c| c.id == id) {
+            Some(i) => i,
+            None => {
+                self.classes.push(ClassDef {
+                    id: id.to_string(),
+                    styles: Vec::new(),
+                    text_styles: Vec::new(),
+                });
+                self.classes.len() - 1
+            }
+        };
+        for attrib in attrs.split(',') {
+            // `attrib.replace(/([^;]*);/, '$1').trim()`
+            let fixed = match attrib.find(';') {
+                Some(p) => format!("{}{}", &attrib[..p], &attrib[p + 1..]),
+                None => attrib.to_string(),
+            };
+            let fixed = js_trim(&fixed).to_string();
+            if attrib.contains("color") {
+                let s1 = fixed.replacen("fill", "bgFill", 1);
+                let s2 = s1.replacen("color", "fill", 1);
+                self.classes[i].text_styles.push(s2);
+            }
+            self.classes[i].styles.push(fixed);
+        }
+    }
+
+    fn set_css_class(&mut self, ids: &str, class: &str) {
+        for id in ids.split(',') {
+            let idx = match self.map.get(id) {
+                Some(&i) => i,
+                None => {
+                    let trimmed = js_trim(id).to_string();
+                    self.nodes.push(Node {
+                        id: trimmed.clone(),
+                        kind: "na".into(),
+                        ..Node::default()
+                    });
+                    let i = self.nodes.len() - 1;
+                    self.set(&trimmed, i);
+                    i
+                }
+            };
+            self.nodes[idx].classes.push(class.to_string());
+        }
+    }
+
+    fn populate(&mut self, list: Vec<V>, parent: usize) -> std::result::Result<(), String> {
+        let mut flat = Vec::new();
+        for v in list {
+            match v {
+                V::List(l) => flat.extend(l),
+                v => flat.push(v),
+            }
+        }
+        let mut children = Vec::new();
+        for v in flat {
+            let mut block = match v {
+                V::Obj(r) => *r,
+                _ => continue,
+            };
+            if let Some(l) = block.label.as_mut() {
+                if !l.is_empty() {
+                    *l = crate::purify::sanitize(l);
+                }
+            }
+            let kind = block.kind.clone().unwrap_or_default();
+            let id = block.id.clone().unwrap_or_else(|| "undefined".into());
+            match kind.as_str() {
+                "classDef" => {
+                    self.add_style_class(&id, &block.css);
+                    continue;
+                }
+                "applyClass" => {
+                    self.set_css_class(&id, &block.style_class);
+                    continue;
+                }
+                "applyStyles" => {
+                    if !block.styles_str.is_empty() {
+                        let Some(&i) = self.map.get(&id) else {
+                            return Err(format!("Cannot set properties of undefined (block {id})"));
+                        };
+                        self.nodes[i].styles =
+                            Some(block.styles_str.split(',').map(str::to_string).collect());
+                    }
+                    continue;
+                }
+                "column-setting" => {
+                    self.nodes[parent].columns = Some(block.columns.unwrap_or(-1.0));
+                    continue;
+                }
+                "edge" => {
+                    let count = self.edge_count.get(&id).copied().unwrap_or(0) + 1;
+                    self.edge_count.insert(id.clone(), count);
+                    let label = block.label.clone().filter(|l| !l.is_empty());
+                    self.edges.push(Edge {
+                        id: format!("{count}-{id}"),
+                        from: block.start.clone().unwrap_or_default(),
+                        to: block.end.clone().unwrap_or_default(),
+                        label,
+                        arrow_end: block.arrow_end.clone(),
+                        arrow_start: block.arrow_start.clone(),
+                        thickness: block.thickness.clone(),
+                        pattern: block.pattern.clone(),
+                    });
+                    continue;
+                }
+                _ => {}
+            }
+            if block.label.as_deref().map_or(true, str::is_empty) {
+                block.label = Some(if kind == "composite" {
+                    String::new()
+                } else {
+                    id.clone()
+                });
+            }
+            let label = block.label.clone().unwrap_or_default();
+            let existing = self.map.get(&id).copied();
+            let node = Node {
+                id: id.clone(),
+                label: label.clone(),
+                kind: kind.clone(),
+                children: Vec::new(),
+                columns: block.columns,
+                width_in_columns: block.width_in_columns,
+                directions: block.directions.clone(),
+                classes: Vec::new(),
+                styles: None,
+                color_index: None,
+                registered: false,
+            };
+            self.nodes.push(node);
+            let idx = self.nodes.len() - 1;
+            match existing {
+                None => {
+                    if kind == "composite" {
+                        self.nodes[idx].color_index = Some(self.next_color);
+                        self.next_color += 1;
+                    }
+                    self.set(&id, idx);
+                }
+                Some(e) => {
+                    if kind != "na" {
+                        self.nodes[e].kind = kind.clone();
+                    }
+                    if label != id {
+                        self.nodes[e].label = label.clone();
+                    }
+                }
+            }
+            if let Some(ch) = block.children.take() {
+                self.populate(ch, idx)?;
+            }
+            if kind == "space" {
+                let w = block.width.unwrap_or(1.0);
+                // Mermaid loops `width` times; keep absurd counts bounded.
+                let w = if w.is_finite() { w.min(10_000.0) } else { 0.0 };
+                let mut j = 0.0;
+                while j < w {
+                    let mut clone = self.nodes[idx].clone();
+                    clone.id = format!("{id}-{j}");
+                    clone.registered = false;
+                    self.nodes.push(clone);
+                    let ci = self.nodes.len() - 1;
+                    let cid = self.nodes[ci].id.clone();
+                    self.set(&cid, ci);
+                    children.push(ci);
+                    j += 1.0;
+                }
+            } else if existing.is_none() {
+                children.push(idx);
+            }
+        }
+        self.nodes[parent].children = children;
+        Ok(())
+    }
+
+    /// `calculateBlockPosition` throws on a zero or fractional column count.
+    fn check_columns(&self) -> std::result::Result<(), String> {
+        let mut stack = vec![0usize];
+        while let Some(i) = stack.pop() {
+            let n = &self.nodes[i];
+            if !n.children.is_empty() {
+                let c = n.columns.unwrap_or(-1.0);
+                if c == 0.0 || c.fract() != 0.0 || c.is_nan() {
+                    return Err("Columns must be an integer !== 0.".into());
+                }
+            }
+            stack.extend(n.children.iter().copied());
+        }
+        Ok(())
+    }
 }
