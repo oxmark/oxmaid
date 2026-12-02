@@ -2,7 +2,6 @@
 
 use crate::config::DiagramConfig;
 
-mod metrics;
 mod parser;
 mod render;
 
