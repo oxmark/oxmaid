@@ -61,7 +61,7 @@ pub fn parse(src: &str) -> Result<Venn> {
                             ));
                         }
                     }
-                    sets.sort();
+                    super::render::js_sort(&mut sets);
                     let label = cursor.label().map_err(error)?;
                     let size = if cursor.take(':') {
                         cursor
@@ -85,7 +85,7 @@ pub fn parse(src: &str) -> Result<Venn> {
                         current = None;
                         sets
                     };
-                    sets.sort();
+                    super::render::js_sort(&mut sets);
                     let id = cursor
                         .identifier()
                         .map_err(error)?
@@ -96,7 +96,7 @@ pub fn parse(src: &str) -> Result<Venn> {
                 }
                 "style" => {
                     let mut sets = cursor.sets().map_err(error)?;
-                    sets.sort();
+                    super::render::js_sort(&mut sets);
                     let styles = diagram.styles.entry(sets).or_default();
                     loop {
                         let key = cursor

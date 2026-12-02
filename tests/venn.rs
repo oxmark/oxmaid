@@ -24,10 +24,10 @@ fn parses_weighted_sets_intersections_annotations_and_styles() {
     assert_eq!(diagram.text_nodes[1].sets, ["B", "Frontend team"]);
     let svg = render(input).unwrap();
     assert!(svg.contains("viewBox=\"0 0 800 450\""));
-    assert!(svg.contains("fill=\"rgba(127, 63, 0, 0.5)\""));
-    assert!(svg.contains("fill=\"red\""));
+    assert!(svg.contains("fill: rgba(127, 63, 0, 0.5);"));
+    assert!(svg.contains("color: red;"));
     assert!(svg.contains(">Shared</tspan>"));
-    assert!(svg.contains(">API</tspan>"));
+    assert!(svg.contains(">API</span>"));
 }
 
 #[test]
@@ -35,8 +35,12 @@ fn draws_a_shared_region_when_only_a_three_set_union_is_declared() {
     let input = "venn-beta\nset A\nset B\nset C\nunion A,B,C[Shared]\nstyle A,B,C fill:#beaded";
     let svg = render(input).unwrap();
     assert_eq!(svg.matches("class=\"venn-area venn-circle").count(), 3);
-    assert!(svg.contains("data-venn-sets=\"A_B_C\"><path"));
-    assert!(svg.contains("fill=\"#beaded\""));
+    let triple = svg.split_once("data-venn-sets=\"A_B_C\"><path").unwrap().1;
+    assert!(triple
+        .split_once("</g>")
+        .unwrap()
+        .0
+        .contains("fill: rgb(190, 173, 237);"));
     assert!(svg.contains(">Shared</tspan>"));
     assert!(!svg.contains("NaN"));
 }
@@ -44,8 +48,8 @@ fn draws_a_shared_region_when_only_a_three_set_union_is_declared() {
 #[test]
 fn matches_the_pinned_two_circle_layout_and_rejects_unknown_sets() {
     let svg = render("venn-beta set A set B union A,B").unwrap();
-    assert!(svg.contains("<circle cx=\"266.71\" cy=\"225\" r=\"210\""));
-    assert!(svg.contains("<circle cx=\"533.29\" cy=\"225\" r=\"210\""));
+    assert!(svg.contains("<path d=\"M 266.712035265571 225 \n"));
+    assert!(svg.contains("<path d=\"M 533.287964734429 225 \n"));
     let error = parse("venn-beta\nset A\nunion A,B").unwrap_err();
     assert_eq!((error.kind(), error.line()), (ErrorKind::Syntax, 3));
 }
@@ -59,8 +63,8 @@ fn implicit_pair_regions_keep_styles_and_text() {
         .split_once("</g>")
         .unwrap()
         .0
-        .contains("fill=\"#aabbcc\""));
-    assert!(svg.contains(">In both</tspan>"));
+        .contains("fill: rgb(170, 187, 204);"));
+    assert!(svg.contains(">In both</span>"));
     let Diagram::Venn(diagram) = parse(input).unwrap() else {
         panic!("expected Venn diagram");
     };
