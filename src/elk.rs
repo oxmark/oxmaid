@@ -7,6 +7,9 @@
 pub(crate) mod graph;
 #[cfg(test)]
 #[allow(dead_code)]
+pub(crate) mod graph_json;
+#[cfg(test)]
+#[allow(dead_code)]
 pub(crate) mod json;
 pub(crate) mod layered;
 #[allow(dead_code)]

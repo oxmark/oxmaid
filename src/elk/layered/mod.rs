@@ -25,6 +25,17 @@ pub(crate) mod state;
 mod tests;
 pub(crate) mod util;
 
+// The import, configuration, driver and export of a layout run.
+pub(crate) mod components;
+#[cfg(test)]
+mod driver_tests;
+pub(crate) mod elk_layered;
+pub(crate) mod graph_configurator;
+pub(crate) mod layered_layout_provider;
+pub(crate) mod layered_spacings;
+pub(crate) mod recursive_graph_layout_engine;
+pub(crate) mod transform;
+
 /// Property keys declared outside `props_list.rs` (next to the processors
 /// that own them), for the step oracle. Add each module's `KEYS` here.
 #[cfg(test)]
