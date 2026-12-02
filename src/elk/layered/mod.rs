@@ -29,5 +29,11 @@ pub(crate) mod util;
 /// that own them), for the step oracle. Add each module's `KEYS` here.
 #[cfg(test)]
 pub(crate) fn extra_keys() -> &'static [props::Key] {
-    &[]
+    static KEYS: std::sync::OnceLock<Vec<props::Key>> = std::sync::OnceLock::new();
+    KEYS.get_or_init(|| {
+        let mut v = Vec::new();
+        v.extend_from_slice(intermediate::label_dummy_switcher::KEYS);
+        v.extend_from_slice(intermediate::end_label_preprocessor::KEYS);
+        v
+    })
 }

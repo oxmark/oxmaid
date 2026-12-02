@@ -235,6 +235,12 @@ public class Dump {
         a.add(val(((Pair<?, ?>) v).getFirst())); a.add(val(((Pair<?, ?>) v).getSecond())); o.add("pair", a); return o; }
       if (v instanceof int[]) { JsonObject o = new JsonObject(); JsonArray a = new JsonArray(); for (int x : (int[]) v) a.add(x); o.add("list", a); return o; }
       if (v instanceof double[]) { JsonObject o = new JsonObject(); JsonArray a = new JsonArray(); for (double x : (double[]) v) a.add(x); o.add("list", a); return o; }
+      if (v instanceof ElkRectangle && System.getenv("ELK_RECT_FIELDS") != null) {
+        // Optional: label cells keep their geometry in ElkRectangles (EndLabelPostprocessor needs it).
+        ElkRectangle r = (ElkRectangle) v; JsonObject o = new JsonObject(); o.addProperty("obj", v.getClass().getName());
+        JsonObject fs = new JsonObject(); fs.addProperty("x", r.x); fs.addProperty("y", r.y);
+        fs.addProperty("width", r.width); fs.addProperty("height", r.height); o.add("fields", fs); return o;
+      }
       String cn = v.getClass().getName();
       JsonObject o = new JsonObject(); o.addProperty("obj", cn);
       if (cn.startsWith("org.eclipse.elk.alg.") && !cn.endsWith(".Spacings")) {

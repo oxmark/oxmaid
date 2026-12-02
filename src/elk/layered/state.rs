@@ -36,6 +36,11 @@ pub(crate) struct LoadCx {
 pub(crate) struct DumpCx {
     names: std::cell::RefCell<Namer>,
     pub elk: ElkIds,
+    /// The next `objid` of serialized `org.eclipse.elk.alg.*` objects (the
+    /// Java dump numbers them once per state, in serialization order).
+    objs: std::cell::Cell<u32>,
+    /// Opaque values: loaded `objid` to dumped `objid`.
+    opaque_objs: std::cell::RefCell<HashMap<i64, u32>>,
 }
 
 /// The identifiers of an ELK JSON input graph, indexed like the importer
@@ -544,6 +549,13 @@ impl DumpCx {
     pub fn name(&self, e: Elem) -> String {
         self.names.borrow_mut().name(e)
     }
+
+    /// The `objid` of the next serialized object.
+    pub fn next_objid(&self) -> u32 {
+        let id = self.objs.get();
+        self.objs.set(id + 1);
+        id
+    }
 }
 
 // ----- dump ----------------------------------------------------------------
@@ -553,6 +565,8 @@ pub(crate) fn dump(a: &Arena, root: GraphId, elk: &ElkIds) -> Json {
     let cx = DumpCx {
         names: Default::default(),
         elk: elk.clone(),
+        objs: Default::default(),
+        opaque_objs: Default::default(),
     };
     visit_graph(a, root, &cx);
     let mut sections: Vec<(&str, Vec<(String, Json)>)> =
@@ -724,12 +738,14 @@ fn visit_node(a: &Arena, n: NodeId, cx: &DumpCx) {
 }
 
 fn props_json(p: &Props, cx: &DumpCx) -> Json {
-    let mut v: Vec<(String, Json)> = p
-        .entries()
-        .map(|(k, v)| (k.0.id.to_string(), (k.0.to_json)(v, cx)))
-        .collect();
-    v.sort_by(|a, b| a.0.cmp(&b.0));
-    Json::Obj(v)
+    // Serialize in id order: `objid`s are numbered as values are written.
+    let mut e: Vec<(Key, &dyn super::props::PropValue)> = p.entries().collect();
+    e.sort_by(|a, b| a.0 .0.id.cmp(b.0 .0.id));
+    Json::Obj(
+        e.into_iter()
+            .map(|(k, v)| (k.0.id.to_string(), (k.0.to_json)(v, cx)))
+            .collect(),
+    )
 }
 
 // ----- load ----------------------------------------------------------------
@@ -942,8 +958,27 @@ impl JsonValue for Opaque {
                     };
                     wrap("ref", Json::Str(cx.name(elem)))
                 }
+                // Objects are renumbered in dump order, like the Java dump.
+                Json::Obj(m) if m.len() == 1 && m[0].0 == "objref" => {
+                    let old = m[0].1.as_f64().unwrap_or(-1.0) as i64;
+                    match cx.opaque_objs.borrow().get(&old) {
+                        Some(&new) => wrap("objref", Json::Num(new as f64)),
+                        None => j.clone(),
+                    }
+                }
                 Json::Obj(m) => {
-                    Json::Obj(m.iter().map(|(k, v)| (k.clone(), walk(v, cx))).collect())
+                    let mut out = Vec::with_capacity(m.len());
+                    for (k, v) in m {
+                        if k == "objid" {
+                            let new = cx.next_objid();
+                            let old = v.as_f64().unwrap_or(-1.0) as i64;
+                            cx.opaque_objs.borrow_mut().insert(old, new);
+                            out.push((k.clone(), Json::Num(new as f64)));
+                        } else {
+                            out.push((k.clone(), walk(v, cx)));
+                        }
+                    }
+                    Json::Obj(out)
                 }
                 Json::Arr(a) => Json::Arr(a.iter().map(|v| walk(v, cx)).collect()),
                 other => other.clone(),
@@ -1004,6 +1039,19 @@ fn diff_at(
                 if !matches!(yv, Json::Null) && !xs.iter().any(|(xk, _)| xk == k) {
                     out.push(format!("{path}/{k}: (missing) != {}", short(yv)));
                 }
+            }
+        }
+        (Json::Arr(xs), Json::Arr(ys))
+            if (path.ends_with("/map") || path.ends_with("/set"))
+                && std::env::var("ELK_MAPSORT").is_ok()
+                && xs.len() == ys.len() =>
+        {
+            let mut xs: Vec<String> = xs.iter().map(|x| x.to_string()).collect();
+            let mut ys: Vec<String> = ys.iter().map(|x| x.to_string()).collect();
+            xs.sort();
+            ys.sort();
+            if xs != ys {
+                out.push(format!("{path}: {} != {} (sorted)", short(e), short(a)));
             }
         }
         (Json::Arr(xs), Json::Arr(ys)) => {
