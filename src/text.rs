@@ -357,6 +357,8 @@ pub(crate) fn arial_bbox_extent(line: &str, font_size: f64) -> (f64, f64) {
         let (advance, (x0, x1)) = match i.filter(|&i| i < m::REGULAR_ADVANCE.len()) {
             Some(i) => (f64::from(m::REGULAR_ADVANCE[i]), s::ARIAL_HEXTENT[i]),
             None if (0x200B..=0x200D).contains(&code) || code == 0xFEFF => (0.0, (0, 0)),
+            // The `fi` and `fl` ligatures (Mermaid's entity markers use `ﬂ`).
+            None if code == 0xFB01 || code == 0xFB02 => (1024.0, (0, 0)),
             None if code >= 0x2E80 => (2048.0, (0, 0)),
             None => (1139.0, (0, 0)),
         };

@@ -1,914 +1,1457 @@
-use std::collections::HashMap;
-use std::fmt::Write;
+//! XY chart rendering, after Mermaid 12.3's `xychartRenderer.ts` and its
+//! `chartBuilder` (orchestrator, axes, plots, title and legend).
 
-use super::{Axis, Domain, Orientation, PlotKind, Position, XYChart};
+use std::f64::consts::PI;
+
+use super::{Domain, Orientation, PlotKind, Position, XYChart};
 use crate::config::Value;
-use crate::dom::{escape_text, js_num};
+use crate::doc;
+use crate::dom::{js_num, Dom, NodeId};
 use crate::source::decode_entity_markers;
-use crate::svg::{esc, safe_css_value, Decimal};
-use crate::text::{arial_width, layout_units, FontStyle};
+use crate::styles::{stylesheet, user_styles, StyleOptions};
+use crate::text::arial_bbox_width;
+use crate::theme::{Theme, V};
 use crate::RenderOptions;
 
-/// Renders a parsed XY chart as a standalone SVG.
-pub fn render(chart: &XYChart, options: &RenderOptions) -> String {
-    let get = |key| chart.config.lookup("xyChart", key);
-    let number = |key, fallback| bounded(get(key).and_then(Value::as_f64), fallback, 0.0, 1e6);
-    let width = bounded(get("width").and_then(Value::as_f64), 700.0, 1.0, 1e6);
-    let enabled = |key, fallback| get(key).and_then(Value::as_bool).unwrap_or(fallback);
-    let height = bounded(get("height").and_then(Value::as_f64), 500.0, 1.0, 1e6);
-    let reserved = bounded(
-        get("plotReservedSpacePercent").and_then(Value::as_f64),
-        50.0,
-        30.0,
-        100.0,
-    ) / 100.0;
-    let theme = Theme::new(chart);
-    let horizontal = chart.orientation == Orientation::Horizontal;
-    let mut free_width = width - (width * reserved).floor();
-    let mut free_height = height - (height * reserved).floor();
-    let font_size = number("titleFontSize", 20.0);
-    let title_padding = number("titlePadding", 10.0);
-    let title_height = if enabled("showTitle", true)
-        && !chart.title.is_empty()
-        && text_height(font_size) + title_padding * 2.0 <= free_height
-    {
-        text_height(font_size) + title_padding * 2.0
-    } else {
-        0.0
-    };
-    free_height -= title_height;
+/// `XYChartAxisConfig`, with Mermaid's defaults.
+struct AxisConfig {
+    show_label: bool,
+    label_font_size: f64,
+    label_padding: f64,
+    show_title: bool,
+    title_font_size: f64,
+    title_padding: f64,
+    show_tick: bool,
+    tick_length: f64,
+    tick_width: f64,
+    show_axis_line: bool,
+    axis_line_width: f64,
+    label_rotation: f64,
+}
 
-    let mut x_axis = AxisLayout::new(
-        &chart.x_axis,
-        if horizontal { Side::Left } else { Side::Bottom },
-        get("xAxis"),
-    );
-    let mut y_axis = AxisLayout::new(
-        &chart.y_axis,
-        if horizontal { Side::Top } else { Side::Left },
-        get("yAxis"),
-    );
-    x_axis.reserve(&mut free_width, &mut free_height);
-    y_axis.reserve(&mut free_width, &mut free_height);
-    let legend_font = number("legendFontSize", 14.0);
-    let legend_pad = number("legendPadding", 10.0);
-    let mut named: Vec<_> = chart
-        .plots
-        .iter()
-        .enumerate()
-        .filter(|(_, p)| !p.title.is_empty())
-        .collect();
-    let mut legend_width = 0.0;
-    let mut legend_height = 0.0;
-    if enabled("showLegend", true) && !named.is_empty() {
-        legend_width = legend_pad * 2.0
-            + legend_font * 1.1
-            + named
-                .iter()
-                .map(|(_, p)| text_width(&p.title, legend_font))
-                .fold(0.0, f64::max);
-        legend_height = legend_pad * 2.0 + legend_font * (1.5 * named.len() as f64 - 0.5);
-    }
-    if legend_width > free_width
-        || legend_height > (height * reserved).floor()
-        || legend_width == 0.0
-    {
-        named.clear();
-        legend_width = 0.0;
-        legend_height = 0.0;
-    }
-    let plot = if horizontal {
-        Box2 {
-            x: x_axis.space,
-            y: title_height + y_axis.space,
-            w: width - x_axis.space - legend_width,
-            h: height - title_height - y_axis.space,
-        }
-    } else {
-        Box2 {
-            x: y_axis.space,
-            y: title_height,
-            w: width - y_axis.space - legend_width,
-            h: height - title_height - x_axis.space,
-        }
-    };
-    let horizontal_range = (plot.x, plot.x + plot.w);
-    let vertical_range = (plot.y, plot.y + plot.h);
-    if horizontal {
-        x_axis.range = vertical_range;
-        y_axis.range = horizontal_range;
-    } else {
-        x_axis.range = horizontal_range;
-        y_axis.range = vertical_range;
-    }
-    if chart.plots.iter().any(|p| p.kind == PlotKind::Bar)
-        && x_axis.tick_distance() * 0.7 > x_axis.padding * 2.0
-    {
-        x_axis.padding = (x_axis.tick_distance() * 0.35).floor();
-    }
-    let bar_size = (x_axis.padding * 2.0).min(x_axis.tick_distance()) * 0.95;
+/// `XYChartConfig`, with Mermaid's defaults.
+struct Config {
+    width: f64,
+    height: f64,
+    title_font_size: f64,
+    title_padding: f64,
+    show_data_label: bool,
+    show_data_label_outside_bar: bool,
+    show_title: bool,
+    show_legend: bool,
+    legend_font_size: f64,
+    legend_padding: f64,
+    x_axis: AxisConfig,
+    y_axis: AxisConfig,
+    horizontal: bool,
+    plot_reserved_space_percent: f64,
+}
 
-    let id = esc(&options.id_prefix);
-    let mut out = format!(
-        r#"<svg id="{id}" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width: {width}px;" viewBox="0 0 {width} {height}" role="graphics-document document" aria-roledescription="xychart""#
-    );
-    if !chart.acc_descr.is_empty() {
-        let _ = write!(out, r#" aria-describedby="chart-desc-{id}""#);
+impl Config {
+    fn new(chart: &XYChart) -> Self {
+        let raw = chart.config.raw.as_ref();
+        let get = |key: &str| raw.and_then(|r| r.path(&format!("xyChart.{key}")));
+        let num = |key: &str, d: f64| get(key).and_then(Value::as_f64).unwrap_or(d);
+        let flag = |key: &str, d: bool| get(key).and_then(Value::as_bool).unwrap_or(d);
+        let axis = |name: &str| {
+            let num = |key: &str, d: f64| num(&format!("{name}.{key}"), d);
+            let flag = |key: &str, d: bool| flag(&format!("{name}.{key}"), d);
+            AxisConfig {
+                show_label: flag("showLabel", true),
+                label_font_size: num("labelFontSize", 14.0),
+                label_padding: num("labelPadding", 5.0),
+                show_title: flag("showTitle", true),
+                title_font_size: num("titleFontSize", 16.0),
+                title_padding: num("titlePadding", 5.0),
+                show_tick: flag("showTick", true),
+                tick_length: num("tickLength", 5.0),
+                tick_width: num("tickWidth", 2.0),
+                show_axis_line: flag("showAxisLine", true),
+                axis_line_width: num("axisLineWidth", 2.0),
+                label_rotation: num("labelRotation", 0.0),
+            }
+        };
+        Config {
+            width: num("width", 700.0),
+            height: num("height", 500.0),
+            title_font_size: num("titleFontSize", 20.0),
+            title_padding: num("titlePadding", 10.0),
+            show_data_label: flag("showDataLabel", false),
+            show_data_label_outside_bar: flag("showDataLabelOutsideBar", false),
+            show_title: flag("showTitle", true),
+            show_legend: flag("showLegend", true),
+            legend_font_size: num("legendFontSize", 14.0),
+            legend_padding: num("legendPadding", 10.0),
+            x_axis: axis("xAxis"),
+            y_axis: axis("yAxis"),
+            horizontal: chart.orientation == Orientation::Horizontal,
+            plot_reserved_space_percent: num("plotReservedSpacePercent", 50.0),
+        }
     }
-    if !chart.acc_title.is_empty() {
-        let _ = write!(out, r#" aria-labelledby="chart-title-{id}""#);
-    }
-    out.push('>');
-    if !chart.acc_title.is_empty() {
-        let _ = write!(out, r#"<title id="chart-title-{id}">"#);
-        svg_text(&mut out, &chart.acc_title);
-        out.push_str("</title>");
-    }
-    if !chart.acc_descr.is_empty() {
-        let _ = write!(out, r#"<desc id="chart-desc-{id}">"#);
-        svg_text(&mut out, &chart.acc_descr);
-        out.push_str("</desc>");
-    }
-    let _ = write!(
-        out,
-        r#"<g class="main" font-family="{}"><rect width="{width}" height="{height}" class="background" fill="{}"></rect>"#,
-        esc(theme.font),
-        theme.color("backgroundColor", theme.background)
-    );
+}
 
-    if title_height > 0.0 {
-        let half = text_width(&chart.title, font_size).min(width) / 2.0;
-        let x = (plot.x + plot.w / 2.0).clamp(half, width - half);
-        out.push_str(r#"<g class="chart-title">"#);
-        Text {
-            x,
-            y: title_height / 2.0,
-            font_size,
-            fill: theme.color("titleColor", theme.text),
-            ..Text::default()
+/// `XYChartThemeConfig`: the default theme's `xyChart` variables with the
+/// current theme's merged over them (`cleanAndMerge`).
+struct ThemeConfig {
+    vars: V,
+}
+
+impl ThemeConfig {
+    fn new(theme: &Theme) -> Self {
+        let defaults = Theme::compute("default", None).expect("default theme");
+        ThemeConfig {
+            vars: merge(defaults.get("xyChart"), theme.get("xyChart")),
         }
-        .write(&mut out, &chart.title);
-        out.push_str("</g>");
     }
-    if !chart.plots.is_empty() {
-        out.push_str(r#"<g class="plot">"#);
+
+    fn get(&self, key: &str) -> String {
+        self.vars.get(key).to_js_string()
     }
-    for (idx, series) in chart.plots.iter().enumerate() {
-        let points: Vec<_> = series
-            .points
-            .iter()
-            .filter_map(|point| {
-                let x = x_axis.scale(&point.x)?;
-                let y = y_axis.scale(&Position::Number(point.y))?;
-                Some((if horizontal { (y, x) } else { (x, y) }, point))
-            })
-            .collect();
-        if points.is_empty() {
-            continue;
-        }
-        let color = theme.palette[idx % theme.palette.len()];
-        match series.kind {
-            PlotKind::Line => {
-                let _ = write!(out, r#"<g class="line-plot-{idx}">"#);
-                let mut line = String::new();
-                for (i, ((x, y), _)) in points.iter().enumerate() {
-                    let _ = write!(
-                        line,
-                        "{}{},{}",
-                        if i == 0 { 'M' } else { 'L' },
-                        path_num(*x),
-                        path_num(*y)
-                    );
+}
+
+/// `cleanAndMerge(a, b)`: `b` deep-merged over `a`, undefined values skipped.
+fn merge(a: V, b: V) -> V {
+    match (a, b) {
+        (V::Obj(a), V::Obj(b)) => {
+            let mut out: Vec<(String, V)> = (*a).clone();
+            for (k, v) in b.iter() {
+                if matches!(v, V::Undef) {
+                    continue;
                 }
-                if points.len() == 1 {
-                    line.push('Z');
-                }
-                path(&mut out, &line, color, 2.0);
-                if points.iter().any(|(_, point)| !point.label.is_empty()) {
-                    out.push_str(r#"<g class="labels">"#);
-                    for ((x, y), point) in points.iter().filter(|(_, p)| !p.label.is_empty()) {
-                        let item = if horizontal {
-                            Text {
-                                x: x + 10.0,
-                                y: *y,
-                                anchor: "start",
-                                ..Text::default()
-                            }
-                        } else {
-                            Text {
-                                x: *x,
-                                y: y - 10.0,
-                                ..Text::default()
-                            }
-                        };
-                        Text {
-                            fill: color,
-                            font_size: 12.0,
-                            ..item
-                        }
-                        .write(&mut out, &point.label);
-                    }
-                    out.push_str("</g>");
+                match out.iter_mut().find(|(x, _)| x == k) {
+                    Some(slot) => slot.1 = merge(slot.1.clone(), v.clone()),
+                    None => out.push((k.clone(), v.clone())),
                 }
             }
-            PlotKind::Bar => {
-                let _ = write!(out, r#"<g class="bar-plot-{idx}">"#);
-                let mut labels = Vec::new();
-                for ((x, y), point) in points {
-                    let rect = if horizontal {
-                        Box2 {
-                            x: plot.x,
-                            y: y - bar_size / 2.0,
-                            w: (x - plot.x).max(0.0),
-                            h: bar_size,
-                        }
-                    } else {
-                        Box2 {
-                            x: x - bar_size / 2.0,
-                            y,
-                            w: bar_size,
-                            h: (plot.y + plot.h - y).max(0.0),
-                        }
-                    };
-                    rect.write(&mut out, color);
-                    if enabled("showDataLabel", false) && rect.w > 0.0 && rect.h > 0.0 {
-                        labels.push((rect, js_num(point.y)));
-                    }
-                }
-                bar_labels(
-                    &mut out,
-                    &labels,
-                    horizontal,
-                    enabled("showDataLabelOutsideBar", false),
-                    theme.color("dataLabelColor", theme.text),
-                );
+            V::Obj(out.into())
+        }
+        (a, V::Undef) => a,
+        (_, b) => b,
+    }
+}
+
+/// `TextDimensionCalculatorWithFont.getMaxDimension`: the largest
+/// `getBoundingClientRect` of each text in a `<tspan>`, set in Arial
+/// (Liberation Sans, the fallback of Mermaid's Trebuchet MS) at `size`.
+fn max_dimension<S: AsRef<str>>(texts: &[S], size: f64) -> (f64, f64) {
+    let (mut width, mut height) = (0.0_f64, 0.0_f64);
+    for t in texts {
+        let (w, h) = tspan_rect(t.as_ref(), size);
+        width = width.max(w);
+        height = height.max(h);
+    }
+    (width, height)
+}
+
+/// The size `getBoundingClientRect` reports for a `<tspan y="0.9em"
+/// dy="1em">` of the oracle page's hidden group (at page offset 8, 8): the
+/// edges are single-precision page coordinates, so the size picks up their
+/// rounding.
+fn tspan_rect(text: &str, size: f64) -> (f64, f64) {
+    use crate::font_metrics_svg as m;
+    if text.is_empty() {
+        return (0.0, 0.0);
+    }
+    let width = arial_bbox_width(text, size);
+    let s = size / 2048.0;
+    let mut top = -(m::ARIAL_ASCENT * s).round();
+    let mut bottom = (m::ARIAL_DESCENT * s).round();
+    for c in text.chars() {
+        if let Some(&(y_min, y_max)) = (c as u32)
+            .checked_sub(32)
+            .and_then(|i| m::ARIAL_EXTENT.get(i as usize))
+        {
+            if y_min != 0 || y_max != 0 {
+                top = top.min((-f64::from(y_max) * s).floor());
+                bottom = bottom.max((-f64::from(y_min) * s).ceil());
             }
         }
-        out.push_str("</g>");
     }
-    if !chart.plots.is_empty() {
-        out.push_str("</g>");
+    if text.chars().all(|c| c == ' ') {
+        bottom = top;
     }
-    let (x_axis_box, y_axis_box) = if horizontal {
-        (
-            Box2 {
-                x: 0.0,
-                y: plot.y,
-                w: x_axis.space,
-                h: plot.h,
-            },
-            Box2 {
-                x: plot.x,
-                y: title_height,
-                w: plot.w,
-                h: y_axis.space,
-            },
-        )
-    } else {
-        (
-            Box2 {
-                x: plot.x,
-                y: plot.y + plot.h,
-                w: plot.w,
-                h: x_axis.space,
-            },
-            Box2 {
-                x: 0.0,
-                y: plot.y,
-                w: y_axis.space,
-                h: plot.h,
-            },
-        )
-    };
-    x_axis.write(&mut out, x_axis_box, "xAxis", &theme);
-    y_axis.write(&mut out, y_axis_box, "yAxis", &theme);
-    if !named.is_empty() {
-        let start_x = plot.x + plot.w + legend_pad;
-        let start_y = plot.y + ((plot.h - legend_height) / 2.0).max(0.0) + legend_pad;
-        let marker = legend_font * 0.75;
-        let row = legend_font * 1.5;
-        out.push_str(r#"<g class="legend"><g class="markers">"#);
-        for (i, (index, series)) in named.iter().enumerate() {
-            let top = start_y + i as f64 * row;
-            let color = theme.palette[index % theme.palette.len()];
-            match series.kind {
-                PlotKind::Bar => Box2 {
-                    x: start_x,
-                    y: top,
-                    w: marker,
-                    h: marker,
-                }
-                .write(&mut out, color),
-                PlotKind::Line => segment(
-                    &mut out,
-                    (start_x, top + marker / 2.0),
-                    (start_x + marker, top + marker / 2.0),
-                    color,
-                    2.0,
-                ),
-            }
-        }
-        out.push_str(r#"</g><g class="label">"#);
-        for (i, (_, series)) in named.iter().enumerate() {
-            Text {
-                x: start_x + marker + legend_font * 0.35,
-                y: start_y + i as f64 * row + marker / 2.0,
-                font_size: legend_font,
-                fill: theme.color("legendTextColor", theme.text),
-                anchor: "start",
-                ..Text::default()
-            }
-            .write(&mut out, &series.title);
-        }
-        out.push_str("</g></g>");
-    }
-    out.push_str("</g></svg>");
-    out
+    // Chromium's single-precision layout: `0.9em + 1em - ascent + 8`.
+    let size32 = size as f32;
+    let y = 0.9_f32 * size32 + size32 + top as f32 + 8.0;
+    let height = f64::from(y + (bottom - top) as f32) - f64::from(y);
+    (f64::from(8.0 + width as f32) - 8.0, height)
+}
+
+#[derive(Default, Clone, Copy)]
+struct Rect {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Side {
+enum AxisPosition {
     Left,
-    Top,
     Bottom,
+    Top,
 }
 
-struct AxisLayout<'a> {
-    data: &'a Axis,
-    config: Option<&'a Value>,
-    side: Side,
-    range: (f64, f64),
-    ticks: Vec<(Position, String)>,
-    categories: HashMap<&'a str, usize>,
-    space: f64,
-    padding: f64,
-    label_width: f64,
-    show_line: bool,
+enum Scale {
+    /// A d3 `scaleBand` over the categories (duplicates collapse).
+    Band {
+        categories: Vec<String>,
+        unique: Vec<String>,
+    },
+    /// A d3 `scaleLinear` over `[min, max]`.
+    Linear { domain: [f64; 2] },
+}
+
+/// What Mermaid's renderer draws: a list of shapes, each in a nested group.
+enum Shape {
+    Rect(Vec<RectElem>),
+    Text(Vec<TextElem>),
+    Path(Vec<PathElem>),
+}
+
+struct Drawable {
+    groups: Vec<String>,
+    shape: Shape,
+}
+
+struct RectElem {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    fill: String,
+    stroke_width: f64,
+    stroke_fill: String,
+}
+
+struct TextElem {
+    x: f64,
+    y: f64,
+    text: String,
+    fill: String,
+    vertical_top: bool,
+    horizontal: &'static str,
+    font_size: f64,
+    rotation: f64,
+}
+
+struct PathElem {
+    path: String,
+    fill: Option<String>,
+    stroke_width: f64,
+    stroke_fill: String,
+}
+
+fn drawable(groups: &[&str], shape: Shape) -> Drawable {
+    Drawable {
+        groups: groups.iter().map(|s| s.to_string()).collect(),
+        shape,
+    }
+}
+
+/// Mermaid's `BaseAxis` with its `BandAxis` and `LinearAxis` subclasses.
+struct Axis<'a> {
+    config: &'a AxisConfig,
+    title: String,
+    scale: Scale,
+    title_color: String,
+    label_color: String,
+    tick_color: String,
+    line_color: String,
+    rect: Rect,
+    position: AxisPosition,
+    range: [f64; 2],
+    show_title: bool,
     show_label: bool,
     show_tick: bool,
-    show_title: bool,
+    show_axis_line: bool,
+    outer_padding: f64,
+    title_text_height: f64,
+    rotation: f64,
 }
 
-impl<'a> AxisLayout<'a> {
-    fn new(data: &'a Axis, side: Side, config: Option<&'a Value>) -> Self {
-        let mut categories = HashMap::new();
-        let ticks = match &data.domain {
-            Domain::Categories(values) => values
-                .iter()
-                .map(|value| {
-                    let next = categories.len();
-                    categories.entry(value.as_str()).or_insert(next);
-                    (Position::Category(value.clone()), value.clone())
-                })
-                .collect(),
-            Domain::Range { min, max } => linear_ticks(side, *min, *max)
-                .into_iter()
-                .map(|n| (Position::Number(n), js_num(n)))
-                .collect(),
+impl<'a> Axis<'a> {
+    fn new(
+        domain: &Domain,
+        title: &str,
+        config: &'a AxisConfig,
+        theme: &ThemeConfig,
+        prefix: &str,
+    ) -> Self {
+        let scale = match domain {
+            Domain::Categories(categories) => {
+                let mut unique: Vec<String> = Vec::new();
+                for c in categories {
+                    if !unique.contains(c) {
+                        unique.push(c.clone());
+                    }
+                }
+                Scale::Band {
+                    categories: categories.clone(),
+                    unique,
+                }
+            }
+            Domain::Range { min, max } => Scale::Linear {
+                domain: [*min, *max],
+            },
         };
-        Self {
-            data,
+        let r = config.label_rotation;
+        Axis {
             config,
-            side,
-            ticks,
-            categories,
-            range: (0.0, 0.0),
-            space: 0.0,
-            padding: 0.0,
-            label_width: 0.0,
-            show_line: false,
+            title: title.to_string(),
+            scale,
+            title_color: theme.get(&format!("{prefix}AxisTitleColor")),
+            label_color: theme.get(&format!("{prefix}AxisLabelColor")),
+            tick_color: theme.get(&format!("{prefix}AxisTickColor")),
+            line_color: theme.get(&format!("{prefix}AxisLineColor")),
+            rect: Rect::default(),
+            position: AxisPosition::Left,
+            range: [0.0, 10.0],
+            show_title: false,
             show_label: false,
             show_tick: false,
-            show_title: false,
-        }
-    }
-
-    fn num(&self, key: &str, fallback: f64) -> f64 {
-        bounded(
-            self.config.and_then(|c| c.get(key)).and_then(Value::as_f64),
-            fallback,
-            0.0,
-            1e6,
-        )
-    }
-
-    fn enabled(&self, key: &str) -> bool {
-        self.config
-            .and_then(|c| c.get(key))
-            .and_then(Value::as_bool)
-            .unwrap_or(true)
-    }
-
-    fn rotation(&self) -> f64 {
-        if self.side == Side::Bottom {
-            bounded(
-                self.config
-                    .and_then(|c| c.get("labelRotation"))
-                    .and_then(Value::as_f64),
-                0.0,
-                -90.0,
-                90.0,
-            )
-        } else {
-            0.0
-        }
-    }
-
-    fn reserve(&mut self, w: &mut f64, h: &mut f64) {
-        let side = self.side;
-        let label_size = self.num("labelFontSize", 14.0);
-        let label_height = if self.ticks.is_empty() {
-            0.0
-        } else {
-            text_height(label_size)
-        };
-        self.label_width = self
-            .ticks
-            .iter()
-            .map(|(_, value)| text_width(value, label_size))
-            .fold(0.0, f64::max);
-        let angle = self.rotation().to_radians();
-        let full_width = *w;
-        let full_height = *h;
-        let available = if side == Side::Left { w } else { h };
-        let line = self.num("axisLineWidth", 2.0);
-        let label_pad = self.num("labelPadding", 5.0);
-        let tick = self.num("tickLength", 5.0);
-        let title =
-            text_height(self.num("titleFontSize", 16.0)) + self.num("titlePadding", 5.0) * 2.0;
-        let initial = *available;
-        if self.enabled("showAxisLine") && *available > line {
-            self.show_line = true;
-            *available -= line;
-        }
-        if self.enabled("showLabel") {
-            let labels = if side == Side::Left {
-                self.padding = (label_height / 2.0).min(full_height * 0.2);
-                self.label_width
+            show_axis_line: false,
+            outer_padding: 0.0,
+            title_text_height: 0.0,
+            rotation: if (-90.0..=90.0).contains(&r) {
+                (r * PI) / 180.0
             } else {
-                self.padding = (self.label_width / 2.0).min(full_width * 0.2);
-                label_height.max(
-                    (angle.sin() * self.label_width).abs() + (angle.cos() * label_height).abs(),
-                )
-            } + label_pad * 2.0;
-            if *available >= labels {
-                self.show_label = true;
-                *available -= labels;
+                0.0
+            },
+        }
+    }
+
+    fn set_range(&mut self, range: [f64; 2]) {
+        self.range = range;
+        if self.position == AxisPosition::Left {
+            self.rect.height = range[1] - range[0];
+        } else {
+            self.rect.width = range[1] - range[0];
+        }
+    }
+
+    fn get_range(&self) -> [f64; 2] {
+        [
+            self.range[0] + self.outer_padding,
+            self.range[1] - self.outer_padding,
+        ]
+    }
+
+    fn set_position(&mut self, position: AxisPosition) {
+        self.position = position;
+        self.set_range(self.range);
+    }
+
+    /// The linear scale's domain as `recalculateScale` sets it: reversed on
+    /// a left axis, since SVG's y grows downwards.
+    fn linear_domain(&self, domain: [f64; 2]) -> [f64; 2] {
+        if self.position == AxisPosition::Left {
+            [domain[1], domain[0]]
+        } else {
+            domain
+        }
+    }
+
+    fn tick_values(&self) -> Vec<Tick> {
+        match &self.scale {
+            Scale::Band { categories, .. } => categories
+                .iter()
+                .map(|c| Tick::Category(c.clone()))
+                .collect(),
+            Scale::Linear { domain } => {
+                let [a, b] = self.linear_domain(*domain);
+                ticks(a, b, 10.0).into_iter().map(Tick::Number).collect()
             }
         }
-        if self.enabled("showTick") && *available >= tick {
-            self.show_tick = true;
-            *available -= tick;
+    }
+
+    fn scale_category(&self, value: &str) -> f64 {
+        match &self.scale {
+            Scale::Band { unique, .. } => {
+                let [r0, r1] = self.get_range();
+                match unique.iter().position(|c| c == value) {
+                    Some(i) => band_position(unique.len(), r0, r1, i),
+                    None => r0,
+                }
+            }
+            Scale::Linear { .. } => self.scale_number(value.parse().unwrap_or(f64::NAN)),
         }
-        if self.enabled("showTitle") && !self.data.title.is_empty() && *available >= title {
-            self.show_title = true;
-            *available -= title;
+    }
+
+    fn scale_number(&self, value: f64) -> f64 {
+        match &self.scale {
+            Scale::Band { .. } => self.scale_category(&js_num(value)),
+            Scale::Linear { domain } => {
+                let [d0, d1] = self.linear_domain(*domain);
+                let [r0, r1] = self.get_range();
+                linear(d0, d1, r0, r1, value)
+            }
         }
-        self.space = initial - *available;
+    }
+
+    fn scale_tick(&self, tick: &Tick) -> f64 {
+        match tick {
+            Tick::Category(c) => self.scale_category(c),
+            Tick::Number(n) => self.scale_number(*n),
+        }
+    }
+
+    fn scale_position(&self, p: &Position) -> f64 {
+        match p {
+            Position::Category(c) => self.scale_category(c),
+            Position::Number(n) => match &self.scale {
+                Scale::Band { .. } => self.scale_category(&js_num(*n)),
+                Scale::Linear { .. } => self.scale_number(*n),
+            },
+        }
     }
 
     fn tick_distance(&self) -> f64 {
-        let (min, max) = self.padded_range();
-        (max - min).abs() / self.ticks.len().max(1) as f64
+        let range = self.get_range();
+        (range[0] - range[1]).abs() / self.tick_values().len() as f64
     }
 
-    fn padded_range(&self) -> (f64, f64) {
-        (self.range.0 + self.padding, self.range.1 - self.padding)
+    fn label_dimension(&self) -> (f64, f64) {
+        let labels: Vec<String> = self.tick_values().iter().map(Tick::to_text).collect();
+        max_dimension(&labels, self.config.label_font_size)
     }
 
-    fn scale(&self, value: &Position) -> Option<f64> {
-        let (from, to) = self.padded_range();
-        let pos = match (&self.data.domain, value) {
-            (Domain::Categories(_), Position::Category(value)) => {
-                self.categories.get(value.as_str()).map_or(from, |&index| {
-                    if self.categories.len() < 2 {
-                        (from + to) / 2.0
-                    } else {
-                        from + index as f64 * (to - from) / (self.categories.len() - 1) as f64
-                    }
-                })
-            }
-            (Domain::Range { min, max }, Position::Number(value)) => {
-                let (min, max) = if self.side == Side::Left {
-                    (*max, *min)
-                } else {
-                    (*min, *max)
-                };
-                let ratio = if min == max {
-                    0.5
-                } else {
-                    (value - min) / (max - min)
-                };
-                from * (1.0 - ratio) + to * ratio
-            }
-            _ => return None,
-        };
-        pos.is_finite().then_some(pos)
-    }
-
-    fn write(&self, out: &mut String, rect: Box2, key: &str, theme: &Theme<'_>) {
-        if !(self.show_line
-            || self.show_title
-            || self.show_label && !self.ticks.is_empty()
-            || self.show_tick && !self.ticks.is_empty())
-        {
-            return;
+    fn recalculate_outer_padding_to_draw_bar(&mut self) {
+        let distance = self.tick_distance();
+        if 0.7 * distance > self.outer_padding * 2.0 {
+            self.outer_padding = ((0.7 * distance) / 2.0).floor();
         }
-        let group = match self.side {
-            Side::Left => "left-axis",
-            Side::Top => "top-axis",
-            Side::Bottom => "bottom-axis",
-        };
-        let color = |suffix: &str| theme.color(&format!("{key}{suffix}Color"), theme.text);
-        let line = if self.show_line {
-            self.num("axisLineWidth", 2.0)
+    }
+
+    fn calculate_space_horizontally(&mut self, width: f64, height: f64) {
+        let c = self.config;
+        let mut available = height;
+        if c.show_axis_line && available > c.axis_line_width {
+            available -= c.axis_line_width;
+            self.show_axis_line = true;
+        }
+        if c.show_label {
+            let (w, h) = self.label_dimension();
+            let max_padding = 0.2 * width;
+            self.outer_padding = (w / 2.0).min(max_padding);
+            let mut required = h;
+            if self.position == AxisPosition::Bottom && self.rotation != 0.0 {
+                required =
+                    required.max((self.rotation.sin() * w).abs() + (self.rotation.cos() * h).abs());
+            }
+            required += c.label_padding * 2.0;
+            if required <= available {
+                available -= required;
+                self.show_label = true;
+            }
+        }
+        if c.show_tick && available >= c.tick_length {
+            self.show_tick = true;
+            available -= c.tick_length;
+        }
+        if c.show_title && !self.title.is_empty() {
+            let (_, h) = max_dimension(&[&self.title], c.title_font_size);
+            let required = h + c.title_padding * 2.0;
+            self.title_text_height = h;
+            if required <= available {
+                available -= required;
+                self.show_title = true;
+            }
+        }
+        self.rect.width = width;
+        self.rect.height = height - available;
+    }
+
+    fn calculate_space_vertically(&mut self, width: f64, height: f64) {
+        let c = self.config;
+        let mut available = width;
+        if c.show_axis_line && available > c.axis_line_width {
+            available -= c.axis_line_width;
+            self.show_axis_line = true;
+        }
+        if c.show_label {
+            let (w, h) = self.label_dimension();
+            let max_padding = 0.2 * height;
+            self.outer_padding = (h / 2.0).min(max_padding);
+            let required = w + c.label_padding * 2.0;
+            if required <= available {
+                available -= required;
+                self.show_label = true;
+            }
+        }
+        if c.show_tick && available >= c.tick_length {
+            self.show_tick = true;
+            available -= c.tick_length;
+        }
+        if c.show_title && !self.title.is_empty() {
+            let (_, h) = max_dimension(&[&self.title], c.title_font_size);
+            let required = h + c.title_padding * 2.0;
+            self.title_text_height = h;
+            if required <= available {
+                available -= required;
+                self.show_title = true;
+            }
+        }
+        self.rect.width = width - available;
+        self.rect.height = height;
+    }
+
+    fn calculate_space(&mut self, width: f64, height: f64) -> (f64, f64) {
+        if self.position == AxisPosition::Left {
+            self.calculate_space_vertically(width, height);
+        } else {
+            self.calculate_space_horizontally(width, height);
+        }
+        (self.rect.width, self.rect.height)
+    }
+
+    fn set_xy(&mut self, x: f64, y: f64) {
+        self.rect.x = x;
+        self.rect.y = y;
+    }
+
+    fn offset_by_rotation(&self, height: bool) -> f64 {
+        if self.rotation == 0.0 {
+            return 0.0;
+        }
+        let (w, h) = self.label_dimension();
+        (self.rotation.sin() * if height { h } else { w }) / 2.0
+    }
+
+    fn line(&self, path: String) -> PathElem {
+        PathElem {
+            path,
+            fill: None,
+            stroke_width: self.config.axis_line_width,
+            stroke_fill: self.line_color.clone(),
+        }
+    }
+
+    fn tick(&self, path: String) -> PathElem {
+        PathElem {
+            path,
+            fill: None,
+            stroke_width: self.config.tick_width,
+            stroke_fill: self.tick_color.clone(),
+        }
+    }
+
+    fn label(
+        &self,
+        text: String,
+        x: f64,
+        y: f64,
+        rotation: f64,
+        top: bool,
+        h: &'static str,
+    ) -> TextElem {
+        TextElem {
+            x,
+            y,
+            text,
+            fill: self.label_color.clone(),
+            vertical_top: top,
+            horizontal: h,
+            font_size: self.config.label_font_size,
+            rotation,
+        }
+    }
+
+    fn title_elem(&self, x: f64, y: f64, rotation: f64) -> TextElem {
+        TextElem {
+            x,
+            y,
+            text: self.title.clone(),
+            fill: self.title_color.clone(),
+            vertical_top: true,
+            horizontal: "center",
+            font_size: self.config.title_font_size,
+            rotation,
+        }
+    }
+
+    fn drawables(&self) -> Vec<Drawable> {
+        let c = self.config;
+        let r = self.rect;
+        let line_w = if self.show_axis_line {
+            c.axis_line_width
         } else {
             0.0
         };
-        let tick = if self.show_tick {
-            self.num("tickLength", 5.0)
-        } else {
-            0.0
-        };
-        let label_pad = self.num("labelPadding", 5.0);
-        let title_pad = self.num("titlePadding", 5.0);
-        let title_size = self.num("titleFontSize", 16.0);
-        let bottom = rect.y + rect.h;
-        let right = rect.x + rect.w;
-        let _ = write!(out, r#"<g class="{group}">"#);
-        if self.show_line {
-            let name = if self.side == Side::Left {
-                "axisl-line"
-            } else {
-                "axis-line"
-            };
-            let (from, to) = match self.side {
-                Side::Left => ((right - line / 2.0, rect.y), (right - line / 2.0, bottom)),
-                Side::Bottom => ((rect.x, rect.y + line / 2.0), (right, rect.y + line / 2.0)),
-                Side::Top => ((rect.x, bottom - line / 2.0), (right, bottom - line / 2.0)),
-            };
-            let _ = write!(out, r#"<g class="{name}">"#);
-            segment(out, from, to, color("Line"), line);
-            out.push_str("</g>");
-        }
-        if self.show_label && !self.ticks.is_empty() {
-            out.push_str(r#"<g class="label">"#);
-            let size = self.num("labelFontSize", 14.0);
-            let rotation = self.rotation();
-            let sin = rotation.to_radians().sin();
-            for (value, label) in &self.ticks {
-                let Some(pos) = self.scale(value) else {
-                    continue;
-                };
-                let geometry = match self.side {
-                    Side::Left => Text {
-                        x: right - label_pad - tick - line,
-                        y: pos,
-                        anchor: "end",
-                        ..Text::default()
-                    },
-                    Side::Top => Text {
-                        x: pos,
-                        y: rect.y
-                            + label_pad
-                            + if self.show_title {
-                                text_height(title_size) + title_pad * 2.0
-                            } else {
-                                0.0
-                            },
-                        baseline: "text-before-edge",
-                        ..Text::default()
-                    },
-                    Side::Bottom => Text {
-                        x: pos + sin * text_height(size) / 2.0,
-                        y: rect.y + label_pad + tick + line + (sin * self.label_width / 2.0).abs(),
-                        baseline: "text-before-edge",
-                        rotation,
-                        ..Text::default()
-                    },
-                };
-                Text {
-                    font_size: size,
-                    fill: color("Label"),
-                    ..geometry
+        let tick_l = if self.show_tick { c.tick_length } else { 0.0 };
+        let ticks = self.tick_values();
+        let mut out = Vec::new();
+        match self.position {
+            AxisPosition::Left => {
+                if self.show_axis_line {
+                    let x = r.x + r.width - c.axis_line_width / 2.0;
+                    let path = format!(
+                        "M {},{} L {},{}",
+                        js_num(x),
+                        js_num(r.y),
+                        js_num(x),
+                        js_num(r.y + r.height)
+                    );
+                    out.push(drawable(
+                        &["left-axis", "axisl-line"],
+                        Shape::Path(vec![self.line(path)]),
+                    ));
                 }
-                .write(out, label);
+                if self.show_label {
+                    let x = r.x + r.width
+                        - if self.show_label {
+                            c.label_padding
+                        } else {
+                            0.0
+                        }
+                        - tick_l
+                        - line_w;
+                    let data = ticks
+                        .iter()
+                        .map(|t| {
+                            self.label(t.to_text(), x, self.scale_tick(t), 0.0, false, "right")
+                        })
+                        .collect();
+                    out.push(drawable(&["left-axis", "label"], Shape::Text(data)));
+                }
+                if self.show_tick {
+                    let x = r.x + r.width - line_w;
+                    let data = ticks
+                        .iter()
+                        .map(|t| {
+                            let y = js_num(self.scale_tick(t));
+                            self.tick(format!(
+                                "M {},{y} L {},{y}",
+                                js_num(x),
+                                js_num(x - c.tick_length)
+                            ))
+                        })
+                        .collect();
+                    out.push(drawable(&["left-axis", "ticks"], Shape::Path(data)));
+                }
+                if self.show_title {
+                    let t = self.title_elem(r.x + c.title_padding, r.y + r.height / 2.0, 270.0);
+                    out.push(drawable(&["left-axis", "title"], Shape::Text(vec![t])));
+                }
             }
-            out.push_str("</g>");
-        }
-        if self.show_tick && !self.ticks.is_empty() {
-            out.push_str(r#"<g class="ticks">"#);
-            for (value, _) in &self.ticks {
-                let Some(pos) = self.scale(value) else {
-                    continue;
-                };
-                let (start, end) = match self.side {
-                    Side::Left => ((right - line, pos), (right - line - tick, pos)),
-                    Side::Bottom => ((pos, rect.y + line), (pos, rect.y + line + tick)),
-                    Side::Top => ((pos, bottom - line), (pos, bottom - line - tick)),
-                };
-                segment(out, start, end, color("Tick"), self.num("tickWidth", 2.0));
+            AxisPosition::Bottom => {
+                if self.show_axis_line {
+                    let y = r.y + c.axis_line_width / 2.0;
+                    let path = format!(
+                        "M {},{} L {},{}",
+                        js_num(r.x),
+                        js_num(y),
+                        js_num(r.x + r.width),
+                        js_num(y)
+                    );
+                    out.push(drawable(
+                        &["bottom-axis", "axis-line"],
+                        Shape::Path(vec![self.line(path)]),
+                    ));
+                }
+                if self.show_label {
+                    let dx = self.offset_by_rotation(true);
+                    let y = r.y
+                        + c.label_padding
+                        + tick_l
+                        + line_w
+                        + self.offset_by_rotation(false).abs();
+                    let rotation = (self.rotation * 180.0) / PI;
+                    let data = ticks
+                        .iter()
+                        .map(|t| {
+                            self.label(
+                                t.to_text(),
+                                self.scale_tick(t) + dx,
+                                y,
+                                rotation,
+                                true,
+                                "center",
+                            )
+                        })
+                        .collect();
+                    out.push(drawable(&["bottom-axis", "label"], Shape::Text(data)));
+                }
+                if self.show_tick {
+                    let y = r.y + line_w;
+                    let data = ticks
+                        .iter()
+                        .map(|t| {
+                            let x = js_num(self.scale_tick(t));
+                            self.tick(format!(
+                                "M {x},{} L {x},{}",
+                                js_num(y),
+                                js_num(y + c.tick_length)
+                            ))
+                        })
+                        .collect();
+                    out.push(drawable(&["bottom-axis", "ticks"], Shape::Path(data)));
+                }
+                if self.show_title {
+                    let t = self.title_elem(
+                        self.range[0] + (self.range[1] - self.range[0]) / 2.0,
+                        r.y + r.height - c.title_padding - self.title_text_height,
+                        0.0,
+                    );
+                    out.push(drawable(&["bottom-axis", "title"], Shape::Text(vec![t])));
+                }
             }
-            out.push_str("</g>");
-        }
-        if self.show_title {
-            let (x, y, rotation) = match self.side {
-                Side::Left => (rect.x + title_pad, rect.y + rect.h / 2.0, 270.0),
-                Side::Bottom => (
-                    rect.x + rect.w / 2.0,
-                    bottom - title_pad - text_height(title_size),
-                    0.0,
-                ),
-                Side::Top => (rect.x + rect.w / 2.0, rect.y + title_pad, 0.0),
-            };
-            out.push_str(r#"<g class="title">"#);
-            Text {
-                x,
-                y,
-                rotation,
-                font_size: title_size,
-                fill: color("Title"),
-                baseline: "text-before-edge",
-                ..Text::default()
+            AxisPosition::Top => {
+                if self.show_axis_line {
+                    let y = r.y + r.height - c.axis_line_width / 2.0;
+                    let path = format!(
+                        "M {},{} L {},{}",
+                        js_num(r.x),
+                        js_num(y),
+                        js_num(r.x + r.width),
+                        js_num(y)
+                    );
+                    out.push(drawable(
+                        &["top-axis", "axis-line"],
+                        Shape::Path(vec![self.line(path)]),
+                    ));
+                }
+                if self.show_label {
+                    let y =
+                        r.y + if self.show_title {
+                            self.title_text_height + c.title_padding * 2.0
+                        } else {
+                            0.0
+                        } + c.label_padding;
+                    let data = ticks
+                        .iter()
+                        .map(|t| {
+                            self.label(t.to_text(), self.scale_tick(t), y, 0.0, true, "center")
+                        })
+                        .collect();
+                    out.push(drawable(&["top-axis", "label"], Shape::Text(data)));
+                }
+                if self.show_tick {
+                    let data = ticks
+                        .iter()
+                        .map(|t| {
+                            let x = js_num(self.scale_tick(t));
+                            self.tick(format!(
+                                "M {x},{} L {x},{}",
+                                js_num(r.y + r.height - line_w),
+                                js_num(r.y + r.height - c.tick_length - line_w)
+                            ))
+                        })
+                        .collect();
+                    out.push(drawable(&["top-axis", "ticks"], Shape::Path(data)));
+                }
+                if self.show_title {
+                    let t = self.title_elem(r.x + r.width / 2.0, r.y + c.title_padding, 0.0);
+                    out.push(drawable(&["top-axis", "title"], Shape::Text(vec![t])));
+                }
             }
-            .write(out, &self.data.title);
-            out.push_str("</g>");
         }
-        out.push_str("</g>");
+        out
     }
 }
 
-fn linear_ticks(side: Side, min: f64, max: f64) -> Vec<f64> {
-    if side == Side::Left {
-        ticks(max, min)
+enum Tick {
+    Category(String),
+    Number(f64),
+}
+
+impl Tick {
+    fn to_text(&self) -> String {
+        match self {
+            Tick::Category(c) => c.clone(),
+            Tick::Number(n) => js_num(*n),
+        }
+    }
+}
+
+/// d3's `scaleBand` with `paddingInner(1)`, `paddingOuter(0)` and
+/// `align(0.5)`: the position of the `i`-th of `n` bands over `[r0, r1]`.
+fn band_position(n: usize, r0: f64, r1: f64, i: usize) -> f64 {
+    let reverse = r1 < r0;
+    let (mut start, stop) = if reverse { (r1, r0) } else { (r0, r1) };
+    let n_f = n as f64;
+    let step = (stop - start) / (n_f - 1.0).max(1.0);
+    start += (stop - start - step * (n_f - 1.0)) * 0.5;
+    let i = if reverse { n - 1 - i } else { i };
+    start + step * i as f64
+}
+
+/// d3's `scaleLinear` from `[d0, d1]` to `[r0, r1]` (`bimap`).
+fn linear(d0: f64, d1: f64, r0: f64, r1: f64, x: f64) -> f64 {
+    let normalize = |a: f64, b: f64, x: f64| {
+        let b = b - a;
+        if b != 0.0 {
+            (x - a) / b
+        } else if b.is_nan() {
+            f64::NAN
+        } else {
+            0.5
+        }
+    };
+    let interpolate = |a: f64, b: f64, t: f64| a * (1.0 - t) + b * t;
+    if x.is_nan() {
+        return f64::NAN;
+    }
+    if d1 < d0 {
+        interpolate(r1, r0, normalize(d1, d0, x))
     } else {
-        ticks(min, max)
+        interpolate(r0, r1, normalize(d0, d1, x))
     }
 }
 
-// D3's ten-tick scale uses a step that is a power of ten times 1, 2, or 5.
-fn ticks(start: f64, stop: f64) -> Vec<f64> {
-    if !start.is_finite() || !stop.is_finite() {
+/// d3-array's `tickSpec`.
+fn tick_spec(start: f64, stop: f64, count: f64) -> (f64, f64, f64) {
+    let step = (stop - start) / count.max(0.0);
+    let power = step.log10().floor();
+    let error = step / 10f64.powf(power);
+    let factor = if error >= 50f64.sqrt() {
+        10.0
+    } else if error >= 10f64.sqrt() {
+        5.0
+    } else if error >= 2f64.sqrt() {
+        2.0
+    } else {
+        1.0
+    };
+    let (mut i1, mut i2, inc);
+    if power < 0.0 {
+        let k = 10f64.powf(-power) / factor;
+        i1 = js_round(start * k);
+        i2 = js_round(stop * k);
+        if i1 / k < start {
+            i1 += 1.0;
+        }
+        if i2 / k > stop {
+            i2 -= 1.0;
+        }
+        inc = -k;
+    } else {
+        let k = 10f64.powf(power) * factor;
+        i1 = js_round(start / k);
+        i2 = js_round(stop / k);
+        if i1 * k < start {
+            i1 += 1.0;
+        }
+        if i2 * k > stop {
+            i2 -= 1.0;
+        }
+        inc = k;
+    }
+    if i2 < i1 && (0.5..2.0).contains(&count) {
+        return tick_spec(start, stop, count * 2.0);
+    }
+    (i1, i2, inc)
+}
+
+/// d3-array's `ticks(start, stop, count)`.
+fn ticks(start: f64, stop: f64, count: f64) -> Vec<f64> {
+    if count.is_nan() || count <= 0.0 {
         return Vec::new();
     }
     if start == stop {
         return vec![start];
     }
-    let low = start.min(stop);
-    let high = start.max(stop);
-    let approximate = (high - low) / 10.0;
-    let power = approximate.log10().floor();
-    let magnitude = 10_f64.powf(power);
-    if magnitude == 0.0 || !magnitude.is_finite() {
-        return vec![start, stop];
-    }
-    let ratio = approximate / magnitude;
-    let factor = if ratio >= 50.0_f64.sqrt() {
-        10.0
-    } else if ratio >= 10.0_f64.sqrt() {
-        5.0
-    } else if ratio >= 2.0_f64.sqrt() {
-        2.0
+    let reverse = stop < start;
+    let (i1, i2, inc) = if reverse {
+        tick_spec(stop, start, count)
     } else {
-        1.0
+        tick_spec(start, stop, count)
     };
-    let (first, last, increment, reciprocal) = if power < 0.0 {
-        let inverse = 10_f64.powf(-power) / factor;
-        (
-            (low * inverse).ceil(),
-            (high * inverse).floor(),
-            inverse,
-            true,
-        )
-    } else {
-        let step = magnitude * factor;
-        ((low / step).ceil(), (high / step).floor(), step, false)
-    };
-    if !first.is_finite() || !last.is_finite() || !increment.is_finite() {
-        return vec![start, stop];
+    if i2.is_nan() || i1.is_nan() || i2 < i1 {
+        return Vec::new();
     }
-    let count = ((last - first + 1.0) as usize).min(30);
-    (0..count)
+    let n = (i2 - i1 + 1.0) as usize;
+    (0..n)
         .map(|i| {
-            let step = if start <= stop {
-                first + i as f64
+            let i = i as f64;
+            let k = if reverse { i2 - i } else { i1 + i };
+            if inc < 0.0 {
+                k / -inc
             } else {
-                last - i as f64
-            };
-            if reciprocal {
-                step / increment
-            } else {
-                step * increment
+                k * inc
             }
         })
         .collect()
 }
 
-fn bounded(value: Option<f64>, fallback: f64, min: f64, max: f64) -> f64 {
-    value
-        .filter(|n| (min..=max).contains(n))
-        .unwrap_or(fallback)
+/// JavaScript's `Math.round`.
+fn js_round(x: f64) -> f64 {
+    (x + 0.5).floor()
 }
 
-#[derive(Clone, Copy)]
-struct Box2 {
-    x: f64,
-    y: f64,
-    w: f64,
-    h: f64,
-}
-impl Box2 {
-    fn write(self, out: &mut String, color: &str) {
-        let Self { x, y, w, h } = self;
-        let _ = write!(
-            out,
-            r#"<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{color}" stroke="{color}" stroke-width="0"></rect>"#
-        );
-    }
+/// d3-path's coordinates, rounded to 3 decimals.
+fn path_num(x: f64) -> String {
+    js_num(js_round(x * 1000.0) / 1000.0)
 }
 
-struct Text<'a> {
-    x: f64,
-    y: f64,
-    fill: &'a str,
-    font_size: f64,
-    anchor: &'static str,
-    baseline: &'static str,
-    rotation: f64,
-}
-impl Default for Text<'_> {
-    fn default() -> Self {
-        Self {
-            x: 0.0,
-            y: 0.0,
-            fill: "black",
-            font_size: 14.0,
-            anchor: "middle",
-            baseline: "middle",
-            rotation: 0.0,
-        }
-    }
-}
-impl Text<'_> {
-    fn write(self, out: &mut String, text: &str) {
-        let Self {
-            x,
-            y,
-            fill,
-            font_size,
-            anchor,
-            baseline,
-            rotation,
-        } = self;
-        let _ = write!(
-            out,
-            r#"<text x="0" y="0" fill="{fill}" font-size="{font_size}" dominant-baseline="{baseline}" text-anchor="{anchor}" transform="translate({x}, {y}) rotate({rotation})">"#
-        );
-        svg_text(out, text);
-        out.push_str("</text>");
-    }
-}
+/// Renders a parsed XY chart as a standalone SVG, as Mermaid 12.3.
+pub fn render(chart: &XYChart, options: &RenderOptions) -> String {
+    let config = Config::new(chart);
+    let theme = Theme::resolve(&chart.config, "xyChart");
+    let theme_config = ThemeConfig::new(&theme);
+    let id = options.id_prefix.as_str();
+    let svg_id = format!("#{id}");
+    let style_options = StyleOptions {
+        theme: &theme,
+        look: chart.config.look.as_deref().unwrap_or("classic"),
+        svg_id: &svg_id,
+    };
+    // XY charts register no styles of their own.
+    let css = stylesheet(&style_options, "", &user_styles(&chart.config));
 
-fn path(out: &mut String, data: &str, color: &str, width: f64) {
-    let _ = write!(
-        out,
-        r#"<path d="{data}" fill="none" stroke="{color}" stroke-width="{width}"></path>"#
+    let mut dom = doc::root(id);
+    let main = dom.append(Dom::ROOT, "g");
+    dom.attr(main, "class", "main");
+    let background = dom.append(main, "rect");
+    dom.num(background, "width", config.width)
+        .num(background, "height", config.height)
+        .attr(background, "class", "background");
+    doc::configure_size(&mut dom, js_num(config.height), js_num(config.width), true);
+    dom.attr(
+        Dom::ROOT,
+        "viewBox",
+        format!("0 0 {} {}", js_num(config.width), js_num(config.height)),
     );
+    dom.attr(background, "fill", theme_config.get("backgroundColor"));
+    let tmp = dom.append(Dom::ROOT, "g");
+    dom.attr(tmp, "class", "mermaid-tmp-group");
+
+    if !chart.plots.is_empty() {
+        let shapes = build(chart, &config, &theme_config);
+        draw(&mut dom, main, &shapes, chart, &config, &theme_config);
+    }
+
+    doc::finish(
+        dom,
+        id,
+        "xychart",
+        Some(chart.acc_title.as_str()),
+        Some(chart.acc_descr.as_str()),
+        css,
+    )
 }
-fn segment(out: &mut String, (x1, y1): (f64, f64), (x2, y2): (f64, f64), color: &str, width: f64) {
-    path(out, &format!("M {x1},{y1} L {x2},{y2}"), color, width);
+
+/// The plot colors (`plotColorPalette`, comma-separated).
+fn palette(theme: &ThemeConfig) -> Vec<String> {
+    theme
+        .get("plotColorPalette")
+        .split(',')
+        .map(|c| c.trim().to_string())
+        .collect()
 }
-fn path_num(n: f64) -> Decimal {
-    Decimal(if n.abs() < f64::MAX / 1000.0 {
-        (n * 1000.0 + 0.5).floor() / 1000.0
+
+/// Mermaid's `Orchestrator`: lays the components out and lists their shapes.
+fn build(chart: &XYChart, config: &Config, theme: &ThemeConfig) -> Vec<Drawable> {
+    let colors = palette(theme);
+    let color = |i: usize| colors[if i == 0 { 0 } else { i % colors.len() }].clone();
+    let title = chart.title.clone();
+    let mut x_axis = Axis::new(
+        &chart.x_axis.domain,
+        &chart.x_axis.title,
+        &config.x_axis,
+        theme,
+        "x",
+    );
+    let mut y_axis = Axis::new(
+        &chart.y_axis.domain,
+        &chart.y_axis.title,
+        &config.y_axis,
+        theme,
+        "y",
+    );
+
+    let mut available_width = config.width;
+    let mut available_height = config.height;
+    let mut chart_width = (available_width * config.plot_reserved_space_percent / 100.0).floor();
+    let mut chart_height = (available_height * config.plot_reserved_space_percent / 100.0).floor();
+    available_width -= chart_width;
+    available_height -= chart_height;
+
+    // Title.
+    let (title_w, title_h) = max_dimension(&[&title], config.title_font_size);
+    let mut title_rect = Rect::default();
+    let mut title_width = 0.0;
+    let mut show_title = false;
+    let title_height_required = title_h + 2.0 * config.title_padding;
+    if title_height_required <= available_height && config.show_title && !title.is_empty() {
+        title_rect.width = title_w.max(config.width);
+        title_rect.height = title_height_required;
+        title_width = title_w;
+        show_title = true;
+    }
+    let title_space = title_rect.height;
+    available_height -= title_space;
+
+    // Legend (its space is computed after the axes').
+    let legend_plots: Vec<usize> = if config.show_legend {
+        (0..chart.plots.len())
+            .filter(|&i| !chart.plots[i].title.is_empty())
+            .collect()
     } else {
-        n
-    })
-}
-fn svg_text(out: &mut String, text: &str) {
-    escape_text(&decode_entity_markers(text), out);
-}
-fn text_width(text: &str, font_size: f64) -> f64 {
-    layout_units(arial_width(
-        &text.split_ascii_whitespace().collect::<Vec<_>>().join(" "),
-        font_size,
-        FontStyle::Regular,
-    ))
-}
-fn text_height(font_size: f64) -> f64 {
-    (font_size * 1.17).round()
-}
-
-fn bar_labels(
-    out: &mut String,
-    labels: &[(Box2, String)],
-    horizontal: bool,
-    outside: bool,
-    color: &str,
-) {
-    let size = labels
-        .iter()
-        .map(|(rect, label)| {
-            let estimate = label.len() as f64 * 0.7;
-            let (initial, max) = if horizontal {
-                (rect.h * 0.7, (rect.w - 10.0) / estimate)
-            } else {
-                (rect.w / estimate, rect.h - 10.0)
-            };
-            (initial - (initial - max).ceil().max(0.0)).floor()
-        })
-        .fold(f64::INFINITY, f64::min)
-        .max(1.0);
-    for (rect, label) in labels {
-        let offset = if outside { -10.0 } else { 10.0 };
-        let (x, y, anchor, baseline) = if horizontal {
-            (
-                rect.x + rect.w - offset,
-                rect.y + rect.h / 2.0,
-                if outside { "start" } else { "end" },
-                "middle",
-            )
-        } else {
-            (
-                rect.x + rect.w / 2.0,
-                rect.y + offset,
-                "middle",
-                if outside { "auto" } else { "hanging" },
-            )
-        };
-        let _ = write!(
-            out,
-            r#"<text x="{x}" y="{y}" text-anchor="{anchor}" dominant-baseline="{baseline}" fill="{color}" font-size="{size}px">"#
-        );
-        svg_text(out, label);
-        out.push_str("</text>");
-    }
-}
-
-struct Theme<'a> {
-    variables: Option<&'a Value>,
-    background: &'static str,
-    text: &'static str,
-    palette: Vec<&'a str>,
-    font: &'a str,
-}
-
-impl<'a> Theme<'a> {
-    fn new(chart: &'a XYChart) -> Self {
-        const FONT: &str = "\"trebuchet ms\", verdana, arial, sans-serif";
-        const NEO: &str = "arial, sans-serif";
-        const REDUX: &str = "\"Recursive Variable\", arial, sans-serif";
-        const DEFAULT: &str =
-            "#ECECFF,#8493A6,#FFC3A0,#DCDDE1,#B8E994,#D1A36F,#C3CDE6,#FFB6C1,#496078,#F8F3E3";
-        const DARK: &str =
-            "#3498db,#2ecc71,#e74c3c,#f1c40f,#bdc3c7,#ffffff,#34495e,#9b59b6,#1abc9c,#e67e22";
-        const COMMON: &str =
-            "#FFF4DD,#FFD8B1,#FFA07A,#ECEFF1,#D6DBDF,#C3E0A8,#FFB6A4,#FFD74D,#738FA7,#FFFFF0";
-        const FOREST: &str =
-            "#CDE498,#FF6B6B,#A0D2DB,#D7BDE2,#F0F0F0,#FFC3A0,#7FD8BE,#FF9A8B,#FAF3E0,#FFF176";
-        const NEUTRAL: &str =
-            "#EEE,#6BB8E4,#8ACB88,#C7ACD6,#E8DCC2,#FFB2A8,#FFF380,#7E8D91,#FFD8B1,#FAF3E0";
-        let (font, background, text, palette) = match chart.config.theme.as_deref() {
-            Some("dark") => (FONT, "#333", "#e0dfdf", DARK),
-            Some("base") => (FONT, "#f4f4f4", "#333", COMMON),
-            Some("forest") => (FONT, "white", "#321b67", FOREST),
-            Some("neutral") => (FONT, "#ffffff", "#111111", NEUTRAL),
-            Some("neo") => (NEO, "#ffffff", "#333", COMMON),
-            Some("neo-dark") => (NEO, "#333", "#e0dfdf", COMMON),
-            Some("redux" | "redux-color") => (REDUX, "#ffffff", "#28253D", COMMON),
-            Some("redux-dark" | "redux-dark-color") => (REDUX, "#333", "#e0dfdf", COMMON),
-            _ => (FONT, "white", "#131300", DEFAULT),
-        };
-        let global = chart.config.lookup("xyChart", "themeVariables");
-        let variables = global.and_then(|v| v.get("xyChart"));
-        let selected_palette = variables
-            .and_then(|v| v.get("plotColorPalette"))
-            .and_then(Value::as_str)
-            .unwrap_or(palette);
-        let mut available: Vec<_> = selected_palette
-            .split(',')
-            .filter_map(safe_css_value)
+        Vec::new()
+    };
+    let font = config.legend_font_size;
+    let marker_size = font * 0.75;
+    let marker_spacing = font * 0.35;
+    let item_spacing = font * 0.5;
+    let mut legend_visible: Vec<usize> = Vec::new();
+    let mut legend_space_fn = |width: f64, height: f64| {
+        if legend_plots.is_empty() {
+            return (0.0, 0.0);
+        }
+        let titles: Vec<&str> = legend_plots
+            .iter()
+            .map(|&i| chart.plots[i].title.as_str())
             .collect();
-        if available.is_empty() {
-            available = palette.split(',').collect();
+        let (text_w, _) = max_dimension(&titles, font);
+        let n = legend_plots.len() as f64;
+        let w = config.legend_padding * 2.0 + marker_size + marker_spacing + text_w;
+        let h = config.legend_padding * 2.0 + n * font + (n - 1.0) * item_spacing;
+        if w <= width && h <= height {
+            legend_visible = legend_plots.clone();
+            (w, h)
+        } else {
+            (0.0, 0.0)
         }
-        Self {
-            variables,
-            background,
-            text,
-            palette: available,
-            font: global
-                .and_then(|v| v.get("fontFamily"))
-                .and_then(Value::as_str)
-                .unwrap_or(font),
-        }
+    };
+
+    let (plot_x, plot_y, title_y_end);
+    if config.horizontal {
+        title_y_end = title_space;
+        x_axis.set_position(AxisPosition::Left);
+        let (w, _) = x_axis.calculate_space(available_width, available_height);
+        available_width -= w;
+        plot_x = w;
+        y_axis.set_position(AxisPosition::Top);
+        let (_, h) = y_axis.calculate_space(available_width, available_height);
+        available_height -= h;
+        plot_y = title_y_end + h;
+    } else {
+        title_y_end = 0.0;
+        plot_y = title_space;
+        x_axis.set_position(AxisPosition::Bottom);
+        let (_, h) = x_axis.calculate_space(available_width, available_height);
+        available_height -= h;
+        y_axis.set_position(AxisPosition::Left);
+        let (w, _) = y_axis.calculate_space(available_width, available_height);
+        plot_x = w;
+        available_width -= w;
+    }
+    let legend_space = legend_space_fn(available_width, chart_height);
+    available_width -= legend_space.0;
+    if available_width > 0.0 {
+        chart_width += available_width;
+    }
+    if available_height > 0.0 {
+        chart_height += available_height;
+    }
+    let plot_rect = Rect {
+        x: plot_x,
+        y: plot_y,
+        width: chart_width,
+        height: chart_height,
+    };
+
+    // `ChartTitle.alignTo(plotX, plotX + chartWidth)`.
+    let half = title_width.min(config.width) / 2.0;
+    let center = ((plot_x + plot_x + chart_width) / 2.0)
+        .max(half)
+        .min(config.width - half);
+    title_rect.x = center - half;
+    title_rect.width = half * 2.0;
+    let legend_x = plot_x + chart_width;
+    let legend_y = plot_y + ((chart_height - legend_space.1) / 2.0).max(0.0);
+
+    if config.horizontal {
+        y_axis.set_range([plot_x, plot_x + chart_width]);
+        y_axis.set_xy(plot_x, title_y_end);
+        x_axis.set_range([plot_y, plot_y + chart_height]);
+        x_axis.set_xy(0.0, plot_y);
+    } else {
+        x_axis.set_range([plot_x, plot_x + chart_width]);
+        x_axis.set_xy(plot_x, plot_y + chart_height);
+        y_axis.set_range([plot_y, plot_y + chart_height]);
+        y_axis.set_xy(0.0, plot_y);
+    }
+    if chart.plots.iter().any(|p| p.kind == PlotKind::Bar) {
+        x_axis.recalculate_outer_padding_to_draw_bar();
     }
 
-    fn color(&self, key: &str, fallback: &'static str) -> &'a str {
-        self.variables
-            .and_then(|v| v.get(key))
-            .and_then(Value::as_str)
-            .and_then(safe_css_value)
-            .unwrap_or(fallback)
+    let mut out = Vec::new();
+    // Title.
+    if show_title {
+        out.push(drawable(
+            &["chart-title"],
+            Shape::Text(vec![TextElem {
+                font_size: config.title_font_size,
+                text: chart.title.clone(),
+                vertical_top: false,
+                horizontal: "center",
+                x: title_rect.x + title_rect.width / 2.0,
+                y: title_rect.y + title_rect.height / 2.0,
+                fill: theme.get("titleColor"),
+                rotation: 0.0,
+            }]),
+        ));
+    }
+    // Plots.
+    for (i, plot) in chart.plots.iter().enumerate() {
+        let data: Vec<(f64, f64)> = plot
+            .points
+            .iter()
+            .map(|p| (x_axis.scale_position(&p.x), y_axis.scale_number(p.y)))
+            .collect();
+        match plot.kind {
+            PlotKind::Line => {
+                let stroke = color(i);
+                let mut path = String::new();
+                for (j, &(px, py)) in data.iter().enumerate() {
+                    let (x, y) = if config.horizontal {
+                        (py, px)
+                    } else {
+                        (px, py)
+                    };
+                    path.push(if j == 0 { 'M' } else { 'L' });
+                    path.push_str(&path_num(x));
+                    path.push(',');
+                    path.push_str(&path_num(y));
+                }
+                if data.len() == 1 {
+                    path.push('Z');
+                }
+                if path.is_empty() {
+                    continue;
+                }
+                let group = format!("line-plot-{i}");
+                out.push(drawable(
+                    &["plot", &group],
+                    Shape::Path(vec![PathElem {
+                        path,
+                        fill: None,
+                        stroke_width: 2.0,
+                        stroke_fill: stroke.clone(),
+                    }]),
+                ));
+                if plot.points.iter().any(|p| !p.label.is_empty()) {
+                    let mut texts = Vec::new();
+                    for (point, &(px, py)) in plot.points.iter().zip(&data) {
+                        if point.label.is_empty() {
+                            continue;
+                        }
+                        texts.push(if config.horizontal {
+                            TextElem {
+                                x: py + 10.0,
+                                y: px,
+                                text: point.label.clone(),
+                                fill: stroke.clone(),
+                                vertical_top: false,
+                                horizontal: "left",
+                                font_size: 12.0,
+                                rotation: 0.0,
+                            }
+                        } else {
+                            TextElem {
+                                x: px,
+                                y: py - 10.0,
+                                text: point.label.clone(),
+                                fill: stroke.clone(),
+                                vertical_top: false,
+                                horizontal: "center",
+                                font_size: 12.0,
+                                rotation: 0.0,
+                            }
+                        });
+                    }
+                    if !texts.is_empty() {
+                        out.push(drawable(&["plot", &group, "labels"], Shape::Text(texts)));
+                    }
+                }
+            }
+            PlotKind::Bar => {
+                let fill = color(i);
+                let bar_width =
+                    (x_axis.outer_padding * 2.0).min(x_axis.tick_distance()) * (1.0 - 0.05);
+                let half_width = bar_width / 2.0;
+                let rects = data
+                    .iter()
+                    .map(|&(px, py)| {
+                        if config.horizontal {
+                            RectElem {
+                                x: plot_rect.x,
+                                y: px - half_width,
+                                height: bar_width,
+                                width: py - plot_rect.x,
+                                fill: fill.clone(),
+                                stroke_width: 0.0,
+                                stroke_fill: fill.clone(),
+                            }
+                        } else {
+                            RectElem {
+                                x: px - half_width,
+                                y: py,
+                                width: bar_width,
+                                height: plot_rect.y + plot_rect.height - py,
+                                fill: fill.clone(),
+                                stroke_width: 0.0,
+                                stroke_fill: fill.clone(),
+                            }
+                        }
+                    })
+                    .collect();
+                out.push(drawable(
+                    &["plot", &format!("bar-plot-{i}")],
+                    Shape::Rect(rects),
+                ));
+            }
+        }
+    }
+    // Legend.
+    if !legend_visible.is_empty() {
+        let row = font + item_spacing;
+        let start_x = legend_x + config.legend_padding;
+        let start_y = legend_y + config.legend_padding;
+        let mut bars = Vec::new();
+        let mut lines = Vec::new();
+        for (index, &i) in legend_visible.iter().enumerate() {
+            let index = index as f64;
+            if chart.plots[i].kind == PlotKind::Bar {
+                bars.push(RectElem {
+                    x: start_x,
+                    y: start_y + index * row,
+                    width: marker_size,
+                    height: marker_size,
+                    fill: color(i),
+                    stroke_fill: color(i),
+                    stroke_width: 0.0,
+                });
+            } else {
+                let y = js_num(start_y + index * row + marker_size / 2.0);
+                lines.push(PathElem {
+                    path: format!(
+                        "M {},{y} L {},{y}",
+                        js_num(start_x),
+                        js_num(start_x + marker_size)
+                    ),
+                    fill: None,
+                    stroke_fill: color(i),
+                    stroke_width: 2.0,
+                });
+            }
+        }
+        out.push(drawable(&["legend", "markers"], Shape::Rect(bars)));
+        out.push(drawable(&["legend", "markers"], Shape::Path(lines)));
+        let labels = legend_visible
+            .iter()
+            .enumerate()
+            .map(|(index, &i)| TextElem {
+                text: chart.plots[i].title.clone(),
+                x: start_x + marker_size + marker_spacing,
+                y: start_y + index as f64 * row + marker_size / 2.0,
+                fill: theme.get("legendTextColor"),
+                font_size: font,
+                rotation: 0.0,
+                vertical_top: false,
+                horizontal: "left",
+            })
+            .collect();
+        out.push(drawable(&["legend", "label"], Shape::Text(labels)));
+    }
+    out.extend(x_axis.drawables());
+    out.extend(y_axis.drawables());
+    out
+}
+
+/// Mermaid's `draw`: appends each shape to its nested group.
+fn draw(
+    dom: &mut Dom,
+    main: NodeId,
+    shapes: &[Drawable],
+    chart: &XYChart,
+    config: &Config,
+    theme: &ThemeConfig,
+) {
+    let mut groups: Vec<(String, NodeId)> = Vec::new();
+    let label_data: Vec<String> = chart.plots[0].points.iter().map(|p| js_num(p.y)).collect();
+    for shape in shapes {
+        let empty = match &shape.shape {
+            Shape::Rect(d) => d.is_empty(),
+            Shape::Text(d) => d.is_empty(),
+            Shape::Path(d) => d.is_empty(),
+        };
+        if empty {
+            continue;
+        }
+        // `getGroup`.
+        let mut elem = main;
+        let mut prefix = String::new();
+        for (i, name) in shape.groups.iter().enumerate() {
+            let mut parent = main;
+            if i > 0 {
+                if let Some(&(_, g)) = groups.iter().find(|(k, _)| *k == prefix) {
+                    parent = g;
+                }
+            }
+            prefix.push_str(name);
+            elem = match groups.iter().find(|(k, _)| *k == prefix) {
+                Some(&(_, g)) => g,
+                None => {
+                    let g = dom.append(parent, "g");
+                    dom.attr(g, "class", name.clone());
+                    groups.push((prefix.clone(), g));
+                    g
+                }
+            };
+        }
+        match &shape.shape {
+            Shape::Rect(data) => {
+                for d in data {
+                    let r = dom.append(elem, "rect");
+                    dom.num(r, "x", d.x)
+                        .num(r, "y", d.y)
+                        .num(r, "width", d.width)
+                        .num(r, "height", d.height)
+                        .attr(r, "fill", d.fill.clone())
+                        .attr(r, "stroke", d.stroke_fill.clone())
+                        .num(r, "stroke-width", d.stroke_width);
+                }
+                if config.show_data_label {
+                    data_labels(dom, elem, data, &label_data, config, theme);
+                }
+            }
+            Shape::Text(data) => {
+                for d in data {
+                    let t = dom.append(elem, "text");
+                    dom.attr(t, "x", "0")
+                        .attr(t, "y", "0")
+                        .attr(t, "fill", d.fill.clone())
+                        .num(t, "font-size", d.font_size)
+                        .attr(
+                            t,
+                            "dominant-baseline",
+                            if d.vertical_top {
+                                "text-before-edge"
+                            } else {
+                                "middle"
+                            },
+                        )
+                        .attr(
+                            t,
+                            "text-anchor",
+                            match d.horizontal {
+                                "left" => "start",
+                                "right" => "end",
+                                _ => "middle",
+                            },
+                        )
+                        .attr(
+                            t,
+                            "transform",
+                            format!(
+                                "translate({}, {}) rotate({})",
+                                js_num(d.x),
+                                js_num(d.y),
+                                js_num(d.rotation)
+                            ),
+                        )
+                        .text(t, decode_entity_markers(&d.text).to_string());
+                }
+            }
+            Shape::Path(data) => {
+                for d in data {
+                    let p = dom.append(elem, "path");
+                    dom.attr(p, "d", d.path.clone())
+                        .attr(p, "fill", d.fill.clone().unwrap_or_else(|| "none".into()))
+                        .attr(p, "stroke", d.stroke_fill.clone())
+                        .num(p, "stroke-width", d.stroke_width);
+                }
+            }
+        }
+    }
+}
+
+/// The value labels Mermaid writes over bars when `showDataLabel` is set
+/// (on every rect shape, legend markers included, with the first plot's
+/// values).
+fn data_labels(
+    dom: &mut Dom,
+    group: NodeId,
+    data: &[RectElem],
+    label_data: &[String],
+    config: &Config,
+    theme: &ThemeConfig,
+) {
+    let outside = config.show_data_label_outside_bar;
+    let items: Vec<(&RectElem, &str)> = data
+        .iter()
+        .enumerate()
+        .filter_map(|(i, d)| Some((d, label_data.get(i)?.as_str())))
+        .filter(|(d, _)| d.width > 0.0 && d.height > 0.0)
+        .collect();
+    let len = |s: &str| s.encode_utf16().count() as f64;
+    let color = theme.get("dataLabelColor");
+    if config.horizontal {
+        let fits = |d: &RectElem, label: &str, size: f64| size * len(label) * 0.7 <= d.width - 10.0;
+        let size = items
+            .iter()
+            .map(|&(d, label)| {
+                let mut size = d.height * 0.7;
+                while !fits(d, label, size) && size > 0.0 {
+                    size -= 1.0;
+                }
+                size
+            })
+            .fold(f64::INFINITY, f64::min)
+            .floor();
+        for (d, label) in items {
+            let t = dom.append(group, "text");
+            dom.num(
+                t,
+                "x",
+                if outside {
+                    d.x + d.width + 10.0
+                } else {
+                    d.x + d.width - 10.0
+                },
+            )
+            .num(t, "y", d.y + d.height / 2.0)
+            .attr(t, "text-anchor", if outside { "start" } else { "end" })
+            .attr(t, "dominant-baseline", "middle")
+            .attr(t, "fill", color.clone())
+            .attr(t, "font-size", format!("{}px", js_num(size)))
+            .text(t, label.to_string());
+        }
+    } else {
+        let fits = |d: &RectElem, label: &str, size: f64| {
+            let text_width = size * len(label) * 0.7;
+            let center = d.x + d.width / 2.0;
+            let left = center - text_width / 2.0;
+            let right = center + text_width / 2.0;
+            left >= d.x && right <= d.x + d.width && d.y + 10.0 + size <= d.y + d.height
+        };
+        let size = items
+            .iter()
+            .map(|&(d, label)| {
+                let mut size = d.width / (len(label) * 0.7);
+                while !fits(d, label, size) && size > 0.0 {
+                    size -= 1.0;
+                }
+                size
+            })
+            .fold(f64::INFINITY, f64::min)
+            .floor();
+        for (d, label) in items {
+            let t = dom.append(group, "text");
+            dom.num(t, "x", d.x + d.width / 2.0)
+                .num(t, "y", if outside { d.y - 10.0 } else { d.y + 10.0 })
+                .attr(t, "text-anchor", "middle")
+                .attr(
+                    t,
+                    "dominant-baseline",
+                    if outside { "auto" } else { "hanging" },
+                )
+                .attr(t, "fill", color.clone())
+                .attr(t, "font-size", format!("{}px", js_num(size)))
+                .text(t, label.to_string());
+        }
     }
 }
