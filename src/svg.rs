@@ -62,8 +62,50 @@ impl Display for Decimal {
         if v.abs() <= 9_007_199_254_740_992.0 && v.trunc() == v {
             Display::fmt(&(v as i64), f)
         } else {
-            Display::fmt(&v, f)
+            f.write_str(&shortest_ties_even(v))
         }
+    }
+}
+
+/// The shortest round-trip spelling of `v`, as JavaScript's `String(v)`
+/// picks it: when two spellings with as many digits are equally close to
+/// `v` (`-159.912261962890625` → `…062` or `…063`), the even one. Rust's
+/// shortest formatting rounds such ties up.
+fn shortest_ties_even(v: f64) -> String {
+    let s = v.to_string();
+    let digits = s
+        .bytes()
+        .filter(u8::is_ascii_digit)
+        .skip_while(|&b| b == b'0')
+        .count();
+    // Two candidates can both round-trip only at 16 or 17 digits.
+    if digits < 16 {
+        return s;
+    }
+    let exact = format!("{:.*e}", digits - 1, v);
+    let mantissa: Vec<u8> = exact
+        .split('e')
+        .next()
+        .unwrap_or_default()
+        .bytes()
+        .filter(u8::is_ascii_digit)
+        .collect();
+    let mut next = mantissa.iter();
+    let mut leading = true;
+    let out: String = s
+        .bytes()
+        .map(|b| {
+            if !b.is_ascii_digit() || (leading && b == b'0') {
+                return char::from(b);
+            }
+            leading = false;
+            char::from(*next.next().unwrap_or(&b))
+        })
+        .collect();
+    if out != s && out.parse::<f64>() == Ok(v) {
+        out
+    } else {
+        s
     }
 }
 

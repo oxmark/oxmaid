@@ -1,5 +1,6 @@
 //! Mermaid Ishikawa cause-and-effect diagrams.
 
+mod bold;
 mod render;
 
 pub use render::render;
