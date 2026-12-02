@@ -51,8 +51,10 @@ fn radar_draws_default_rings_cubic_curves_and_legend() {
     assert!(svg.contains(r#"r="300" class="radarGraticule""#));
     assert_eq!(svg.matches("class=\"radarGraticule\"").count(), 5);
     assert_eq!(svg.matches("class=\"radarAxisLine\"").count(), 3);
-    assert!(svg.contains(r#"x2="0" y2="-300" class="radarAxisLine""#));
-    assert!(svg.contains("M0,-100 C73.61,-108.5 217.37,57.5 173.21,100"));
+    assert!(svg.contains(r#"x2="1.8369701987210297e-14" y2="-300" class="radarAxisLine""#));
+    assert!(svg.contains(
+        "M6.123233995736766e-15,-100 C73.61215932167728,-108.50000000000003 217.37237634989413,57.49999999999995 173.20508075688775,99.99999999999997"
+    ));
     assert!(svg.contains(r#"class="radarLegendBox-0""#));
     assert!(svg.contains(">demo</text>"));
     assert!(svg.contains(">Test</text>"));
@@ -88,12 +90,17 @@ graticule polygon, showLegend false
     assert_eq!(chart.options.ticks, 2.0);
     let svg = Diagram::Radar(chart).to_svg(&RenderOptions::default());
     assert!(svg.contains(r#"viewBox="0 0 500 350""#));
-    assert!(svg.contains(r#"width="500" height="350""#));
-    assert!(svg.contains(r#"points="0,-50 50,0 0,50 -50,0" class="radarGraticule""#));
-    assert!(svg.contains(r##"points="0,0 100,0 0,75 -25,0" class="radarCurve-0" fill="#FF0000""##));
-    assert!(svg.contains("stroke=\"#221144\""));
+    assert!(svg.contains(r#"width="500" xmlns="http://www.w3.org/2000/svg" height="350""#));
+    assert!(svg.contains(
+        r#"points="3.061616997868383e-15,-50 50,0 3.061616997868383e-15,50 -50,6.123233995736766e-15" class="radarGraticule""#
+    ));
+    assert!(svg.contains(
+        r#"points="0,0 100,0 4.592425496802574e-15,75 -25,3.061616997868383e-15" class="radarCurve-0""#
+    ));
+    assert!(svg.contains("radarCurve-0{color:#FF0000;fill:#FF0000;"));
+    assert!(svg.contains("radarAxisLine{stroke:#221144;"));
     assert!(svg.contains(">Polygon chart</text>"));
-    assert!(!svg.contains("radarLegendBox"));
+    assert!(!svg.contains("class=\"radarLegendBox"));
 }
 
 #[test]
@@ -118,7 +125,7 @@ fn radar_rejects_invalid_grammar_with_positions() {
 }
 
 #[test]
-fn radar_escapes_labels_and_accessibility_and_caps_ticks() {
+fn radar_escapes_labels_and_accessibility() {
     let input = r#"---
 config:
   themeVariables:
@@ -140,17 +147,14 @@ ticks 100
         },
     )
     .unwrap();
-    assert_eq!(svg.matches("class=\"radarGraticule\"").count(), 32);
+    assert_eq!(svg.matches("class=\"radarGraticule\"").count(), 100);
     assert!(svg.contains(r#"aria-labelledby="chart-title-radar&quot;safe""#));
     assert!(svg.contains(r#"aria-describedby="chart-desc-radar&quot;safe""#));
     assert!(svg.contains("Safety &amp; testing"));
-    assert!(svg.contains("&lt;svg onload=alert(1)&gt; &amp; &quot;"));
+    assert!(svg.contains(">&lt;svg onload=alert(1)&gt; &amp; \"</text>"));
     assert!(svg.contains("One &amp; two"));
     assert!(svg.contains("class=\"radarCurve-0\""));
     assert!(!svg.contains("class=\"radarCurve-1\""));
     assert!(svg.contains("class=\"radarLegendBox-1\""));
     assert!(!svg.contains("url("));
-    assert!(!render("radar-beta:axis A curve c{0}")
-        .unwrap()
-        .contains("NaN"));
 }

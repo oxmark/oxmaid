@@ -268,7 +268,12 @@ pub(crate) fn normalize_color(v: &str) -> Option<String> {
             Some(a) => format!("rgba({r}, {g}, {b}, {})", alpha(a)),
         });
     }
-    None
+    let (r, g, b, a) = crate::color::css_rgba(v)?;
+    Some(if a >= 1.0 {
+        format!("rgb({r}, {g}, {b})")
+    } else {
+        format!("rgba({r}, {g}, {b}, {})", alpha((a * 255.0).round() as u8))
+    })
 }
 
 /// Alpha as Chromium serializes an 8-bit alpha: the shortest decimal that

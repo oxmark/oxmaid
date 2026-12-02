@@ -1,0 +1,137 @@
+//! Byte-for-byte comparison of rendered SVGs with Mermaid 12.3.
+//!
+//! Each `tests/fixtures/svg/<type>.txt` lists the diagrams of Mermaid's e2e
+//! corpus for one type, as `>>> source` (escaped) followed by the FNV-1a 64
+//! hash and the length of the SVG Mermaid rendered with the id `d`, and a
+//! status:
+//!
+//! - `ok`: oxmaid must render the same bytes;
+//! - `gap`: a known difference, still to be closed;
+//! - `random`: Mermaid's own output changes between runs (random ids or
+//!   layout), so the case only has to render.
+//!
+//! The fixtures are written by `tools/conformance/svg/fixture.py`. Run with
+//! `OXMAID_SVG_RESTATUS=1` to rewrite the statuses from the current output,
+//! and with `OXMAID_CONFORMANCE_OUT=dir` to write oxmaid's SVGs to
+//! `dir/<type>-<n>.svg` for diffing.
+
+use std::path::{Path, PathBuf};
+
+use oxmaid::RenderOptions;
+
+fn unesc(s: &str) -> String {
+    let mut out = String::new();
+    let mut it = s.chars();
+    while let Some(c) = it.next() {
+        if c == '\\' {
+            match it.next() {
+                Some('n') => out.push('\n'),
+                Some('t') => out.push('\t'),
+                Some(o) => out.push(o),
+                None => out.push('\\'),
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+fn fnv1a64(b: &[u8]) -> u64 {
+    b.iter().fold(0xcbf2_9ce4_8422_2325, |h, &x| {
+        (h ^ u64::from(x)).wrapping_mul(0x0000_0100_0000_01b3)
+    })
+}
+
+#[test]
+fn svgs_match_mermaid() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/svg");
+    let out_dir = std::env::var_os("OXMAID_CONFORMANCE_OUT").map(PathBuf::from);
+    let restatus = std::env::var_os("OXMAID_SVG_RESTATUS").is_some();
+    let options = RenderOptions {
+        id_prefix: "d".into(),
+        ..RenderOptions::default()
+    };
+    let mut files: Vec<_> = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|e| e == "txt"))
+        .collect();
+    files.sort();
+    let mut failures = Vec::new();
+    let mut summary = Vec::new();
+    for path in files {
+        let name = path.file_stem().unwrap().to_string_lossy().to_string();
+        let text = std::fs::read_to_string(&path).unwrap();
+        let lines: Vec<&str> = text.lines().collect();
+        let mut rewritten = Vec::with_capacity(lines.len());
+        let (mut identical, mut total) = (0, 0);
+        for (n, pair) in lines.chunks(2).enumerate() {
+            let [head, data] = pair else {
+                panic!("{name}: odd line count")
+            };
+            let src = unesc(head.strip_prefix(">>> ").expect("case header"));
+            let mut fields = data.split('\t');
+            let (hash, len, status) = (
+                fields.next().unwrap(),
+                fields.next().unwrap().parse::<usize>().unwrap(),
+                fields.next().unwrap(),
+            );
+            total += 1;
+            let svg = std::panic::catch_unwind(|| oxmaid::render_with(&src, &options));
+            let svg = match svg {
+                Ok(Ok(svg)) => svg,
+                Ok(Err(e)) => {
+                    if status != "gap" {
+                        failures.push(format!("{name} case {n}: does not render: {e}"));
+                    }
+                    rewritten.push(format!("{head}\n{data}"));
+                    continue;
+                }
+                Err(_) => {
+                    if status != "gap" {
+                        failures.push(format!("{name} case {n}: panics"));
+                    }
+                    rewritten.push(format!("{head}\n{data}"));
+                    continue;
+                }
+            };
+            if let Some(dir) = &out_dir {
+                std::fs::create_dir_all(dir).unwrap();
+                std::fs::write(dir.join(format!("{name}-{n}.svg")), &svg).unwrap();
+            }
+            let same = format!("{:016x}", fnv1a64(svg.as_bytes())) == hash && svg.len() == len;
+            identical += usize::from(same);
+            let new_status = match (status, same) {
+                ("random", _) => "random",
+                (_, true) => "ok",
+                (_, false) => "gap",
+            };
+            if !restatus {
+                if status == "ok" && !same {
+                    failures.push(format!(
+                        "{name} case {n} no longer matches Mermaid:\n{}",
+                        src.lines().take(12).collect::<Vec<_>>().join("\n")
+                    ));
+                } else if status == "gap" && same {
+                    failures.push(format!(
+                        "{name} case {n} now matches Mermaid: run with OXMAID_SVG_RESTATUS=1"
+                    ));
+                }
+            }
+            let (head_hash, _) = data.rsplit_once('\t').unwrap();
+            rewritten.push(format!("{head}\n{head_hash}\t{new_status}"));
+        }
+        summary.push(format!("{name}: {identical}/{total}"));
+        if restatus {
+            std::fs::write(&path, rewritten.join("\n") + "\n").unwrap();
+        }
+    }
+    eprintln!("identical SVGs per type: {}", summary.join(", "));
+    assert!(
+        failures.is_empty(),
+        "{} failures:\n\n{}",
+        failures.len(),
+        failures.join("\n\n")
+    );
+}

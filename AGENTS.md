@@ -22,7 +22,7 @@ Use Rust 2021 and keep changes compatible with the declared minimum Rust version
 
 ## Testing
 
-Use Rust’s built-in `#[test]` framework and name tests for the behavior they cover, such as `class_parser_matches_mermaid`. Put public API regressions in the relevant integration suite. Run a focused suite with `cargo test --test sequence_svg`. When updating reference data, use the Mermaid 12.3 oracle tooling described in `tools/conformance/README.md` and the diagram-specific scripts under `tools/conformance/`.
+Use Rust’s built-in `#[test]` framework and name tests for the behavior they cover, such as `class_parser_matches_mermaid`. Put public API regressions in the relevant integration suite. Run a focused suite with `cargo test --test sequence_svg`. When updating reference data, use the Mermaid 12.3 oracle tooling described in `tools/conformance/README.md` and the diagram-specific scripts under `tools/conformance/`. `tests/svg_conformance.rs` checks rendered SVGs byte for byte against Mermaid's e2e corpus: a case marked `ok` must keep matching, and after a renderer change run `OXMAID_SVG_RESTATUS=1 cargo test --test svg_conformance` to record the cases that now match.
 
 ## Commits and Pull Requests
 

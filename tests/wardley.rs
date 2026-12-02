@@ -141,7 +141,7 @@ deaccelerator Legacy [0.24, 0.32]
 }
 
 #[test]
-fn wardley_uses_scoped_canvas_settings_and_theme_overrides() {
+fn wardley_ignores_its_config_section_but_applies_theme_overrides() {
     let source = "---
 config:
   theme: dark
@@ -160,11 +160,12 @@ config:
 wardley-beta
 component A [0.2, 0.3]";
     let svg = render(source).unwrap();
-    assert!(svg.contains(r#"viewBox="0 0 740 410""#));
-    assert!(svg.contains(r#"width="740" height="410""#));
-    assert!(svg.contains(r#"class="wardley-grid""#));
-    assert!(svg.contains(r#"stroke="orange""#));
-    assert!(svg.contains(r#"r="9" fill="pink""#));
+    // Mermaid drops the `wardley-beta` section: it is not one of its config
+    // keys, so the default canvas is used.
+    assert!(svg.contains(r#"viewBox="0 0 900 600""#));
+    assert!(svg.contains(r#"style="max-width: 900px;""#));
+    assert!(!svg.contains(r#"class="wardley-grid""#));
+    assert!(svg.contains(r#"r="6" fill="pink""#));
     let svg = render(&format!("{source}\nsize [500, 300]")).unwrap();
     assert!(svg.contains(r#"viewBox="0 0 500 300""#));
 }

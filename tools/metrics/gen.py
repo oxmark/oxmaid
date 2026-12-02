@@ -50,8 +50,8 @@ for name, path in FONTS.items():
     out.append(f'pub(crate) const {name}_EXTENT: [(i16, i16); {len(ext)}] = [')
     out.append(rows([f'({a}, {b})' for a, b in ext], 8))
     out.append('];')
-    if name == 'TIMES':
-        hext = []
+    hext = []
+    if True:
         for c in range(32, 0x250):
             g = cmap.get(c)
             if g and glyf[g].numberOfContours != 0 and hasattr(glyf[g], 'xMax'):
@@ -63,6 +63,7 @@ for name, path in FONTS.items():
         out.append(f'pub(crate) const {name}_HEXTENT: [(i16, i16); {len(hext)}] = [')
         out.append(rows([f'({a}, {b})' for a, b in hext], 8))
         out.append('];')
+    if name == 'TIMES':
         rows_x = []
         for c, a in serif['extra']:
             g = cmap.get(c)

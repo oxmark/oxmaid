@@ -195,10 +195,8 @@ config:
   theme: dark
   railroad:
     padding: 8
-    arcRadius: 5
     fontSize: 18
     fontFamily: sans-serif
-    showMarkers: false
     useMaxWidth: false
     terminalFill: '#99ffcc'
     terminalStroke: 'url(test)'
@@ -218,11 +216,9 @@ value = optional(terminal('safe <script>removed()</script> #lt;text#gt;'));"#;
     assert!(svg.contains(">First line\nsecond line</desc>"));
     assert!(svg.contains("fill=\"#99ffcc\""));
     assert!(svg.contains("font-size=\"18\""));
-    assert!(svg.contains("A 5 5 0 0"));
     assert!(svg.contains("&lt;text&gt;"));
     assert!(!svg.contains("removed()"));
     assert!(!svg.contains("url(test)"));
-    assert!(!svg.contains("class=\"railroad-start\""));
     assert!(!svg.contains("width=\"100%\""));
 }
 

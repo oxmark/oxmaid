@@ -1,7 +1,10 @@
 //! Mermaid's version display diagram.
 
+use crate::doc;
+use crate::dom::Dom;
 use crate::source;
-use crate::svg::esc;
+use crate::styles::{stylesheet, user_styles, StyleOptions};
+use crate::theme::Theme;
 use crate::{Error, ErrorKind, RenderOptions, Result};
 
 /// An `info` diagram.
@@ -94,8 +97,26 @@ fn syntax(line: &source::Line<'_>, offset: usize) -> Error {
 
 /// Renders the version of Mermaid that Oxmaid targets.
 pub fn render(_: &Info, options: &RenderOptions) -> String {
-    format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" id="{}" width="100%" style="max-width: 400px;" viewBox="0 0 400 100" role="graphics-document document" aria-roledescription="info"><g><text x="100" y="40" class="version" font-size="32" style="text-anchor: middle;">v12.3.0</text></g></svg>"#,
-        esc(&options.id_prefix),
-    )
+    let config = crate::config::DiagramConfig::default();
+    let theme = Theme::resolve(&config, "info");
+    let id = options.id_prefix.as_str();
+    let svg_id = format!("#{id}");
+    let style = StyleOptions {
+        theme: &theme,
+        look: "classic",
+        svg_id: &svg_id,
+    };
+    // Info diagrams register no styles of their own.
+    let css = stylesheet(&style, "", &user_styles(&config));
+    let mut dom = doc::root(id);
+    doc::configure_size(&mut dom, "100".into(), "400".into(), true);
+    let g = dom.append(Dom::ROOT, "g");
+    let text = dom.append(g, "text");
+    dom.attr(text, "x", "100")
+        .attr(text, "y", "40")
+        .attr(text, "class", "version")
+        .attr(text, "font-size", "32")
+        .style(text, "text-anchor", "middle")
+        .text(text, "v12.3.0");
+    doc::finish(dom, id, "info", None, None, css)
 }

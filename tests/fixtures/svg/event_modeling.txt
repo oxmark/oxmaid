@@ -1,0 +1,12 @@
+>>> ---\ndescription: >-\n  The state change pattern: two sequential command/event pairs (AddItem →\n  ItemAdded, then RemoveItem → ItemRemoved) chained after one UI frame,\n  showing a series of state transitions.\n---\neventmodeling\n\ntf 01 ui CartScreen\ntf 02 cmd AddItem\ntf 03 evt ItemAdded\ntf 04 cmd RemoveItem\ntf 05 evt ItemRemoved\n
+ecb99500953dc0b5	5439	gap
+>>> ---\ndescription: >-\n  The state view pattern: a UI frame (CartScreen) followed by a command\n  (AddItem) and the event it produces (ItemAdded) — the minimal three-frame\n  building block of an event model.\n---\neventmodeling\n\ntf 01 ui CartScreen\ntf 02 cmd AddItem\ntf 03 evt ItemAdded\n
+1d1d39954189f2f7	4336	gap
+>>> ---\ndescription: >-\n  The translation pattern: an event (ItemAdded) feeds a read model\n  (CartItems, referencing frame 03 via `->>`), which a second event\n  (AccountingItemAdded) is translated from — showing cross-frame data flow\n  through a read-model reference.\n---\neventmodeling\n\ntf 01 ui CartScreen\ntf 02 cmd AddItem\ntf 03 evt ItemAdded\ntf 04 rmo CartItems ->> 03\ntf 05 evt AccountingItemAdded\n
+4fbe7041b63ca609	5448	gap
+>>> ---\ndescription: >-\n  A command carrying inline data (`{ productId: 7 }`) and an event\n  referencing a separate named `data` block (`[[ItemAddedData]]`) defined\n  later in the diagram — verifies both inline and referenced data-block\n  syntax.\n---\neventmodeling\n\ntf 01 ui CartScreen\ntf 02 cmd AddItem { productId: 7 }\ntf 03 evt ItemAdded [[ItemAddedData]]\n\ndata ItemAddedData\n{\n  productId: 7,\n  quantity: 1\n}\n
+592f32add1d65437	4739	gap
+>>> ---\ndescription: >-\n  An event (ItemChanged) that references two separate prior commands\n  (`->> 02 ->> 03`) rather than just one, verifying a frame can carry\n  multiple source relations at once.\n---\neventmodeling\n\ntf 01 ui CartScreen\ntf 02 cmd AddItem\ntf 03 cmd RemoveItem\ntf 04 evt ItemChanged ->> 02 ->> 03\n
+3aad911b064e56e9	5052	gap
+>>> ---\ndescription: >-\n  A command and event using dotted, namespace-qualified names\n  (Inventory.AddItem, Inventory.ItemAdded) rather than bare identifiers.\n---\neventmodeling\n\ntf 01 ui CartScreen\ntf 02 cmd Inventory.AddItem\ntf 03 evt Inventory.ItemAdded\n
+0184ec60c8702110	4344	gap

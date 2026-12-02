@@ -323,3 +323,59 @@ pub fn text_dimensions(text: &str, font_size: f64, font: SvgFont) -> TextDims {
         own
     }
 }
+
+/// Width of an SVG text line set in Arial (Liberation Sans), as Chromium
+/// reports it for `getBBox()` and `getBoundingClientRect()`: the advances
+/// (kerning included) rounded up to layout units (1/64 px), widened by each
+/// glyph's ink rounded out to whole pixels. White space collapses as in SVG
+/// text.
+pub(crate) fn arial_bbox_width(line: &str, font_size: f64) -> f64 {
+    use crate::font_metrics as m;
+    use crate::font_metrics_svg as s;
+    let px = font_size / 2048.0;
+    let (mut units, mut left, mut right) = (0.0_f64, 0.0_f64, 0.0_f64);
+    let mut prev: Option<char> = None;
+    for c in collapse_white_space(line).chars() {
+        let code = c as u32;
+        if let Some(p) = prev {
+            if let (Ok(a), Ok(b)) = (u8::try_from(p as u32), u8::try_from(code)) {
+                if let Ok(i) = m::REGULAR_KERN.binary_search_by(|k| (k.0, k.1).cmp(&(a, b))) {
+                    units += f64::from(m::REGULAR_KERN[i].2);
+                }
+            }
+        }
+        let i = code.checked_sub(m::FIRST).map(|i| i as usize);
+        let (advance, (x0, x1)) = match i.filter(|&i| i < m::REGULAR_ADVANCE.len()) {
+            Some(i) => (f64::from(m::REGULAR_ADVANCE[i]), s::ARIAL_HEXTENT[i]),
+            None if (0x200B..=0x200D).contains(&code) || code == 0xFEFF => (0.0, (0, 0)),
+            None if code >= 0x2E80 => (2048.0, (0, 0)),
+            None => (1139.0, (0, 0)),
+        };
+        if x0 != x1 {
+            let o = units * px;
+            left = left.min(o + (f64::from(x0) * px).floor());
+            right = right.max(o + (f64::from(x1) * px).ceil());
+        }
+        units += advance;
+        prev = Some(c);
+    }
+    layout_units(units * px).max(right) - left
+}
+
+#[cfg(test)]
+mod bbox_tests {
+    #[test]
+    fn arial_bbox_matches_chromium() {
+        for (s, w) in [
+            ("Fish", 32.125),
+            ("FRIENDS", 74.625),
+            ("Sleep", 43.484375),
+            ("Dog", 31.1875),
+            ("Cat", 26.7314453125),
+            ("Ice-Hockey", 85.52490234375),
+            ("Bandy", 48.70263671875),
+        ] {
+            assert_eq!(super::arial_bbox_width(s, 17.0), w, "{s}");
+        }
+    }
+}

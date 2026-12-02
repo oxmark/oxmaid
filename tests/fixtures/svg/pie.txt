@@ -1,0 +1,48 @@
+>>> ---\ndescription: >-\n  Simple pie chart with an accTitle/accDescr pair, rendered under the "dark"\n  theme via config (no in-body directive) — baseline theme-application smoke\n  test for pie.\nconfig:\n  theme: dark\n---\npie title Sports in Sweden\n  accTitle: This is a title\n  accDescr: This is a description\n  "Bandy" : 40\n  "Ice-Hockey" : 80\n  "Football" : 90\n
+3772f2c7359b2b1f	4237	ok
+>>> ---\ndescription: >-\n  Simple pie chart with an accTitle/accDescr pair, rendered under the "default"\n  theme via config (no in-body directive) — baseline theme-application smoke\n  test for pie.\nconfig:\n  theme: default\n---\npie title Sports in Sweden\n  accTitle: This is a title\n  accDescr: This is a description\n  "Bandy" : 40\n  "Ice-Hockey" : 80\n  "Football" : 90\n
+966a988c2f3e8635	4242	ok
+>>> ---\ndescription: >-\n  Simple pie chart with an accTitle/accDescr pair, rendered under the "forest"\n  theme via config (no in-body directive) — baseline theme-application smoke\n  test for pie.\nconfig:\n  theme: forest\n---\npie title Sports in Sweden\n  accTitle: This is a title\n  accDescr: This is a description\n  "Bandy" : 40\n  "Ice-Hockey" : 80\n  "Football" : 90\n
+b6d2f49a82741ebd	4316	ok
+>>> ---\ndescription: >-\n  A three-slice portfolio pie (Stock/Bond/Cash) with pie.highlightSlice set\n  to the special "hover" value — every slice is expected to carry the\n  hover-highlight styling hook rather than one being highlighted by name.\nconfig:\n  pie:\n    highlightSlice: hover\n---\npie title Portfolio Holdings\n  "Stock": 60\n  "Bond": 30\n  "Cash": 10\n
+a85e64e9d048640f	4119	ok
+>>> ---\ndescription: >-\n  A three-slice budget pie (Food/Entertainment/Rent) with pie.highlightSlice\n  set to a specific slice name ("Food") — that slice is expected to render\n  visually highlighted.\nconfig:\n  pie:\n    highlightSlice: Food\n---\npie title Budget Allocation\n  "Food": 300\n  "Entertainment": 80\n  "Rent": 500\n
+e978adb5d891b965	4082	ok
+>>> ---\ndescription: >-\n  Simple pie chart with an accTitle/accDescr pair, rendered under the "neutral"\n  theme via config (no in-body directive) — baseline theme-application smoke\n  test for pie.\nconfig:\n  theme: neutral\n---\npie title Sports in Sweden\n  accTitle: This is a title\n  accDescr: This is a description\n  "Bandy" : 40\n  "Ice-Hockey" : 80\n  "Football" : 90\n
+0af0de5ef2aeffeb	4234	ok
+>>> ---\ndescription: >-\n  Twelve-slice pie chart under the "redux-color" redux colour theme, exercising\n  the full categorical palette scale (including wrap-around past the base colour\n  count) rather than just the first few slices.\nconfig:\n  theme: redux-color\n---\npie title Slice palette\n  "Alpha" : 20\n  "Bravo" : 16\n  "Charlie" : 14\n  "Delta" : 12\n  "Echo" : 10\n  "Foxtrot" : 8\n  "Golf" : 7\n  "Hotel" : 6\n  "India" : 3\n  "Juliett" : 2\n  "Kilo" : 1\n  "Lima" : 1\n
+09db834ea9596ede	7530	ok
+>>> ---\ndescription: >-\n  Twelve-slice pie chart under the "redux-dark-color" redux colour theme,\n  exercising the full categorical palette scale (including wrap-around past the\n  base colour count) rather than just the first few slices.\nconfig:\n  theme: redux-dark-color\n---\npie title Slice palette\n  "Alpha" : 20\n  "Bravo" : 16\n  "Charlie" : 14\n  "Delta" : 12\n  "Echo" : 10\n  "Foxtrot" : 8\n  "Golf" : 7\n  "Hotel" : 6\n  "India" : 3\n  "Juliett" : 2\n  "Kilo" : 1\n  "Lima" : 1\n
+ddee4617d47e90fc	7640	ok
+>>> ---\ndescription: >-\n  Twelve-slice pie chart under the "redux-dark" redux colour theme, exercising\n  the full categorical palette scale (including wrap-around past the base colour\n  count) rather than just the first few slices.\nconfig:\n  theme: redux-dark\n---\npie title Slice palette\n  "Alpha" : 20\n  "Bravo" : 16\n  "Charlie" : 14\n  "Delta" : 12\n  "Echo" : 10\n  "Foxtrot" : 8\n  "Golf" : 7\n  "Hotel" : 6\n  "India" : 3\n  "Juliett" : 2\n  "Kilo" : 1\n  "Lima" : 1\n
+268ef7733cea05ff	7850	ok
+>>> ---\ndescription: >-\n  Twelve-slice pie chart under the "redux" redux colour theme, exercising the\n  full categorical palette scale (including wrap-around past the base colour\n  count) rather than just the first few slices.\nconfig:\n  theme: redux\n---\npie title Slice palette\n  "Alpha" : 20\n  "Bravo" : 16\n  "Charlie" : 14\n  "Delta" : 12\n  "Echo" : 10\n  "Foxtrot" : 8\n  "Golf" : 7\n  "Hotel" : 6\n  "India" : 3\n  "Juliett" : 2\n  "Kilo" : 1\n  "Lima" : 1\n
+1b0847b398f8d348	7740	ok
+>>> ---\ndescription: >-\n  Pie diagram configured with `pie.legendPosition: bottom` to place the\n  legend below the chart instead of the default side placement, using a\n  four-slice Football Team Member Position dataset.\nconfig:\n  pie:\n    legendPosition: bottom\n---\npie title Football Team Member Position\n  "Goalkeeper": 2\n  "Back": 8\n  "Midfielder": 5\n  "Striker": 3\n
+6e904f3419c04460	4545	ok
+>>> ---\ndescription: >-\n  Pie diagram with unusually long slice-label text ("Time spent looking for\n  movie", "Time spent watching it") to verify long labels don't overflow or\n  clip in the legend/chart.\n---\npie title NETFLIX\n  "Time spent looking for movie": 90\n  "Time spent watching it": 10\n
+19e59ca0ed2bc1d8	3661	ok
+>>> ---\ndescription: >-\n  Pie diagram verifying that all slices, including one with a very small\n  value (Rats: 1) relative to the others (Dogs: 386, Cats: 85), still render\n  a visible arc and appear in the legend, confirming small non-zero values\n  aren't dropped from either the chart or its legend.\n---\npie title Pets adopted by volunteers\n  "Dogs" : 386\n  "Cats" : 85\n  "Rats" : 1\n
+b52ec972bcc6cf8c	3818	ok
+>>> ---\ndescription: >-\n  The same baseline pie diagram as should-render-a-simple-pie-diagram.mmd\n  (Sports in Sweden: Bandy/Ice-Hockey/Football), rendered with\n  pie.useMaxWidth explicitly set to false — renders at its natural fixed\n  pixel width instead of scaling responsively to 100%.\nconfig:\n  pie:\n    useMaxWidth: false\n---\npie title Sports in Sweden\n  "Bandy": 40\n  "Ice-Hockey": 80\n  "Football": 90\n
+36bc3f0e5bf35e3e	4063	ok
+>>> ---\ndescription: >-\n  Pie diagram configured with `pie.donutHole: 0.4` to render as a donut\n  chart, using a three-slice dataset (Sleep, Eat, Roam) to verify the\n  donut-hole rendering path.\nconfig:\n  pie:\n    donutHole: 0.4\n---\npie title What Koalas Do In A Day\n  "Sleep": 20\n  "Eat": 3\n  "Roam": 1\n
+06a47148cba56c21	4155	ok
+>>> ---\ndescription: >-\n  Pie diagram with an out-of-range negative `pie.donutHole: -0.3` config\n  value, verifying the renderer handles an invalid negative donut hole size\n  gracefully instead of a normal donut render.\nconfig:\n  pie:\n    donutHole: -0.3\n---\npie title Owned Pet\n  "Dog": 65\n  "Cat": 52\n  "Fish": 16\n
+6cadefce3962b8fa	4040	ok
+>>> ---\ndescription: >-\n  Pie diagram with an out-of-range `pie.donutHole: 1.2` config value (greater\n  than 1), verifying the renderer handles an oversized donut hole gracefully\n  instead of a normal donut render. Complements the negative-donutHole\n  variant.\nconfig:\n  pie:\n    donutHole: 1.2\n---\npie title Items Sold\n  "Speaker": 30\n  "Monitor": 8\n  "Keyboard": 5\n  "Mouse": 12\n
+939517880193e71b	4484	ok
+>>> ---\ndescription: >-\n  Pie diagram (no title) with `pie.textPosition: 0.9` configured to push\n  slice labels near the outer edge, plus `logLevel: 1` set in the config;\n  exercises the textPosition option rather than the default label placement.\nconfig:\n  logLevel: 1\n  pie:\n    textPosition: 0.9\n---\npie\n  "Dogs": 50\n  "Cats": 25\n
+ead36b4e9426b2e7	3604	ok
+>>> ---\ndescription: >-\n  Simple pie diagram with a long title string and seven slices (Vegetables,\n  Fruits, Cheese, Milk, Eggs, Meat, Bread), checking that a lengthy title\n  renders without being clipped.\n---\npie title Weekly Grocery Consumption for a Family of 4\n  "Vegetables": 25\n  "Fruits": 5\n  "Cheese": 5\n  "Milk": 15\n  "Eggs": 15\n  "Meat": 30\n  "Bread": 5\n
+e695757c15899b08	5780	ok
+>>> ---\ndescription: >-\n  Pie diagram rendered under `theme: dark`, using the same Sports in Sweden\n  dataset as the plain simple-pie-diagram fixture, to check the title and\n  legend text stay readable against the dark background.\nconfig:\n  theme: dark\n---\npie title Sports in Sweden\n  "Bandy": 40\n  "Ice-Hockey": 80\n  "Football": 90\n
+35979205482191a3	4072	ok
+>>> ---\ndescription: >-\n  Pie diagram using the `showData` keyword on the `pie` statement to display\n  each slice's numeric value alongside its legend label, with a minimal\n  two-slice Dogs/Cats dataset.\n---\npie showData\n  "Dogs": 50\n  "Cats": 25\n
+d6a25c77e58b7e85	3620	ok
+>>> ---\ndescription: >-\n  Simple pie diagram whose slice labels are written in all-caps (FRIENDS,\n  FAMILY, NOSE), checking that label casing is preserved as written rather\n  than being transformed.\n---\npie title What Voldemort doesn't have?\n  "FRIENDS": 2\n  "FAMILY": 3\n  "NOSE": 45\n
+1bbde6cf8110dc1e	4065	ok
+>>> ---\ndescription: >-\n  Baseline smoke test for a simple pie diagram with a title and three slices\n  (Bandy, Ice-Hockey, Football), with no special config or styling.\n---\npie title Sports in Sweden\n  "Bandy": 40\n  "Ice-Hockey": 80\n  "Football": 90\n
+7e9e9917a057f161	4077	ok
+>>> ---\ndescription: >-\n  Duplicate of the baseline simple pie diagram (title plus three slices:\n  Bandy, Ice-Hockey, Football) kept under a differently-named fixture file,\n  with no special config.\n---\npie title Sports in Sweden\n  "Bandy": 40\n  "Ice-Hockey": 80\n  "Football": 90\n
+7e9e9917a057f161	4077	ok

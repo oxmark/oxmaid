@@ -6,7 +6,8 @@ use crate::purify;
 use crate::source::{self, decode_entity_markers, Prepared};
 use crate::{Error, ErrorKind, Result};
 
-const MAX_TICKS: f64 = 32.0;
+// Mermaid draws every tick; this only guards against absurd counts.
+const MAX_TICKS: f64 = 1000.0;
 
 type NamedEntries = BTreeMap<String, f64>;
 
