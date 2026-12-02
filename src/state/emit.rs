@@ -370,7 +370,7 @@ const END_OUTER: &str = "M7 0 C7 0.40517908122283747, 6.964012880168563 0.816513
 const END_INNER: &str = "M2.5 0 C2.5 0.14470681472244193, 2.487147457203058 0.29161205111496386, 2.46201938253052 0.4341204441673258 C2.436891307857982 0.5766288372196877, 2.3987241974763416 0.7190704323420595, 2.3492315519647713 0.8550503583141718 C2.299738906453201 0.991030284286284, 2.2374169168223177 1.124680222349637, 2.165063509461097 1.2499999999999998 C2.092710102099876 1.3753197776503625, 2.0081268553382365 1.496117172916774, 1.915111107797445 1.6069690242163481 C1.8220953602566536 1.7178208755159223, 1.7178208755159226 1.8220953602566536, 1.6069690242163484 1.915111107797445 C1.4961171729167742 2.0081268553382365, 1.375319777650363 2.0927101020998755, 1.2500000000000002 2.1650635094610964 C1.1246802223496375 2.2374169168223172, 0.9910302842862845 2.2997389064532, 0.8550503583141721 2.349231551964771 C0.7190704323420597 2.3987241974763416, 0.576628837219688 2.436891307857982, 0.43412044416732604 2.46201938253052 C0.291612051114964 2.487147457203058, 0.14470681472244212 2.5, 1.5308084989341916e-16 2.5 C-0.1447068147224418 2.5, -0.2916120511149638 2.487147457203058, -0.43412044416732576 2.46201938253052 C-0.5766288372196877 2.436891307857982, -0.7190704323420595 2.3987241974763416, -0.8550503583141718 2.3492315519647713 C-0.991030284286284 2.299738906453201, -1.124680222349637 2.2374169168223177, -1.2499999999999996 2.165063509461097 C-1.375319777650362 2.092710102099876, -1.4961171729167733 2.008126855338237, -1.6069690242163475 1.9151111077974459 C-1.7178208755159217 1.8220953602566548, -1.822095360256653 1.7178208755159234, -1.9151111077974443 1.6069690242163495 C-2.0081268553382357 1.4961171729167755, -2.0927101020998746 1.3753197776503645, -2.1650635094610955 1.250000000000002 C-2.2374169168223164 1.1246802223496395, -2.2997389064531992 0.9910302842862865, -2.34923155196477 0.8550503583141743 C-2.3987241974763407 0.7190704323420621, -2.436891307857981 0.5766288372196907, -2.4620193825305194 0.434120444167329 C-2.487147457203058 0.29161205111496724, -2.5 0.14470681472244545, -2.5 3.636830773662308e-15 C-2.5 -0.14470681472243818, -2.4871474572030587 -0.2916120511149599, -2.4620193825305208 -0.4341204441673218 C-2.436891307857983 -0.5766288372196837, -2.398724197476343 -0.7190704323420553, -2.3492315519647726 -0.8550503583141675 C-2.2997389064532023 -0.9910302842862798, -2.23741691682232 -1.1246802223496328, -2.165063509461099 -1.2499999999999956 C-2.092710102099878 -1.3753197776503583, -2.00812685533824 -1.4961171729167695, -1.9151111077974488 -1.606969024216344 C-1.8220953602566576 -1.7178208755159183, -1.7178208755159263 -1.82209536025665, -1.6069690242163523 -1.9151111077974416 C-1.4961171729167784 -2.0081268553382334, -1.3753197776503672 -2.0927101020998724, -1.2500000000000047 -2.1650635094610937 C-1.1246802223496422 -2.237416916822315, -0.9910302842862897 -2.299738906453198, -0.8550503583141776 -2.3492315519647686 C-0.7190704323420656 -2.3987241974763394, -0.5766288372196942 -2.4368913078579806, -0.43412044416733236 -2.462019382530519 C-0.29161205111497057 -2.4871474572030574, -0.1447068147224489 -2.4999999999999996, -7.120580697431198e-15 -2.5 C0.14470681472243463 -2.5000000000000004, 0.29161205111495647 -2.487147457203059, 0.4341204441673183 -2.4620193825305217 C0.5766288372196802 -2.436891307857984, 0.7190704323420518 -2.3987241974763442, 0.8550503583141642 -2.349231551964774 C0.9910302842862766 -2.2997389064532037, 1.1246802223496295 -2.2374169168223212, 1.2499999999999925 -2.165063509461101 C1.3753197776503554 -2.0927101020998804, 1.4961171729167668 -2.008126855338242, 1.6069690242163412 -1.915111107797451 C1.7178208755159157 -1.82209536025666, 1.8220953602566472 -1.7178208755159294, 1.915111107797439 -1.6069690242163557 C2.0081268553382308 -1.496117172916782, 2.09271010209987 -1.3753197776503712, 2.1650635094610915 -1.2500000000000089 C2.237416916822313 -1.1246802223496466, 2.299738906453196 -0.9910302842862939, 2.3492315519647673 -0.855050358314182 C2.3987241974763385 -0.71907043234207, 2.4368913078579792 -0.5766288372196986, 2.462019382530518 -0.4341204441673369 C2.487147457203057 -0.29161205111497523, 2.4936698970884197 -0.07235340736123454, 2.5 -1.1714553645825241e-14 C2.5063301029115803 0.07235340736121111, 2.50633010291158 -0.07235340736122292, 2.5 0";
 
 /// `btoa(JSON.stringify(points))`.
-fn points_attr(points: &[Point]) -> String {
+pub(super) fn points_attr(points: &[Point]) -> String {
     let mut json = String::from("[");
     for (i, p) in points.iter().enumerate() {
         if i > 0 {
@@ -405,13 +405,13 @@ fn base64(bytes: &[u8]) -> String {
 
 /// The length Chromium's `getTotalLength` reports for [`elk::rounded_path`]:
 /// Skia's `SkContourMeasure` over the path parsed to floats.
-fn path_length(points: &[Point]) -> f64 {
+pub(super) fn path_length(points: &[Point]) -> f64 {
     let d = elk::rounded_path(points);
     f64::from(skia_length(&d))
 }
 
 /// `SkContourMeasure`'s length of an `M`/`L`/`Q` path, in single precision.
-fn skia_length(d: &str) -> f32 {
+pub(super) fn skia_length(d: &str) -> f32 {
     let mut nums: Vec<f32> = Vec::new();
     let mut cmds: Vec<(char, usize)> = Vec::new();
     let mut tok = String::new();
@@ -492,19 +492,24 @@ fn skia_length(d: &str) -> f32 {
     total
 }
 
-fn attr(text: &str) -> String {
+/// `x,y` as JavaScript writes them.
+pub(super) fn js_num_pair(x: f64, y: f64) -> String {
+    format!("{},{}", js_num(x), js_num(y))
+}
+
+pub(super) fn attr(text: &str) -> String {
     let mut out = String::new();
     escape_attr(text, &mut out);
     out
 }
 
-fn html_text(text: &str) -> String {
+pub(super) fn html_text(text: &str) -> String {
     let mut out = String::new();
     escape_text(&decode_entity_markers(text), &mut out);
     out
 }
 
-fn label_html(lines: &[String]) -> String {
+pub(super) fn label_html(lines: &[String]) -> String {
     lines
         .iter()
         .map(|l| format!("<p>{}</p>", html_text(l)))
@@ -520,7 +525,7 @@ fn shift(r: Rect) -> Rect {
     }
 }
 
-fn dom_id(id: &str, node: &Node, kind: &str) -> String {
+pub(super) fn dom_id(id: &str, node: &Node, kind: &str) -> String {
     let typed = if kind.is_empty() {
         String::new()
     } else {
@@ -529,11 +534,11 @@ fn dom_id(id: &str, node: &Node, kind: &str) -> String {
     format!("{id}-state-{}{typed}-{}", node.id, node.dom_counter)
 }
 
-struct Ctx<'a> {
-    theme: &'a Theme,
-    look: &'a str,
-    id: &'a str,
-    class_defs: &'a [crate::flowchart::ClassDef],
+pub(super) struct Ctx<'a> {
+    pub theme: &'a Theme,
+    pub look: &'a str,
+    pub id: &'a str,
+    pub class_defs: &'a [crate::flowchart::ClassDef],
 }
 
 /// Writes the diagram; `drawing` is in layout coordinates.
@@ -543,6 +548,199 @@ pub(super) fn emit(
     labels: &[Text],
     drawing: &Drawing,
     options: &RenderOptions,
+) -> String {
+    emit_with(chart, options, |ctx, inner| {
+        let (id, look, theme) = (ctx.id, ctx.look, ctx.theme);
+        inner.push_str(r#"<g class="root"><g class="clusters">"#);
+        // Color themes give each composite a color slot in turn; its regions
+        // share it. Nesting levels alternate the `-alt` cluster class.
+        let color_theme = matches!(theme.name.as_str(), "redux-color" | "redux-dark-color");
+        let mut colors: Vec<Option<usize>> = vec![None; chart.nodes.len()];
+        let mut slot = 0;
+        for (i, node) in chart.nodes.iter().enumerate() {
+            colors[i] = match node.kind {
+                StateKind::Composite if color_theme => {
+                    slot += 1;
+                    Some(slot - 1)
+                }
+                StateKind::Concurrent => node.parent.and_then(|p| colors.get(p).copied().flatten()),
+                _ => None,
+            };
+        }
+        for (i, node) in chart.nodes.iter().enumerate() {
+            if matches!(node.kind, StateKind::Composite | StateKind::Concurrent) {
+                let color = colors[i].filter(|_| node.classes.is_empty());
+                let mut depth = 0;
+                let mut up = node.parent;
+                while let Some(p) = up {
+                    depth += 1;
+                    up = chart.nodes[p].parent;
+                }
+                if let Some(rect) = drawing.nodes[i].body {
+                    let alt = depth % 2 == 1;
+                    cluster(inner, ctx, node, &text[i], shift(rect), color, alt);
+                }
+            }
+        }
+        inner.push_str(r#"</g><g class="edges edgePaths">"#);
+        let marker_end = if look == "neo" {
+            format!("{id}_stateDiagram-barbEnd-margin")
+        } else {
+            format!("{id}_stateDiagram-barbEnd")
+        };
+        for (t, line) in chart.transitions.iter().zip(&drawing.lines) {
+            let Some(points) = line else { continue };
+            let points: Vec<Point> = points
+                .iter()
+                .map(|p| Point {
+                    x: p.x + OFFSET,
+                    y: p.y + OFFSET,
+                })
+                .collect();
+            let mut drawn = points.clone();
+            if look == "neo" && drawn.len() >= 2 {
+                let n = drawn.len();
+                drawn[n - 1] = elk::pull(drawn[n - 1], drawn[n - 2], BARB_NEO_OFFSET);
+            }
+            let d = elk::rounded_path(&drawn);
+            let eid = format!("edge{}", t.counter);
+            let style = if look == "neo" {
+                format!(
+                    "stroke-dasharray: 0 0 {} 0; stroke-dashoffset: 0;fill:none;;;fill:none",
+                    js_num(path_length(&drawn))
+                )
+            } else {
+                "fill:none;;;fill:none".to_string()
+            };
+            let _ = write!(
+                inner,
+                r#"<path d="{d}" id="{id}-{eid}" class="edge-thickness-normal edge-pattern-solid transition" style="{style}" data-edge="true" data-et="edge" data-id="{eid}" data-points="{}" data-look="{look}" marker-end="url(#{marker_end})"></path>"#,
+                points_attr(&points)
+            );
+        }
+        for (i, node) in chart.nodes.iter().enumerate() {
+            let placement = &drawing.nodes[i];
+            let Some(body) = placement.body else { continue };
+            let body = shift(body);
+            for (j, (note, rect)) in node.notes.iter().zip(&placement.notes).enumerate() {
+                let rect = shift(*rect);
+                let y = body.center().y;
+                let (a, b) = if note.side == NoteSide::Left {
+                    (rect.x + rect.w, body.x)
+                } else {
+                    (body.x + body.w, rect.x)
+                };
+                let pts = [Point { x: a, y }, Point { x: b, y }];
+                let note_id = format!("{}----note-{}", node.id, node.dom_counter + j);
+                let eid = if note.side == NoteSide::Left {
+                    format!("{note_id}-{}", node.id)
+                } else {
+                    format!("{}-{note_id}", node.id)
+                };
+                let style = if look == "neo" {
+                    let len = path_length(&pts);
+                    let pairs = ((len / 4.0).floor()).max(0.0) as usize;
+                    let middle = vec!["2 2"; pairs].join(" ");
+                    format!(
+                        "stroke-dasharray: 0 0 {middle} 0; stroke-dashoffset: 0;fill:none;;;fill:none"
+                    )
+                } else {
+                    "fill:none;;;fill:none".to_string()
+                };
+                let mut eid_attr = String::new();
+                escape_attr(&eid, &mut eid_attr);
+                let _ = write!(
+                    inner,
+                    r#"<path d="{}" id="{id}-{eid_attr}" class="edge-thickness-normal edge-pattern-dashed transition note-edge" style="{style}" data-edge="true" data-et="edge" data-id="{eid_attr}" data-points="{}" data-look="{look}"></path>"#,
+                    elk::rounded_path(&pts),
+                    points_attr(&pts)
+                );
+            }
+        }
+        inner.push_str(r#"</g><g class="edgeLabels">"#);
+        for ((t, label), rect) in chart.transitions.iter().zip(labels).zip(&drawing.labels) {
+            let Some(rect) = rect else { continue };
+            if label.lines.is_empty() {
+                continue;
+            }
+            let rect = shift(*rect);
+            let c = rect.center();
+            let (w, h) = (label.width, label.height);
+            let _ = write!(
+                inner,
+                r#"<g class="edgeLabel" transform="translate({}, {})"><g class="label" data-id="edge{}" transform="translate({}, {})"><foreignObject width="{}" height="{}"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel">{}</span></div></foreignObject></g></g>"#,
+                js_num(c.x),
+                js_num(c.y),
+                t.counter,
+                js_num(-w / 2.0),
+                js_num(-h / 2.0),
+                js_num(w),
+                js_num(h),
+                label_html(&label.lines)
+            );
+        }
+        inner.push_str(r#"</g><g class="nodes">"#);
+        for (i, node) in chart.nodes.iter().enumerate() {
+            let placement = &drawing.nodes[i];
+            let Some(body) = placement.body else { continue };
+            let body = shift(body);
+            if !matches!(node.kind, StateKind::Composite | StateKind::Concurrent) {
+                // `sanitizeUrl`: script-like schemes become `about:blank`, other
+                // links stay as written (no `new URL()` normalizing here).
+                let link = node.link.as_deref().and_then(|l| {
+                    crate::flowchart::format_url(l).map(|f| {
+                        if f == "about:blank" {
+                            f
+                        } else {
+                            l.trim().to_string()
+                        }
+                    })
+                });
+                if let Some(url) = &link {
+                    let _ = write!(inner, r#"<a xlink:href="{}""#, attr(url));
+                    if let Some(tip) = &node.tooltip {
+                        let _ = write!(inner, r#" title="{}""#, attr(tip));
+                    }
+                    inner.push('>');
+                    let mut node_svg = String::new();
+                    state_node(&mut node_svg, ctx, node, &text[i], body.center(), body);
+                    if let Some(tip) = &node.tooltip {
+                        // The tooltip also lands on the node group, last.
+                        if let Some(end) = node_svg.find('>') {
+                            node_svg.insert_str(end, &format!(r#" title="{}""#, attr(tip)));
+                        }
+                    }
+                    inner.push_str(&node_svg);
+                    inner.push_str("</a>");
+                } else {
+                    state_node(inner, ctx, node, &text[i], body.center(), body);
+                }
+            }
+            for (j, (note, rect)) in node.notes.iter().zip(&placement.notes).enumerate() {
+                let rect = shift(*rect);
+                note_node(
+                    inner,
+                    ctx,
+                    node,
+                    j,
+                    note_text(&text[i], j),
+                    rect,
+                    &note.text,
+                );
+            }
+        }
+        inner.push_str("</g></g>");
+        let (w, h) = (drawing.width, drawing.height);
+        (OFFSET, OFFSET, OFFSET + w, OFFSET + h)
+    })
+}
+
+/// The SVG around a diagram body: `body` writes the `root` group and returns
+/// the drawing's bounding box.
+pub(super) fn emit_with(
+    chart: &State,
+    options: &RenderOptions,
+    body: impl FnOnce(&Ctx, &mut String) -> (f64, f64, f64, f64),
 ) -> String {
     let id = options.id_prefix.as_str();
     let look = match chart.config.look.as_deref() {
@@ -578,185 +776,7 @@ pub(super) fn emit(
             r#"<defs><marker id="{id}_stateDiagram-barbEnd" refX="19" refY="7" markerWidth="20" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path d="M 19,7 L9,13 L14,7 L9,1 Z"></path></marker></defs>"#
         );
     }
-    inner.push_str(r#"<g class="root"><g class="clusters">"#);
-    // Color themes give each composite a color slot in turn; its regions
-    // share it. Nesting levels alternate the `-alt` cluster class.
-    let color_theme = matches!(theme.name.as_str(), "redux-color" | "redux-dark-color");
-    let mut colors: Vec<Option<usize>> = vec![None; chart.nodes.len()];
-    let mut slot = 0;
-    for (i, node) in chart.nodes.iter().enumerate() {
-        colors[i] = match node.kind {
-            StateKind::Composite if color_theme => {
-                slot += 1;
-                Some(slot - 1)
-            }
-            StateKind::Concurrent => node.parent.and_then(|p| colors.get(p).copied().flatten()),
-            _ => None,
-        };
-    }
-    for (i, node) in chart.nodes.iter().enumerate() {
-        if matches!(node.kind, StateKind::Composite | StateKind::Concurrent) {
-            let color = colors[i].filter(|_| node.classes.is_empty());
-            let mut depth = 0;
-            let mut up = node.parent;
-            while let Some(p) = up {
-                depth += 1;
-                up = chart.nodes[p].parent;
-            }
-            if let Some(rect) = drawing.nodes[i].body {
-                let alt = depth % 2 == 1;
-                cluster(&mut inner, &ctx, node, &text[i], shift(rect), color, alt);
-            }
-        }
-    }
-    inner.push_str(r#"</g><g class="edges edgePaths">"#);
-    let marker_end = if look == "neo" {
-        format!("{id}_stateDiagram-barbEnd-margin")
-    } else {
-        format!("{id}_stateDiagram-barbEnd")
-    };
-    for (t, line) in chart.transitions.iter().zip(&drawing.lines) {
-        let Some(points) = line else { continue };
-        let points: Vec<Point> = points
-            .iter()
-            .map(|p| Point {
-                x: p.x + OFFSET,
-                y: p.y + OFFSET,
-            })
-            .collect();
-        let mut drawn = points.clone();
-        if look == "neo" && drawn.len() >= 2 {
-            let n = drawn.len();
-            drawn[n - 1] = elk::pull(drawn[n - 1], drawn[n - 2], BARB_NEO_OFFSET);
-        }
-        let d = elk::rounded_path(&drawn);
-        let eid = format!("edge{}", t.counter);
-        let style = if look == "neo" {
-            format!(
-                "stroke-dasharray: 0 0 {} 0; stroke-dashoffset: 0;fill:none;;;fill:none",
-                js_num(path_length(&drawn))
-            )
-        } else {
-            "fill:none;;;fill:none".to_string()
-        };
-        let _ = write!(
-            inner,
-            r#"<path d="{d}" id="{id}-{eid}" class="edge-thickness-normal edge-pattern-solid transition" style="{style}" data-edge="true" data-et="edge" data-id="{eid}" data-points="{}" data-look="{look}" marker-end="url(#{marker_end})"></path>"#,
-            points_attr(&points)
-        );
-    }
-    for (i, node) in chart.nodes.iter().enumerate() {
-        let placement = &drawing.nodes[i];
-        let Some(body) = placement.body else { continue };
-        let body = shift(body);
-        for (j, (note, rect)) in node.notes.iter().zip(&placement.notes).enumerate() {
-            let rect = shift(*rect);
-            let y = body.center().y;
-            let (a, b) = if note.side == NoteSide::Left {
-                (rect.x + rect.w, body.x)
-            } else {
-                (body.x + body.w, rect.x)
-            };
-            let pts = [Point { x: a, y }, Point { x: b, y }];
-            let note_id = format!("{}----note-{}", node.id, node.dom_counter + j);
-            let eid = if note.side == NoteSide::Left {
-                format!("{note_id}-{}", node.id)
-            } else {
-                format!("{}-{note_id}", node.id)
-            };
-            let style = if look == "neo" {
-                let len = path_length(&pts);
-                let pairs = ((len / 4.0).floor()).max(0.0) as usize;
-                let middle = vec!["2 2"; pairs].join(" ");
-                format!(
-                    "stroke-dasharray: 0 0 {middle} 0; stroke-dashoffset: 0;fill:none;;;fill:none"
-                )
-            } else {
-                "fill:none;;;fill:none".to_string()
-            };
-            let mut eid_attr = String::new();
-            escape_attr(&eid, &mut eid_attr);
-            let _ = write!(
-                inner,
-                r#"<path d="{}" id="{id}-{eid_attr}" class="edge-thickness-normal edge-pattern-dashed transition note-edge" style="{style}" data-edge="true" data-et="edge" data-id="{eid_attr}" data-points="{}" data-look="{look}"></path>"#,
-                elk::rounded_path(&pts),
-                points_attr(&pts)
-            );
-        }
-    }
-    inner.push_str(r#"</g><g class="edgeLabels">"#);
-    for ((t, label), rect) in chart.transitions.iter().zip(labels).zip(&drawing.labels) {
-        let Some(rect) = rect else { continue };
-        if label.lines.is_empty() {
-            continue;
-        }
-        let rect = shift(*rect);
-        let c = rect.center();
-        let (w, h) = (label.width, label.height);
-        let _ = write!(
-            inner,
-            r#"<g class="edgeLabel" transform="translate({}, {})"><g class="label" data-id="edge{}" transform="translate({}, {})"><foreignObject width="{}" height="{}"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel">{}</span></div></foreignObject></g></g>"#,
-            js_num(c.x),
-            js_num(c.y),
-            t.counter,
-            js_num(-w / 2.0),
-            js_num(-h / 2.0),
-            js_num(w),
-            js_num(h),
-            label_html(&label.lines)
-        );
-    }
-    inner.push_str(r#"</g><g class="nodes">"#);
-    for (i, node) in chart.nodes.iter().enumerate() {
-        let placement = &drawing.nodes[i];
-        let Some(body) = placement.body else { continue };
-        let body = shift(body);
-        if !matches!(node.kind, StateKind::Composite | StateKind::Concurrent) {
-            // `sanitizeUrl`: script-like schemes become `about:blank`, other
-            // links stay as written (no `new URL()` normalizing here).
-            let link = node.link.as_deref().and_then(|l| {
-                crate::flowchart::format_url(l).map(|f| {
-                    if f == "about:blank" {
-                        f
-                    } else {
-                        l.trim().to_string()
-                    }
-                })
-            });
-            if let Some(url) = &link {
-                let _ = write!(inner, r#"<a xlink:href="{}""#, attr(url));
-                if let Some(tip) = &node.tooltip {
-                    let _ = write!(inner, r#" title="{}""#, attr(tip));
-                }
-                inner.push('>');
-                let mut node_svg = String::new();
-                state_node(&mut node_svg, &ctx, node, &text[i], body);
-                if let Some(tip) = &node.tooltip {
-                    // The tooltip also lands on the node group, last.
-                    if let Some(end) = node_svg.find('>') {
-                        node_svg.insert_str(end, &format!(r#" title="{}""#, attr(tip)));
-                    }
-                }
-                inner.push_str(&node_svg);
-                inner.push_str("</a>");
-            } else {
-                state_node(&mut inner, &ctx, node, &text[i], body);
-            }
-        }
-        for (j, (note, rect)) in node.notes.iter().zip(&placement.notes).enumerate() {
-            let rect = shift(*rect);
-            note_node(
-                &mut inner,
-                &ctx,
-                node,
-                j,
-                note_text(&text[i], j),
-                rect,
-                &note.text,
-            );
-        }
-    }
-    inner.push_str("</g></g>");
+    let (mut x0, mut y0, mut x1, mut y1) = body(&ctx, &mut inner);
     dom.append_raw(top, inner);
 
     // insertLookDefs
@@ -788,13 +808,11 @@ pub(super) fn emit(
     // setupViewPortForSVG
     let padding = 8.0;
     let mut defs_after = String::new();
-    let (w, h) = (drawing.width, drawing.height);
     let use_max_width = chart
         .config
         .lookup("state", "useMaxWidth")
         .and_then(Value::as_bool)
         .unwrap_or(true);
-    let (mut x0, mut y0, mut x1, mut y1) = (OFFSET, OFFSET, OFFSET + w, OFFSET + h);
     // insertTitle: centered over the drawing, `titleTopMargin` above it.
     if let Some(title) = chart.title.as_deref().filter(|t| !t.is_empty()) {
         let margin = chart
@@ -803,7 +821,7 @@ pub(super) fn emit(
             .and_then(Value::as_f64)
             .filter(|m| (0.0..=10_000.0).contains(m))
             .unwrap_or(25.0);
-        let x = OFFSET + w / 2.0;
+        let x = x0 + (x1 - x0) / 2.0;
         let tw = crate::text::arial_width(title, 18.0, crate::text::FontStyle::Regular);
         let _ = write!(
             defs_after,
@@ -918,15 +936,73 @@ fn note_text(text: &NodeText, j: usize) -> &Text {
     &text.notes[j]
 }
 
-fn shadow_small(ctx: &Ctx) -> String {
-    if ctx.look == "neo" && ctx.theme.get("nodeShadow").truthy() {
+/// A point as roughjs writes it: `x y`.
+fn rough_point(p: (f64, f64)) -> String {
+    format!("{} {}", js_num(p.0), js_num(p.1))
+}
+
+/// The fill path roughjs draws for a closed polygon with roughness 0:
+/// straight sides, or (`curved`, a `path` shape) a curve along each side.
+/// The curve control points are random in Mermaid; these are fixed.
+pub(super) fn rough_fill(points: &[(f64, f64)], curved: bool) -> String {
+    let mut d = format!("M{}", rough_point(points[0]));
+    for (i, &b) in points.iter().enumerate().skip(1) {
+        if curved {
+            let a = points[i - 1];
+            let _ = write!(d, " C{}", rough_curve(a, b, 0.25, 0.5));
+        } else {
+            let _ = write!(d, " L{}", rough_point(b));
+        }
+    }
+    if curved {
+        let (a, b) = (points[points.len() - 1], points[0]);
+        let _ = write!(d, " C{}", rough_curve(a, b, 0.25, 0.5));
+    }
+    d
+}
+
+fn rough_curve(a: (f64, f64), b: (f64, f64), t1: f64, t2: f64) -> String {
+    let at = |t: f64| (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
+    format!(
+        "{}, {}, {}",
+        rough_point(at(t1)),
+        rough_point(at(t2)),
+        rough_point(b)
+    )
+}
+
+/// The outline roughjs strokes for a closed polygon with roughness 0: each
+/// side drawn twice as a curve.
+pub(super) fn rough_outline(points: &[(f64, f64)]) -> String {
+    let mut parts = Vec::new();
+    for i in 0..points.len() {
+        let (a, b) = (points[i], points[(i + 1) % points.len()]);
+        for (t1, t2) in [(0.25, 0.5), (0.3, 0.6)] {
+            parts.push(format!(
+                "M{} C{}",
+                rough_point(a),
+                rough_curve(a, b, t1, t2)
+            ));
+        }
+    }
+    parts.join(" ")
+}
+
+pub(super) fn shadow_small(ctx: &Ctx) -> String {
+    if ctx.look != "handDrawn" && ctx.theme.get("nodeShadow").truthy() {
         format!(r#" style="filter:url(#{}-drop-shadow-small)""#, ctx.id)
     } else {
         String::new()
     }
 }
 
-fn node_label(text: &Text, width: f64, height: f64, min_width: f64, wrap: f64) -> String {
+pub(super) fn node_label(
+    text: &Text,
+    width: f64,
+    height: f64,
+    min_width: f64,
+    wrap: f64,
+) -> String {
     styled_label(text, width, height, min_width, wrap, "")
 }
 
@@ -983,9 +1059,15 @@ fn styled_label(
     )
 }
 
-fn state_node(out: &mut String, ctx: &Ctx, node: &Node, text: &NodeText, rect: Rect) {
+pub(super) fn state_node(
+    out: &mut String,
+    ctx: &Ctx,
+    node: &Node,
+    text: &NodeText,
+    c: Point,
+    rect: Rect,
+) {
     let id = ctx.id;
-    let c = rect.center();
     let look = ctx.look;
     let transform = format!("translate({}, {})", js_num(c.x), js_num(c.y));
     match node.kind {
@@ -1009,26 +1091,36 @@ fn state_node(out: &mut String, ctx: &Ctx, node: &Node, text: &NodeText, rect: R
             );
         }
         StateKind::Fork | StateKind::Join => {
+            // roughjs's rectangle (roughness 0): a fill and a stroke path.
+            let (x, y) = (-rect.w / 2.0, -rect.h / 2.0);
+            let corners = [
+                (x, y),
+                (x + rect.w, y),
+                (x + rect.w, y + rect.h),
+                (x, y + rect.h),
+            ];
+            let line = ctx.theme.s("lineColor");
             let _ = write!(
                 out,
-                r#"<g class="node default" id="{}" data-look="{look}" transform="{transform}"><rect class="fork-join" x="{}" y="{}" width="{}" height="{}"></rect></g>"#,
+                r#"<g class="node {} statediagram-state" id="{}" data-look="{look}" transform="{transform}"><g><path d="{}" stroke="none" stroke-width="0" fill="{line}" style=""></path><path d="{}" stroke="{line}" stroke-width="1.3" fill="none" stroke-dasharray="0 0" style=""></path></g></g>"#,
+                node.classes.join(" "),
                 dom_id(id, node, ""),
-                js_num(-rect.w / 2.0),
-                js_num(-rect.h / 2.0),
-                js_num(rect.w),
-                js_num(rect.h)
+                rough_fill(&corners, false),
+                rough_outline(&corners),
             );
         }
         StateKind::Choice => {
             let s = rect.w / 2.0;
+            let corners = [(0.0, s), (s, 0.0), (0.0, -s), (-s, 0.0)];
             let _ = write!(
                 out,
-                r#"<g class="node default" id="{}" data-look="{look}" transform="{transform}"><polygon points="0,{} {},0 0,{} {},0" class="state-start"></polygon></g>"#,
+                r#"<g class="node {} statediagram-state" id="{}" data-look="{look}" transform="{transform}"><g><path d="{}" stroke="none" stroke-width="0" fill="{}" style=""></path><path d="{}" stroke="{}" stroke-width="1.3" fill="none" stroke-dasharray="0 0" style=""></path></g></g>"#,
+                node.classes.join(" "),
                 dom_id(id, node, ""),
-                js_num(-s),
-                js_num(s),
-                js_num(s),
-                js_num(-s)
+                rough_fill(&corners, true),
+                ctx.theme.s("mainBkg"),
+                rough_outline(&corners),
+                ctx.theme.s("nodeBorder"),
             );
         }
         _ if !text.description.lines.is_empty() => {

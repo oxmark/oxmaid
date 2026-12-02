@@ -1,5 +1,7 @@
 //! State diagrams (`stateDiagram` and `stateDiagram-v2`).
 
+mod elk_emit;
+mod elk_layout;
 mod emit;
 mod geometry;
 
@@ -74,6 +76,24 @@ pub struct Transition {
     pub counter: usize,
 }
 
+/// One step of Mermaid's `dataFetcher` walk over the parsed document: the
+/// order in which the layout data gets its nodes and edges.
+#[doc(hidden)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Step {
+    /// A state statement (or one end of a transition), by node index.
+    State(usize),
+    /// A note statement: the note group, the note and its state.
+    Note {
+        node: usize,
+        note: usize,
+        /// `graphItemCount` when the note was added: the note's id suffix.
+        counter: usize,
+    },
+    /// A transition, by index in [`State::transitions`].
+    Transition(usize),
+}
+
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct State {
     pub direction: Direction,
@@ -85,6 +105,9 @@ pub struct State {
     pub acc_descr: Option<String>,
     pub hide_empty_description: bool,
     pub config: DiagramConfig,
+    /// Mermaid's `dataFetcher` order over the document.
+    #[doc(hidden)]
+    pub steps: Vec<Step>,
 }
 
 impl State {
