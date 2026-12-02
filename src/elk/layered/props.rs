@@ -38,13 +38,15 @@ pub(crate) struct KeyInfo {
 
 impl PartialEq for KeyInfo {
     fn eq(&self, o: &Self) -> bool {
-        std::ptr::eq(self, o)
+        // A `const` key's promoted static is not unique across codegen
+        // units, so pointers alone cannot identify a key: compare the ids.
+        std::ptr::eq(self, o) || self.id == o.id
     }
 }
 impl Eq for KeyInfo {}
 impl std::hash::Hash for KeyInfo {
     fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
-        (self as *const KeyInfo).hash(h)
+        self.id.hash(h)
     }
 }
 
