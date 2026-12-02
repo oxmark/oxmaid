@@ -311,7 +311,7 @@ pub(crate) fn set_option(props: &mut Props, id: &str, value: &str) {
 fn option_keys() -> Vec<Key> {
     super::layered::props::keys::KEYS
         .iter()
-        .chain(super::layered::extra_keys().iter())
+        .chain(super::layered::extra_keys().iter().flat_map(|ks| ks.iter()))
         .copied()
         .filter(|k| k.0.id.starts_with("org.eclipse.elk."))
         .collect()

@@ -117,8 +117,11 @@ impl LayoutProcessor {
     pub(crate) fn run(self, a: &mut Arena, g: GraphId) {
         match self {
             LayoutProcessor::Run(p) => p.run(a, g),
-            LayoutProcessor::GreedySwitch { one_sided } => {
-                todo!("LayerSweepCrossingMinimizer greedy switch (one sided: {one_sided})")
+            LayoutProcessor::GreedySwitch { one_sided: true } => {
+                Processor::OneSidedGreedySwitch.run(a, g)
+            }
+            LayoutProcessor::GreedySwitch { one_sided: false } => {
+                Processor::TwoSidedGreedySwitch.run(a, g)
             }
             LayoutProcessor::Unsupported(name) => panic!("unsupported layout processor {name}"),
         }
