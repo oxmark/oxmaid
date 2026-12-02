@@ -4,6 +4,8 @@
 
 // The ELK Layered port is being built up; parts are not wired in yet.
 #[allow(dead_code)]
+pub(crate) mod common;
+#[allow(dead_code)]
 pub(crate) mod graph;
 #[cfg(test)]
 #[allow(dead_code)]
