@@ -538,28 +538,28 @@ impl Parser<'_> {
         attributes: Vec<Attribute>,
         classes: Vec<String>,
     ) {
-        if !self.groups.contains_key(name) {
-            let index = *self.entities.entry(name.to_string()).or_insert_with(|| {
-                let i = self.chart.entities.len();
-                self.chart.entities.push(Entity {
-                    name: name.to_string(),
-                    alias: None,
-                    attributes: Vec::new(),
-                    classes: vec!["default".into()],
-                    styles: Vec::new(),
-                });
-                i
+        // Mermaid adds an entity for every name, subgraph names included:
+        // those are left out when drawing but take an index.
+        let index = *self.entities.entry(name.to_string()).or_insert_with(|| {
+            let i = self.chart.entities.len();
+            self.chart.entities.push(Entity {
+                name: name.to_string(),
+                alias: None,
+                attributes: Vec::new(),
+                classes: vec!["default".into()],
+                styles: Vec::new(),
             });
+            i
+        });
+        if let Some(&group) = self.groups.get(name) {
+            self.chart.subgraphs[group].classes.extend(classes);
+        } else {
             let entity = &mut self.chart.entities[index];
             if entity.alias.is_none() {
                 entity.alias = alias;
             }
             entity.attributes.extend(attributes);
             entity.classes.extend(classes);
-        } else if !classes.is_empty() {
-            self.chart.subgraphs[self.groups[name]]
-                .classes
-                .extend(classes);
         }
         if let Some(g) = self.open_groups.last_mut() {
             g.members.push(name.to_owned());

@@ -9,7 +9,7 @@ struct Projection {
 }
 
 pub(super) fn layout(graph: &Graph<'_>, group_dirs: &[Option<Direction>]) -> Geometry {
-    if !group_dirs.iter().flatten().any(|&dir| dir != graph.dir) {
+    if graph.clusters.is_empty() {
         return elk::geometry(graph);
     }
 
@@ -89,13 +89,34 @@ pub(super) fn layout(graph: &Graph<'_>, group_dirs: &[Option<Direction>]) -> Geo
     let mut sizes: Vec<_> = graph.nodes.iter().map(|node| (node.w, node.h)).collect();
     sizes.resize(root, (0.0, 0.0));
     let mut layouts = (0..=root).map(|_| None).collect::<Vec<_>>();
+    // A link crossing a subgraph's border gets 10px more room on that side
+    // (ELK's hierarchical port): before (target side) and after (source side).
+    let mut grow = vec![(0.0, 0.0); root];
     for &scope in scopes.iter().rev() {
+        for e in &edges_by_scope[scope] {
+            let edge = &graph.edges[e.edge];
+            if e.from >= n && e.from != id(edge.from) {
+                grow[e.from].1 = 10.0;
+            }
+            if e.to >= n && e.to != id(edge.to) {
+                grow[e.to].0 = 10.0;
+            }
+        }
         let nodes: Vec<_> = children[scope]
             .iter()
-            .map(|&i| GNode {
-                w: sizes[i].0,
-                h: sizes[i].1,
-                cluster: None,
+            .map(|&i| {
+                let extra = grow[i].0 + grow[i].1;
+                let (w, h) = sizes[i];
+                let (w, h) = if directions[scope].is_horizontal() {
+                    (w + extra, h)
+                } else {
+                    (w, h + extra)
+                };
+                GNode {
+                    w,
+                    h,
+                    cluster: None,
+                }
             })
             .collect();
         let edges: Vec<_> = edges_by_scope[scope]
@@ -122,6 +143,18 @@ pub(super) fn layout(graph: &Graph<'_>, group_dirs: &[Option<Direction>]) -> Geo
             edges: &edges,
             clusters: &[],
             spacing: crate::elk::Spacing {
+                // Mermaid's subgraphs get their own spacings
+                // (`spacing.baseValue` 24, `spacing.nodeNode` 50).
+                rank: if scope == root {
+                    graph.spacing.rank
+                } else {
+                    24.0
+                },
+                node: if scope == root {
+                    graph.spacing.node
+                } else {
+                    50.0
+                },
                 margin: if scope == root {
                     graph.spacing.margin
                 } else {
@@ -169,7 +202,20 @@ pub(super) fn layout(graph: &Graph<'_>, group_dirs: &[Option<Direction>]) -> Geo
             ..r
         };
         for (&i, frame) in children[scope].iter().zip(layout.node_rects) {
-            frames[i] = rect(frame);
+            let mut frame = rect(frame);
+            let (before, after) = grow[i];
+            let lead = match directions[scope] {
+                Direction::TopBottom | Direction::LeftRight => before,
+                Direction::BottomTop | Direction::RightLeft => after,
+            };
+            if directions[scope].is_horizontal() {
+                frame.x += lead;
+                frame.w -= before + after;
+            } else {
+                frame.y += lead;
+                frame.h -= before + after;
+            }
+            frames[i] = frame;
         }
         for ((projection, label), line) in edges_by_scope[scope]
             .iter()
@@ -195,7 +241,31 @@ pub(super) fn layout(graph: &Graph<'_>, group_dirs: &[Option<Direction>]) -> Geo
                 .filter(|&&i| i != child)
                 .map(|&i| frames[i]);
             if let Some(&port) = route.last() {
-                elk::route_to_child(route, port, frames[parent], frames[child], siblings);
+                let target = frames[child];
+                // Straight on when the child lies right across the port.
+                let across = |a: f64, lo: f64, len: f64| a > lo && a < lo + len;
+                let outer = frames[parent];
+                let on_horizontal_side = (port.y - outer.y).abs() < 1e-6
+                    || (port.y - (outer.y + outer.h)).abs() < 1e-6
+                    || port.y < outer.y
+                    || port.y > outer.y + outer.h;
+                if on_horizontal_side && across(port.x, target.x, target.w) {
+                    let y = if port.y <= target.y {
+                        target.y
+                    } else {
+                        target.y + target.h
+                    };
+                    route.push(Point { x: port.x, y });
+                } else if !on_horizontal_side && across(port.y, target.y, target.h) {
+                    let x = if port.x <= target.x {
+                        target.x
+                    } else {
+                        target.x + target.w
+                    };
+                    route.push(Point { x, y: port.y });
+                } else {
+                    elk::route_to_child(route, port, outer, target, siblings);
+                }
             }
         }
     };

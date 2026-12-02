@@ -422,11 +422,33 @@ pub(crate) fn geometry_with(g: &Graph, cluster_rank_sep: Option<f64>) -> Geometr
             .push((toward_end.x, i, false));
     }
     let mut port_x: HashMap<(usize, bool), f64> = HashMap::new();
-    for ((b, _), list) in &mut sides {
+    for ((b, down), list) in &mut sides {
         list.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         let r = rect_of(*b);
         let k = list.len() as f64;
         let usable = (r.w - 2.0 * PORT_MARGIN).max(0.0);
+        // ELK walks a side clockwise: ports of the sides it walks against
+        // the layout's x axis are stepped back from the far end.
+        let backwards = match dir {
+            Direction::TopBottom | Direction::RightLeft => *down,
+            Direction::BottomTop | Direction::LeftRight => !*down,
+        };
+        let gap = usable / (k + 1.0);
+        let step = |j: usize| {
+            if backwards {
+                let mut pos = r.w - PORT_MARGIN;
+                for _ in j..list.len() {
+                    pos -= gap;
+                }
+                pos
+            } else {
+                let mut pos = PORT_MARGIN;
+                for _ in 0..=j {
+                    pos += gap;
+                }
+                pos
+            }
+        };
         for (j, (_, edge, is_start)) in list.iter().enumerate() {
             let x = if list.len() == 1 {
                 match b {
@@ -438,7 +460,7 @@ pub(crate) fn geometry_with(g: &Graph, cluster_rank_sep: Option<f64>) -> Geometr
                     Boxed::Node(_) => r.x + r.w / 2.0,
                 }
             } else {
-                r.x + PORT_MARGIN + usable * (j as f64 + 1.0) / (k + 1.0)
+                r.x + step(j)
             };
             port_x.insert((*edge, *is_start), x);
         }
