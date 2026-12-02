@@ -550,7 +550,7 @@ fn start_tag(c: &[char], from: usize) -> Option<StartTag> {
 }
 
 /// Decodes the character references of HTML text.
-fn decode_refs(s: &str) -> String {
+pub(crate) fn decode_refs(s: &str) -> String {
     if !s.contains('&') {
         return s.to_string();
     }
