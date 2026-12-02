@@ -144,8 +144,7 @@ impl LabelCell {
             }
             for &l in &self.labels {
                 let size = a[l].size;
-                let mut pos = KVector::default();
-                pos.y = y;
+                let mut pos = KVector::new(0.0, y);
                 y += size.y + self.gap;
                 pos.x = match self.horizontal_alignment {
                     HorizontalLabelAlignment::Left => rect.x + pad.left,
@@ -165,8 +164,7 @@ impl LabelCell {
             }
             for &l in &self.labels {
                 let size = a[l].size;
-                let mut pos = KVector::default();
-                pos.x = x;
+                let mut pos = KVector::new(x, 0.0);
                 x += size.x + self.gap;
                 pos.y = match self.vertical_alignment {
                     VerticalLabelAlignment::Top => rect.y + pad.top,

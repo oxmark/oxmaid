@@ -97,11 +97,13 @@ impl ModelOrderNodeComparator {
             Some(s) if s.contains(&n2) => return -1,
             _ => {}
         }
-        if !self.smaller_than.contains_key(&n2) {
-            self.smaller_than.insert(n2, HashSet::new());
-        } else if self.bigger_than[&n2].contains(&n1) {
+        match self.smaller_than.get(&n2) {
+            None => {
+                self.smaller_than.insert(n2, HashSet::new());
+            }
             // Java checks biggerThan here.
-            return 1;
+            Some(_) if self.bigger_than[&n2].contains(&n1) => return 1,
+            _ => {}
         }
 
         if self.ordering_strategy == OrderingStrategy::PreferEdges

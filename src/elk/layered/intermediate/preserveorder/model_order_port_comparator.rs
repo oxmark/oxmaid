@@ -65,11 +65,13 @@ impl ModelOrderPortComparator {
             Some(s) if s.contains(&p2) => return -1,
             _ => {}
         }
-        if !self.smaller_than.contains_key(&p2) {
-            self.smaller_than.insert(p2, HashSet::new());
-        } else if self.bigger_than[&p2].contains(&p1) {
+        match self.smaller_than.get(&p2) {
+            None => {
+                self.smaller_than.insert(p2, HashSet::new());
+            }
             // Java checks biggerThan here.
-            return 1;
+            Some(_) if self.bigger_than[&p2].contains(&p1) => return 1,
+            _ => {}
         }
 
         let (s1, s2) = (a[p1].side, a[p2].side);

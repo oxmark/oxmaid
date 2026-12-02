@@ -24,6 +24,7 @@ pub(crate) mod layer_constraint_preprocessor;
 pub(crate) mod layer_size_and_graph_height_calculator;
 pub(crate) mod long_edge_joiner;
 pub(crate) mod long_edge_splitter;
+pub(crate) mod loops;
 pub(crate) mod port_list_sorter;
 pub(crate) mod port_side_processor;
 pub(crate) mod preserveorder;

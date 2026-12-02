@@ -95,22 +95,6 @@ fn merge<T: Copy, F: FnMut(T, T) -> i32>(
     }
 }
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn gwt_sort_is_a_stable_sort() {
-        let mut v: Vec<(i32, usize)> = [5, 3, 9, 1, 3, 7, 2, 8, 1, 0, 4, 6, 5, 3, 2, 9, 1]
-            .iter()
-            .enumerate()
-            .map(|(i, &x)| (x, i))
-            .collect();
-        let mut w = v.clone();
-        super::gwt_sort(&mut v, |a, b| a.0 - b.0);
-        w.sort_by_key(|x| x.0);
-        assert_eq!(v, w);
-    }
-}
-
 /// `Collections.sort` as the JDK runs it for short lists (TimSort's binary
 /// insertion sort below 32 elements); used to compare with the Java oracle.
 #[cfg(test)]
@@ -151,5 +135,21 @@ pub(crate) fn jdk_sort<T: Copy, F: FnMut(T, T) -> i32>(a: &mut [T], mut c: F) {
         a.copy_within(left..start, left + 1);
         a[left] = pivot;
         start += 1;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn gwt_sort_is_a_stable_sort() {
+        let mut v: Vec<(i32, usize)> = [5, 3, 9, 1, 3, 7, 2, 8, 1, 0, 4, 6, 5, 3, 2, 9, 1]
+            .iter()
+            .enumerate()
+            .map(|(i, &x)| (x, i))
+            .collect();
+        let mut w = v.clone();
+        super::gwt_sort(&mut v, |a, b| a.0 - b.0);
+        w.sort_by_key(|x| x.0);
+        assert_eq!(v, w);
     }
 }

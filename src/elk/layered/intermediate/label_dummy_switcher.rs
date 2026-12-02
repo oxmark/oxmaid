@@ -224,16 +224,14 @@ impl Switcher {
         let min_space = edge_node.max(node_node);
         let mut sums = vec![0.0; info.total_dummy_count() as usize];
         let mut current = -min_space;
-        let mut idx = 0;
         let nodes = info
             .left_long_edge_dummies
             .iter()
             .chain(std::iter::once(&info.label_dummy))
             .chain(info.right_long_edge_dummies.iter());
-        for &n in nodes {
+        for (idx, &n) in nodes.enumerate() {
             current += self.layer_widths[layer_id(a, n) as usize] + min_space;
             sums[idx] = current;
-            idx += 1;
         }
         sums
     }

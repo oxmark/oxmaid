@@ -34,6 +34,7 @@ pub(crate) fn extra_keys() -> &'static [props::Key] {
         let mut v = Vec::new();
         v.extend_from_slice(intermediate::label_dummy_switcher::KEYS);
         v.extend_from_slice(intermediate::end_label_preprocessor::KEYS);
+        v.extend_from_slice(intermediate::loops::self_loop_holder::KEYS);
         v
     })
 }
