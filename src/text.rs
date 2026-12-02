@@ -210,9 +210,16 @@ fn collapse_white_space(line: &str) -> std::borrow::Cow<'_, str> {
 /// ascent and descent rounded to pixels, widened by any glyph that reaches
 /// past them. A lone space measures 0.
 pub fn svg_text_height(line: &str, font_size: f64, font: SvgFont) -> f64 {
+    let (top, bottom) = svg_text_extent(line, font_size, font);
+    bottom - top
+}
+
+/// Top and bottom of an SVG text line's bounding box, relative to the
+/// baseline (see [`svg_text_height`]).
+pub(crate) fn svg_text_extent(line: &str, font_size: f64, font: SvgFont) -> (f64, f64) {
     use crate::font_metrics_svg as m;
     if !line.is_empty() && line.chars().all(|c| c == ' ') {
-        return 0.0;
+        return (0.0, 0.0);
     }
     let (asc, desc, ext) = match font {
         SvgFont::Arial => (m::ARIAL_ASCENT, m::ARIAL_DESCENT, &m::ARIAL_EXTENT),
@@ -236,7 +243,7 @@ pub fn svg_text_height(line: &str, font_size: f64, font: SvgFont) -> f64 {
             }
         }
     }
-    bottom - top
+    (top, bottom)
 }
 
 /// Mermaid's line break: `<br>`, `<br/>`, `</br>`, `<br />`, any case.

@@ -38,7 +38,11 @@ pub fn parse(src: &str) -> Result<GitGraph> {
             "commit" => Command::Commit(p.fields("commit")?),
             "branch" => {
                 let name = p.reference()?;
-                let order = if p.eat("order:") { p.order()? } else { 0.0 };
+                let order = if p.eat("order:") {
+                    Some(p.order()?)
+                } else {
+                    None
+                };
                 p.end_statement()?;
                 Command::Branch(name, order)
             }
@@ -101,7 +105,7 @@ fn command_error(source: &Prepared, pos: usize, message: &str) -> Error {
 
 enum Command {
     Commit(Fields),
-    Branch(String, f64),
+    Branch(String, Option<f64>),
     Checkout(String),
     Merge(String, Fields),
     CherryPick(Fields),
@@ -159,10 +163,18 @@ impl History {
         Ok(())
     }
 
-    fn branch(&mut self, name: String, order: f64) -> std::result::Result<(), &'static str> {
+    fn branch(
+        &mut self,
+        name: String,
+        order: Option<f64>,
+    ) -> std::result::Result<(), &'static str> {
         if self.branch_index.contains_key(&name) {
             return Err("cannot create an existing branch");
         }
+        // `getBranchesAsObjArray`: a branch without an order sorts as
+        // `parseFloat(`0.${index}`)`.
+        let order =
+            order.unwrap_or_else(|| format!("0.{}", self.branches.len()).parse().unwrap_or(0.0));
         self.branch_index.insert(name.clone(), self.branches.len());
         let head = self.branches[self.current].head.clone();
         self.current = self.branches.len();
