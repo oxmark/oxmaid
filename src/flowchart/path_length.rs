@@ -175,7 +175,7 @@ fn arc_to_cubics(cur: P, a: &[f32]) -> Option<Vec<[P; 4]>> {
 /// Total length of an SVG path made of absolute `M`, `L`, `H`, `V`, `Q`,
 /// `C`, `A` and `Z` commands.
 pub(crate) fn total_length(d: &str) -> f32 {
-    measure(d, false)
+    measure(d, false, false)
 }
 
 /// [`total_length`] as current Chromium computes it: numbers parsed the way
@@ -183,7 +183,7 @@ pub(crate) fn total_length(d: &str) -> f32 {
 /// single-precision offsets in double precision, and elliptical arcs (`A`)
 /// decomposed into cubic curves (`SVGPathNormalizer::DecomposeArcToCubic`).
 pub(crate) fn chromium_length(d: &str) -> f32 {
-    measure(d, true)
+    measure(d, true, true)
 }
 
 /// Blink's `GenericParseNumber<float>`: the digits accumulated in single
@@ -301,7 +301,16 @@ fn arc_to_cubics_unrotated(
     out
 }
 
-fn measure(d: &str, chromium: bool) -> f32 {
+/// [`total_length`] with the numbers read as Blink's SVG path parser reads
+/// them (see [`blink_number`]), segment lengths still summed in single
+/// precision.
+pub(crate) fn total_length_blink(d: &str) -> f32 {
+    measure(d, true, false)
+}
+
+/// `blink`: numbers parsed like Blink; `chromium`: also double-precision
+/// segment sums and Blink's arc decomposition.
+fn measure(d: &str, blink: bool, chromium: bool) -> f32 {
     let distance: Distance = if chromium { distance_f64 } else { distance };
     let mut nums: Vec<f32> = Vec::new();
     let mut total = 0f32;
@@ -336,7 +345,7 @@ fn measure(d: &str, chromium: bool) -> f32 {
                 end = j + ch.len_utf8();
                 it.next();
             }
-            nums.push(if chromium {
+            nums.push(if blink {
                 blink_number(&d[i..end])
             } else {
                 d[i..end].parse::<f64>().unwrap_or(0.0) as f32
@@ -427,7 +436,13 @@ fn measure(d: &str, chromium: bool) -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use super::total_length;
+    use super::{total_length, total_length_blink};
+
+    #[test]
+    fn blink_variant_matches_chromium() {
+        let d = "M375.5,117L375.5,139.92893218813452Q375.5,147 368.4289321881345,147L280.72106781186545,147Q273.65,147 273.65,154.07106781186548L273.65,173";
+        assert_eq!(f64::from(total_length_blink(d)), 152.52171325683594);
+    }
 
     #[test]
     fn matches_chromium() {
