@@ -45,6 +45,10 @@ pub(crate) enum Processor {
     SelfLoopPortRestorer,
     SelfLoopRouter,
     SelfLoopPostProcessor,
+    /// `LayerSweepCrossingMinimizer(ONE_SIDED_GREEDY_SWITCH)`.
+    OneSidedGreedySwitch,
+    /// `LayerSweepCrossingMinimizer(TWO_SIDED_GREEDY_SWITCH)`.
+    TwoSidedGreedySwitch,
 }
 
 impl Processor {
@@ -97,6 +101,12 @@ impl Processor {
             "SelfLoopPortRestorer" => Processor::SelfLoopPortRestorer,
             "SelfLoopRouter" => Processor::SelfLoopRouter,
             "SelfLoopPostProcessor" => Processor::SelfLoopPostProcessor,
+            "LayerSweepCrossingMinimizer(ONE_SIDED_GREEDY_SWITCH)" => {
+                Processor::OneSidedGreedySwitch
+            }
+            "LayerSweepCrossingMinimizer(TWO_SIDED_GREEDY_SWITCH)" => {
+                Processor::TwoSidedGreedySwitch
+            }
             _ => return None,
         })
     }
@@ -182,6 +192,20 @@ impl Processor {
             Processor::SelfLoopRouter => intermediate::self_loop_router::process(a, g),
             Processor::SelfLoopPostProcessor => {
                 intermediate::self_loop_post_processor::process(a, g)
+            }
+            Processor::OneSidedGreedySwitch => {
+                p3order::layer_sweep_crossing_minimizer::process_with_type(
+                    a,
+                    g,
+                    p3order::layer_sweep_crossing_minimizer::CrossMinType::OneSidedGreedySwitch,
+                )
+            }
+            Processor::TwoSidedGreedySwitch => {
+                p3order::layer_sweep_crossing_minimizer::process_with_type(
+                    a,
+                    g,
+                    p3order::layer_sweep_crossing_minimizer::CrossMinType::TwoSidedGreedySwitch,
+                )
             }
         }
     }
