@@ -164,21 +164,28 @@ fn transform_node(state: &ElkLayoutState, i: usize, parent: ElkIndex, im: &mut E
 }
 
 /// Whether an `elk.algorithm` value names ELK Layered (by id or id suffix).
-fn is_layered(algorithm: &str) -> bool {
-    const ID: &str = "org.eclipse.elk.layered";
+fn is_supported(algorithm: &str) -> bool {
+    const IDS: [&str; 3] = [
+        "org.eclipse.elk.layered",
+        "org.eclipse.elk.box",
+        "org.eclipse.elk.rectpacking",
+    ];
     let a = algorithm.trim();
-    a.is_empty() || a == ID || ID.ends_with(&format!(".{a}"))
+    a.is_empty()
+        || IDS
+            .iter()
+            .any(|id| *id == a || id.ends_with(&format!(".{a}")))
 }
 
-/// Fails when a node asks for an ELK algorithm other than ELK Layered (the
-/// only one ported).
+/// Fails when a node asks for an ELK algorithm that is not ported (only
+/// layered, box and rectpacking are).
 fn check_algorithms(state: &ElkLayoutState) -> Result<(), String> {
     let options = std::iter::once(Some(&state.elk_graph.layout_options))
         .chain(state.nodes.iter().map(|n| n.layout_options.as_ref()))
         .flatten();
     for o in options {
         if let Some(algorithm) = o.get("elk.algorithm").and_then(|v| v.as_elk_string()) {
-            if !is_layered(&algorithm) {
+            if !is_supported(&algorithm) {
                 return Err(format!("unsupported ELK algorithm {algorithm}"));
             }
         }

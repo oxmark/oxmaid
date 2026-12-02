@@ -3,13 +3,15 @@
 //! (`LayoutMetaDataService.getOptionDataBySuffix`) and the value string parsed
 //! by the option's type (`LayoutOptionData.parseValue`).
 //!
-//! Only the options of ELK Layered and the core that Mermaid can set are
-//! known here; other ids (such as `elk.rectpacking.*`) are skipped, as they
-//! are by the layered-only option table of the oracle importer.
+//! Only the options Mermaid can set (ELK Layered, the core and the rectangle
+//! packing options of `RECTPACKING_OPTIONS`) are known here.
 
 use crate::elk::layered::options::*;
 use crate::elk::layered::props::*;
 use crate::elk::math::{KVector, Spacing};
+use crate::elk::rectpacking::options::rect_packing_options as rp;
+use crate::elk::rectpacking::p1widthapproximation::width_approximation_strategy::WidthApproximationStrategy;
+use crate::elk::rectpacking::p3whitespaceelimination::white_space_elimination_strategy::WhiteSpaceEliminationStrategy;
 
 type Setter = fn(&mut Props, &str) -> bool;
 
@@ -231,6 +233,34 @@ const OPTIONS: &[(&str, Setter)] = &[
         "org.eclipse.elk.edgeLabels.placement",
         setter!(EdgeLabelsPlacement, enum_value::<EdgeLabelPlacement>),
     ),
+    // The rectangle packing options of `RECTPACKING_OPTIONS`.
+    (
+        "org.eclipse.elk.rectpacking.trybox",
+        setter!(rp::Trybox, boolean),
+    ),
+    (
+        "org.eclipse.elk.rectpacking.packing.compaction.rowHeightReevaluation",
+        setter!(rp::PackingCompactionRowHeightReevaluation, boolean),
+    ),
+    (
+        "org.eclipse.elk.rectpacking.packing.compaction.iterations",
+        setter!(rp::PackingCompactionIterations, |s: &str| number(s)
+            .map(|v| v as i32)),
+    ),
+    (
+        "org.eclipse.elk.rectpacking.whiteSpaceElimination.strategy",
+        setter!(
+            rp::WhiteSpaceEliminationStrategyProp,
+            enum_value::<WhiteSpaceEliminationStrategy>
+        ),
+    ),
+    (
+        "org.eclipse.elk.rectpacking.widthApproximation.strategy",
+        setter!(
+            rp::WidthApproximationStrategyProp,
+            enum_value::<WidthApproximationStrategy>
+        ),
+    ),
 ];
 
 /// The full id of a known option given by its id or an id suffix, or `None`
@@ -320,6 +350,16 @@ mod tests {
             ("elk.padding", "[top=34,left=15,bottom=15,right=15]"),
             ("elk.portAlignment.default", "CENTER"),
             ("elk.rectpacking.trybox", "true"),
+            (
+                "elk.rectpacking.packing.compaction.rowHeightReevaluation",
+                "true",
+            ),
+            ("elk.rectpacking.packing.compaction.iterations", "10"),
+            (
+                "elk.rectpacking.whiteSpaceElimination.strategy",
+                "EQUAL_BETWEEN_STRUCTURES",
+            ),
+            ("elk.rectpacking.widthApproximation.strategy", "SCANLINE"),
             ("elk.spacing.edgeEdge", "20"),
             (
                 "elk.spacing.portsSurrounding",
@@ -338,7 +378,10 @@ mod tests {
             set_option(&mut ours, key, value);
             crate::elk::graph_json::set_option(&mut theirs, key, value);
             assert_eq!(dump(&ours), dump(&theirs), "{key} = {value}");
-            assert_eq!(ours.is_empty(), key.contains("rectpacking"), "{key}");
+            assert!(
+                !ours.is_empty() || key.contains("widthApproximation"),
+                "{key}"
+            );
         }
     }
 }
