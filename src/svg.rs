@@ -1,7 +1,7 @@
 //! Small SVG writing helpers.
 
 use std::borrow::Cow;
-use std::fmt::{self, Display, Formatter, Write};
+use std::fmt::{self, Display, Formatter};
 
 /// XML 1.0 characters permitted in SVG text and attribute values.
 pub(crate) fn is_xml_char(c: char) -> bool {
@@ -35,22 +35,6 @@ pub(crate) fn esc(s: &str) -> Cow<'_, str> {
         out.push_str(&s[start..]);
         Cow::Owned(out)
     }
-}
-
-/// Encodes a fragment identifier component without merging distinct IDs.
-pub(crate) fn resource_id(s: &str) -> Cow<'_, str> {
-    const ENCODED: &str = "_oxmaid_";
-    if !s.starts_with(ENCODED)
-        && s.bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"_-.:".contains(&b))
-    {
-        return Cow::Borrowed(s);
-    }
-    let mut encoded = String::from(ENCODED);
-    for byte in s.bytes() {
-        let _ = write!(encoded, "{byte:02x}");
-    }
-    Cow::Owned(encoded)
 }
 
 pub(crate) struct Decimal(pub f64);
@@ -167,6 +151,19 @@ mod tests {
         );
         assert_eq!(Decimal(0.1).to_string(), "0.1");
         assert_eq!(Decimal(77.28633880615234).to_string(), "77.28633880615234");
+    }
+
+    #[test]
+    fn breaks_exact_ties_to_even_like_javascript() {
+        assert_eq!(
+            Decimal(202.586_090_087_890_62).to_string(),
+            "202.58609008789062"
+        );
+        assert_eq!(
+            Decimal(73.166_666_666_666_67).to_string(),
+            "73.16666666666667"
+        );
+        assert_eq!(Decimal(0.1).to_string(), "0.1");
     }
 
     #[test]
