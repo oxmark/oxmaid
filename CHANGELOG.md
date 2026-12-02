@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.2.0](https://github.com/oxmark/oxmaid/compare/v0.1.0...v0.2.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **block:** render block diagrams exactly like Mermaid 12.3 ([#28](https://github.com/oxmark/oxmaid/issues/28))
+
+### Features
+
+* **agentflow:** render agentflow diagrams like Mermaid 12.3 ([#30](https://github.com/oxmark/oxmaid/issues/30)) ([596c517](https://github.com/oxmark/oxmaid/commit/596c51779b8de7e413b186e0b8efbe4a3f60cc04))
+* **architecture:** render architecture diagrams exactly like Mermaid 12.3 ([#38](https://github.com/oxmark/oxmaid/issues/38)) ([5dfe3bb](https://github.com/oxmark/oxmaid/commit/5dfe3bbf3fa61e8e9d2493b0d583424c274e30f9))
+* **block:** render block diagrams exactly like Mermaid 12.3 ([#28](https://github.com/oxmark/oxmaid/issues/28)) ([e26d333](https://github.com/oxmark/oxmaid/commit/e26d333131c6c06aff0ff2dd75a93d181cc00dcc))
+* **c4:** render C4 diagrams exactly like Mermaid 12.3 ([#29](https://github.com/oxmark/oxmaid/issues/29)) ([163fdc4](https://github.com/oxmark/oxmaid/commit/163fdc4cfc50d472e7466a174a5645c99a692d85))
+* **class:** render class diagrams like Mermaid 12.3 ([#41](https://github.com/oxmark/oxmaid/issues/41)) ([fdd3dfe](https://github.com/oxmark/oxmaid/commit/fdd3dfecba34bdb1e6d8a616791fc6a031c17bd0))
+* **cynefin:** render cynefin diagrams exactly like Mermaid 12.3 ([#21](https://github.com/oxmark/oxmaid/issues/21)) ([e8feec6](https://github.com/oxmark/oxmaid/commit/e8feec6ffecdad9ec397d00454521f17c76c34d9))
+* **elk:** port ELK Layered to Rust ([#43](https://github.com/oxmark/oxmaid/issues/43)) ([7532624](https://github.com/oxmark/oxmaid/commit/753262446453e434b5559738f82334bc99c77be9))
+* **er:** render ER diagrams like Mermaid 12.3 ([#33](https://github.com/oxmark/oxmaid/issues/33)) ([5044d05](https://github.com/oxmark/oxmaid/commit/5044d05097b13b9c041ae7e69592fb8651dcb812))
+* **event_modeling:** render event modeling diagrams exactly like Mermaid 12.3 ([#23](https://github.com/oxmark/oxmaid/issues/23)) ([f1138ab](https://github.com/oxmark/oxmaid/commit/f1138abd11343348da1999b3a22b8d7c2b56836a))
+* **flowchart:** render flowchart diagrams like Mermaid 12.3 ([#40](https://github.com/oxmark/oxmaid/issues/40)) ([931bc89](https://github.com/oxmark/oxmaid/commit/931bc891d9b6f6daf8dd32dcc827c870ad206bed))
+* **gantt:** render gantt diagrams exactly like Mermaid 12.3 ([#16](https://github.com/oxmark/oxmaid/issues/16)) ([5854838](https://github.com/oxmark/oxmaid/commit/58548381cfa55be50581e29efa576f63427bf65c))
+* **gitgraph:** render gitgraph diagrams exactly like Mermaid 12.3 ([#27](https://github.com/oxmark/oxmaid/issues/27)) ([2ad4d25](https://github.com/oxmark/oxmaid/commit/2ad4d25b74f7258bac997be6c1c5f6e76e1601ca))
+* **ishikawa:** render ishikawa diagrams exactly like Mermaid 12.3 ([#25](https://github.com/oxmark/oxmaid/issues/25)) ([06b14be](https://github.com/oxmark/oxmaid/commit/06b14be2025dbcba0f10d9bfe6ad9160df91fb2b))
+* **journey:** render journey diagrams exactly like Mermaid 12.3 ([#14](https://github.com/oxmark/oxmaid/issues/14)) ([25031e2](https://github.com/oxmark/oxmaid/commit/25031e2cefe180eea8f47127735f0784bdb00d35))
+* **kanban:** render kanban diagrams exactly like Mermaid 12.3 ([#26](https://github.com/oxmark/oxmaid/issues/26)) ([960b3d0](https://github.com/oxmark/oxmaid/commit/960b3d0b889088180aba32273e00cbc9d43c8fa8))
+* **mindmap:** render mindmap diagrams exactly like Mermaid 12.3 ([#34](https://github.com/oxmark/oxmaid/issues/34)) ([3c4b887](https://github.com/oxmark/oxmaid/commit/3c4b8872d139b329748634b8f7bef0f52d15724b))
+* **quadrant_chart:** render quadrant charts exactly like Mermaid 12.3 ([#13](https://github.com/oxmark/oxmaid/issues/13)) ([5a4f9fa](https://github.com/oxmark/oxmaid/commit/5a4f9faac40391e6d5f4da02a8dfc73817ecb4ba))
+* **railroad:** render railroad diagrams exactly like Mermaid 12.3 ([#22](https://github.com/oxmark/oxmaid/issues/22)) ([cd31989](https://github.com/oxmark/oxmaid/commit/cd3198954e8b4cc2ba7372ad91f25cd4de6c12d6))
+* render pie, info, packet and radar exactly like Mermaid 12.3 ([#12](https://github.com/oxmark/oxmaid/issues/12)) ([7a60955](https://github.com/oxmark/oxmaid/commit/7a60955ec5ef313cde0555c544367ea3d9f9b3d0))
+* **requirement:** render requirement diagrams like Mermaid 12.3 ([#35](https://github.com/oxmark/oxmaid/issues/35)) ([62fe366](https://github.com/oxmark/oxmaid/commit/62fe366058d63dbb4d8abd446dc3524dfe468a13))
+* **sankey:** render sankey diagrams exactly like Mermaid 12.3 ([#15](https://github.com/oxmark/oxmaid/issues/15)) ([b30962d](https://github.com/oxmark/oxmaid/commit/b30962d2e586d83da3fb61fa7f752cff568e42d6))
+* **sequence:** render sequence diagrams exactly like Mermaid 12.3 ([#39](https://github.com/oxmark/oxmaid/issues/39)) ([94144d3](https://github.com/oxmark/oxmaid/commit/94144d378cdbcfc4670138c54c5ead531f4227d1))
+* **state:** render state diagrams with Mermaid 12.3's DOM and styles ([#36](https://github.com/oxmark/oxmaid/issues/36)) ([d7878d3](https://github.com/oxmark/oxmaid/commit/d7878d307523d11c6af22e0ec2787ef7aff1d03e))
+* **swimlane:** port Mermaid 12.3 swimlane layout and neo renderer ([#32](https://github.com/oxmark/oxmaid/issues/32)) ([cc8a32c](https://github.com/oxmark/oxmaid/commit/cc8a32ca3ea80d9f9fd1ba71d26e7cd2942b8e25))
+* **timeline:** render timeline diagrams exactly like Mermaid 12.3 ([#20](https://github.com/oxmark/oxmaid/issues/20)) ([0b1a9d7](https://github.com/oxmark/oxmaid/commit/0b1a9d7c8ba237661eb64352c7523ba41404d49f))
+* **tree_view:** render tree view diagrams exactly like Mermaid 12.3 ([#24](https://github.com/oxmark/oxmaid/issues/24)) ([2764548](https://github.com/oxmark/oxmaid/commit/2764548a81dc93d7ba579101ac4a3be7e6f3fb1e))
+* **treemap:** render treemap diagrams exactly like Mermaid 12.3 ([#18](https://github.com/oxmark/oxmaid/issues/18)) ([0d6a44b](https://github.com/oxmark/oxmaid/commit/0d6a44bd79980b9ac12d3d795e9c5d2489fe4db4))
+* **usecase:** render usecase diagrams like Mermaid 12.3 ([#37](https://github.com/oxmark/oxmaid/issues/37)) ([48da9fc](https://github.com/oxmark/oxmaid/commit/48da9fccda907b6d40d12b61a8ebdc656d472d00))
+* **venn:** render venn diagrams like Mermaid 12.3 ([#31](https://github.com/oxmark/oxmaid/issues/31)) ([2c9ed4b](https://github.com/oxmark/oxmaid/commit/2c9ed4bc7c513d435996b170449f1d816eda60b9))
+* **wardley:** render Wardley maps exactly like Mermaid 12.3 ([#19](https://github.com/oxmark/oxmaid/issues/19)) ([9d3b0ac](https://github.com/oxmark/oxmaid/commit/9d3b0ac68e8edd4b1fa002bec519cfb00555f21e))
+* **xychart:** render XY charts exactly like Mermaid 12.3 ([#17](https://github.com/oxmark/oxmaid/issues/17)) ([51424f7](https://github.com/oxmark/oxmaid/commit/51424f7e711c5bb95435c04b50ed13722010b373))
+
 ## 0.1.0 (2026-12-01)
 
 
