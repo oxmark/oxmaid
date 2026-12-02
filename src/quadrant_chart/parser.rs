@@ -319,7 +319,7 @@ fn positive_integer(input: &str) -> std::result::Result<u32, &'static str> {
 fn color(input: &str) -> std::result::Result<String, &'static str> {
     let hex = input.strip_prefix('#').unwrap_or(input);
     if matches!(hex.len(), 3 | 6) && hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-        return Ok(format!("#{hex}"));
+        return Ok(input.to_owned());
     }
     Err("expected a hexadecimal point color")
 }
