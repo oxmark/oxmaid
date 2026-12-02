@@ -3,6 +3,7 @@
 //! links with ports spread along node sides, in diagram space.
 
 // The ELK Layered port is being built up; parts are not wired in yet.
+pub(crate) mod core;
 #[allow(dead_code)]
 pub(crate) mod graph;
 #[cfg(test)]

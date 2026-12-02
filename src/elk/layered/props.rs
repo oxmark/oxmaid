@@ -36,10 +36,11 @@ pub(crate) struct KeyInfo {
     pub to_json: fn(&dyn PropValue, &super::state::DumpCx) -> crate::elk::json::Json,
 }
 
+// Keys compare by their Java id: a `const` key's `&KeyInfo` is not
+// guaranteed to have a single address (each codegen unit may get its own
+// copy), so pointer equality can fail for the same property.
 impl PartialEq for KeyInfo {
     fn eq(&self, o: &Self) -> bool {
-        // A `const` key's promoted static is not unique across codegen
-        // units, so pointers alone cannot identify a key: compare the ids.
         std::ptr::eq(self, o) || self.id == o.id
     }
 }

@@ -1,6 +1,7 @@
 //! `LayerSizeAndGraphHeightCalculator`: computes the layer sizes and the
 //! graph's height.
 
+use crate::elk::core::nodespacing::internal::node_context::get_cloneable;
 use crate::elk::layered::graph::{Arena, GraphId};
 use crate::elk::layered::options::NodeType;
 use crate::elk::layered::props::SpacingPortsSurrounding;
@@ -35,12 +36,12 @@ pub(crate) fn process(a: &mut Arena, g: GraphId) {
         let first_node = a[layer].nodes[0];
         let mut top = a[first_node].pos.y - a[first_node].margin.top;
         if a[first_node].ty == NodeType::ExternalPort {
-            top -= a[g].props.get::<SpacingPortsSurrounding>().top;
+            top -= get_cloneable::<SpacingPortsSurrounding>(&mut a[g].props).top;
         }
         let last_node = *a[layer].nodes.last().unwrap();
         let mut bottom = a[last_node].pos.y + a[last_node].size.y + a[last_node].margin.bottom;
         if a[last_node].ty == NodeType::ExternalPort {
-            bottom += a[g].props.get::<SpacingPortsSurrounding>().bottom;
+            bottom += get_cloneable::<SpacingPortsSurrounding>(&mut a[g].props).bottom;
         }
         a[layer].size.y = bottom - top;
 

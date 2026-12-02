@@ -132,3 +132,38 @@ impl Spacing {
 pub(crate) type Padding = Spacing;
 /// `ElkMargin`.
 pub(crate) type Margin = Spacing;
+
+/// `ElkRectangle`: a rectangle given by its upper left corner and its size.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct ElkRectangle {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+impl ElkRectangle {
+    pub const fn new(x: f64, y: f64, width: f64, height: f64) -> Self {
+        ElkRectangle {
+            x,
+            y,
+            width,
+            height,
+        }
+    }
+
+    /// `ElkRectangle.union(other)`: grows this rectangle to contain `other`.
+    pub fn union(&mut self, other: &ElkRectangle) {
+        let mut x1 = self.x.min(other.x);
+        let mut y1 = self.y.min(other.y);
+        let mut x2 = (self.x + self.width).max(other.x + other.width);
+        let mut y2 = (self.y + self.height).max(other.y + other.height);
+        if x2 < x1 {
+            std::mem::swap(&mut x1, &mut x2);
+        }
+        if y2 < y1 {
+            std::mem::swap(&mut y1, &mut y2);
+        }
+        *self = ElkRectangle::new(x1, y1, x2 - x1, y2 - y1);
+    }
+}
