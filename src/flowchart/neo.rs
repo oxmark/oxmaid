@@ -12,12 +12,12 @@
 use super::{Arrow, EdgeEnd, Flowchart, LabelType, Node, NodeShape, Stroke};
 use crate::elk::{
     self, base64, basis_path, dist, js, points_json, pull, rounded_length, rounded_path, End,
-    GCluster, GEdge, GNode, Geometry, Graph, Spacing,
+    GCluster, GEdge, GNode, Geometry, Graph, Rect, Spacing,
 };
 use crate::layout::Point;
 use crate::options::RenderOptions;
 use crate::svg::{css_color, esc, safe_css_value};
-use crate::text::{arial_width, layout_units, FontStyle};
+use crate::text::{layout_units, FontStyle};
 use std::fmt::Write;
 
 pub(crate) const FONT_SIZE: f64 = 14.0;
@@ -42,7 +42,6 @@ pub(crate) const CLUSTER_TITLE_GAP: f64 = 3.0;
 /// `themeVariables.radius` of the redux themes.
 const RADIUS: f64 = 12.0;
 
-pub(crate) const CSS: &str = include_str!("neo.css");
 pub(crate) const MARKERS: &str = include_str!("neo_markers.svg");
 
 /// Cluster colors of `redux-color` (stroke, fill), picked by declaration order.
@@ -272,6 +271,34 @@ pub(crate) fn parse_markdown(text: &str) -> Vec<Seg> {
     segs
 }
 
+thread_local! {
+    /// Whether the chart's font resolves to Liberation Mono (`courier`,
+    /// `monospace`), set for the duration of a render.
+    static MONOSPACE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Advance width of `text` in the chart's font: Liberation Mono when the
+/// theme's `fontFamily` starts with a monospace family, else Arial.
+fn arial_width(text: &str, size: f64, style: FontStyle) -> f64 {
+    if MONOSPACE.with(std::cell::Cell::get) {
+        // Every Liberation Mono glyph advances 1229/2048 em.
+        text.chars().count() as f64 * 1229.0 / 2048.0 * size
+    } else {
+        crate::text::arial_width(text, size, style)
+    }
+}
+
+/// Whether the first family of a CSS `font-family` list is one the
+/// oracle's fontconfig maps to Liberation Mono.
+fn is_monospace(families: &str) -> bool {
+    let first = families.split(',').next().unwrap_or_default();
+    let first = first.trim().trim_matches(['"', '\'']).to_ascii_lowercase();
+    matches!(
+        first.as_str(),
+        "courier" | "courier new" | "monospace" | "liberation mono"
+    )
+}
+
 /// Lays a label out like a `display: table` div with `max-width: wrap`:
 /// on one line when it fits, else wrapped at spaces (`break-spaces`).
 pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) -> Label {
@@ -383,7 +410,42 @@ pub(crate) fn label_div(
     class: &str,
     span_class: &str,
 ) -> String {
-    let mut style = String::from("display: ");
+    label_div_styled(label, wrap, min_width, class, span_class, "")
+}
+
+/// A label's inline style as the CSSOM serializes it once set on an
+/// element: `name: value !important;`, hex colors as `rgb()`.
+fn cssom_style(style: &str) -> String {
+    style
+        .split(';')
+        .filter_map(|d| {
+            let (k, v) = d.split_once(':')?;
+            let v = v.trim();
+            let (v, important) = match v.strip_suffix("!important") {
+                Some(v) => (v.trim(), " !important"),
+                None => (v, ""),
+            };
+            Some(format!("{}: {}{important};", k.trim(), css_color(v)))
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// `label_div` with the node's `labelStyle`, which `createText` sets on
+/// both the span and the div before the layout styles.
+fn label_div_styled(
+    label: &Label,
+    wrap: Option<f64>,
+    min_width: f64,
+    class: &str,
+    span_class: &str,
+    label_style: &str,
+) -> String {
+    let mut style = cssom_style(label_style);
+    if !style.is_empty() {
+        style.push(' ');
+    }
+    style.push_str("display: ");
     style.push_str(if wrap.is_some() && (label.wrapped || min_width > 0.0) {
         "table"
     } else {
@@ -414,8 +476,16 @@ pub(crate) fn label_div(
     } else {
         span_class.to_string()
     };
+    if label_style.is_empty() {
+        return format!(
+            r#"<div xmlns="http://www.w3.org/1999/xhtml"{class_attr} style="{style}"><span class="{span}"><p>{}</p></span></div>"#,
+            label.html
+        );
+    }
     format!(
-        r#"<div xmlns="http://www.w3.org/1999/xhtml"{class_attr} style="{style}"><span class="{span}"><p>{}</p></span></div>"#,
+        r#"<div style="{}" xmlns="http://www.w3.org/1999/xhtml"{class_attr}><span style="{}" class="{span}"><p>{}</p></span></div>"#,
+        esc(&style),
+        esc(label_style),
         label.html
     )
 }
@@ -458,6 +528,7 @@ pub(crate) fn class_props<'a>(
 }
 
 pub(crate) fn class_css(fc: &Flowchart, id: &str) -> String {
+    let html = html_labels(fc);
     let mut out = String::new();
     for def in &fc.class_defs {
         if !def
@@ -467,24 +538,55 @@ pub(crate) fn class_css(fc: &Flowchart, id: &str) -> String {
         {
             continue;
         }
-        let decls: String = def
+        let safe: Vec<(&str, &str)> = def
             .styles
             .iter()
             .filter(|(_, v)| !v.is_empty())
-            .filter_map(|(k, v)| safe_css_value(v).map(|v| (k, v)))
+            .filter_map(|(k, v)| safe_css_value(v).map(|v| (k.as_str(), v)))
             .filter(|(k, _)| k.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'))
+            .collect();
+        let decls: String = safe
+            .iter()
             .map(|(k, v)| format!("{k}:{}!important;", css_color(v)))
             .collect();
         if decls.is_empty() {
             continue;
         }
-        let _ = write!(
-            out,
-            "#{id} .{0}>*{{{decls}}}#{id} .{0} span{{{decls}}}",
-            def.name
-        );
+        let elements: &[&str] = if html {
+            &["&gt;*", " span"]
+        } else {
+            &[" rect", " polygon", " ellipse", " circle", " path"]
+        };
+        for el in elements {
+            let _ = write!(out, "#{id} .{}{el}{{{decls}}}", def.name);
+        }
+        // `textStyles`: the declarations mentioning `color`, with the first
+        // `fill` renamed `bgFill` and then the first `color` renamed `fill`.
+        let text: String = safe
+            .iter()
+            .map(|(k, v)| format!("{k}:{v}"))
+            .filter(|s| s.contains("color"))
+            .filter_map(|s| {
+                let s = s.replacen("fill", "bgFill", 1).replacen("color", "fill", 1);
+                let (k, v) = s.split_once(':')?;
+                Some(format!("{}:{}!important;", k.trim(), css_color(v.trim())))
+            })
+            .collect();
+        if !text.is_empty() {
+            let _ = write!(out, "#{id} .{} tspan{{{text}}}", def.name);
+        }
     }
     out
+}
+
+/// `getEffectiveHtmlLabels`: `htmlLabels`, then `flowchart.htmlLabels`,
+/// true by default.
+fn html_labels(fc: &Flowchart) -> bool {
+    let raw = fc.config.raw.as_ref();
+    raw.and_then(|r| r.get("htmlLabels"))
+        .or_else(|| raw.and_then(|r| r.path("flowchart.htmlLabels")))
+        .and_then(crate::config::Value::as_bool)
+        .unwrap_or(true)
 }
 
 // ---------------------------------------------------------------------------
@@ -752,6 +854,13 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
             let pts = [(0.0, 0.0), (w, 0.0), (w + k, -h), (-k, -h)];
             plain(w + 2.0 * k, h, polygon(&pts, w, h, style))
         }
+        NodeShape::Choice => {
+            let d = "M0 14 L14 0 L0 -14 L-14 0 L0 14";
+            let svg = format!(
+                r##"<g><path d="{d}" stroke="none" stroke-width="0" fill="#ffffff" style=""></path><path d="{d}" stroke="#000000" stroke-width="1.3" fill="none" stroke-dasharray="0 0" style=""></path></g>"##
+            );
+            plain(28.0, 28.0, svg)
+        }
         NodeShape::Text => {
             let (w, h) = (lw + 2.0 * 16.0, lh + 2.0 * 12.0);
             let svg = format!(
@@ -846,6 +955,176 @@ fn half_extent(kind: NodeShape, w: f64, h: f64, vertical: bool, d: f64, forward:
 }
 
 // ---------------------------------------------------------------------------
+// Outlines
+
+/// Mermaid's `intersectLine`: where segment `q1 q2` meets line `p1 p2`.
+fn intersect_line(p1: Point, p2: Point, q1: Point, q2: Point) -> Option<Point> {
+    let a1 = p2.y - p1.y;
+    let b1 = p1.x - p2.x;
+    let c1 = p2.x * p1.y - p1.x * p2.y;
+    let r3 = a1 * q1.x + b1 * q1.y + c1;
+    let r4 = a1 * q2.x + b1 * q2.y + c1;
+    if r3 != 0.0 && r4 != 0.0 && r3 * r4 > 0.0 {
+        return None;
+    }
+    let a2 = q2.y - q1.y;
+    let b2 = q1.x - q2.x;
+    let c2 = q2.x * q1.y - q1.x * q2.y;
+    let r1 = a2 * p1.x + b2 * p1.y + c2;
+    let r2 = a2 * p2.x + b2 * p2.y + c2;
+    if r1.abs() < 1e-6 && r2.abs() < 1e-6 && r1 * r2 > 0.0 {
+        return None;
+    }
+    let denom = a1 * b2 - a2 * b1;
+    if denom == 0.0 {
+        return None;
+    }
+    Some(Point {
+        x: (b1 * c2 - b2 * c1) / denom,
+        y: (a2 * c1 - a1 * c2) / denom,
+    })
+}
+
+/// Mermaid's `intersectPolygon` for a node centered on `c`.
+fn intersect_polygon(c: Point, w: f64, h: f64, poly: &[(f64, f64)], point: Point) -> Point {
+    let min_x = poly.iter().fold(f64::INFINITY, |m, p| m.min(p.0));
+    let min_y = poly.iter().fold(f64::INFINITY, |m, p| m.min(p.1));
+    let left = c.x - w / 2.0 - min_x;
+    let top = c.y - h / 2.0 - min_y;
+    let mut hits: Vec<Point> = Vec::new();
+    for i in 0..poly.len() {
+        let (p1, p2) = (poly[i], poly[(i + 1) % poly.len()]);
+        if let Some(p) = intersect_line(
+            c,
+            point,
+            Point {
+                x: left + p1.0,
+                y: top + p1.1,
+            },
+            Point {
+                x: left + p2.0,
+                y: top + p2.1,
+            },
+        ) {
+            hits.push(p);
+        }
+    }
+    let d = |p: &Point| {
+        let (dx, dy) = (p.x - point.x, p.y - point.y);
+        (dx * dx + dy * dy).sqrt()
+    };
+    hits.sort_by(|a, b| d(a).partial_cmp(&d(b)).unwrap_or(std::cmp::Ordering::Equal));
+    hits.first().copied().unwrap_or(c)
+}
+
+/// Where the ray from the center of a node through `point` leaves its
+/// outline, for the shapes Mermaid does not intersect as rectangles.
+fn outline_intersect(kind: NodeShape, c: Point, w: f64, h: f64, point: Point) -> Option<Point> {
+    match kind {
+        NodeShape::Diamond => {
+            let s = w;
+            let poly = [
+                (s / 2.0, 0.0),
+                (s, -s / 2.0),
+                (s / 2.0, -s),
+                (0.0, -s / 2.0),
+            ];
+            Some(intersect_polygon(c, w, h, &poly, point))
+        }
+        NodeShape::Hexagon => {
+            let m = h / 3.5;
+            let poly = [
+                (m, 0.0),
+                (w - m, 0.0),
+                (w, -h / 2.0),
+                (w - m, -h),
+                (m, -h),
+                (0.0, -h / 2.0),
+            ];
+            Some(intersect_polygon(c, w, h, &poly, point))
+        }
+        NodeShape::Circle | NodeShape::DoubleCircle => {
+            // intersectEllipse with rx = ry = r.
+            let r = w / 2.0;
+            let px = c.x - point.x;
+            let py = c.y - point.y;
+            let det = (r * r * py * py + r * r * px * px).sqrt();
+            let mut dx = (r * r * px / det).abs();
+            if point.x < c.x {
+                dx = -dx;
+            }
+            let mut dy = (r * r * py / det).abs();
+            if point.y < c.y {
+                dy = -dy;
+            }
+            Some(Point {
+                x: c.x + dx,
+                y: c.y + dy,
+            })
+        }
+        _ => None,
+    }
+}
+
+/// Mermaid's `outlineAttachPoint`: walks from the node's center line toward
+/// `port`, on the link's axis, onto the node outline (twenty bisections).
+fn attach_point(kind: NodeShape, r: &Rect, port: Point, next: Point) -> Option<Point> {
+    let c = r.center();
+    let (w, h) = (r.w, r.h);
+    outline_intersect(kind, c, w, h, c)?;
+    let (dx, dy) = (next.x - port.x, next.y - port.y);
+    if dx == 0.0 && dy == 0.0 || (dx.abs() > 1e-6 && dy.abs() > 1e-6) {
+        return None;
+    }
+    let horizontal = dx.abs() > dy.abs();
+    // ELK's port sits on the node's box.
+    let port = if horizontal {
+        Point {
+            x: if port.x > c.x { r.x + w } else { r.x },
+            y: port.y,
+        }
+    } else {
+        Point {
+            x: port.x,
+            y: if port.y > c.y { r.y + h } else { r.y },
+        }
+    };
+    let along = |t: f64| {
+        if horizontal {
+            Point { x: t, y: port.y }
+        } else {
+            Point { x: port.x, y: t }
+        }
+    };
+    let inside = |p: Point| {
+        let Some(x) = outline_intersect(kind, c, w, h, p) else {
+            return false;
+        };
+        (p.x - c.x).hypot(p.y - c.y) <= (x.x - c.x).hypot(x.y - c.y) + 1e-9
+    };
+    let (mut inner, mut outer) = if horizontal {
+        (c.x, port.x)
+    } else {
+        (c.y, port.y)
+    };
+    if !inside(along(inner)) {
+        return None;
+    }
+    if inside(along(outer)) {
+        return Some(port);
+    }
+    for _ in 0..20 {
+        let mid = (inner + outer) / 2.0;
+        if inside(along(mid)) {
+            inner = mid;
+        } else {
+            outer = mid;
+        }
+    }
+    Some(along(inner))
+}
+
+// ---------------------------------------------------------------------------
 // Links
 
 /// Space a marker takes at an end, for the dash array (`markerOffsets2`).
@@ -855,6 +1134,50 @@ pub(crate) fn marker_gap(a: Arrow) -> f64 {
         Arrow::Point => 4.0,
         Arrow::Circle | Arrow::Cross => 12.5,
     }
+}
+
+/// A copy of marker `name` with its paths, circles and lines stroked (and,
+/// for filled arrows, filled) with `color`, as `addEdgeMarker` clones it.
+fn colored_marker(id: &str, name: &str, new_name: &str, color: &str, filled: bool) -> String {
+    let open = format!(r#"<marker id="ID_flowchart-v2-{name}""#);
+    let Some(start) = MARKERS.find(&open) else {
+        return String::new();
+    };
+    let end = MARKERS[start..]
+        .find("</marker>")
+        .map_or(MARKERS.len(), |i| start + i + "</marker>".len());
+    let marker = &MARKERS[start..end];
+    let color = esc(color);
+    let attrs = if filled {
+        format!(r#" stroke="{color}" fill="{color}""#)
+    } else {
+        format!(r#" stroke="{color}""#)
+    };
+    let mut out = String::new();
+    let mut rest = marker;
+    while let Some(i) = rest.find('<') {
+        let tag_end = rest[i..].find('>').map_or(rest.len(), |j| i + j);
+        let tag = &rest[i..tag_end];
+        out.push_str(&rest[..i]);
+        out.push_str(tag);
+        if ["<path ", "<circle ", "<line "]
+            .iter()
+            .any(|t| tag.starts_with(t))
+        {
+            out.push_str(&attrs);
+        }
+        rest = &rest[tag_end..];
+        if let Some(r) = rest.strip_prefix('>') {
+            out.push('>');
+            rest = r;
+        }
+    }
+    out.push_str(rest);
+    out.replacen(
+        &open,
+        &format!(r#"<marker id="{id}_flowchart-v2-{new_name}""#),
+        1,
+    )
 }
 
 pub(crate) fn marker_name(a: Arrow, end: bool) -> Option<&'static str> {
@@ -872,6 +1195,14 @@ pub(crate) fn marker_name(a: Arrow, end: bool) -> Option<&'static str> {
 // ---------------------------------------------------------------------------
 // Rendering
 pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
+    let theme = crate::theme::Theme::resolve(&fc.config, "flowchart");
+    let previous = MONOSPACE.with(|m| m.replace(is_monospace(&theme.s("fontFamily"))));
+    let out = render_svg(fc, o, &theme);
+    MONOSPACE.with(|m| m.set(previous));
+    out
+}
+
+fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) -> String {
     let id = esc(&o.id_prefix);
     let dir = fc.direction;
 
@@ -936,6 +1267,7 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         EdgeEnd::Node(i) => End::Node(i),
         EdgeEnd::Subgraph(s) => End::Cluster(s),
     };
+    let swimlane = fc.config.layout.as_deref() == Some("swimlane");
     let gedges: Vec<GEdge> = fc
         .edges
         .iter()
@@ -943,7 +1275,8 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         .map(|(e, l)| GEdge {
             from: end(e.from),
             to: end(e.to),
-            min_len: e.length,
+            // Mermaid does not hand link lengths to ELK.
+            min_len: if swimlane { e.length } else { 1 },
             label: l.as_ref().map(|l| (l.width, l.height)),
         })
         .collect();
@@ -959,7 +1292,6 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     let extent = |i: usize, w: f64, h: f64, vertical: bool, d: f64, forward: bool| {
         half_extent(fc.nodes[i].shape, w, h, vertical, d, forward)
     };
-    let swimlane = fc.config.layout.as_deref() == Some("swimlane");
     let graph = Graph {
         dir,
         nodes: &gnodes,
@@ -984,9 +1316,51 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         node_rects,
         cluster_rects,
         label_rects,
-        polylines,
+        mut polylines,
         bounds: (mut x0, mut y0, mut x1, y1),
     } = geo;
+    // Mermaid moves each link end from the node's box onto its outline,
+    // along the link's first segment.
+    if !swimlane {
+        for (k, e) in fc.edges.iter().enumerate() {
+            let Some(line) = polylines[k].as_mut() else {
+                continue;
+            };
+            let n = line.len();
+            if n < 2 {
+                continue;
+            }
+            if let EdgeEnd::Node(i) = e.from {
+                if let Some(p) = attach_point(fc.nodes[i].shape, &node_rects[i], line[0], line[1]) {
+                    line[0] = p;
+                }
+            }
+            if let EdgeEnd::Node(i) = e.to {
+                if let Some(p) =
+                    attach_point(fc.nodes[i].shape, &node_rects[i], line[n - 1], line[n - 2])
+                {
+                    line[n - 1] = p;
+                }
+            }
+        }
+    }
+    // A diamond is drawn half a pixel right of its box.
+    let diamond = |i: usize| fc.nodes[i].shape == NodeShape::Diamond;
+    let at_left = |v: f64| (v - x0).abs() < 1e-9;
+    let left_is_diamond = (0..fc.nodes.len())
+        .filter(|&i| at_left(node_rects[i].x))
+        .all(diamond)
+        && (0..fc.nodes.len()).any(|i| at_left(node_rects[i].x))
+        && cluster_rects.iter().flatten().all(|r| !at_left(r.x))
+        && polylines.iter().flatten().flatten().all(|p| !at_left(p.x));
+    if left_is_diamond {
+        x0 += 0.5;
+    }
+    for (i, r) in node_rects.iter().enumerate() {
+        if diamond(i) {
+            x1 = x1.max(r.x + r.w + 0.5);
+        }
+    }
     let depth = |s: usize| elk::depth(&gclusters, s);
     let title = fc.title.as_deref().filter(|t| !t.trim().is_empty());
     let title_x = (x0 + x1) / 2.0;
@@ -996,16 +1370,37 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         x1 = x1.max(title_x + tw / 2.0);
         y0 = y0.min(-25.0 - 16.0);
     }
-    let (vx, vy) = (x0 - VIEW_PADDING, y0 - VIEW_PADDING);
-    let (vw, vh) = (x1 - x0 + 2.0 * VIEW_PADDING, y1 - y0 + 2.0 * VIEW_PADDING);
+    let padding = fc
+        .config
+        .lookup("flowchart", "diagramPadding")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(VIEW_PADDING);
+    let use_max_width = fc
+        .config
+        .lookup("flowchart", "useMaxWidth")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true);
+    let (vx, vy) = (x0 - padding, y0 - padding);
+    let (vw, vh) = (x1 - x0 + 2.0 * padding, y1 - y0 + 2.0 * padding);
     let role = if swimlane { "swimlane" } else { "flowchart-v2" };
 
     // SVG.
     let mut out = String::with_capacity(32 * 1024);
+    let size = if use_max_width {
+        format!(
+            r#" width="100%" xmlns="http://www.w3.org/2000/svg" class="flowchart" style="max-width: {}px;""#,
+            js(vw)
+        )
+    } else {
+        format!(
+            r#" width="{}" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="{}""#,
+            js(vw),
+            js(vh)
+        )
+    };
     let _ = write!(
         out,
-        r#"<svg id="{id}" width="100%" xmlns="http://www.w3.org/2000/svg" class="flowchart" style="max-width: {}px;" viewBox="{} {} {} {}" role="graphics-document document" aria-roledescription="{role}""#,
-        js(vw),
+        r#"<svg id="{id}"{size} viewBox="{} {} {} {}" role="graphics-document document" aria-roledescription="{role}""#,
         js(vx),
         js(vy),
         js(vw),
@@ -1013,13 +1408,17 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     );
     super::finish_svg_header(&mut out, fc, &id);
     out.push_str("<style>");
-    let mut css = CSS.split("#ID");
-    out.push_str(css.next().unwrap_or_default());
-    for part in css {
-        out.push('#');
-        out.push_str(&id);
-        out.push_str(part);
-    }
+    let svg_id = format!("#{id}");
+    let style_options = crate::styles::StyleOptions {
+        theme,
+        look: fc.config.look.as_deref().unwrap_or("neo"),
+        svg_id: &svg_id,
+    };
+    out.push_str(&crate::styles::stylesheet(
+        &style_options,
+        &super::styles::diagram_styles(&style_options),
+        &crate::styles::user_styles(&fc.config),
+    ));
     out.push_str(&class_css(fc, &id));
     out.push_str("</style><g>");
     out.push_str(&MARKERS.replace("id=\"ID_", &format!("id=\"{id}_")));
@@ -1124,6 +1523,7 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         );
     }
     out.push_str(r#"</g><g class="edges edgePaths">"#);
+    let mut colored_markers: Vec<(String, String)> = Vec::new();
 
     let default_curve = fc.default_curve.clone().or_else(|| {
         fc.config
@@ -1179,6 +1579,12 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
                 _ => (rounded_path(&pts), rounded_length(&pts)),
             }
         };
+        // Mermaid measures the drawn path with `getTotalLength()`.
+        let len = if len > 0.0 {
+            f64::from(super::path_length::total_length(&d))
+        } else {
+            len
+        };
         let (thickness, pattern) = match e.stroke {
             Stroke::Normal => ("normal", "solid"),
             Stroke::Thick => ("thick", "solid"),
@@ -1191,11 +1597,16 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
                 " edge-animation-{}",
                 e.animation
                     .as_deref()
-                    .filter(|a| *a == "fast")
-                    .unwrap_or("slow")
+                    .filter(|a| !a.is_empty())
+                    .unwrap_or("fast")
             )
         } else {
             String::new()
+        };
+        let link_class = if e.stroke == Stroke::Invisible {
+            ""
+        } else {
+            " edge-thickness-normal edge-pattern-solid flowchart-link"
         };
         let (os, oe) = (marker_gap(e.start), marker_gap(e.end));
         let mut style = String::new();
@@ -1208,20 +1619,48 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
             };
             let _ = write!(style, "stroke-dasharray: {dash}; stroke-dashoffset: 0;");
         }
-        super::write_link_styles(&mut style, fc, e);
+        style.push_str(&super::link_path_style(fc, e));
         let _ = write!(
             out,
-            r#"<path d="{d}" id="{id}-{}" class="edge-thickness-{thickness} edge-pattern-{pattern} edge-thickness-normal edge-pattern-solid flowchart-link{animation_class}" style="{}" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="neo""#,
+            r#"<path d="{d}" id="{id}-{}" class="edge-thickness-{thickness} edge-pattern-{pattern}{link_class}{animation_class}" style="{}" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="neo""#,
             esc(&e.id),
             esc(&style),
             esc(&e.id),
             base64(points_json(line).as_bytes())
         );
-        if let Some(m) = marker_name(e.start, false) {
-            let _ = write!(out, r#" marker-start="url(#{id}_flowchart-v2-{m})""#);
-        }
-        if let Some(m) = marker_name(e.end, true) {
-            let _ = write!(out, r#" marker-end="url(#{id}_flowchart-v2-{m})""#);
+        // `addEdgeMarkers`: the first `stroke:` of the path style colors
+        // a clone of the marker.
+        let stroke_color = style
+            .find("stroke:")
+            .map(|i| &style[i + 7..])
+            .map(|rest| rest.split(';').next().unwrap_or_default())
+            .filter(|c| !c.is_empty() && !c.trim().is_empty());
+        for (arrow, end, attr) in [(e.start, false, "start"), (e.end, true, "end")] {
+            let Some(m) = marker_name(arrow, end) else {
+                continue;
+            };
+            let m = if animated {
+                m.trim_end_matches("-margin")
+            } else {
+                m
+            };
+            match stroke_color {
+                Some(c) => {
+                    let color_id: String = c
+                        .chars()
+                        .map(|ch| if ch.is_ascii_alphanumeric() { ch } else { '_' })
+                        .collect();
+                    let marker = format!("{m}_{color_id}");
+                    if !colored_markers.iter().any(|(n, _)| *n == marker) {
+                        let svg = colored_marker(&id, m, &marker, c, arrow == Arrow::Point);
+                        colored_markers.push((marker.clone(), svg));
+                    }
+                    let _ = write!(out, r#" marker-{attr}="url(#{id}_flowchart-v2-{marker})""#);
+                }
+                None => {
+                    let _ = write!(out, r#" marker-{attr}="url(#{id}_flowchart-v2-{m})""#);
+                }
+            }
         }
         out.push_str("></path>");
     }
@@ -1262,7 +1701,11 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
             node_rects[i].center(),
         );
     }
-    out.push_str("</g></g></g>");
+    out.push_str("</g></g>");
+    for (_, svg) in &colored_markers {
+        out.push_str(svg);
+    }
+    out.push_str("</g>");
     let _ = write!(
         out,
         r##"<defs><filter id="{id}-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><defs><filter id="{id}-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs>"##
@@ -1321,6 +1764,13 @@ pub(crate) fn write_node(
         let _ = write!(out, "<title>{}</title>", esc(t));
     }
     out.push_str(&shape.svg);
+    if n.shape == NodeShape::Choice {
+        out.push_str("</g>");
+        if linked {
+            out.push_str("</a>");
+        }
+        return;
+    }
     let min =
         if label.width > 0.0 && !matches!(n.shape, NodeShape::Circle | NodeShape::DoubleCircle) {
             NODE_WRAP
@@ -1335,7 +1785,7 @@ pub(crate) fn write_node(
         js(shape.label_dy - label.height / 2.0),
         js(label.width),
         js(label.height),
-        label_div(label, Some(NODE_WRAP), min, "", "nodeLabel")
+        label_div_styled(label, Some(NODE_WRAP), min, "", "nodeLabel", label_style)
     );
     if linked {
         out.push_str("</a>");

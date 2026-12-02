@@ -9,7 +9,9 @@ use crate::svg::{esc, safe_css_value};
 mod lanes;
 pub(crate) mod neo;
 mod parser;
+mod path_length;
 mod render;
+mod styles;
 mod swimlane;
 mod swimlane_legacy;
 
@@ -39,6 +41,39 @@ pub(crate) fn write_link_open(out: &mut String, node: &Node) -> bool {
     }
     out.push('>');
     true
+}
+
+/// The declarations of `linkStyle default` then the link's own `linkStyle`,
+/// as written, without the ones that could inject markup or scripts.
+fn link_style_text<'a>(chart: &'a Flowchart, edge: &'a Edge) -> Vec<&'a str> {
+    chart
+        .default_link_style_text
+        .iter()
+        .chain(&edge.style_text)
+        .map(String::as_str)
+        .filter(|decl| match decl.split_once(':') {
+            Some((key, value)) => {
+                let key = key.trim();
+                !key.is_empty()
+                    && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+                    && safe_css_value(value).is_some()
+            }
+            None => decl.chars().all(|c| c.is_ascii_alphanumeric() || c == ' '),
+        })
+        .collect()
+}
+
+/// Mermaid's `style` attribute of a link path (after its dash array, in
+/// the `neo` look): `a;b;` + `;` + `;a;b`.
+fn link_path_style(chart: &Flowchart, edge: &Edge) -> String {
+    let decls = link_style_text(chart, edge);
+    let mut out: String = decls.iter().map(|d| format!("{d};")).collect();
+    out.push(';');
+    for d in &decls {
+        out.push(';');
+        out.push_str(d);
+    }
+    out
 }
 
 pub(crate) fn write_link_styles(out: &mut String, chart: &Flowchart, edge: &Edge) {
@@ -196,6 +231,12 @@ shapes! {
     TaggedRect = "tag-rect" | "tagged-rectangle" | "tag-proc" | "tagged-process";
     Flag = "flag" | "paper-tape";
     LinedDocument = "lin-doc" | "lined-document";
+    /// A state-diagram choice diamond, drawn without its label.
+    Choice = "choice";
+    /// A sticky note.
+    Note = "note";
+    /// A small point that links attach to.
+    Anchor = "anchor";
 }
 
 /// How a label's text is interpreted.
@@ -294,6 +335,9 @@ pub struct Edge {
     pub length: usize,
     /// Properties from `linkStyle`.
     pub styles: Vec<StyleProp>,
+    /// The same `linkStyle` declarations as written (`color:red`, ` stroke: red`),
+    /// which Mermaid copies into the path's `style` attribute.
+    pub style_text: Vec<String>,
     /// Curve from `linkStyle ... interpolate` or `@{ curve: ... }`.
     pub curve: Option<String>,
     /// `@{ animate: true }`.
@@ -334,6 +378,8 @@ pub struct Flowchart {
     pub acc_descr: Option<String>,
     /// `linkStyle default ...`.
     pub default_link_styles: Vec<StyleProp>,
+    /// `linkStyle default ...` declarations as written.
+    pub default_link_style_text: Vec<String>,
     /// `linkStyle default interpolate ...`.
     pub default_curve: Option<String>,
     /// Theme, look and layout from the front matter or an `init` directive.
