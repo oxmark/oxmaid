@@ -28,6 +28,6 @@ pub(crate) mod util;
 /// Property keys declared outside `props_list.rs` (next to the processors
 /// that own them), for the step oracle. Add each module's `KEYS` here.
 #[cfg(test)]
-pub(crate) fn extra_keys() -> &'static [props::Key] {
-    intermediate::layer_constraint_preprocessor::KEYS
+pub(crate) fn extra_keys() -> &'static [&'static [props::Key]] {
+    &[intermediate::layer_constraint_preprocessor::KEYS]
 }

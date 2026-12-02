@@ -135,7 +135,11 @@ fn processor_steps() {
         runs.sort();
         for run in runs {
             let steps = read_json(&run.join("steps.json"));
-            for step in steps.as_arr() {
+            let all_steps = steps.as_arr();
+            // The last state is dumped after ELK recombines the components, so
+            // the last step has no faithful "after" state: skip it.
+            let n_steps = all_steps.len().saturating_sub(1);
+            for step in &all_steps[..n_steps] {
                 let k = step.get("step").and_then(Json::as_f64).unwrap() as usize;
                 let pname = step.get("proc").and_then(Json::as_str).unwrap().to_string();
                 let base = pname.split('(').next().unwrap().to_string();

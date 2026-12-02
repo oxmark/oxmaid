@@ -237,7 +237,7 @@ pub(crate) use properties;
 pub(crate) fn key_by_id(id: &str) -> Option<Key> {
     keys::KEYS
         .iter()
-        .chain(super::extra_keys().iter())
+        .chain(super::extra_keys().iter().flat_map(|ks| ks.iter()))
         .copied()
         .find(|k| k.0.id == id)
 }

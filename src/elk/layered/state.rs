@@ -990,6 +990,10 @@ fn diff_at(
                 if in_props && ignore.contains(k) {
                     continue;
                 }
+                // Object identities are numbered in dump order, not compared.
+                if k == "objid" || k == "objref" {
+                    continue;
+                }
                 match ys.iter().find(|(yk, _)| yk == k) {
                     Some((_, yv)) => diff_at(&format!("{path}/{k}"), xv, yv, ignore, tol, out),
                     // Gson leaves out null members.
@@ -998,7 +1002,7 @@ fn diff_at(
                 }
             }
             for (k, yv) in ys {
-                if in_props && ignore.contains(k) {
+                if (in_props && ignore.contains(k)) || k == "objid" || k == "objref" {
                     continue;
                 }
                 if !matches!(yv, Json::Null) && !xs.iter().any(|(xk, _)| xk == k) {
