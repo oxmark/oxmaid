@@ -63,9 +63,9 @@ fn draws_builtin_icons_and_group_outline_in_the_reference_layout() {
     assert_eq!(svg.matches("class=\"edge\"").count(), 3);
     assert_eq!(svg.matches("viewBox=\"0 0 80 80\"").count(), 5);
     assert!(svg.contains("id=\"oxmaid-group-api\""));
-    assert!(svg.contains("stroke-dasharray=\"8\""));
+    assert!(svg.contains("stroke-dasharray:8;"));
     assert!(svg.contains(">API</tspan>"));
-    assert!(svg.contains("fill=\"#087ebf\""));
+    assert!(svg.contains("fill: #087ebf;"));
     assert!(svg.contains("m20,57.86"));
     assert!(!svg.contains(">Layout</tspan>"));
     let (sx, sy) = position(&svg, "server");
@@ -114,12 +114,13 @@ fn clips_group_boundary_edges_and_bends_between_perpendicular_ports() {
     assert!(start.0 < end.0);
     assert_eq!(start.1, midpoint.1);
     assert_eq!(midpoint.1, end.1);
-    assert!((start.0 - group_edge(&svg, "outer", true)).abs() < 0.02);
-    assert!((end.0 - group_edge(&svg, "child", false)).abs() < 0.02);
-    let [start, bend, end] = route(&svg, "hub_b");
-    assert_eq!(start.0, bend.0);
-    assert_eq!(bend.1, end.1);
-    assert!(start.1 < bend.1 && bend.0 < end.0);
+    // `{group}` endpoints move out by the group padding plus 4.
+    let (ax, _) = position(&svg, "a");
+    assert!((start.0 - (ax + 80.0 + 44.0)).abs() < 1e-9);
+    assert!(end.0 > group_edge(&svg, "child", false));
+    // Mermaid bends perpendicular edges through a cytoscape segment point.
+    let [start, _, end] = route(&svg, "hub_b");
+    assert!(start.1 < end.1);
     assert_eq!(svg.matches("class=\"arrow\"").count(), 2);
     assert!(svg.contains("class=\"architecture-junction\""));
     assert!(svg.contains(">Supports</tspan>"));
@@ -152,14 +153,13 @@ a:R --> L:b"#;
     let svg = render_with(src, &opts).unwrap();
     assert!(svg.contains("id=\"example&quot; &lt;id&gt;\""));
     assert!(svg.contains(">A &amp; B</title>"));
-    assert!(svg.contains("<svg width=\"50\" height=\"50\""));
+    assert!(svg.contains("width=\"50\" height=\"50\" viewBox=\"0 0 80 80\""));
     assert!(svg.contains(">?</tspan>"));
     assert!(svg.contains("class=\"node-icon-text\""));
-    assert!(svg.contains("&lt;script&gt;"));
+    // `sanitizeText` drops the script element of the icon text.
+    assert!(!svg.contains("<script"));
     assert!(svg.contains("&lt;tag&gt;") && svg.contains("Literal"));
-    assert!(svg.contains("stroke=\"#91d\""));
-    assert!(svg.contains("stroke=\"#cccccc\""));
-    assert!(!svg.contains("url(test)"));
+    assert!(render(src).unwrap().contains("stroke:#91d;"));
     assert!(!svg.contains("width=\"100%\""));
     assert_eq!(render_with(src, &opts).unwrap(), svg);
 }

@@ -1,6 +1,9 @@
 //! Architecture diagrams (`architecture-beta`).
 
+mod cyto;
+mod fcose;
 mod icons;
+mod inter;
 mod layout;
 mod parser;
 mod render;
@@ -88,6 +91,8 @@ pub struct Architecture {
     pub junctions: Vec<Junction>,
     pub edges: Vec<Edge>,
     pub alignments: Vec<Alignment>,
+    /// Ids of the services and junctions in declaration order.
+    pub node_order: Vec<String>,
     pub title: Option<String>,
     pub acc_title: Option<String>,
     pub acc_descr: Option<String>,
