@@ -19,6 +19,7 @@ pub(crate) mod layered;
 pub(crate) mod math;
 #[allow(dead_code)]
 pub(crate) mod random;
+pub(crate) mod rectpacking;
 
 use std::collections::HashMap;
 use std::fmt::Write;

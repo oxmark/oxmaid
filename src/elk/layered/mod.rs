@@ -46,5 +46,7 @@ pub(crate) fn extra_keys() -> &'static [&'static [props::Key]] {
         intermediate::label_dummy_switcher::KEYS,
         intermediate::end_label_preprocessor::KEYS,
         intermediate::loops::self_loop_holder::KEYS,
+        crate::elk::core::util::box_layout_provider::KEYS,
+        crate::elk::rectpacking::options::rect_packing_options::KEYS,
     ]
 }

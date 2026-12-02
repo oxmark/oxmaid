@@ -1,7 +1,8 @@
 //! The part of `RecursiveGraphLayoutEngine` (with `LayoutAlgorithmResolver`)
 //! that Mermaid's graphs need: every node with children is laid out by ELK
 //! Layered, either together with its descendants (`INCLUDE_CHILDREN`) or
-//! bottom up (`SEPARATE_CHILDREN`).
+//! bottom up (`SEPARATE_CHILDREN`), or by the box or rectangle packing
+//! layouters (always bottom up: they support no hierarchy).
 
 use std::collections::VecDeque;
 
@@ -10,8 +11,10 @@ use super::layered_layout_provider;
 use super::options::*;
 use super::props::*;
 use super::transform::elk_util::{all_outgoing_edges, is_selfloop, shape_node};
+use crate::elk::core::util::box_layout_provider;
 use crate::elk::graph::{ElkGraph, ElkIndex};
 use crate::elk::math::KVector;
+use crate::elk::rectpacking::rect_packing_layout_provider;
 
 /// The layout algorithms elkjs registers.
 const ALGORITHM_IDS: &[&str] = &[
@@ -68,8 +71,8 @@ fn resolved_algorithm(g: &ElkGraph, n: ElkIndex) -> Option<&'static str> {
     }
 }
 
-/// Lays out the whole graph (`RecursiveGraphLayoutEngine.layout`) with ELK
-/// Layered. Panics on algorithms other than ELK Layered.
+/// Lays out the whole graph (`RecursiveGraphLayoutEngine.layout`). Panics
+/// on algorithms other than ELK Layered, Box and Rectangle Packing.
 pub(crate) fn layout(graph: &mut ElkGraph) {
     let mut elk_layered = ElkLayered::default();
     layout_with(graph, &mut |g, n| {
@@ -102,8 +105,8 @@ fn layout_recursively(
         panic!("Resolved algorithm is not set; apply a LayoutAlgorithmResolver before computing layout.")
     });
     let layered = algorithm_data == "org.eclipse.elk.layered";
-    // Only ELK Layered is ported; it supports inside self loops, compound
-    // graphs and clusters.
+    // Of the ported algorithms (ELK Layered, Box, Rectangle Packing), only
+    // ELK Layered supports inside self loops, compound graphs and clusters.
     let supports_inside_self_loops = layered;
     evaluate_hierarchy_handling_inheritance(g, layout_node);
     if !has_children && has_inside_self_loops && !supports_inside_self_loops {
@@ -156,13 +159,15 @@ fn layout_recursively(
         g.edges[self_loop as usize].props.set::<NoLayout>(true);
     }
     // `executeAlgorithm`.
-    if !layered {
-        panic!(
+    match algorithm_data {
+        "org.eclipse.elk.layered" => provider(g, layout_node),
+        "org.eclipse.elk.box" => box_layout_provider::layout(g, layout_node),
+        "org.eclipse.elk.rectpacking" => rect_packing_layout_provider::layout(g, layout_node),
+        _ => panic!(
             "unsupported layout algorithm {algorithm_data} on node {}",
             g.nodes[layout_node as usize].id
-        );
+        ),
     }
-    provider(g, layout_node);
     post_process_inside_self_loops(g, &children_inside_self_loops);
     if has_inside_self_loops && supports_inside_self_loops {
         inside_self_loops
