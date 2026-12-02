@@ -3,7 +3,6 @@
 mod date;
 mod parser;
 mod render;
-mod theme;
 mod ticks;
 
 pub use date::DateTime;
@@ -32,6 +31,8 @@ pub struct Task {
     pub render_end: Option<DateTime>,
     pub flags: TaskFlags,
     pub link: Option<String>,
+    /// CSS classes added by `click` statements, in order.
+    pub classes: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

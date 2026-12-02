@@ -1,497 +1,1069 @@
-use std::collections::{HashMap, HashSet};
-use std::fmt::Write;
+//! Mermaid 12.3's `ganttRenderer.js`, step by step: the same elements, in the
+//! same order, with the same attributes and number arithmetic.
 
 use super::date::{DateTime, DAY};
 use super::parser::Calendar;
-use super::{theme, ticks, Gantt, Task};
+use super::{ticks, Gantt, Task};
 use crate::config::Value;
-use crate::dom::escape_text;
+use crate::doc;
+use crate::dom::{js_num, Dom, NodeId};
 use crate::source::decode_entity_markers;
-use crate::svg::{esc, safe_css_value};
-use crate::text::{arial_width, split_breaks, FontStyle};
+use crate::styles::{fill, stylesheet, user_styles, StyleOptions};
+use crate::text::{arial_bbox_width, split_breaks};
+use crate::theme::Theme;
 use crate::RenderOptions;
 
-/// Renders a Gantt chart as a standalone SVG.
-pub fn render(chart: &Gantt, options: &RenderOptions) -> String {
-    let settings = |key| chart.config.lookup("gantt", key);
-    let number = |key, fallback| {
-        settings(key)
-            .and_then(Value::as_f64)
-            .filter(|n| (0.0..=1e6).contains(n))
-            .unwrap_or(fallback)
+/// The width Mermaid reads from the diagram container (`offsetWidth`) when
+/// `useWidth` is unset: a 1280 px page with the default 8 px body margins.
+const CONTAINER_WIDTH: f64 = 1264.0;
+const MAX_TICK_COUNT: f64 = 10_000.0;
+
+const STYLES: &str = r#"
+  .mermaid-main-font {
+        font-family: ${options.fontFamily};
+  }
+
+  .exclude-range {
+    fill: ${options.excludeBkgColor};
+  }
+
+  .section {
+    stroke: none;
+    opacity: 0.2;
+  }
+
+  .section0 {
+    fill: ${options.sectionBkgColor};
+  }
+
+  .section2 {
+    fill: ${options.sectionBkgColor2};
+  }
+
+  .section1,
+  .section3 {
+    fill: ${options.altSectionBkgColor};
+    opacity: 0.2;
+  }
+
+  .sectionTitle0 {
+    fill: ${options.titleColor};
+  }
+
+  .sectionTitle1 {
+    fill: ${options.titleColor};
+  }
+
+  .sectionTitle2 {
+    fill: ${options.titleColor};
+  }
+
+  .sectionTitle3 {
+    fill: ${options.titleColor};
+  }
+
+  .sectionTitle {
+    text-anchor: start;
+    font-family: ${options.fontFamily};
+  }
+
+
+  /* Grid and axis */
+
+  .grid .tick {
+    stroke: ${options.gridColor};
+    opacity: 0.8;
+    shape-rendering: crispEdges;
+  }
+
+  .grid .tick text {
+    font-family: ${options.fontFamily};
+    fill: ${options.textColor};
+  }
+
+  .grid path {
+    stroke-width: 0;
+  }
+
+
+  /* Today line */
+
+  .today {
+    fill: none;
+    stroke: ${options.todayLineColor};
+    stroke-width: 2px;
+  }
+
+
+  /* Task styling */
+
+  /* Default task */
+
+  .task {
+    stroke-width: 2;
+  }
+
+  .taskText {
+    text-anchor: middle;
+    font-family: ${options.fontFamily};
+  }
+
+  .taskTextOutsideRight {
+    fill: ${options.taskTextDarkColor};
+    text-anchor: start;
+    font-family: ${options.fontFamily};
+  }
+
+  .taskTextOutsideLeft {
+    fill: ${options.taskTextDarkColor};
+    text-anchor: end;
+  }
+
+
+  /* Special case clickable */
+
+  .task.clickable {
+    cursor: pointer;
+  }
+
+  .taskText.clickable {
+    cursor: pointer;
+    fill: ${options.taskTextClickableColor} !important;
+    font-weight: bold;
+  }
+
+  .taskTextOutsideLeft.clickable {
+    cursor: pointer;
+    fill: ${options.taskTextClickableColor} !important;
+    font-weight: bold;
+  }
+
+  .taskTextOutsideRight.clickable {
+    cursor: pointer;
+    fill: ${options.taskTextClickableColor} !important;
+    font-weight: bold;
+  }
+
+
+  /* Specific task settings for the sections*/
+
+  .taskText0,
+  .taskText1,
+  .taskText2,
+  .taskText3 {
+    fill: ${options.taskTextColor};
+  }
+
+  .task0,
+  .task1,
+  .task2,
+  .task3 {
+    fill: ${options.taskBkgColor};
+    stroke: ${options.taskBorderColor};
+  }
+
+  .taskTextOutside0,
+  .taskTextOutside2
+  {
+    fill: ${options.taskTextOutsideColor};
+  }
+
+  .taskTextOutside1,
+  .taskTextOutside3 {
+    fill: ${options.taskTextOutsideColor};
+  }
+
+
+  /* Active task */
+
+  .active0,
+  .active1,
+  .active2,
+  .active3 {
+    fill: ${options.activeTaskBkgColor};
+    stroke: ${options.activeTaskBorderColor};
+  }
+
+  .activeText0,
+  .activeText1,
+  .activeText2,
+  .activeText3 {
+    fill: ${options.taskTextDarkColor} !important;
+  }
+
+
+  /* Completed task */
+
+  .done0,
+  .done1,
+  .done2,
+  .done3 {
+    stroke: ${options.doneTaskBorderColor};
+    fill: ${options.doneTaskBkgColor};
+    stroke-width: 2;
+  }
+
+  .doneText0,
+  .doneText1,
+  .doneText2,
+  .doneText3 {
+    fill: ${options.taskTextDarkColor} !important;
+  }
+
+  /* Done task text displayed outside the bar sits against the diagram background,
+     not against the done-task bar, so it must use the outside/contrast color. */
+  .doneText0.taskTextOutsideLeft,
+  .doneText0.taskTextOutsideRight,
+  .doneText1.taskTextOutsideLeft,
+  .doneText1.taskTextOutsideRight,
+  .doneText2.taskTextOutsideLeft,
+  .doneText2.taskTextOutsideRight,
+  .doneText3.taskTextOutsideLeft,
+  .doneText3.taskTextOutsideRight {
+    fill: ${options.taskTextOutsideColor} !important;
+  }
+
+
+  /* Tasks on the critical line */
+
+  .crit0,
+  .crit1,
+  .crit2,
+  .crit3 {
+    stroke: ${options.critBorderColor};
+    fill: ${options.critBkgColor};
+    stroke-width: 2;
+  }
+
+  .activeCrit0,
+  .activeCrit1,
+  .activeCrit2,
+  .activeCrit3 {
+    stroke: ${options.critBorderColor};
+    fill: ${options.activeTaskBkgColor};
+    stroke-width: 2;
+  }
+
+  .doneCrit0,
+  .doneCrit1,
+  .doneCrit2,
+  .doneCrit3 {
+    stroke: ${options.critBorderColor};
+    fill: ${options.doneTaskBkgColor};
+    stroke-width: 2;
+    cursor: pointer;
+    shape-rendering: crispEdges;
+  }
+
+  .milestone {
+    transform: rotate(45deg) scale(0.8,0.8);
+  }
+
+  .milestoneText {
+    font-style: italic;
+  }
+  .doneCritText0,
+  .doneCritText1,
+  .doneCritText2,
+  .doneCritText3 {
+    fill: ${options.taskTextDarkColor} !important;
+  }
+
+  /* Done-crit task text outside the bar — same reasoning as doneText above. */
+  .doneCritText0.taskTextOutsideLeft,
+  .doneCritText0.taskTextOutsideRight,
+  .doneCritText1.taskTextOutsideLeft,
+  .doneCritText1.taskTextOutsideRight,
+  .doneCritText2.taskTextOutsideLeft,
+  .doneCritText2.taskTextOutsideRight,
+  .doneCritText3.taskTextOutsideLeft,
+  .doneCritText3.taskTextOutsideRight {
+    fill: ${options.taskTextOutsideColor} !important;
+  }
+
+  .vert {
+    stroke: ${options.vertLineColor};
+  }
+
+  .vertText {
+    font-size: 15px;
+    text-anchor: middle;
+    fill: ${options.vertLineColor} !important;
+  }
+
+  .activeCritText0,
+  .activeCritText1,
+  .activeCritText2,
+  .activeCritText3 {
+    fill: ${options.taskTextDarkColor} !important;
+  }
+
+  .titleText {
+    text-anchor: middle;
+    font-size: 18px;
+    fill: ${options.titleColor || options.textColor};
+    font-family: ${options.fontFamily};
+  }
+"#;
+
+/// JavaScript's `Math.round`: halves round up.
+fn js_round(x: f64) -> f64 {
+    let f = x.floor();
+    if x - f >= 0.5 {
+        f + 1.0
+    } else {
+        f
+    }
+}
+
+/// d3's `scaleTime().domain([min, max]).rangeRound([0, size])`.
+struct TimeScale {
+    min: f64,
+    span: f64,
+    size: f64,
+}
+
+impl TimeScale {
+    fn at(&self, millis: f64) -> f64 {
+        let t = if self.span.is_nan() {
+            f64::NAN
+        } else if self.span == 0.0 {
+            0.5
+        } else {
+            (millis - self.min) / self.span
+        };
+        js_round(self.size * t)
+    }
+
+    fn of(&self, date: DateTime) -> f64 {
+        self.at(date.unix_millis() as f64)
+    }
+}
+
+/// The order `Object.keys` lists keys in: array indices first, ascending,
+/// then the other keys in insertion order.
+fn js_key_order<T>(entries: &mut Vec<(String, T)>) {
+    let index = |k: &str| -> Option<u64> {
+        if k == "0" || (!k.starts_with('0') && !k.is_empty() && k.len() <= 10) {
+            k.parse::<u64>().ok().filter(|&n| n < u64::from(u32::MAX))
+        } else {
+            None
+        }
     };
-    let mut width = number("useWidth", 1200.0).max(1.0);
-    let left = number("leftPadding", 75.0);
-    let right = number("rightPadding", 75.0);
-    width = width.max(left + right + 1.0);
-    let top = number("topPadding", 50.0);
-    let grid_top = number("gridLineStartPadding", 35.0);
-    let bar = number("barHeight", 20.0);
-    let row_height = bar + number("barGap", 4.0);
+    let mut keyed: Vec<_> = std::mem::take(entries)
+        .into_iter()
+        .enumerate()
+        .map(|(i, e)| (index(&e.0), i, e))
+        .collect();
+    keyed.sort_by(|a, b| match (a.0, b.0) {
+        (Some(x), Some(y)) => x.cmp(&y),
+        (Some(_), None) => std::cmp::Ordering::Less,
+        (None, Some(_)) => std::cmp::Ordering::Greater,
+        (None, None) => a.1.cmp(&b.1),
+    });
+    entries.extend(keyed.into_iter().map(|(_, _, e)| e));
+}
+
+/// A task as the renderer sees it: Mermaid's task object with its `order`.
+struct Item<'a> {
+    task: &'a Task,
+    section: &'a str,
+    order: i64,
+}
+
+/// Renders a Gantt chart to a standalone SVG, as Mermaid 12.3's
+/// `ganttRenderer.draw`.
+pub fn render(chart: &Gantt, options: &RenderOptions) -> String {
+    let setting = |key: &str| chart.config.lookup("gantt", key);
+    let number =
+        |key: &str, fallback: f64| setting(key).and_then(Value::as_f64).unwrap_or(fallback);
+    let theme = Theme::resolve(&chart.config, "gantt");
+    let id = options.id_prefix.as_str();
+    let svg_id = format!("#{id}");
+    let style_options = StyleOptions {
+        theme: &theme,
+        look: chart.config.look.as_deref().unwrap_or("classic"),
+        svg_id: &svg_id,
+    };
+    let diagram_css = fill(STYLES, &style_options, &mut |e| match e {
+        "options.titleColor || options.textColor" => {
+            let v = theme.get("titleColor");
+            if v.truthy() {
+                v.to_js_string()
+            } else {
+                theme.s("textColor")
+            }
+        }
+        e => panic!("gantt style {e}"),
+    });
+    let css = stylesheet(&style_options, &diagram_css, &user_styles(&chart.config));
+
+    let w = number("useWidth", CONTAINER_WIDTH);
+    let top_padding = number("topPadding", 50.0);
+    let left_padding = number("leftPadding", 75.0);
+    let right_padding = number("rightPadding", 75.0);
+    let grid_start = number("gridLineStartPadding", 35.0);
+    let bar_height = number("barHeight", 20.0);
+    let bar_gap = number("barGap", 4.0);
     let font_size = number("fontSize", 11.0);
-    let section_font = number("sectionFontSize", 11.0);
-    let styles = (number("numberSectionStyles", 4.0) as usize).max(1);
-    let title_y = number("titleTopMargin", 25.0);
-    let max_width = settings("useMaxWidth")
+    let section_font_size = number("sectionFontSize", 11.0);
+    let title_top = number("titleTopMargin", 25.0);
+    let styles = number("numberSectionStyles", 4.0);
+    let style_index = |i: usize| {
+        let n = i as f64 % styles;
+        if n.is_nan() {
+            "NaN".to_string()
+        } else {
+            js_num(n)
+        }
+    };
+
+    let mut items: Vec<Item> = Vec::with_capacity(chart.tasks.len());
+    let mut last_order = 0;
+    for task in &chart.tasks {
+        let order = if task.flags.vertical {
+            -1
+        } else {
+            last_order += 1;
+            last_order - 1
+        };
+        let section = task
+            .section
+            .and_then(|i| chart.sections.get(i))
+            .map_or("", String::as_str);
+        items.push(Item {
+            task,
+            section,
+            order,
+        });
+    }
+    let non_vert = items.iter().filter(|t| !t.task.flags.vertical).count();
+    let mut categories: Vec<&str> = Vec::new();
+    for item in items.iter().filter(|t| !t.task.flags.vertical) {
+        if !categories.contains(&item.section) {
+            categories.push(item.section);
+        }
+    }
+    let category_index = |section: &str| categories.iter().position(|c| *c == section);
+
+    let mut h = 2.0 * top_padding;
+    let mut category_heights: Vec<(String, f64)> = Vec::new();
+    if chart.compact {
+        let mut elements: Vec<(String, Vec<usize>)> = Vec::new();
+        for (i, item) in items.iter().enumerate() {
+            if item.task.flags.vertical {
+                continue;
+            }
+            match elements.iter_mut().find(|(k, _)| k == item.section) {
+                Some((_, list)) => list.push(i),
+                None => elements.push((item.section.to_string(), vec![i])),
+            }
+        }
+        js_key_order(&mut elements);
+        let mut intersections = 0;
+        for (category, list) in &elements {
+            let height = max_intersections(&mut items, list, intersections) + 1;
+            intersections += height;
+            h += height as f64 * (bar_height + bar_gap);
+            category_heights.push((category.clone(), height as f64));
+        }
+    } else {
+        h += non_vert as f64 * (bar_height + bar_gap);
+        for category in &categories {
+            let count = items
+                .iter()
+                .filter(|t| !t.task.flags.vertical && t.section == *category)
+                .count();
+            category_heights.push((category.to_string(), count as f64));
+        }
+    }
+    js_key_order(&mut category_heights);
+
+    let mut dom = doc::root(id);
+    dom.attr(
+        Dom::ROOT,
+        "viewBox",
+        format!("0 0 {} {}", js_num(w), js_num(h)),
+    );
+
+    let min = chart.tasks.iter().map(|t| t.start).min();
+    let max = chart.tasks.iter().map(|t| t.end).max();
+    let scale = TimeScale {
+        min: min.map_or(f64::NAN, |d| d.unix_millis() as f64),
+        span: match (min, max) {
+            (Some(a), Some(b)) => (b.unix_millis() - a.unix_millis()) as f64,
+            _ => f64::NAN,
+        },
+        size: w - left_padding - right_padding,
+    };
+
+    // `taskArray.sort(taskCompare)`: stable, by start time.
+    items.sort_by_key(|t| t.task.start);
+
+    // makeGantt
+    let gap = bar_height + bar_gap;
+    draw_exclude_days(
+        &mut dom,
+        chart,
+        id,
+        &scale,
+        (gap, top_padding, left_padding, h, grid_start),
+        min.zip(max),
+    );
+    // makeGrid
+    let axis_format = chart
+        .axis_format
+        .clone()
+        .or_else(|| (chart.date_format == "D").then(|| "%d".to_string()))
+        .or_else(|| {
+            setting("axisFormat")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+        })
+        .unwrap_or_else(|| "%Y-%m-%d".to_string());
+    let interval = chart
+        .tick_interval
+        .clone()
+        .or_else(|| {
+            setting("tickInterval")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+        })
+        .unwrap_or_default();
+    let weekday = chart.weekday;
+    let tick_values = match (min, max) {
+        (Some(a), Some(b)) => {
+            let custom = custom_interval(&interval).filter(|&ms| {
+                ((b.unix_millis() - a.unix_millis()) as f64 / ms).ceil() <= MAX_TICK_COUNT
+            });
+            ticks::get(a, b, if custom.is_some() { &interval } else { "" }, weekday)
+        }
+        _ => Vec::new(),
+    };
+    let tick_size = -h + top_padding + grid_start;
+    let range1 = scale.size;
+    draw_axis(
+        &mut dom,
+        (left_padding, h - 50.0),
+        tick_size,
+        range1,
+        &tick_values,
+        &scale,
+        &axis_format,
+        false,
+    );
+    let top_axis = chart.top_axis || setting("topAxis").and_then(Value::as_bool).unwrap_or(false);
+    if top_axis {
+        draw_axis(
+            &mut dom,
+            (left_padding, top_padding),
+            tick_size,
+            range1,
+            &tick_values,
+            &scale,
+            &axis_format,
+            true,
+        );
+    }
+
+    // drawRects
+    items.sort_by_key(|t| t.task.flags.vertical);
+    let background = dom.append(Dom::ROOT, "g");
+    let mut seen = Vec::new();
+    for item in items.iter().filter(|t| !t.task.flags.vertical) {
+        if seen.contains(&item.order) {
+            continue;
+        }
+        seen.push(item.order);
+        let rect = dom.append(background, "rect");
+        dom.attr(rect, "x", "0")
+            .num(rect, "y", item.order as f64 * gap + top_padding - 2.0)
+            .num(rect, "width", w - right_padding / 2.0)
+            .num(rect, "height", gap);
+        let class = match category_index(item.section) {
+            Some(i) => format!("section section{}", style_index(i)),
+            None => "section section0".to_string(),
+        };
+        dom.attr(rect, "class", class);
+    }
+    let group = dom.append(Dom::ROOT, "g");
+    // d3 appends every bar to the enter selection, then every label.
+    for (item, bar) in items
+        .iter()
+        .map(|i| (i, true))
+        .chain(items.iter().map(|i| (i, false)))
+    {
+        draw_task(
+            &mut dom,
+            group,
+            item,
+            bar,
+            &scale,
+            id,
+            &TaskLayout {
+                gap,
+                top_padding,
+                left_padding,
+                bar_height,
+                grid_start,
+                font_size,
+                w,
+                non_vert,
+                sec: category_index(item.section).map_or_else(|| "0".into(), style_index),
+            },
+        );
+    }
+
+    // vertLabels
+    let labels = dom.append(Dom::ROOT, "g");
+    let mut prev_gap = 0.0;
+    for (i, (name, count)) in category_heights.iter().enumerate() {
+        let rows = split_breaks(name);
+        let dy = -((rows.len() as f64) - 1.0) / 2.0;
+        let text = dom.append(labels, "text");
+        dom.attr(text, "dy", format!("{}em", js_num(dy)));
+        for (j, row) in rows.iter().enumerate() {
+            let tspan = dom.append(text, "tspan");
+            dom.attr(tspan, "alignment-baseline", "central")
+                .attr(tspan, "x", "10");
+            if j > 0 {
+                dom.attr(tspan, "dy", "1em");
+            }
+            dom.text(tspan, row.to_string());
+        }
+        let y = if i > 0 {
+            prev_gap += category_heights[i - 1].1;
+            (count * gap) / 2.0 + prev_gap * gap + top_padding
+        } else {
+            (count * gap) / 2.0 + top_padding
+        };
+        dom.attr(text, "x", "10")
+            .num(text, "y", y)
+            .num(text, "font-size", section_font_size);
+        let class = match category_index(name) {
+            Some(i) => format!("sectionTitle sectionTitle{}", style_index(i)),
+            None => "sectionTitle".to_string(),
+        };
+        dom.attr(text, "class", class);
+    }
+
+    // drawToday
+    if chart.today_marker != "off" {
+        let g = dom.append(Dom::ROOT, "g");
+        dom.attr(g, "class", "today");
+        let line = dom.append(g, "line");
+        let x = scale.of(DateTime::now()) + left_padding;
+        dom.num(line, "x1", x)
+            .num(line, "x2", x)
+            .num(line, "y1", title_top)
+            .num(line, "y2", h - title_top)
+            .attr(line, "class", "today");
+        if !chart.today_marker.is_empty() {
+            dom.attr(line, "style", chart.today_marker.replace(',', ";"));
+        }
+    }
+
+    let use_max_width = setting("useMaxWidth")
         .and_then(Value::as_bool)
         .unwrap_or(true);
-    let links = matches!(
-        settings("securityLevel").and_then(Value::as_str),
-        Some("loose" | "sandbox")
-    );
-    let theme = Theme::new(chart);
-    let size = width - left - right;
-    let id = esc(&options.id_prefix);
-    let layout = Rows::new(chart);
-    let height = top * 2.0 + layout.total as f64 * row_height;
-    let mut out = format!(
-        r#"<svg id="{id}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" role="graphics-document document" aria-roledescription="gantt" font-family="{}""#,
-        esc(theme.font)
-    );
-    if max_width {
-        let _ = write!(out, r#" width="100%" style="max-width: {width}px;""#);
-    } else {
-        let _ = write!(out, r#" width="{width}" height="{height}""#);
-    }
-    if !chart.acc_descr.is_empty() {
-        let _ = write!(out, r#" aria-describedby="chart-desc-{id}""#);
-    }
-    if !chart.acc_title.is_empty() {
-        let _ = write!(out, r#" aria-labelledby="chart-title-{id}""#);
-    }
-    out.push('>');
-    if !chart.acc_title.is_empty() {
-        let _ = write!(out, r#"<title id="chart-title-{id}">"#);
-        text(&mut out, &chart.acc_title);
-        out.push_str("</title>");
-    }
-    if !chart.acc_descr.is_empty() {
-        let _ = write!(out, r#"<desc id="chart-desc-{id}">"#);
-        text(&mut out, &chart.acc_descr);
-        out.push_str("</desc>");
-    }
-    if let (Some(min), Some(max)) = (
-        chart.tasks.iter().map(|t| t.start).min(),
-        chart.tasks.iter().map(|t| t.end).max(),
-    ) {
-        let scale = |date: DateTime| {
-            let span = max.unix_millis() - min.unix_millis();
-            let ratio = if span == 0 {
-                0.5
-            } else {
-                (date.unix_millis() - min.unix_millis()) as f64 / span as f64
-            };
-            (ratio * size + 0.5).floor()
-        };
-        if !chart.excludes.is_empty() && max.unix_millis() - min.unix_millis() < 6 * 366 * DAY {
-            let mut run = None;
-            let mut cursor = Some(min);
-            let calendar = Calendar::new(chart);
-            let color = theme.get("excludeBkgColor");
-            out.push_str("<g>");
-            while let Some(date) = cursor.filter(|d| *d <= max) {
-                if calendar.excluded(date) {
-                    run.get_or_insert(date.midnight());
-                } else if let Some(start) = run.take() {
-                    let end = date.midnight().shift(-1).unwrap_or(date);
-                    let x = scale(start);
-                    let range_width = (scale(end) - x).max(0.0);
-                    let x = x + left;
-                    let height = (height - top - grid_top).max(0.0);
-                    let start = start.input_label("YYYY-MM-DD");
-                    let _ = write!(
-                        out,
-                        r#"<rect id="{id}-exclude-{start}" x="{x}" y="{grid_top}" width="{range_width}" height="{height}" class="exclude-range" fill="{color}"></rect>"#
-                    );
-                }
-                cursor = date.shift(DAY);
-            }
-            out.push_str("</g>");
-        }
-        let interval = chart
-            .tick_interval
-            .as_deref()
-            .or_else(|| settings("tickInterval").and_then(Value::as_str))
-            .unwrap_or_default();
-        let labels = chart
-            .axis_format
-            .as_deref()
-            .or_else(|| (chart.date_format == "D").then_some("%d"))
-            .or_else(|| settings("axisFormat").and_then(Value::as_str))
-            .unwrap_or("%Y-%m-%d");
-        let tick_marks = ticks::get(min, max, interval, chart.weekday);
-        let color = theme.get("gridColor");
-        let text_color = theme.get("titleColor");
-        for at_top in [false, true] {
-            if at_top && !chart.top_axis {
+    doc::configure_size(&mut dom, js_num(h), js_num(w), use_max_width);
+
+    let title = dom.append(Dom::ROOT, "text");
+    dom.text(title, chart.title.clone());
+    dom.num(title, "x", w / 2.0)
+        .num(title, "y", title_top)
+        .attr(title, "class", "titleText");
+
+    doc::finish(
+        dom,
+        id,
+        "gantt",
+        Some(chart.acc_title.as_str()),
+        Some(chart.acc_descr.as_str()),
+        css,
+    )
+}
+
+/// `getMaxIntersections`: assigns compact rows within one section.
+fn max_intersections(items: &mut [Item], list: &[usize], offset: i64) -> i64 {
+    let mut timeline = vec![f64::NEG_INFINITY; list.len()];
+    let mut sorted = list.to_vec();
+    sorted.sort_by(|&a, &b| {
+        items[a]
+            .task
+            .start
+            .cmp(&items[b].task.start)
+            .then(items[a].order.cmp(&items[b].order))
+    });
+    let mut max = 0;
+    for i in sorted {
+        let start = items[i].task.start.unix_millis() as f64;
+        for (j, slot) in timeline.iter_mut().enumerate() {
+            if start >= *slot {
+                *slot = items[i].task.end.unix_millis() as f64;
+                items[i].order = j as i64 + offset;
+                max = max.max(j as i64);
                 break;
             }
-            let y = if at_top { top } else { height - 50.0 };
-            let line_y = (height - top - grid_top) * if at_top { 1.0 } else { -1.0 };
-            let text_y = if at_top { -3.0 } else { 3.0 };
-            let dy = if at_top { "0em" } else { "1em" };
-            let _ = write!(
-                out,
-                r#"<g class="grid" transform="translate({left}, {y})" font-size="10" text-anchor="middle">"#
-            );
-            for date in &tick_marks {
-                let x = scale(*date) + 0.5;
-                let _ = write!(
-                    out,
-                    r#"<g class="tick" opacity="0.8" transform="translate({x},0)"><line y2="{line_y}" stroke="{color}" shape-rendering="crispEdges"></line><text x="0" y="{text_y}" dy="{dy}" fill="{text_color}">"#
-                );
-                text(&mut out, &date.axis_label(labels));
-                out.push_str("</text></g>");
-            }
-            out.push_str("</g>");
-        }
-        let mut order: Vec<_> = (0..chart.tasks.len()).collect();
-        order.sort_by_key(|&i| (chart.tasks[i].flags.vertical, chart.tasks[i].start));
-        let mut displayed = HashSet::new();
-        let section_width = width - right / 2.0;
-        out.push_str("<g>");
-        for &index in &order {
-            let Some(row) = layout.task_row[index] else {
-                continue;
-            };
-            if !displayed.insert(row) {
-                continue;
-            }
-            let y = row as f64 * row_height + top - 2.0;
-            let sec = layout.task_section[index] % styles;
-            let color = theme.get(match sec {
-                0 => "sectionBkgColor",
-                2 => "sectionBkgColor2",
-                _ => "altSectionBkgColor",
-            });
-            let _ = write!(
-                out,
-                r#"<rect x="0" y="{y}" width="{section_width}" height="{row_height}" class="section section{sec}" fill="{color}" opacity="0.2"></rect>"#
-            );
-        }
-        out.push_str("</g><g>");
-        for &index in &order {
-            let task = &chart.tasks[index];
-            let row = layout.task_row[index].map_or(-1.0, |i| i as f64);
-            let sec = layout.task_section[index] % styles;
-            let label = decode_entity_markers(&task.label);
-            let start = scale(task.start);
-            let middle = start + (scale(task.end) - start) / 2.0;
-            let end = scale(task.render_end.unwrap_or(task.end));
-            let row_y = row * row_height + top;
-            let (rect_x, bar_width) = if task.flags.milestone {
-                (middle - bar / 2.0, bar)
-            } else if task.flags.vertical {
-                (start, bar * 0.08)
-            } else {
-                (start, (end - start).max(0.0))
-            };
-            let rect_x = rect_x + left;
-            let rect_y = if task.flags.vertical { grid_top } else { row_y };
-            let bar_height = if task.flags.vertical {
-                layout.visible as f64 * row_height + bar * 2.0
-            } else {
-                bar
-            };
-            let mark = if task.flags.milestone {
-                " milestone"
-            } else if task.flags.vertical {
-                " vert"
-            } else {
-                ""
-            };
-            let (status, fill, stroke) = task_colors(task, &theme);
-            let link = task.link.as_deref().filter(|url| links && safe_url(url));
-            if let Some(url) = link {
-                let _ = write!(out, r#"<a href="{}" target="_top">"#, esc(url));
-            }
-            let clickable = if link.is_some() { " clickable" } else { "" };
-            let task_id = esc(&task.id);
-            let _ = write!(
-                out,
-                r#"<rect id="{id}-{task_id}" rx="3" ry="3" x="{rect_x}" y="{rect_y}" width="{bar_width}" height="{bar_height}" class="task{mark} {status}{sec}{clickable}" fill="{fill}" stroke="{stroke}" stroke-width="2""#
-            );
-            if task.flags.milestone {
-                let x = middle + left;
-                let y = row_y + bar / 2.0;
-                let _ = write!(
-                    out,
-                    r#" transform="translate({x},{y}) rotate(45) scale(.8) translate({},{})""#,
-                    -x, -y
-                );
-            }
-            out.push_str("></rect>");
-            let area_start = rect_x - left;
-            let area_end = area_start + bar_width;
-            let text_width = arial_width(label.trim_end(), font_size, FontStyle::Regular);
-            let (text_x, anchor, place) = if task.flags.vertical {
-                (start + left, "middle", "vertText")
-            } else if text_width > bar_width && area_end + text_width + 1.5 * left > width {
-                (rect_x - 5.0, "end", "taskTextOutsideLeft")
-            } else if text_width > bar_width {
-                (rect_x + bar_width + 5.0, "start", "taskTextOutsideRight")
-            } else {
-                (rect_x + bar_width / 2.0, "middle", "taskText")
-            };
-            let outside = place.starts_with("taskTextOutside");
-            let typed = if outside {
-                "taskTextOutside"
-            } else {
-                "taskText"
-            };
-            let text_type = if status == "task" {
-                String::new()
-            } else {
-                format!(" {status}Text{sec}")
-            };
-            let text_mark = if task.flags.milestone {
-                " milestoneText"
-            } else {
-                ""
-            };
-            let text_y = if task.flags.vertical {
-                grid_top + layout.visible as f64 * row_height + 60.0
-            } else {
-                row_y + bar / 2.0 + font_size / 2.0 - 2.0
-            };
-            let fill = if task.flags.vertical {
-                theme.get("vertLineColor")
-            } else if outside {
-                theme.get("taskTextOutsideColor")
-            } else if task.flags.active || task.flags.done {
-                theme.get("taskTextDarkColor")
-            } else {
-                theme.get("taskTextColor")
-            };
-            let size = if task.flags.vertical { 15.0 } else { font_size };
-            let style = if task.flags.milestone {
-                "italic"
-            } else {
-                "normal"
-            };
-            let _ = write!(
-                out,
-                r#"<text id="{id}-{task_id}-text" x="{text_x}" y="{text_y}" font-size="{size}" font-style="{style}" text-anchor="{anchor}" class="{place} {typed}{sec}{text_type}{text_mark}{clickable}" fill="{fill}">"#
-            );
-            escape_text(&label, &mut out);
-            out.push_str("</text>");
-            if link.is_some() {
-                out.push_str("</a>");
-            }
-        }
-        out.push_str("</g><g>");
-        let mut row = 0usize;
-        let title_color = theme.get("titleColor");
-        for (i, (name, count)) in layout.sections.iter().enumerate() {
-            let y = (row as f64 + *count as f64 / 2.0) * row_height + top;
-            row += count;
-            let sec = i % styles;
-            let lines = split_breaks(name);
-            let dy = -(lines.len().saturating_sub(1) as f64) / 2.0;
-            let _ = write!(
-                out,
-                r#"<text x="10" y="{y}" dy="{dy}em" font-size="{section_font}" class="sectionTitle sectionTitle{sec}" fill="{title_color}">"#
-            );
-            for (j, line) in lines.into_iter().enumerate() {
-                let offset = if j == 0 { "" } else { r#" dy="1em""# };
-                let _ = write!(
-                    out,
-                    r#"<tspan alignment-baseline="central" x="10"{offset}>"#
-                );
-                text(&mut out, line);
-                out.push_str("</tspan>");
-            }
-            out.push_str("</text>");
-        }
-        out.push_str("</g>");
-        if chart.today_marker != "off" {
-            let now = scale(DateTime::now()) + left;
-            let y2 = height - title_y;
-            let color = theme.get("todayLineColor");
-            let _ = write!(
-                out,
-                r#"<g class="today"><line x1="{now}" x2="{now}" y1="{title_y}" y2="{y2}" class="today" fill="none" stroke="{color}" stroke-width="2""#
-            );
-            let style = today_style(&chart.today_marker);
-            if !style.is_empty() {
-                let _ = write!(out, r#" style="{style}""#);
-            }
-            out.push_str("></line></g>");
         }
     }
-    let title_color = theme.get("titleColor");
-    let _ = write!(
-        out,
-        r#"<text x="{}" y="{title_y}" class="titleText" font-size="18" text-anchor="middle" fill="{title_color}">"#,
-        width / 2.0
+    max
+}
+
+/// The length of a `tickInterval` in milliseconds as `dayjs.duration`
+/// measures it, when it matches Mermaid's pattern.
+fn custom_interval(text: &str) -> Option<f64> {
+    let i = text.bytes().position(|b| !b.is_ascii_digit())?;
+    if i == 0 || text.starts_with('0') {
+        return None;
+    }
+    let every: f64 = text[..i].parse().ok()?;
+    let unit = match &text[i..] {
+        "millisecond" => 1.0,
+        "second" => 1000.0,
+        "minute" => 60_000.0,
+        "hour" => 3_600_000.0,
+        "day" => DAY as f64,
+        "week" => 7.0 * DAY as f64,
+        "month" => 365.0 * DAY as f64 / 12.0,
+        _ => return None,
+    };
+    Some(every * unit)
+}
+
+/// d3's `axisBottom` / `axisTop` with Mermaid's text adjustments.
+#[allow(clippy::too_many_arguments)]
+fn draw_axis(
+    dom: &mut Dom,
+    (x, y): (f64, f64),
+    tick_size: f64,
+    range1: f64,
+    values: &[DateTime],
+    scale: &TimeScale,
+    format: &str,
+    top: bool,
+) {
+    let k = if top { -1.0 } else { 1.0 };
+    let offset = 0.5;
+    let g = dom.append(Dom::ROOT, "g");
+    dom.attr(g, "class", "grid").attr(
+        g,
+        "transform",
+        format!("translate({}, {})", js_num(x), js_num(y)),
     );
-    text(&mut out, &chart.title);
-    out.push_str("</text></svg>");
-    out
+    dom.attr(g, "fill", "none")
+        .attr(g, "font-size", "10")
+        .attr(g, "font-family", "sans-serif")
+        .attr(g, "text-anchor", "middle");
+    let path = dom.append(g, "path");
+    dom.attr(path, "class", "domain")
+        .attr(path, "stroke", "currentColor")
+        .attr(
+            path,
+            "d",
+            format!(
+                "M{},{}V{}H{}V{}",
+                js_num(offset),
+                js_num(k * tick_size),
+                js_num(offset),
+                js_num(range1 + offset),
+                js_num(k * tick_size)
+            ),
+        );
+    for value in values {
+        let tick = dom.append(g, "g");
+        dom.attr(tick, "class", "tick")
+            .attr(tick, "opacity", "1")
+            .attr(
+                tick,
+                "transform",
+                format!("translate({},0)", js_num(scale.of(*value) + offset)),
+            );
+        let line = dom.append(tick, "line");
+        dom.attr(line, "stroke", "currentColor")
+            .num(line, "y2", k * tick_size);
+        let text = dom.append(tick, "text");
+        dom.attr(text, "fill", "#000")
+            .num(text, "y", k * 3.0)
+            .attr(text, "dy", if top { "0em" } else { "1em" })
+            .attr(text, "stroke", "none")
+            .attr(text, "font-size", "10")
+            .style(text, "text-anchor", "middle");
+        dom.text(text, value.axis_label(format));
+    }
 }
 
-struct Rows<'a> {
-    task_row: Vec<Option<usize>>,
-    task_section: Vec<usize>,
-    sections: Vec<(&'a str, usize)>,
-    total: usize,
-    visible: usize,
+/// `drawExcludeDays`.
+fn draw_exclude_days(
+    dom: &mut Dom,
+    chart: &Gantt,
+    id: &str,
+    scale: &TimeScale,
+    (gap, top_padding, side_padding, h, grid_start): (f64, f64, f64, f64, f64),
+    range: Option<(DateTime, DateTime)>,
+) {
+    if chart.excludes.is_empty() && chart.includes.is_empty() {
+        return;
+    }
+    let Some((min, max)) = range else {
+        return;
+    };
+    if whole_years(min, max) > 5 {
+        return;
+    }
+    let calendar = Calendar::new(chart);
+    let mut ranges: Vec<(DateTime, DateTime)> = Vec::new();
+    let mut current: Option<(DateTime, DateTime)> = None;
+    let mut cursor = Some(min);
+    while let Some(d) = cursor.filter(|d| *d <= max) {
+        if calendar.excluded(d) {
+            match &mut current {
+                Some(r) => r.1 = d,
+                None => current = Some((d, d)),
+            }
+        } else if let Some(r) = current.take() {
+            ranges.push(r);
+        }
+        cursor = d.shift(DAY);
+    }
+    let g = dom.append(Dom::ROOT, "g");
+    for (i, (start, end)) in ranges.into_iter().enumerate() {
+        let rect = dom.append(g, "rect");
+        let day_start = start.midnight();
+        let day_end = end.midnight().unix_millis() as f64 + DAY as f64 - 1.0;
+        dom.attr(
+            rect,
+            "id",
+            format!("{id}-exclude-{}", start.input_label("YYYY-MM-DD")),
+        )
+        .num(rect, "x", scale.of(day_start) + side_padding)
+        .num(rect, "y", grid_start)
+        .num(rect, "width", scale.at(day_end) - scale.of(day_start))
+        .num(rect, "height", h - top_padding - grid_start)
+        .attr(
+            rect,
+            "transform-origin",
+            format!(
+                "{}px {}px",
+                js_num(scale.of(start) + side_padding + 0.5 * (scale.of(end) - scale.of(start))),
+                js_num(i as f64 * gap + 0.5 * h)
+            ),
+        )
+        .attr(rect, "class", "exclude-range");
+    }
 }
 
-impl<'a> Rows<'a> {
-    fn new(chart: &'a Gantt) -> Self {
-        let mut task_row = vec![None; chart.tasks.len()];
-        let mut task_section = vec![0; chart.tasks.len()];
-        let mut map = HashMap::new();
-        let mut sections = Vec::new();
-        let mut section_tasks = Vec::<Vec<usize>>::new();
-        let mut total = 0;
-        let mut visible = 0;
-        let name = |task: &Task| {
-            task.section
-                .and_then(|i| chart.sections.get(i))
-                .map_or("", String::as_str)
+/// dayjs's `diff(…, 'year')`: whole years from `a` to `b`.
+fn whole_years(a: DateTime, b: DateTime) -> i64 {
+    let (pa, pb) = (a.parts(), b.parts());
+    let mut years = pb.year - pa.year;
+    let rest = |p: &super::date::Parts| {
+        (
+            p.month,
+            p.day,
+            p.hour * 3_600_000 + p.minute * 60_000 + p.second * 1000 + p.millis,
+        )
+    };
+    if years > 0 && rest(&pb) < rest(&pa) {
+        years -= 1;
+    }
+    years
+}
+
+struct TaskLayout {
+    gap: f64,
+    top_padding: f64,
+    left_padding: f64,
+    bar_height: f64,
+    grid_start: f64,
+    font_size: f64,
+    w: f64,
+    non_vert: usize,
+    sec: String,
+}
+
+/// One task of `drawRects`: its bar, then its label.
+fn draw_task(
+    dom: &mut Dom,
+    group: NodeId,
+    item: &Item,
+    bar: bool,
+    scale: &TimeScale,
+    id: &str,
+    l: &TaskLayout,
+) {
+    let d = item.task;
+    let flags = d.flags;
+    let order = item.order as f64;
+    let start = scale.of(d.start);
+    let end = scale.of(d.end);
+    let render_end = scale.of(d.render_end.unwrap_or(d.end));
+    let class_str = d.classes.join(" ");
+    if !bar {
+        return draw_label(
+            dom,
+            group,
+            item,
+            (start, end, render_end),
+            &class_str,
+            id,
+            l,
+        );
+    }
+    let rect = dom.append(group, "rect");
+    let x = if flags.milestone {
+        start + l.left_padding + 0.5 * (end - start) - 0.5 * l.bar_height
+    } else {
+        start + l.left_padding
+    };
+    let y = if flags.vertical {
+        l.grid_start
+    } else {
+        order * l.gap + l.top_padding
+    };
+    let width = if flags.milestone {
+        l.bar_height
+    } else if flags.vertical {
+        0.08 * l.bar_height
+    } else {
+        render_end - start
+    };
+    let height = if flags.vertical {
+        l.non_vert as f64 * l.gap + l.bar_height * 2.0
+    } else {
+        l.bar_height
+    };
+    let mut task_class = String::new();
+    if flags.active {
+        task_class = if flags.critical {
+            " activeCrit"
+        } else {
+            " active"
+        }
+        .into();
+    } else if flags.done {
+        task_class = if flags.critical { " doneCrit" } else { " done" }.into();
+    } else if flags.critical {
+        task_class = " crit".into();
+    }
+    if task_class.is_empty() {
+        task_class = " task".into();
+    }
+    if flags.milestone {
+        task_class = format!(" milestone {task_class}");
+    }
+    if flags.vertical {
+        task_class = format!(" vert {task_class}");
+    }
+    dom.attr(rect, "id", format!("{id}-{}", d.id))
+        .attr(rect, "rx", "3")
+        .attr(rect, "ry", "3")
+        .num(rect, "x", x)
+        .num(rect, "y", y)
+        .num(rect, "width", width)
+        .num(rect, "height", height)
+        .attr(
+            rect,
+            "transform-origin",
+            format!(
+                "{}px {}px",
+                js_num(start + l.left_padding + 0.5 * (end - start)),
+                js_num(order * l.gap + l.top_padding + 0.5 * l.bar_height)
+            ),
+        )
+        .attr(
+            rect,
+            "class",
+            format!("task{task_class}{} {class_str}", l.sec)
+                .trim()
+                .to_string(),
+        );
+}
+
+/// The label of one task.
+fn draw_label(
+    dom: &mut Dom,
+    group: NodeId,
+    item: &Item,
+    (start, end, render_end): (f64, f64, f64),
+    class_str: &str,
+    id: &str,
+    l: &TaskLayout,
+) {
+    let d = item.task;
+    let flags = d.flags;
+    let order = item.order as f64;
+    let text = dom.append(group, "text");
+    let label = decode_entity_markers(&d.label);
+    let text_width = arial_bbox_width(&label, l.font_size);
+    dom.attr(text, "id", format!("{id}-{}-text", d.id));
+    dom.text(text, d.label.clone());
+    let (mut start_x, mut end_x) = (start, render_end);
+    if flags.milestone {
+        start_x += 0.5 * (end - start) - 0.5 * l.bar_height;
+        end_x = start_x + l.bar_height;
+    }
+    let text_x = if flags.vertical {
+        start + l.left_padding
+    } else if text_width > end_x - start_x {
+        if end_x + text_width + 1.5 * l.left_padding > l.w {
+            start_x + l.left_padding - 5.0
+        } else {
+            end_x + l.left_padding + 5.0
+        }
+    } else {
+        (end_x - start_x) / 2.0 + start_x + l.left_padding
+    };
+    let text_y = if flags.vertical {
+        l.grid_start + l.non_vert as f64 * l.gap + 60.0
+    } else {
+        order * l.gap + l.bar_height / 2.0 + (l.font_size / 2.0 - 2.0) + l.top_padding
+    };
+    dom.num(text, "font-size", l.font_size)
+        .num(text, "x", text_x)
+        .num(text, "y", text_y);
+
+    let start_x = start;
+    let end_x = if flags.milestone {
+        start_x + l.bar_height
+    } else {
+        end
+    };
+    let sec = &l.sec;
+    let mut task_type = String::new();
+    if flags.active {
+        task_type = if flags.critical {
+            format!("activeCritText{sec}")
+        } else {
+            format!("activeText{sec}")
         };
-        for (i, task) in chart.tasks.iter().enumerate() {
-            if task.flags.vertical {
-                continue;
-            }
-            let section = name(task);
-            let index = *map.entry(section).or_insert_with(|| {
-                sections.push((section, 0));
-                section_tasks.push(Vec::new());
-                sections.len() - 1
-            });
-            section_tasks[index].push(i);
-            task_section[i] = index;
-            visible += 1;
-            if !chart.compact {
-                task_row[i] = Some(total);
-                total += 1;
-                sections[index].1 += 1;
-            }
-        }
-        for (i, task) in chart
-            .tasks
-            .iter()
-            .enumerate()
-            .filter(|(_, t)| t.flags.vertical)
-        {
-            task_section[i] = map.get(name(task)).copied().unwrap_or(0);
-        }
-        if chart.compact {
-            for (section, indexes) in section_tasks.iter_mut().enumerate() {
-                indexes.sort_by_key(|&i| chart.tasks[i].start);
-                let mut lanes = Vec::new();
-                for &i in indexes.iter() {
-                    let task = &chart.tasks[i];
-                    let lane = lanes
-                        .iter()
-                        .position(|&end| task.start >= end)
-                        .unwrap_or_else(|| {
-                            lanes.push(task.end);
-                            lanes.len() - 1
-                        });
-                    lanes[lane] = task.end;
-                    task_row[i] = Some(total + lane);
-                }
-                sections[section].1 = lanes.len();
-                total += lanes.len();
-            }
-        }
-        Self {
-            task_row,
-            task_section,
-            sections,
-            total,
-            visible,
-        }
     }
-}
-
-fn text(out: &mut String, value: &str) {
-    escape_text(&decode_entity_markers(value), out);
-}
-
-fn safe_url(url: &str) -> bool {
-    let lower = url.to_ascii_lowercase();
-    let safe_scheme = ["https://", "http://", "mailto:", "tel:"]
-        .iter()
-        .any(|prefix| lower.starts_with(prefix));
-    !url.chars().any(|c| c.is_control() || c == '\\') && (safe_scheme || !url.contains(':'))
-}
-
-fn today_style(style: &str) -> String {
-    let mut out = String::new();
-    for (name, value) in style.split(',').filter_map(|prop| prop.split_once(':')) {
-        let name = name.trim();
-        if matches!(
-            name,
-            "stroke" | "stroke-width" | "stroke-dasharray" | "stroke-opacity" | "opacity"
-        ) {
-            if let Some(value) = safe_css_value(value) {
-                let _ = write!(out, "{name}:{value};");
-            }
+    if flags.done {
+        if flags.critical {
+            task_type = format!("{task_type} doneCritText{sec}");
+        } else {
+            task_type = format!("{task_type} doneText{sec}");
         }
+    } else if flags.critical {
+        task_type = format!("{task_type} critText{sec}");
     }
-    out
-}
-
-fn task_colors<'a>(task: &Task, theme: &Theme<'a>) -> (&'static str, &'a str, &'a str) {
-    let critical = task.flags.critical;
-    let (class, fill, stroke) = if task.flags.active {
-        (
-            if critical { "activeCrit" } else { "active" },
-            "activeTaskBkgColor",
-            "activeTaskBorderColor",
-        )
-    } else if task.flags.done {
-        (
-            if critical { "doneCrit" } else { "done" },
-            "doneTaskBkgColor",
-            "doneTaskBorderColor",
-        )
-    } else if critical {
-        ("crit", "critBkgColor", "critBorderColor")
+    if flags.milestone {
+        task_type.push_str(" milestoneText");
+    }
+    if flags.vertical {
+        task_type.push_str(" vertText");
+    }
+    let width = js_num(text_width);
+    let class = if text_width > end_x - start_x {
+        if end_x + text_width + 1.5 * l.left_padding > l.w {
+            format!("{class_str} taskTextOutsideLeft taskTextOutside{sec} {task_type}")
+        } else {
+            format!(
+                "{class_str} taskTextOutsideRight taskTextOutside{sec} {task_type} width-{width}"
+            )
+        }
     } else {
-        ("task", "taskBkgColor", "taskBorderColor")
+        format!("{class_str} taskText taskText{sec} {task_type} width-{width}")
     };
-    let stroke = if task.flags.vertical {
-        "vertLineColor"
-    } else if critical {
-        "critBorderColor"
-    } else {
-        stroke
-    };
-    (class, theme.get(fill), theme.get(stroke))
-}
-
-struct Theme<'a> {
-    builtin: HashMap<&'static str, &'static str>,
-    variables: Option<&'a Value>,
-    font: &'a str,
-}
-
-impl<'a> Theme<'a> {
-    fn new(chart: &'a Gantt) -> Self {
-        let builtin: HashMap<_, _> = theme::defaults(chart.config.theme.as_deref()).collect();
-        let variables = chart.config.lookup("gantt", "themeVariables");
-        let font = variables
-            .and_then(|v| v.get("fontFamily"))
-            .and_then(Value::as_str)
-            .unwrap_or(builtin["fontFamily"]);
-        Self {
-            builtin,
-            variables,
-            font,
-        }
-    }
-
-    fn get(&self, key: &str) -> &'a str {
-        self.variables
-            .and_then(|v| v.get(key))
-            .and_then(Value::as_str)
-            .and_then(safe_css_value)
-            .unwrap_or(self.builtin[key])
-    }
+    dom.attr(text, "class", class.trim().to_string());
 }

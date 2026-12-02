@@ -399,6 +399,7 @@ impl DateTime {
                 'Y' => digit(&mut out, p.year, 4, '0'),
                 'Z' => out.push_str("+0000"),
                 'Q' => digit(&mut out, self.0, 1, '0'),
+                's' => digit(&mut out, self.0.div_euclid(1000), 1, '0'),
                 '%' => out.push('%'),
                 other => out.push(other),
             }

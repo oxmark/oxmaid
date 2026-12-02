@@ -44,6 +44,7 @@ pub fn parse(src: &str) -> Result<Gantt> {
     let prepared = Prepared::new(src);
     let mut raw = Vec::new();
     let mut links = HashMap::new();
+    let mut clicks = Vec::new();
     let mut auto_id = 0;
     let mut pos = 0;
     let mut header = false;
@@ -106,16 +107,16 @@ pub fn parse(src: &str) -> Result<Gantt> {
             chart.acc_title = sanitize(rest.trim()).trim_start().to_owned();
         } else if let Some(rest) = directive(line, "dateFormat") {
             chart.date_format = rest.trim().to_owned();
-        } else if let Some(rest) = directive(line, "axisFormat") {
-            chart.axis_format = Some(rest.trim_end().to_owned());
-        } else if let Some(rest) = directive(line, "tickInterval") {
-            chart.tick_interval = Some(rest.trim().to_owned());
+        } else if directive(line, "axisFormat").is_some() {
+            chart.axis_format = Some(token_value(line, "axisFormat", "#;").to_owned());
+        } else if directive(line, "tickInterval").is_some() {
+            chart.tick_interval = Some(token_value(line, "tickInterval", "#;").to_owned());
         } else if let Some(rest) = directive(line, "includes") {
             merge_tokens(&mut chart.includes, rest);
         } else if let Some(rest) = directive(line, "excludes") {
             merge_tokens(&mut chart.excludes, rest);
-        } else if let Some(rest) = directive(line, "todayMarker") {
-            chart.today_marker = rest.trim().to_owned();
+        } else if directive(line, "todayMarker").is_some() {
+            chart.today_marker = token_value(line, "todayMarker", ";").to_owned();
         } else if let Some(rest) = keyword(line, "weekday").filter(|s| !s.starts_with(':')) {
             chart.weekday = weekday(rest.trim()).ok_or_else(|| error("invalid tick weekday"))?;
         } else if let Some(rest) = keyword(line, "weekend").filter(|s| !s.starts_with(':')) {
@@ -126,18 +127,29 @@ pub fn parse(src: &str) -> Result<Gantt> {
             chart.inclusive_end_dates = true;
         } else if keyword(line, "topAxis").is_some_and(|s| s.trim().is_empty()) {
             chart.top_axis = true;
-        } else if let Some(rest) = directive(line, "title") {
-            chart.title = sanitize(rest.trim_end());
-        } else if let Some(rest) = directive(line, "section") {
-            chart.sections.push(rest.trim_end().to_owned());
+        } else if directive(line, "title").is_some() {
+            chart.title = sanitize(token_value(line, "title", ""));
+        } else if directive(line, "section").is_some() {
+            chart
+                .sections
+                .push(token_value(line, "section", "").to_owned());
         } else if let Some(rest) = keyword(line, "click").filter(|s| !s.starts_with(':')) {
-            parse_click(rest, &mut links)
+            parse_click(rest, &mut links, &mut clicks)
                 .ok_or_else(|| error("expected a task ID and a quoted href or callback"))?;
         } else {
-            for line in line.split(';').filter(|s| !s.trim().is_empty()) {
-                let (label, data) = line
+            // Mermaid's lexer: `taskTxt` runs up to `:`, `taskData` from
+            // there up to `#` or `;`, and what follows starts the next task.
+            let mut statements = Vec::new();
+            let mut rest = line;
+            while !rest.trim().is_empty() {
+                let (label, after) = rest
                     .split_once(':')
                     .ok_or_else(|| error("expected `:` and task metadata"))?;
+                let end = after.find(['#', ';']).unwrap_or(after.len());
+                statements.push((label, &after[..end]));
+                rest = &after[end..];
+            }
+            for (label, data) in statements {
                 let mut fields: Vec<_> = data.split(',').map(str::trim).collect();
                 let mut flags = TaskFlags::default();
                 let tag_count = fields
@@ -195,7 +207,7 @@ pub fn parse(src: &str) -> Result<Gantt> {
     if !header {
         return Err(syntax(&prepared, 0, "expected `gantt` header"));
     }
-    chart.tasks = schedule(raw, &chart, links, &prepared)?;
+    chart.tasks = schedule(raw, &chart, links, &clicks, &prepared)?;
     Ok(chart)
 }
 
@@ -213,6 +225,15 @@ fn keyword<'a>(line: &'a str, key: &str) -> Option<&'a str> {
 fn directive<'a>(line: &'a str, key: &str) -> Option<&'a str> {
     let value = keyword(line, key)?;
     (line[key.len()..].starts_with(char::is_whitespace) && !value.is_empty()).then_some(value)
+}
+
+/// The value of a statement as Mermaid's lexer cuts it: everything after the
+/// keyword and one white-space character, up to one of `stops`.
+fn token_value<'a>(line: &'a str, key: &str, stops: &str) -> &'a str {
+    let rest = &line[key.len()..];
+    let rest = rest.char_indices().nth(1).map_or("", |(i, _)| &rest[i..]);
+    rest.find(|c| stops.contains(c))
+        .map_or(rest, |i| &rest[..i])
 }
 
 fn weekday(value: &str) -> Option<u8> {
@@ -240,7 +261,14 @@ fn merge_tokens(tokens: &mut Vec<String>, text: &str) {
     }
 }
 
-fn parse_click(rest: &str, links: &mut HashMap<String, String>) -> Option<()> {
+/// Parses a `click` statement. Each `href` and `call` adds the `clickable`
+/// class once to every listed task, as Mermaid's `setLink` and
+/// `setClickEvent` do; `clicks` collects those task IDs.
+fn parse_click(
+    rest: &str,
+    links: &mut HashMap<String, String>,
+    clicks: &mut Vec<String>,
+) -> Option<()> {
     let (ids, mut rest) = rest.split_once(char::is_whitespace)?;
     let mut any = false;
     while !rest.trim_start().is_empty() {
@@ -250,6 +278,7 @@ fn parse_click(rest: &str, links: &mut HashMap<String, String>) -> Option<()> {
             for id in ids.split(',') {
                 links.insert(id.to_owned(), url.to_owned());
             }
+            clicks.extend(ids.split(',').map(str::to_owned));
             rest = after;
         } else {
             let (name, args) = keyword(rest, "call")?.split_once('(')?;
@@ -257,6 +286,7 @@ fn parse_click(rest: &str, links: &mut HashMap<String, String>) -> Option<()> {
                 return None;
             }
             let (_, after) = args.split_once(')')?;
+            clicks.extend(ids.split(',').map(str::to_owned));
             rest = after;
         }
         any = true;
@@ -286,6 +316,7 @@ fn schedule(
     raw: Vec<RawTask>,
     chart: &Gantt,
     links: HashMap<String, String>,
+    clicks: &[String],
     source: &Prepared,
 ) -> Result<Vec<Task>> {
     let ids: HashMap<_, _> = raw
@@ -410,6 +441,11 @@ fn schedule(
             })?;
             Ok(Task {
                 link: links.get(&task.id).cloned(),
+                classes: clicks
+                    .iter()
+                    .filter(|id| **id == task.id)
+                    .map(|_| "clickable".to_owned())
+                    .collect(),
                 id: task.id,
                 label: task.label,
                 section: task.section,
