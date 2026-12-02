@@ -1,21 +1,26 @@
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
-use super::{Cardinality, Er, Relationship};
+use super::{Cardinality, Er};
 use crate::color;
 use crate::config::Value;
 use crate::doc;
 use crate::dom::{escape_attr, escape_text, js_num, normalize_color, Dom};
-use crate::elk::{self, base64, points_json, End, GCluster, GEdge, GNode, Graph, Rect, Spacing};
+use crate::elk::mermaid::line_jump::{rewrite_dasharray_style, RenderedEdgePath};
+use crate::elk::mermaid::{self, line_hops::apply_elk_line_jumps};
+use crate::elk::{self, base64, points_json, Rect};
 use crate::flowchart::neo::{parse_markdown, Seg};
 use crate::layout::Point;
 use crate::styles::{fill, stylesheet, user_styles, StyleOptions};
 use crate::svg::safe_css_value;
-use crate::text::{arial_bbox_width, arial_width, layout_units, FontStyle};
+use crate::text::{
+    arial_bbox_width, arial_width, layout_units, svg_text_height, svg_text_width, FontStyle,
+    SvgFont,
+};
 use crate::theme::{Theme as ThemeVars, V};
 use crate::RenderOptions;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Label {
     html: String,
     width: f64,
@@ -67,7 +72,8 @@ impl Label {
     /// Lays the label out in a `max-width` box: when it does not fit, the
     /// box gets that width and the text breaks after spaces and hyphens.
     fn fit(&mut self, max: f64) {
-        if self.width <= max {
+        // `createText` lays a label that reaches the width out in a table.
+        if self.width < max {
             return;
         }
         self.wrapped = true;
@@ -278,13 +284,20 @@ impl EntityBox {
             }
         }
         let header_height = name.height + text_pad;
-        let min_width_applied = rows.is_empty() && name.width + 2.0 * pad < min_width;
+        // Mermaid compares the name measured by `calculateTextWidth` (at
+        // `config.fontSize`, not the label's size) with the minimum width.
+        let min_width_applied =
+            rows.is_empty() && calculate_text_width(&name_text, 16.0) + 2.0 * pad < min_width;
         if rows.is_empty() {
             name.fit(if min_width_applied { min_width } else { 120.0 });
         }
         let (width, height) = if rows.is_empty() {
             (
-                (name.width + 2.0 * pad).max(min_width),
+                if min_width_applied {
+                    (name.width + 2.0 * pad).max(min_width)
+                } else {
+                    name.width + 2.0 * pad
+                },
                 (name.height + 3.0 * pad).max(min_height),
             )
         } else {
@@ -333,28 +346,10 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
         .enumerate()
         .map(|(i, g)| (g.id.as_str(), i))
         .collect();
-    let owners: BTreeMap<_, _> = chart
-        .subgraphs
-        .iter()
-        .enumerate()
-        .flat_map(|(i, g)| g.members.iter().map(move |name| (name.as_str(), i)))
-        .collect();
     let titles: Vec<_> = chart
         .subgraphs
         .iter()
         .map(|g| Label::new(&g.title, font_size))
-        .collect();
-    let clusters: Vec<_> = chart
-        .subgraphs
-        .iter()
-        .enumerate()
-        .map(|(i, g)| GCluster {
-            parent: owners
-                .get(g.id.as_str())
-                .copied()
-                .filter(|&parent| parent != i),
-            title: (titles[i].width, titles[i].height),
-        })
         .collect();
     let boxes: Vec<_> = chart
         .entities
@@ -380,136 +375,210 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
             )
         })
         .collect();
-    let entity_ids: BTreeMap<_, _> = boxes
-        .iter()
-        .enumerate()
-        .map(|(i, e)| (chart.entities[e.source_index].name.as_str(), i))
-        .collect();
-    let mut nodes: Vec<_> = boxes
-        .iter()
-        .map(|b| GNode {
-            w: b.width,
-            h: b.height,
-            cluster: owners
-                .get(chart.entities[b.source_index].name.as_str())
-                .copied(),
-        })
-        .collect();
-    for (i, group) in chart.subgraphs.iter().enumerate() {
-        if !group
-            .members
-            .iter()
-            .any(|id| entity_ids.contains_key(id.as_str()) || group_ids.contains_key(id.as_str()))
-        {
-            nodes.push(GNode {
-                w: 0.0,
-                h: 0.0,
-                cluster: Some(i),
-            });
-        }
-    }
-
-    let end = |name: &str| {
-        group_ids
-            .get(name)
-            .map(|&s| End::Cluster(s))
-            .or_else(|| entity_ids.get(name).map(|&i| End::Node(i)))
-    };
     let edges: Vec<_> = chart
         .relationships
         .iter()
-        .filter_map(|r| {
-            Some((r, end(&r.from)?, end(&r.to)?, {
-                let mut label = Label::new(&r.label, font_size);
-                label.fit(200.0);
-                label
-            }))
+        .map(|r| {
+            let mut label = Label::new(&r.label, font_size);
+            label.fit(200.0);
+            (r, label)
         })
         .collect();
-    let g_edges: Vec<_> = edges
-        .iter()
-        .map(|(edge, from, to, label)| GEdge {
-            from: *from,
-            to: *to,
-            min_len: 1,
-            label: (!edge.label.trim().is_empty()).then_some((label.width, label.height)),
-        })
-        .collect();
-    let graph = Graph {
-        dir: chart.direction,
-        nodes: &nodes,
-        edges: &g_edges,
-        clusters: &clusters,
-        spacing: Spacing {
-            node: setting("nodeSpacing", if clusters.is_empty() { 40.0 } else { 50.0 }),
-            rank: setting("rankSpacing", 80.0) / 2.0,
-            edge: 20.0,
-            cluster_padding: 24.0,
-            title_gap: 3.0,
-            margin: 12.0,
-        },
-        extent: &|_, w, h, vertical, _, _| if vertical { h / 2.0 } else { w / 2.0 },
-    };
-    let directions: Vec<_> = chart
-        .subgraphs
-        .iter()
-        .map(|group| group.direction)
-        .collect();
-    let geometry = super::geometry::layout(&graph, &directions);
 
-    let edge_labels: Vec<_> = edges
+    let wrapping_width = config
+        .raw
+        .as_ref()
+        .and_then(|r| r.path("flowchart.wrappingWidth"))
+        .and_then(Value::as_f64)
+        .unwrap_or(120.0);
+    let mut data = super::layout::layout_data(
+        chart,
+        &boxes
+            .iter()
+            .map(|b| super::layout::EntitySize {
+                index: b.source_index,
+                width: b.width,
+                height: b.height,
+            })
+            .collect::<Vec<_>>(),
+        // The titles are measured wrapped at `flowchart.wrappingWidth`.
+        &titles
+            .iter()
+            .map(|t| {
+                let mut t = t.clone();
+                t.fit(wrapping_width);
+                (t.width, t.height)
+            })
+            .collect::<Vec<_>>(),
+        &edges
+            .iter()
+            .map(|(r, label)| (!r.label.is_empty()).then_some((label.width, label.height)))
+            .collect::<Vec<_>>(),
+    );
+    // A failed layout leaves the positions unset: everything is drawn at
+    // the origin rather than not at all.
+    let _ = mermaid::layout(&mut data);
+    #[cfg(test)]
+    super::layout::LAST.with(|l| *l.borrow_mut() = Some(data.clone()));
+    let laid_out: BTreeMap<&str, &mermaid::Node> =
+        data.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
+    // A laid out node's box (its center and laid out size).
+    let frame = |id: &str| {
+        let node = laid_out.get(id);
+        let get = |f: fn(&mermaid::Node) -> Option<f64>| node.and_then(|n| f(n)).unwrap_or(0.0);
+        Rect::around(
+            Point {
+                x: get(|n| n.x),
+                y: get(|n| n.y),
+            },
+            get(|n| n.width),
+            get(|n| n.height),
+        )
+    };
+    let entity_center = |entity: &EntityBox| {
+        let name = &chart.entities[entity.source_index].name;
+        frame(&format!("entity-{name}-{}", entity.source_index)).center()
+    };
+    let routes: Vec<Option<Vec<Point>>> = data
+        .edges
         .iter()
-        .enumerate()
-        .map(|(i, (edge, from, to, label))| {
-            if edge.label.trim().is_empty() {
-                return None;
-            }
-            // ELK lays the label out with its width rounded up, centered on
-            // the edge; Mermaid then centers the real width on its left side.
-            let laid_out = geometry
-                .label_rects
-                .get(i)
-                .copied()
-                .flatten()
-                .map(|r| Rect {
-                    x: r.x - (label.width.ceil() - label.width) / 2.0,
-                    ..r
-                });
-            laid_out.or_else(|| {
-                let points = geometry.polylines[i].as_deref()?;
-                let first = points.first()?;
-                let last = points.last()?;
-                if from != to {
-                    return None;
-                }
-                let mid = Point {
-                    x: (first.x + last.x) / 2.0,
-                    y: (first.y + last.y) / 2.0,
-                };
-                let center = if (first.y - last.y).abs() < 1e-6 {
-                    let top = points.iter().map(|p| p.y).fold(mid.y, f64::min);
-                    Point {
-                        y: top - label.height / 2.0 - 4.0,
-                        ..mid
-                    }
-                } else {
-                    let left = points.iter().map(|p| p.x).fold(mid.x, f64::min);
-                    Point {
-                        x: left - label.width / 2.0 - 4.0,
-                        ..mid
-                    }
-                };
-                Some(Rect::around(center, label.width, label.height))
+        .map(|e| {
+            e.points.as_ref().map(|pts| {
+                pts.iter()
+                    .map(|p| Point { x: p.x, y: p.y })
+                    .collect::<Vec<_>>()
             })
         })
         .collect();
-    let (mut x0, mut y0, mut x1, mut y1) = geometry.bounds;
-    for label in edge_labels.iter().flatten() {
-        x0 = x0.min(label.x);
-        y0 = y0.min(label.y);
-        x1 = x1.max(label.x + label.w);
-        y1 = y1.max(label.y + label.h);
+    let label_centers: Vec<Option<Point>> = data
+        .edges
+        .iter()
+        .zip(&edges)
+        .map(|(e, (r, _))| {
+            if r.label.is_empty() {
+                return None;
+            }
+            Some(Point {
+                x: e.x.unwrap_or(0.0),
+                y: e.y.unwrap_or(0.0),
+            })
+        })
+        .collect();
+
+    // The paths, with the line hops Mermaid draws after painting.
+    let mut paths: Vec<Option<(String, String)>> = routes
+        .iter()
+        .zip(&data.edges)
+        .zip(&edges)
+        .map(|((route, e), (r, _))| {
+            let points = route.as_ref().filter(|p| p.len() >= 2)?;
+            let d = if e.curve.as_deref() == Some("linear") {
+                linear_path(points)
+            } else {
+                elk::rounded_path(points)
+            };
+            let dashed = !r.identifying;
+            let style = format!(
+                "stroke-dasharray: {}; stroke-dashoffset: 0;fill:none;;;fill:none",
+                dash_array(path_length(&d), dashed)
+            );
+            Some((d, style))
+        })
+        .collect();
+    let rendered: Vec<(usize, RenderedEdgePath)> = paths
+        .iter()
+        .enumerate()
+        .filter_map(|(i, p)| {
+            let (d, style) = p.as_ref()?;
+            Some((
+                i,
+                RenderedEdgePath {
+                    id: data.edges[i].id.clone(),
+                    data_points: data.edges[i].points.clone(),
+                    d: d.clone(),
+                    style: style.clone(),
+                },
+            ))
+        })
+        .collect();
+    let rendered_paths: Vec<_> = rendered.iter().map(|(_, p)| p.clone()).collect();
+    for hop in apply_elk_line_jumps(&data, &rendered_paths) {
+        let i = rendered[hop.path].0;
+        if let Some((d, style)) = &mut paths[i] {
+            if let Some((s, e)) = hop.dasharray {
+                *style = rewrite_dasharray_style(style, path_length(&hop.d), s, e);
+            }
+            *d = hop.d;
+        }
     }
+
+    // The subgraph frames as `insertCluster` draws them: at least as wide as
+    // the title and its padding.
+    // Their titles are laid out at the laid out width.
+    let clusters: Vec<(usize, Rect, f64, Label)> = data
+        .nodes
+        .iter()
+        .filter(|n| n.is_group)
+        .filter_map(|node| {
+            let &i = group_ids.get(node.id.as_str())?;
+            let laid = frame(&node.id);
+            let padding = node.padding.unwrap_or(0.0);
+            let mut title = titles[i].clone();
+            title.fit(laid.w);
+            let w = if laid.w <= title.width + padding {
+                title.width + padding
+            } else {
+                laid.w
+            };
+            Some((
+                i,
+                Rect {
+                    x: laid.center().x - w / 2.0,
+                    w,
+                    ..laid
+                },
+                laid.w,
+                title,
+            ))
+        })
+        .collect();
+
+    // `getBBox()` of the drawing: empty boxes do not count.
+    let mut bbox = BBox::default();
+    for (_, rect, _, title) in &clusters {
+        bbox.add_rect(rect.x, rect.y, rect.w, rect.h);
+        bbox.add_rect(
+            rect.center().x - title.width / 2.0,
+            rect.y,
+            title.width,
+            title.height,
+        );
+    }
+    for entity in &boxes {
+        let c = entity_center(entity);
+        bbox.add_rect(
+            c.x - entity.width / 2.0,
+            c.y - entity.height / 2.0,
+            entity.width,
+            entity.height,
+        );
+    }
+    for (d, _) in paths.iter().flatten() {
+        path_bbox(d, &mut bbox);
+    }
+    for (center, (r, label)) in label_centers.iter().zip(&edges) {
+        if let Some(c) = center {
+            if !r.label.trim().is_empty() {
+                bbox.add_rect(
+                    c.x - label.width / 2.0,
+                    c.y - label.height / 2.0,
+                    label.width,
+                    label.height,
+                );
+            }
+        }
+    }
+    let (mut x0, mut y0, mut x1, mut y1) = bbox.bounds();
     let title = chart.title.as_deref().filter(|s| !s.trim().is_empty());
     let title_x = (x0 + x1) / 2.0;
     let title_margin = setting("titleTopMargin", 25.0);
@@ -520,8 +589,10 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
         y0 = y0.min(-title_margin - 0.905 * font_size);
         y1 = y1.max(-title_margin + 0.212 * font_size);
     }
-    let width = x1 - x0 + 16.0;
-    let height = y1 - y0 + 16.0;
+    // `getBBox()` is single precision.
+    let (x0, y0) = (f64::from(x0 as f32), f64::from(y0 as f32));
+    let width = f64::from(x1 as f32 - x0 as f32) + 16.0;
+    let height = f64::from(y1 as f32 - y0 as f32) + 16.0;
 
     let id = options.id_prefix.as_str();
     let look = config.look.as_deref().unwrap_or("neo");
@@ -543,17 +614,14 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
     write_markers(&mut body, id, neo, &stroke_width, &vars);
 
     body.push_str(r#"<g class="root"><g class="clusters">"#);
-    for (i, group) in chart.subgraphs.iter().enumerate().rev() {
-        let Some(rect) = geometry.cluster_rects[i] else {
-            continue;
-        };
+    for &(i, rect, laid_w, ref title) in &clusters {
+        let group = &chart.subgraphs[i];
         let styles = ordered_styles(&group.classes, &group.styles, &chart.class_defs);
         let (label_style, node_style) = split_styles(&styles);
-        let title = &titles[i];
         let classes = group.classes.join(" ");
         let _ = write!(
             body,
-            r#"<g class="{}" id="{}-{}" data-look="{look}"><rect style="{}" x="{}" y="{}" width="{}" height="{}"></rect><g class="cluster-label" transform="translate({}, {})"><foreignObject width="{}" height="{}"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: {}px; text-align: center;"><span class="nodeLabel""#,
+            r#"<g class="{}" id="{}-{}" data-look="{look}"><rect style="{}" x="{}" y="{}" width="{}" height="{}"></rect><g class="cluster-label" transform="translate({}, {})"><foreignObject width="{}" height="{}"><div xmlns="http://www.w3.org/1999/xhtml" style="{}"><span class="nodeLabel""#,
             esc(&if classes.is_empty() {
                 "cluster".to_string()
             } else {
@@ -570,7 +638,19 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
             js_num(rect.y),
             js_num(title.width),
             js_num(title.height),
-            css_num(rect.w)
+            // `createText` with the laid out width: a title that reaches it
+            // is laid out in a fixed-width table.
+            if title.wrapped {
+                format!(
+                    "display: table; white-space: break-spaces; line-height: 1.5; max-width: {0}px; text-align: center; width: {0}px;",
+                    css_num(laid_w)
+                )
+            } else {
+                format!(
+                    "display: table-cell; white-space: nowrap; line-height: 1.5; max-width: {}px; text-align: center;",
+                    css_num(laid_w)
+                )
+            }
         );
         if !label_style.is_empty() {
             let _ = write!(body, r#" style="{}""#, esc(&label_style));
@@ -583,25 +663,19 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
     }
 
     body.push_str(r#"</g><g class="edges edgePaths">"#);
-    for (i, (edge, _, _, _)) in edges.iter().enumerate() {
-        let Some(points) = geometry.polylines[i].as_ref().filter(|p| p.len() >= 2) else {
+    for (i, (edge, _)) in edges.iter().enumerate() {
+        let (Some((d, style)), Some(points)) = (&paths[i], &routes[i]) else {
             continue;
         };
-        let edge_id = edge_id(chart, edge, i);
-        let d = if config.layout.as_deref() == Some("dagre") {
-            elk::basis_path(points)
-        } else {
-            elk::rounded_path(points)
-        };
-        let dashed = !edge.identifying;
+        let edge_id = &data.edges[i].id;
         let _ = write!(
             body,
-            r#"<path d="{d}" id="{}-{}" class="edge-thickness-normal edge-pattern-{} relationshipLine" style="stroke-dasharray: {}; stroke-dashoffset: 0;fill:none;;;fill:none" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="{look}""#,
+            r#"<path d="{d}" id="{}-{}" class="edge-thickness-normal edge-pattern-{} relationshipLine" style="{}" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="{look}""#,
             esc(id),
-            esc(&edge_id),
-            if dashed { "dashed" } else { "solid" },
-            dash_array(path_length(&d), dashed),
-            esc(&edge_id),
+            esc(edge_id),
+            if edge.identifying { "solid" } else { "dashed" },
+            esc(style),
+            esc(edge_id),
             base64(points_json(points).as_bytes())
         );
         for (kind, side, attr) in [
@@ -620,19 +694,18 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
     }
 
     body.push_str(r#"</g><g class="edgeLabels">"#);
-    for (i, ((edge, _, _, label), rect)) in edges.iter().zip(&edge_labels).enumerate() {
-        let Some(rect) = rect else {
+    for (i, ((edge, label), center)) in edges.iter().zip(&label_centers).enumerate() {
+        let Some(c) = center else {
             continue;
         };
-        let edge_id = edge_id(chart, edge, i);
-        let c = rect.center();
+        let edge_id = &data.edges[i].id;
         let html = label.html();
         let _ = write!(
             body,
             r#"<g class="edgeLabel" transform="translate({}, {})"><g class="label" data-id="{}" transform="translate({}, {})"><foreignObject width="{}" height="{}"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="{}"><span class="edgeLabel">{}</span></div></foreignObject></g></g>"#,
             js_num(c.x),
             js_num(c.y),
-            esc(&edge_id),
+            esc(edge_id),
             js_num(-label.width / 2.0),
             js_num(-label.height / 2.0),
             js_num(label.width),
@@ -653,11 +726,8 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
     body.push_str(r#"</g><g class="nodes">"#);
     for (i, entity) in boxes.iter().enumerate() {
         let raw = &chart.entities[entity.source_index];
-        let rect = Rect {
-            w: entity.width,
-            h: entity.height,
-            ..geometry.node_rects[i]
-        };
+        let center = entity_center(entity);
+        let rect = Rect::around(center, entity.width, entity.height);
         let center = rect.center();
         let styles = ordered_styles(&raw.classes, &raw.styles, &chart.class_defs);
         let (label_style, node_style) = split_styles(&styles);
@@ -807,20 +877,6 @@ fn parse_px(v: &V) -> Option<f64> {
     .filter(|n: &f64| n.is_finite() && *n > 0.0)
 }
 
-/// `getEdgeId(entityA, entityB, { prefix: 'id', counter })`.
-fn edge_id(chart: &Er, r: &Relationship, counter: usize) -> String {
-    let node_id = |n: &str| {
-        if chart.subgraphs.iter().any(|g| g.id == n) {
-            return n.to_string();
-        }
-        match chart.entities.iter().position(|e| e.name == n) {
-            Some(k) => format!("entity-{n}-{k}"),
-            None => n.to_string(),
-        }
-    };
-    format!("id_{}_{}_{counter}", node_id(&r.from), node_id(&r.to))
-}
-
 /// Escapes an attribute value the way `XMLSerializer` does.
 fn esc(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
@@ -908,7 +964,7 @@ fn path_length(d: &str) -> f64 {
     };
     for c in d.chars() {
         match c {
-            'M' | 'L' | 'Q' => {
+            'M' | 'L' | 'Q' | 'A' => {
                 flush(&mut token, &mut nums);
                 cmds.push((c, nums.len()));
             }
@@ -933,6 +989,20 @@ fn path_length(d: &str) -> f64 {
                 total += dist(cur, next);
                 cur = next;
             }
+            'A' => {
+                let arc: Vec<f32> = (0..7)
+                    .map(|k| nums.get(at + k).copied().unwrap_or(0.0))
+                    .collect();
+                for curve in arc_to_cubics(cur, &arc) {
+                    total += cubic(curve);
+                    cur = curve[3];
+                }
+                cur = if cur == (0.0, 0.0) {
+                    (arc[5], arc[6])
+                } else {
+                    cur
+                };
+            }
             _ => {
                 let (ctrl, next) = (pt(0), pt(1));
                 total += cubic([cur, blend(cur, ctrl), blend(next, ctrl), next]);
@@ -941,6 +1011,88 @@ fn path_length(d: &str) -> f64 {
         }
     }
     f64::from(total)
+}
+
+/// Blink's `SVGPathNormalizer::DecomposeArcToCubic`: the cubic curves an
+/// arc (`rx ry angle large sweep x y`) from `from` is drawn with.
+fn arc_to_cubics(from: (f32, f32), arc: &[f32]) -> Vec<[(f32, f32); 4]> {
+    let (mut rx, mut ry) = (arc[0].abs(), arc[1].abs());
+    let angle = f64::from(arc[2]);
+    let (large, sweep) = (arc[3] != 0.0, arc[4] != 0.0);
+    let to = (arc[5], arc[6]);
+    if rx == 0.0 || ry == 0.0 || to == from {
+        return vec![[from, from, to, to]];
+    }
+    // `AffineTransform` works in double precision and maps to floats.
+    let rotate = |p: (f64, f64), deg: f64| {
+        let (s, c) = deg.to_radians().sin_cos();
+        (c * p.0 - s * p.1, s * p.0 + c * p.1)
+    };
+    let mid = ((from.0 - to.0) * 0.5, (from.1 - to.1) * 0.5);
+    let m = rotate((f64::from(mid.0), f64::from(mid.1)), -angle);
+    let m = (m.0 as f32, m.1 as f32);
+    let radii_scale = m.0 * m.0 / (rx * rx) + m.1 * m.1 / (ry * ry);
+    if radii_scale > 1.0 {
+        rx *= radii_scale.sqrt();
+        ry *= radii_scale.sqrt();
+    }
+    let to_unit = |p: (f32, f32)| {
+        let r = rotate((f64::from(p.0), f64::from(p.1)), -angle);
+        (
+            (r.0 * f64::from(1.0 / rx)) as f32,
+            (r.1 * f64::from(1.0 / ry)) as f32,
+        )
+    };
+    let (p1, p2) = (to_unit(from), to_unit(to));
+    let mut delta = (p2.0 - p1.0, p2.1 - p1.1);
+    let d = delta.0 * delta.0 + delta.1 * delta.1;
+    let mut scale_factor = (1.0 / d - 0.25).max(0.0).sqrt();
+    if sweep == large {
+        scale_factor = -scale_factor;
+    }
+    delta = (delta.0 * scale_factor, delta.1 * scale_factor);
+    let center = ((p1.0 + p2.0) * 0.5 - delta.1, (p1.1 + p2.1) * 0.5 + delta.0);
+    let theta1 = (p1.1 - center.1).atan2(p1.0 - center.0);
+    let theta2 = (p2.1 - center.1).atan2(p2.0 - center.0);
+    let mut theta_arc = theta2 - theta1;
+    let two_pi = 2.0 * std::f32::consts::PI;
+    if theta_arc < 0.0 && sweep {
+        theta_arc += two_pi;
+    } else if theta_arc > 0.0 && !sweep {
+        theta_arc -= two_pi;
+    }
+    let from_unit = |p: (f32, f32)| {
+        let r = rotate(
+            (
+                f64::from(p.0) * f64::from(rx),
+                f64::from(p.1) * f64::from(ry),
+            ),
+            angle,
+        );
+        (r.0 as f32, r.1 as f32)
+    };
+    let segments = (theta_arc / (std::f32::consts::FRAC_PI_2 + 0.001))
+        .abs()
+        .ceil() as usize;
+    let mut start = from;
+    let mut out = Vec::with_capacity(segments);
+    for i in 0..segments {
+        let start_theta = theta1 + i as f32 * theta_arc / segments as f32;
+        let end_theta = theta1 + (i + 1) as f32 * theta_arc / segments as f32;
+        let t = (8.0 / 6.0f32) * (0.25 * (end_theta - start_theta)).tan();
+        if !t.is_finite() {
+            break;
+        }
+        let (ss, cs) = (start_theta.sin(), start_theta.cos());
+        let (se, ce) = (end_theta.sin(), end_theta.cos());
+        let c1 = (cs - t * ss + center.0, ss + t * cs + center.1);
+        let target = (ce + center.0, se + center.1);
+        let c2 = (target.0 + t * se, target.1 - t * ce);
+        let end = from_unit(target);
+        out.push([start, from_unit(c1), from_unit(c2), end]);
+        start = end;
+    }
+    out
 }
 
 /// A path number as Blink's SVG parser reads it: digits accumulated in
@@ -1608,5 +1760,170 @@ fn write_markers(out: &mut String, id: &str, neo: bool, stroke: &str, vars: &The
         }
         path(out, d);
         out.push_str(close);
+    }
+}
+
+/// d3's `curveLinear` path through the points.
+fn linear_path(points: &[Point]) -> String {
+    let mut d = String::new();
+    for (i, p) in points.iter().enumerate() {
+        let _ = write!(
+            d,
+            "{}{},{}",
+            if i == 0 { 'M' } else { 'L' },
+            js_num(p.x),
+            js_num(p.y)
+        );
+    }
+    d
+}
+
+/// A bounding box grown element by element, as `getBBox()` unions them.
+#[derive(Clone, Copy)]
+struct BBox {
+    x0: f64,
+    y0: f64,
+    x1: f64,
+    y1: f64,
+}
+
+impl Default for BBox {
+    fn default() -> Self {
+        Self {
+            x0: f64::INFINITY,
+            y0: f64::INFINITY,
+            x1: f64::NEG_INFINITY,
+            y1: f64::NEG_INFINITY,
+        }
+    }
+}
+
+impl BBox {
+    fn add_point(&mut self, x: f64, y: f64) {
+        self.x0 = self.x0.min(x);
+        self.y0 = self.y0.min(y);
+        self.x1 = self.x1.max(x);
+        self.y1 = self.y1.max(y);
+    }
+
+    fn add_rect(&mut self, x: f64, y: f64, w: f64, h: f64) {
+        if w <= 0.0 || h <= 0.0 {
+            return;
+        }
+        self.add_point(x, y);
+        self.add_point(x + w, y + h);
+    }
+
+    fn bounds(&self) -> (f64, f64, f64, f64) {
+        if self.x0 > self.x1 {
+            (0.0, 0.0, 0.0, 0.0)
+        } else {
+            (self.x0, self.y0, self.x1, self.y1)
+        }
+    }
+}
+
+/// Grows `bbox` by the path's geometry: its `M`/`L` points, its quadratic
+/// curves (with their extrema) and the ends of its arcs.
+fn path_bbox(d: &str, bbox: &mut BBox) {
+    let mut cmd = 'M';
+    let mut nums: Vec<f64> = Vec::new();
+    let mut cur = (0.0, 0.0);
+    let flush = |cmd: char, nums: &mut Vec<f64>, cur: &mut (f64, f64), bbox: &mut BBox| {
+        match cmd {
+            'M' | 'L' => {
+                for p in nums.chunks_exact(2) {
+                    *cur = (p[0], p[1]);
+                    bbox.add_point(p[0], p[1]);
+                }
+            }
+            'Q' => {
+                for q in nums.chunks_exact(4) {
+                    let (p0, c, p2) = (*cur, (q[0], q[1]), (q[2], q[3]));
+                    bbox.add_point(p2.0, p2.1);
+                    for axis in 0..2 {
+                        let pick = |p: (f64, f64)| if axis == 0 { p.0 } else { p.1 };
+                        let (a, b, e) = (pick(p0), pick(c), pick(p2));
+                        let den = a - 2.0 * b + e;
+                        if den.abs() > 1e-12 {
+                            let t = (a - b) / den;
+                            if t > 0.0 && t < 1.0 {
+                                let f = |u: f64, v: f64, w: f64| {
+                                    (1.0 - t) * (1.0 - t) * u + 2.0 * (1.0 - t) * t * v + t * t * w
+                                };
+                                bbox.add_point(f(p0.0, c.0, p2.0), f(p0.1, c.1, p2.1));
+                            }
+                        }
+                    }
+                    *cur = p2;
+                }
+            }
+            'A' => {
+                for a in nums.chunks_exact(7) {
+                    *cur = (a[5], a[6]);
+                    bbox.add_point(a[5], a[6]);
+                }
+            }
+            _ => {}
+        }
+        nums.clear();
+    };
+    let mut token = String::new();
+    for ch in d.chars().chain(std::iter::once(' ')) {
+        if ch.is_ascii_alphabetic() && ch != 'e' {
+            if let Ok(n) = token.parse() {
+                nums.push(n);
+            }
+            token.clear();
+            flush(cmd, &mut nums, &mut cur, bbox);
+            cmd = ch;
+        } else if ch == ','
+            || ch.is_whitespace()
+            || (ch == '-' && !token.is_empty() && !token.ends_with('e'))
+        {
+            if let Ok(n) = token.parse() {
+                nums.push(n);
+            }
+            token.clear();
+            if ch == '-' {
+                token.push(ch);
+            }
+        } else {
+            token.push(ch);
+        }
+    }
+    flush(cmd, &mut nums, &mut cur, bbox);
+}
+
+/// Mermaid's `calculateTextWidth` with the configuration's font: the larger
+/// of `sans-serif` and the configured family, whose default ends with a
+/// semicolon that invalidates the inline style, so the text falls back to the
+/// page's serif font.
+fn calculate_text_width(text: &str, size: f64) -> f64 {
+    if text.is_empty() {
+        return 0.0;
+    }
+    let lines = crate::text::split_breaks(text);
+    let measure = |font: SvgFont| {
+        let (mut w, mut h, mut lh) = (0.0_f64, 0.0, 0.0_f64);
+        for line in &lines {
+            let line = if line.is_empty() { "\u{200b}" } else { line };
+            let lw = match font {
+                SvgFont::Arial => arial_bbox_width(line, size),
+                SvgFont::Times => svg_text_width(line, size, font),
+            };
+            w = w.max(lw).round();
+            let ch = svg_text_height(line, size, font).round();
+            h += ch;
+            lh = lh.max(ch).round();
+        }
+        (w, h, lh)
+    };
+    let sans = measure(SvgFont::Arial);
+    let own = measure(SvgFont::Times);
+    if sans.1 > own.1 && sans.0 > own.0 && sans.2 > own.2 {
+        sans.0
+    } else {
+        own.0
     }
 }

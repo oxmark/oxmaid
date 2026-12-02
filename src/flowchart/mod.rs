@@ -6,10 +6,11 @@ use std::fmt::Write;
 
 use crate::svg::{esc, safe_css_value};
 
+mod elk_layout;
 mod lanes;
 pub(crate) mod neo;
 mod parser;
-mod path_length;
+pub(crate) mod path_length;
 mod render;
 mod styles;
 mod swimlane;
@@ -356,6 +357,10 @@ pub struct Subgraph {
     pub direction: Option<Direction>,
     pub classes: Vec<String>,
     pub styles: Vec<StyleProp>,
+    /// `id@{ algorithm: ... }`: the ELK algorithm laying out the subgraph.
+    pub algorithm: Option<String>,
+    /// `id@{ view: collapsed }`: drawn as one compact node.
+    pub collapsed: bool,
 }
 
 /// A `classDef` statement.

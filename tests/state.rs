@@ -107,8 +107,6 @@ fn renders_labeled_states_start_and_end_and_special_shapes() {
     for content in [
         "<circle class=\"state-start\"",
         "<g class=\"outer-path\"",
-        "<rect class=\"fork-join\"",
-        "<polygon points=\"0,-14 14,0 0,14 -14,0\" class=\"state-start\"",
         "<rect class=\"outer title-state\"",
         "<line class=\"divider\"",
         "<p>First description</p>",
@@ -117,6 +115,12 @@ fn renders_labeled_states_start_and_end_and_special_shapes() {
     ] {
         assert!(svg.contains(content), "{content}");
     }
+    // Fork, join and choice are drawn as rough.js fill + stroke paths.
+    assert_eq!(
+        svg.matches(r#"stroke-width="1.3" fill="none" stroke-dasharray="0 0""#)
+            .count(),
+        3
+    );
     assert_eq!(svg.matches("data-edge=\"true\"").count(), 7);
     assert_eq!(svg.matches("marker-end=\"").count(), 7);
 }
@@ -252,30 +256,34 @@ B --> Fork"#;
     let svg = render(src).unwrap();
     assert!(svg.contains("<p>Kept description</p>"));
     assert!(!svg.contains("Ignored description"));
-    assert_eq!(svg.matches("<rect class=\"fork-join\"").count(), 1);
+    assert_eq!(
+        svg.matches(r#"stroke-width="1.3" fill="none" stroke-dasharray="0 0""#)
+            .count(),
+        1
+    );
 }
 
 #[test]
 fn cross_scope_transitions_attach_to_named_states() {
     let source = "stateDiagram-v2\nstate A {\n  B --> C\n}\nB --> X\nY --> C";
     let svg = render(source).unwrap();
-    let position = |id| {
-        let start = format!(r#"id="oxmaid-state-{id}-"#);
-        let node = svg.split_once(&start).unwrap().1;
-        let translate = node.split_once("translate(").unwrap().1;
-        let (center, _) = translate.split_once(')').unwrap();
-        let (x, y) = center.split_once(", ").unwrap();
-        (x.parse::<f64>().unwrap() - 68.0, y)
-    };
     let path = |index| {
-        let edge_id = format!(r#" id="oxmaid-edge{index}""#);
+        let edge_id = format!(r#"" id="oxmaid-edge{index}""#);
         let before = svg.split_once(&edge_id).unwrap().0;
         before.rsplit_once(r#"<path d=""#).unwrap().1
     };
-    let (left, y) = position("B");
-    assert!(path(1).starts_with(&format!("M{left},{y}")));
-    let (left, y) = position("C");
-    // The neo arrowhead pulls the path end back by 5.5.
-    assert!(path(2).ends_with(&format!("L{},{y}\"", left - 5.5)));
+    // Mermaid 12.3's ELK layout: B leaves its composite from its bottom
+    // side, and the transition into C enters it from above.
+    assert!(svg.contains(
+        r#"id="oxmaid-state-B-1" data-look="neo" transform="translate(165.93333333333334, 165.5)""#
+    ));
+    assert!(
+        svg.contains(r#"id="oxmaid-state-C-2" data-look="neo" transform="translate(104, 262.5)""#)
+    );
+    assert_eq!(path(1), "M185,184L185,315L185,349.5");
+    assert_eq!(
+        path(2),
+        "M84.93333333333334,49L84.93333333333334,89L84.93333333333334,238.5"
+    );
     assert_eq!(svg.matches("marker-end=").count(), 3);
 }

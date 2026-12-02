@@ -778,9 +778,9 @@ impl Parser {
             cur.pos = start;
         }
         if let Some(d) = direction_statement(&cur.chunk.text[cur.pos..cur.end]) {
-            match self.frames.last_mut() {
-                Some(frame) => frame.direction = Some(d),
-                None => self.chart.direction = d,
+            // Outside a subgraph the statement is parsed and dropped.
+            if let Some(frame) = self.frames.last_mut() {
+                frame.direction = Some(d);
             }
             return Ok(());
         }
@@ -1288,12 +1288,40 @@ impl Parser {
 
         // `e1@{ animate: true }` sets options of the edge `e1`.
         if let Some(data) = &data {
+            // Shape data naming a declared subgraph is its metadata.
+            if let Some(def) = self.subgraphs.iter_mut().find(|s| s.sg.id == id) {
+                if let Some(view) = data.get("view") {
+                    def.sg.collapsed = view.as_str() == Some("collapsed");
+                }
+                if let Some(algorithm) = data.get("algorithm") {
+                    def.sg.algorithm = algorithm.as_str().map(str::to_string);
+                }
+                if self.index.contains_key(&id) || shape.is_some() {
+                    // Mermaid's first addVertex call (without the data)
+                    // updates the existing vertex.
+                    let idx = self.ensure_node(&id);
+                    if let Some((shape, label, ty)) = shape {
+                        let node = &mut self.chart.nodes[idx];
+                        node.shape = shape;
+                        node.label = clean_label(&label, ty);
+                        node.label_type = ty;
+                    }
+                    return Ok((id, Some(idx)));
+                }
+            }
             if shape.is_none() && !self.index.contains_key(&id) {
                 if let Some(&i) = self.edge_indices.get(&id) {
                     apply_edge_data(&mut self.chart.edges[i], data);
                     return Ok((id, None));
                 }
-                if self.subgraphs.iter().any(|s| s.sg.id == id) {
+                if let Some(def) = self.subgraphs.iter_mut().find(|s| s.sg.id == id) {
+                    // `subGraph.metadata = { ...subGraph.metadata, ...doc }`.
+                    if let Some(view) = data.get("view") {
+                        def.sg.collapsed = view.as_str() == Some("collapsed");
+                    }
+                    if let Some(algorithm) = data.get("algorithm") {
+                        def.sg.algorithm = algorithm.as_str().map(str::to_string);
+                    }
                     // Mermaid's first addVertex call (without the data) still counts.
                     self.vertex_counter += 1;
                     return Ok((id, None));

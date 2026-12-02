@@ -2,6 +2,28 @@
 //! look: the crate's layered layout run with ELK's spacing, then orthogonal
 //! links with ports spread along node sides, in diagram space.
 
+// The ELK Layered port is being built up; parts are not wired in yet.
+#[allow(dead_code)]
+pub(crate) mod common;
+pub(crate) mod core;
+#[allow(dead_code)]
+pub(crate) mod graph;
+#[cfg(test)]
+#[allow(dead_code)]
+pub(crate) mod graph_json;
+#[cfg(test)]
+#[allow(dead_code)]
+pub(crate) mod json;
+pub(crate) mod layered;
+#[allow(dead_code)]
+pub(crate) mod math;
+// Mermaid's ELK layout glue; the diagrams are not wired to it yet.
+#[allow(dead_code)]
+pub(crate) mod mermaid;
+#[allow(dead_code)]
+pub(crate) mod random;
+pub(crate) mod rectpacking;
+
 use std::collections::HashMap;
 use std::fmt::Write;
 
@@ -150,21 +172,11 @@ pub(crate) fn geometry(g: &Graph) -> Geometry {
     geometry_impl(g, None, false, false)
 }
 
-/// [`geometry`], with `cluster_rank_sep` as the layer gap inside a cluster
-/// (see [`layout::layout_with`]).
-pub(crate) fn geometry_with(g: &Graph, cluster_rank_sep: Option<f64>) -> Geometry {
-    geometry_impl(g, cluster_rank_sep, false, false)
-}
-
-/// Like [`geometry`], with link labels sized as ELK sizes Mermaid's: their
-/// exact size along the ranks, the next whole pixel across them.
-pub(crate) fn geometry_exact_labels(g: &Graph) -> Geometry {
-    geometry_impl(g, None, true, false)
-}
-
-/// Like [`geometry_exact_labels`], with each node also placed across its
-/// rank the way ELK's `placeNodesHorizontally` does: nodes thinner than
-/// their rank lean towards the side most of their links leave from.
+/// Like [`geometry`], with link labels sized as ELK sizes Mermaid's (their
+/// exact size along the ranks, the next whole pixel across them) and each
+/// node placed across its rank the way ELK's `placeNodesHorizontally` does:
+/// nodes thinner than their rank lean towards the side most of their links
+/// leave from.
 pub(crate) fn geometry_port_aligned(g: &Graph) -> Geometry {
     geometry_impl(g, None, true, true)
 }

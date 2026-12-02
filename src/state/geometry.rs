@@ -463,7 +463,7 @@ fn intersect(r: Rect, toward: Point) -> Point {
     }
 }
 
-fn dimensions(
+pub(super) fn dimensions(
     node: &Node,
     text: &NodeText,
     direction: Direction,

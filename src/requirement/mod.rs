@@ -1,5 +1,7 @@
 //! SysML requirement diagrams.
 
+#[cfg(test)]
+mod elk_tests;
 mod ink;
 mod parser;
 mod render;

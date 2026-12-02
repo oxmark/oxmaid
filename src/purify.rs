@@ -595,7 +595,7 @@ pub(crate) fn decode_refs(s: &str) -> String {
     out
 }
 
-fn uri_allowed(value: &str) -> bool {
+pub(crate) fn uri_allowed(value: &str) -> bool {
     // IS_ALLOWED_URI, on the value without ASCII whitespace and controls.
     let v: String = value
         .chars()
