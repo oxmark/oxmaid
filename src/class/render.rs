@@ -4,9 +4,10 @@
 //! sizes, offsets and quirks, such as the box width taking the class name
 //! centered but members left aligned), notes its `note` shape, and lollipop
 //! interfaces an invisible box around their name. Labels are 14px Arial with
-//! a 21px line height, the names in bold. Layout and link routes come from
-//! the crate's ELK-style geometry, as for flowcharts, so positions are close
-//! to Mermaid's ELK layout but not identical.
+//! a 21px line height, the names in bold. With Mermaid's default ELK layout,
+//! the renderer builds the `LayoutData` Mermaid's class database builds, runs
+//! the port of Mermaid's ELK glue on it and draws from its result, line hops
+//! included; the dagre layouts still use the crate's ELK-style geometry.
 //!
 //! Mermaid draws the outlines with rough.js, whose control points are
 //! random; this renderer uses fixed ones, which draw the same straight lines.
@@ -16,8 +17,13 @@ use std::fmt::Write;
 use super::{Class, ClassDiagram, Member, RelationKind};
 use crate::config::Value;
 use crate::dom::{escape_attr, escape_text};
+use crate::elk::mermaid::{
+    self as elk_mermaid, line_hops, line_jump::rewrite_dasharray_style,
+    line_jump::RenderedEdgePath, ElkConfig, LayoutData, OptValue, Outline, Size, TerminalLabelKey,
+    P,
+};
 use crate::elk::{
-    self, base64, dist, js, points_json, End, GCluster, GEdge, GNode, Graph, Spacing,
+    self, base64, dist, js, points_json, End, GCluster, GEdge, GNode, Geometry, Graph, Spacing,
 };
 use crate::flowchart::neo::{parse_markdown, Seg};
 use crate::flowchart::Direction;
@@ -1269,6 +1275,8 @@ struct Link {
     label: Option<Label>,
     start_label: Option<(Label, usize)>,
     end_label: Option<(Label, usize)>,
+    /// The relation drawn, for relation links.
+    rel: Option<usize>,
 }
 
 // ---------------------------------------------------------------------------
@@ -1396,6 +1404,19 @@ fn blink_number(token: &str) -> f32 {
     number * sign
 }
 
+/// A length attribute set to `v` as Blink reads it back: the number is cut
+/// to 7 decimals, then rounded to single precision.
+fn svg_length(v: f64) -> f64 {
+    let text = js(v).to_string();
+    let cut = match text.split_once('.') {
+        Some((int, frac)) if !frac.contains('e') => {
+            format!("{int}.{}", &frac[..frac.len().min(7)])
+        }
+        _ => text,
+    };
+    cut.parse::<f32>().map_or(v, f64::from)
+}
+
 /// `generateRoundedPath(points, 5)`.
 fn rounded_path(pts: &[Point]) -> String {
     let mut d = String::new();
@@ -1432,6 +1453,407 @@ fn rounded_path(pts: &[Point]) -> String {
 }
 
 // ---------------------------------------------------------------------------
+// Layout
+
+/// A `LayoutData` node as the class database builds it.
+struct ElkNode {
+    id: String,
+    parent: Option<String>,
+    /// Namespaces: their index and measured title.
+    group: Option<(usize, f64, f64)>,
+    /// Namespaces: their title.
+    label: Option<String>,
+    shape: &'static str,
+    padding: Option<f64>,
+    /// Measured size (leaves).
+    w: f64,
+    h: f64,
+}
+
+/// A namespace frame as `insertCluster`'s `rect` draws it.
+struct Frame {
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+    /// The title's translation.
+    label_x: f64,
+    label_y: f64,
+}
+
+/// Where the layout put everything, in diagram space.
+struct Placed {
+    /// Node centers and sizes: classes, notes, interfaces.
+    nodes: Vec<(Point, f64, f64)>,
+    /// Namespace frames, in paint order.
+    clusters: Vec<(usize, Frame)>,
+    /// Link routes, as handed to `insertEdge`.
+    lines: Vec<Option<Vec<Point>>>,
+    /// Link label centers.
+    label_centers: Vec<Option<Point>>,
+    /// Cardinality centers: start, end.
+    terminals: Vec<[Option<Point>; 2]>,
+    /// Bounds of the whole drawing: x0, y0, x1, y1.
+    bounds: (f64, f64, f64, f64),
+    /// The laid out data, for the line hops (ELK only).
+    data: Option<LayoutData>,
+}
+
+/// `config.elk`, with the schema defaults Mermaid fills in.
+fn elk_config(d: &ClassDiagram) -> ElkConfig {
+    let get = |k: &str| {
+        d.config
+            .raw
+            .as_ref()
+            .and_then(|r| r.path(&format!("elk.{k}")))
+    };
+    let flag = |k: &str, default: bool| Some(get(k).and_then(Value::as_bool).unwrap_or(default));
+    let text = |k: &str| get(k).and_then(Value::as_str).map(str::to_string);
+    ElkConfig {
+        merge_edges: flag("mergeEdges", false),
+        straighten_edges: flag("straightenEdges", true),
+        line_hops: Some(match get("lineHops") {
+            Some(Value::Bool(b)) => OptValue::Bool(*b),
+            Some(Value::Str(s)) => OptValue::Str(s.clone()),
+            _ => OptValue::Bool(true),
+        }),
+        preset: Some(text("preset").unwrap_or_else(|| "default".into())),
+        node_placement_strategy: text("nodePlacementStrategy"),
+        node_placement_alignment: text("nodePlacementAlignment"),
+        cycle_breaking_strategy: text("cycleBreakingStrategy"),
+        layering_strategy: text("layeringStrategy"),
+        layering_layer_bound: Some(
+            get("layeringLayerBound")
+                .and_then(Value::as_f64)
+                .unwrap_or(4.0),
+        ),
+        force_node_model_order: flag("forceNodeModelOrder", false),
+        consider_model_order: Some(
+            text("considerModelOrder").unwrap_or_else(|| "NODES_AND_EDGES".into()),
+        ),
+        keep_entry_node_on_top: flag("keepEntryNodeOnTop", false),
+        orient_feedback_edges: flag("orientFeedbackEdges", true),
+    }
+}
+
+/// The marker name `getArrowMarker` gives a relation end.
+fn arrow_type(kind: Option<RelationKind>) -> String {
+    kind.map_or("none", marker).to_string()
+}
+
+/// Mermaid's `LayoutData` for the diagram.
+fn layout_data(
+    d: &ClassDiagram,
+    nodes: &[ElkNode],
+    node_ids: &[&str],
+    links: &[Link],
+) -> LayoutData {
+    let nodes = nodes
+        .iter()
+        .map(|n| elk_mermaid::Node {
+            id: n.id.clone(),
+            parent_id: n.parent.clone(),
+            is_group: n.group.is_some(),
+            shape: Some(n.shape.to_string()),
+            label: n.label.clone(),
+            padding: n.padding,
+            label_bbox: n.group.map(|(_, w, h)| Size {
+                width: w,
+                height: h,
+            }),
+            outline: if n.group.is_some() {
+                Outline::None
+            } else {
+                Outline::Rect
+            },
+            // `getBBox` measures in single precision.
+            width: n.group.is_none().then_some(f32r(n.w)),
+            height: n.group.is_none().then_some(f32r(n.h)),
+            ..elk_mermaid::Node::default()
+        })
+        .collect();
+    let edges =
+        links
+            .iter()
+            .map(|l| {
+                let rel = l.rel.map(|k| &d.relations[k]);
+                let shown = |t: &str| {
+                    if t == "none" {
+                        String::new()
+                    } else {
+                        t.to_string()
+                    }
+                };
+                let size = |lb: &Label| Size {
+                    width: lb.width,
+                    height: lb.height,
+                };
+                let mut terminals = Vec::new();
+                if let Some((t, _)) = &l.start_label {
+                    terminals.push((TerminalLabelKey::StartRight, size(t)));
+                }
+                if let Some((t, _)) = &l.end_label {
+                    terminals.push((TerminalLabelKey::EndLeft, size(t)));
+                }
+                elk_mermaid::Edge {
+                    id: l.id.clone(),
+                    start: Some(node_ids[l.from].to_string()),
+                    end: Some(node_ids[l.to].to_string()),
+                    label: Some(rel.and_then(|r| r.title.clone()).unwrap_or_default()),
+                    // `insertEdgeLabel` measures an empty label next to the
+                    // cardinalities.
+                    width: l.label.as_ref().map(|lb| lb.width).or_else(|| {
+                        (l.start_label.is_some() || l.end_label.is_some()).then_some(0.0)
+                    }),
+                    height: l.label.as_ref().map(|lb| lb.height).or_else(|| {
+                        (l.start_label.is_some() || l.end_label.is_some()).then_some(0.0)
+                    }),
+                    arrow_type_start: Some(arrow_type(l.start)),
+                    arrow_type_end: Some(arrow_type(l.end)),
+                    start_label_right: rel.map(|r| shown(&r.title1)),
+                    end_label_left: rel.map(|r| shown(&r.title2)),
+                    terminal_label_sizes: (!terminals.is_empty()).then_some(terminals),
+                    ..elk_mermaid::Edge::default()
+                }
+            })
+            .collect();
+    LayoutData {
+        nodes,
+        edges,
+        direction: Some(if d.direction.is_empty() {
+            "TB".to_string()
+        } else {
+            d.direction.clone()
+        }),
+        elk: Some(elk_config(d)),
+        algorithm: Some("elk.layered".into()),
+        ..LayoutData::default()
+    }
+}
+
+fn pt(p: P) -> Point {
+    Point { x: p.x, y: p.y }
+}
+
+/// Grows `b` to take in a box.
+fn take_in(b: &mut (f64, f64, f64, f64), x: f64, y: f64, w: f64, h: f64) {
+    b.0 = b.0.min(x);
+    b.1 = b.1.min(y);
+    b.2 = b.2.max(x + w);
+    b.3 = b.3.max(y + h);
+}
+
+/// Lays the diagram out with Mermaid's ELK glue.
+fn elk_place(
+    d: &ClassDiagram,
+    nodes: &[ElkNode],
+    node_ids: &[&str],
+    links: &[Link],
+    ns_labels: &[Label],
+) -> Placed {
+    let mut data = layout_data(d, nodes, node_ids, links);
+    #[cfg(test)]
+    let before = data.clone();
+    let ok = elk_mermaid::layout(&mut data).is_ok();
+    #[cfg(test)]
+    tests::LAST.with(|l| *l.borrow_mut() = Some((before, data.clone())));
+    let by_id = |id: &str| data.nodes.iter().find(|n| n.id == id && !n.is_group);
+    let mut bounds = (
+        f64::INFINITY,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NEG_INFINITY,
+    );
+    let placed_nodes: Vec<(Point, f64, f64)> = nodes
+        .iter()
+        .filter(|n| n.group.is_none())
+        .map(|n| {
+            let c = by_id(&n.id)
+                .filter(|_| ok)
+                .map_or(Point::default(), |o| Point {
+                    x: o.x.unwrap_or(0.0),
+                    y: o.y.unwrap_or(0.0),
+                });
+            // The node as `getBBox` measured it.
+            let (w, h) = (f32r(n.w), f32r(n.h));
+            take_in(&mut bounds, c.x - w / 2.0, c.y - h / 2.0, w, h);
+            (c, n.w, n.h)
+        })
+        .collect();
+    let mut clusters = Vec::new();
+    for o in data.nodes.iter().filter(|n| n.is_group && ok) {
+        let Some(s) = nodes
+            .iter()
+            .find(|n| n.id == o.id)
+            .and_then(|n| n.group)
+            .map(|g| g.0)
+        else {
+            continue;
+        };
+        let (bw, bh) = (ns_labels[s].width, ns_labels[s].height);
+        let _ = bh;
+        let padding = o.padding.unwrap_or(0.0);
+        let (nx, ny) = (o.x.unwrap_or(0.0), o.y.unwrap_or(0.0));
+        let (nw, nh) = (o.width.unwrap_or(0.0), o.height.unwrap_or(0.0));
+        let w = if nw <= bw + padding { bw + padding } else { nw };
+        let f = Frame {
+            x: nx - w / 2.0,
+            y: ny - nh / 2.0,
+            w,
+            h: nh,
+            label_x: nx - bw / 2.0,
+            label_y: ny - nh / 2.0,
+        };
+        take_in(&mut bounds, f.x, f.y, f.w, f.h);
+        clusters.push((s, f));
+    }
+    let mut lines = Vec::with_capacity(links.len());
+    let mut label_centers = Vec::with_capacity(links.len());
+    let mut terminals = Vec::with_capacity(links.len());
+    for l in links {
+        let e = data.edges.iter().find(|e| e.id == l.id).filter(|_| ok);
+        let line: Option<Vec<Point>> = e
+            .and_then(|e| e.points.as_ref())
+            .map(|p| p.iter().copied().map(pt).collect());
+        let line = line.filter(|p: &Vec<Point>| p.len() >= 2);
+        if let Some(line) = &line {
+            for p in line {
+                take_in(&mut bounds, p.x, p.y, 0.0, 0.0);
+            }
+        }
+        let center = e.and_then(|e| Some(Point { x: e.x?, y: e.y? }));
+        let label_center = l.label.as_ref().and(center);
+        if let (Some(c), Some(lb)) = (label_center, &l.label) {
+            take_in(
+                &mut bounds,
+                c.x - lb.width / 2.0,
+                c.y - lb.height / 2.0,
+                lb.width,
+                lb.height,
+            );
+        }
+        let mut ends = [None, None];
+        for (k, (t, key)) in [
+            (&l.start_label, TerminalLabelKey::StartRight),
+            (&l.end_label, TerminalLabelKey::EndLeft),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let Some((t, _)) = t else { continue };
+            let placed = e
+                .and_then(|e| e.terminal_label_centers.as_ref())
+                .and_then(|m| elk_mermaid::terminal_get(m, key))
+                .map(|p| pt(*p))
+                .or_else(|| line.as_ref().map(|line| terminal_position(line, k == 0)))
+                .or(center);
+            if let Some(p) = placed {
+                take_in(
+                    &mut bounds,
+                    p.x - t.width / 2.0,
+                    p.y - t.height / 2.0,
+                    t.width,
+                    t.height,
+                );
+            }
+            ends[k] = placed;
+        }
+        lines.push(line);
+        label_centers.push(label_center);
+        terminals.push(ends);
+    }
+    if !bounds.0.is_finite() {
+        bounds = (0.0, 0.0, 0.0, 0.0);
+    }
+    Placed {
+        nodes: placed_nodes,
+        clusters,
+        lines,
+        label_centers,
+        terminals,
+        bounds,
+        data: ok.then_some(data),
+    }
+}
+
+/// The crate's ELK-style geometry, for the dagre layouts.
+fn geometry_place(
+    geo: Geometry,
+    links: &[Link],
+    ns_labels: &[Label],
+    gclusters: &[GCluster],
+) -> Placed {
+    let mut order: Vec<usize> = (0..gclusters.len()).collect();
+    order.sort_by_key(|&s| elk::depth(gclusters, s));
+    let clusters = order
+        .into_iter()
+        .filter_map(|s| {
+            let r = geo.cluster_rects[s]?;
+            Some((
+                s,
+                Frame {
+                    x: r.x,
+                    y: r.y,
+                    w: r.w,
+                    h: r.h,
+                    label_x: r.x + (r.w - ns_labels[s].width) / 2.0,
+                    label_y: r.y,
+                },
+            ))
+        })
+        .collect();
+    let mut label_centers = Vec::with_capacity(links.len());
+    let mut terminals = Vec::with_capacity(links.len());
+    for (k, l) in links.iter().enumerate() {
+        let Some(line) = geo.polylines[k].as_ref().filter(|p| p.len() >= 2) else {
+            label_centers.push(None);
+            terminals.push([None, None]);
+            continue;
+        };
+        // Self loops get no label slot from the layout: the label then sits
+        // beside the loop, at its middle.
+        // ELK's label box is the label rounded up; Mermaid centers the label
+        // on the box's top left corner plus its own half size.
+        let slot = geo.label_rects[k].map(|r| match &l.label {
+            Some(lb) => Point {
+                x: r.x + lb.width / 2.0,
+                y: r.y + lb.height / 2.0,
+            },
+            None => r.center(),
+        });
+        let slot = slot.or_else(|| {
+            let lb = l.label.as_ref()?;
+            let total: f64 = line.windows(2).map(|w| dist(w[0], w[1])).sum();
+            let m = point_along(line, total / 2.0);
+            Some(Point {
+                x: m.x - lb.width / 2.0,
+                y: m.y,
+            })
+        });
+        label_centers.push(slot);
+        terminals.push([
+            l.start_label
+                .as_ref()
+                .map(|_| terminal_position(line, true)),
+            l.end_label.as_ref().map(|_| terminal_position(line, false)),
+        ]);
+    }
+    Placed {
+        nodes: geo
+            .node_rects
+            .iter()
+            .map(|r| (r.center(), r.w, r.h))
+            .collect(),
+        clusters,
+        lines: geo.polylines,
+        label_centers,
+        terminals,
+        bounds: geo.bounds,
+        data: None,
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Diagram
 
 pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
@@ -1446,6 +1868,12 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
     );
     let dir = Direction::from_keyword(&d.direction).unwrap_or_default();
     let class_cfg = |key: &str| d.config.lookup("class", key);
+    let class_padding = d
+        .config
+        .raw
+        .as_ref()
+        .and_then(|r| r.path("class.padding"))
+        .and_then(Value::as_f64);
     let hide_empty = class_cfg("hideEmptyMembersBox")
         .and_then(Value::as_bool)
         .unwrap_or(false);
@@ -1562,6 +1990,7 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
             label: None,
             start_label: None,
             end_label: None,
+            rel: None,
         });
     }
     for (k, r) in d.relations.iter().enumerate() {
@@ -1593,15 +2022,20 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
                 if edge_html {
                     text_label(t, FontStyle::Regular)
                 } else {
-                    // The label's box takes in its 2px background.
+                    // The label's box is its 2px background, as `getBBox`
+                    // measures it.
                     let mut l = svg_label(t, FONT_SIZE, false);
-                    l.width += 4.0;
-                    l.height += 4.0;
+                    if let Some(st) = &l.svg {
+                        let (_, _, w, h) = text_bbox(st);
+                        l.width = svg_length(w + 4.0);
+                        l.height = svg_length(h + 4.0);
+                    }
                     l
                 }
             }),
             start_label: terminal(&r.title1),
             end_label: terminal(&r.title2),
+            rel: Some(k),
         });
     }
     let gedges: Vec<GEdge> = links
@@ -1643,24 +2077,91 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
             w / 2.0
         }
     };
-    let geo = elk::geometry_port_aligned(&Graph {
-        dir,
-        nodes: &gnodes,
-        edges: &gedges,
-        clusters: &gclusters,
-        spacing: Spacing {
-            node: 40.0,
-            rank: 40.0,
-            edge: 20.0,
-            cluster_padding: 24.0,
-            title_gap: 3.0,
-            margin: 12.0,
-        },
-        extent: &extent,
-    });
+    let placed = if elk_layout {
+        // Mermaid's `getData()`: namespaces, classes, notes, interfaces;
+        // note links, then relations.
+        let mut nodes: Vec<ElkNode> = Vec::new();
+        for (s, (n, l)) in d.namespaces.iter().zip(&ns_labels).enumerate() {
+            if !drawn(n) {
+                continue;
+            }
+            nodes.push(ElkNode {
+                id: n.id.clone(),
+                parent: if hierarchical { n.parent.clone() } else { None },
+                group: Some((s, l.width, l.height)),
+                label: Some(if hierarchical { &n.label } else { &n.id }.clone()),
+                shape: "rect",
+                padding: Some(class_padding.unwrap_or(16.0)),
+                w: 0.0,
+                h: 0.0,
+            });
+        }
+        let ns_id = |k: Option<usize>| k.map(|k| d.namespaces[k].id.clone());
+        for (c, g) in d.classes.iter().zip(&gnodes) {
+            nodes.push(ElkNode {
+                id: c.id.clone(),
+                parent: ns_id(ns_index(&c.parent)),
+                group: None,
+                label: None,
+                shape: "classBox",
+                padding: None,
+                w: g.w,
+                h: g.h,
+            });
+        }
+        for (n, g) in d.notes.iter().zip(&gnodes[nc..]) {
+            nodes.push(ElkNode {
+                id: n.id.clone(),
+                parent: ns_id(ns_index(&n.parent)),
+                group: None,
+                label: None,
+                shape: "note",
+                padding: Some(class_padding.unwrap_or(6.0)),
+                w: g.w,
+                h: g.h,
+            });
+        }
+        for (i, g) in d.interfaces.iter().zip(&gnodes[nc + nn..]) {
+            nodes.push(ElkNode {
+                id: i.id.clone(),
+                parent: None,
+                group: None,
+                label: None,
+                shape: "rect",
+                padding: None,
+                w: g.w,
+                h: g.h,
+            });
+        }
+        let node_ids: Vec<&str> = d
+            .classes
+            .iter()
+            .map(|c| c.id.as_str())
+            .chain(d.notes.iter().map(|n| n.id.as_str()))
+            .chain(d.interfaces.iter().map(|i| i.id.as_str()))
+            .collect();
+        elk_place(d, &nodes, &node_ids, &links, &ns_labels)
+    } else {
+        let geo = elk::geometry_port_aligned(&Graph {
+            dir,
+            nodes: &gnodes,
+            edges: &gedges,
+            clusters: &gclusters,
+            spacing: Spacing {
+                node: 40.0,
+                rank: 40.0,
+                edge: 20.0,
+                cluster_padding: 24.0,
+                title_gap: 3.0,
+                margin: 12.0,
+            },
+            extent: &extent,
+        });
+        geometry_place(geo, &links, &ns_labels, &gclusters)
+    };
 
     // Bounds, with the title.
-    let (mut x0, mut y0, mut x1, y1) = geo.bounds;
+    let (mut x0, mut y0, mut x1, mut y1) = placed.bounds;
     let title = d.title.as_deref().filter(|t| !t.trim().is_empty());
     let title_x = (x0 + x1) / 2.0;
     if let Some(t) = title {
@@ -1668,6 +2169,11 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
         x0 = x0.min(title_x - tw / 2.0);
         x1 = x1.max(title_x + tw / 2.0);
         y0 = y0.min(-25.0 - 0.905 * FONT_SIZE);
+    }
+    if elk_layout {
+        // `getBBox`, in single precision.
+        let (a, b, c, e) = (f32r(x0), f32r(y0), f32r(x1), f32r(y1));
+        (x0, y0, x1, y1) = (a, b, a + f32r(c - a), b + f32r(e - b));
     }
     let (vx, vy) = (x0 - VIEW_PADDING, y0 - VIEW_PADDING);
     let (vw, vh) = (x1 - x0 + 2.0 * VIEW_PADDING, y1 - y0 + 2.0 * VIEW_PADDING);
@@ -1716,15 +2222,11 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
 
     // Namespaces, outer ones first.
     out.push_str(r#"<g class="root"><g class="clusters">"#);
-    let mut order: Vec<usize> = (0..d.namespaces.len()).collect();
-    order.sort_by_key(|&s| elk::depth(&gclusters, s));
-    for s in order {
+    for (s, r) in &placed.clusters {
+        let s = *s;
         if !drawn(&d.namespaces[s]) {
             continue;
         }
-        let Some(r) = geo.cluster_rects[s] else {
-            continue;
-        };
         let l = &ns_labels[s];
         let _ = write!(
             out,
@@ -1753,8 +2255,8 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
                     js(r.h)
                 )
             },
-            js(r.x + (r.w - l.width) / 2.0),
-            js(r.y),
+            js(r.label_x),
+            js(r.label_y),
             js(l.width),
             js(l.height),
             l.html
@@ -1767,8 +2269,10 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
     } else {
         r#"</g><g class="edgePaths">"#
     });
+    // (link, d, style, the attributes after the style).
+    let mut paths: Vec<(usize, String, String, String)> = Vec::new();
     for (k, l) in links.iter().enumerate() {
-        let Some(line) = geo.polylines[k].as_ref().filter(|p| p.len() >= 2) else {
+        let Some(line) = placed.lines[k].as_ref().filter(|p| p.len() >= 2) else {
             continue;
         };
         let mut pts = line.clone();
@@ -1784,32 +2288,16 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
         let len = path_length(&d_path);
         let dash = dash_array(len, l.pattern != "solid");
         let points = base64(points_json(line).as_bytes());
-        if ctx.look == "handDrawn" {
-            // rough.js draws the path: its own stroke attributes first.
-            let _ = write!(
-                out,
-                r##"<path d="{}" stroke="#000" stroke-width="1" fill="none" id="{id}-{}" class="edge-thickness-normal edge-pattern-{} transition relation" style="{}""##,
-                d_path,
-                esc(&l.id),
-                l.pattern,
-                l.hd_style,
-            );
+        let style = if ctx.look == "handDrawn" {
+            l.hd_style.to_string()
+        } else if ctx.look == "neo" {
+            format!("stroke-dasharray: {dash}; stroke-dashoffset: 0;{}", l.style)
         } else {
-            let style = if ctx.look == "neo" {
-                format!("stroke-dasharray: {dash}; stroke-dashoffset: 0;{}", l.style)
-            } else {
-                l.style.to_string()
-            };
-            let _ = write!(
-                out,
-                r#"<path d="{}" id="{id}-{}" class="edge-thickness-normal edge-pattern-{} relation" style="{style}""#,
-                d_path,
-                esc(&l.id),
-                l.pattern,
-            );
-        }
+            l.style.to_string()
+        };
+        let mut rest = String::new();
         let _ = write!(
-            out,
+            rest,
             r#" data-edge="true" data-et="edge" data-id="{}" data-points="{points}" data-look="{}""#,
             esc(&l.id),
             esc(&ctx.look),
@@ -1817,18 +2305,60 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
         let margin = if ctx.look == "neo" { "-margin" } else { "" };
         if let Some(m) = l.start {
             let _ = write!(
-                out,
+                rest,
                 r#" marker-start="url(#{id}_classDiagram-{}Start{margin})""#,
                 marker(m)
             );
         }
         if let Some(m) = l.end {
             let _ = write!(
-                out,
+                rest,
                 r#" marker-end="url(#{id}_classDiagram-{}End{margin})""#,
                 marker(m)
             );
         }
+        paths.push((k, d_path, style, rest));
+    }
+    // `applyElkLineJumps`: hops where links cross.
+    if let Some(data) = &placed.data {
+        let rendered: Vec<RenderedEdgePath> = paths
+            .iter()
+            .map(|(k, d_path, style, _)| RenderedEdgePath {
+                id: links[*k].id.clone(),
+                data_points: placed.lines[*k]
+                    .as_ref()
+                    .map(|line| line.iter().map(|p| P::new(p.x, p.y)).collect()),
+                d: d_path.clone(),
+                style: style.clone(),
+            })
+            .collect();
+        for rw in line_hops::apply_elk_line_jumps(data, &rendered) {
+            let path = &mut paths[rw.path];
+            if let Some((s, e)) = rw.dasharray {
+                path.2 = rewrite_dasharray_style(&path.2, path_length(&rw.d), s, e);
+            }
+            path.1 = rw.d;
+        }
+    }
+    for (k, d_path, style, rest) in &paths {
+        let l = &links[*k];
+        if ctx.look == "handDrawn" {
+            // rough.js draws the path: its own stroke attributes first.
+            let _ = write!(
+                out,
+                r##"<path d="{d_path}" stroke="#000" stroke-width="1" fill="none" id="{id}-{}" class="edge-thickness-normal edge-pattern-{} transition relation" style="{style}""##,
+                esc(&l.id),
+                l.pattern,
+            );
+        } else {
+            let _ = write!(
+                out,
+                r#"<path d="{d_path}" id="{id}-{}" class="edge-thickness-normal edge-pattern-{} relation" style="{style}""#,
+                esc(&l.id),
+                l.pattern,
+            );
+        }
+        out.push_str(rest);
         out.push_str("></path>");
     }
 
@@ -1838,32 +2368,13 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
     let mut parts: Vec<Vec<String>> = Vec::with_capacity(links.len());
     for (k, l) in links.iter().enumerate() {
         let mut frags: Vec<String> = Vec::new();
-        let Some(line) = geo.polylines[k].as_ref().filter(|p| p.len() >= 2) else {
+        if placed.lines[k].as_ref().filter(|p| p.len() >= 2).is_none() {
             continue;
-        };
+        }
         if elk_layout && l.label.is_none() && l.start_label.is_none() && l.end_label.is_none() {
             continue;
         }
-        // Self loops get no label slot from the layout: the label then sits
-        // beside the loop, at its middle.
-        // ELK's label box is the label rounded up; Mermaid centers the label
-        // on the box's top left corner plus its own half size.
-        let slot = geo.label_rects[k].map(|r| match &l.label {
-            Some(lb) => Point {
-                x: r.x + lb.width / 2.0,
-                y: r.y + lb.height / 2.0,
-            },
-            None => r.center(),
-        });
-        let slot = slot.or_else(|| {
-            let lb = l.label.as_ref()?;
-            let total: f64 = line.windows(2).map(|w| dist(w[0], w[1])).sum();
-            let m = point_along(line, total / 2.0);
-            Some(Point {
-                x: m.x - lb.width / 2.0,
-                y: m.y,
-            })
-        });
+        let slot = placed.label_centers[k];
         match (&l.label, slot) {
             (Some(lb), Some(c)) if lb.svg.is_some() => {
                 let t = lb.svg.as_ref().expect("svg label");
@@ -1916,9 +2427,11 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
                 frags.push(frag);
             }
         }
-        for (t, at_start) in [(&l.start_label, true), (&l.end_label, false)] {
+        for (t, end) in [(&l.start_label, 0), (&l.end_label, 1)] {
             let Some((t, chars)) = t else { continue };
-            let p = terminal_position(line, at_start);
+            let Some(p) = placed.terminals[k][end] else {
+                continue;
+            };
             if let Some(st) = &t.svg {
                 let (x, y, w, h) = text_bbox(st);
                 frags.push(format!(
@@ -1971,7 +2484,7 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
     for (i, (c, b)) in d.classes.iter().zip(&boxes).enumerate() {
         let slots = palette(&theme, "borderColorArray").len();
         let color = color_theme(&theme).then(|| i % slots);
-        write_class(&mut out, &id, c, b, color, &ctx, geo.node_rects[i].center());
+        write_class(&mut out, &id, c, b, color, &ctx, placed.nodes[i].0);
     }
     let note_style = format!(
         "fill:{} !important;stroke:{} !important",
@@ -1980,8 +2493,7 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
     let note_label_style = "text-align:left !important;white-space:nowrap !important";
     let hand_drawn = look == "handDrawn";
     for (k, (n, l)) in d.notes.iter().zip(&note_labels).enumerate() {
-        let r = geo.node_rects[nc + k];
-        let c = r.center();
+        let (c, rw, rh) = placed.nodes[nc + k];
         let _ = write!(
             out,
             r#"<g class="{} undefined" id="{id}-{}" data-look="{}" transform="translate({}, {})"><g class="basic label-container outer-path">"#,
@@ -2001,10 +2513,10 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
         };
         rough_rect(
             &mut out,
-            -r.w / 2.0,
-            -r.h / 2.0,
-            r.w,
-            r.h,
+            -rw / 2.0,
+            -rh / 2.0,
+            rw,
+            rh,
             &paint,
             ctx.look == "handDrawn",
         );
@@ -2024,18 +2536,17 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
         );
     }
     for (k, (i, l)) in d.interfaces.iter().zip(&iface_labels).enumerate() {
-        let r = geo.node_rects[nc + nn + k];
-        let c = r.center();
+        let (c, rw, rh) = placed.nodes[nc + nn + k];
         let _ = write!(
             out,
             r#"<g class="node undefined" id="{id}-{}" data-look="neo" transform="translate({}, {})"><rect class="basic label-container" style="opacity:0; !important" x="{}" y="{}" width="{}" height="{}"></rect><g class="label" style="" transform="translate({}, {})"><rect></rect><foreignObject width="{}" height="{}"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 120px; text-align: center;"><span class="nodeLabel"><p>{}</p></span></div></foreignObject></g></g>"#,
             esc(&i.id),
             js(c.x),
             js(c.y),
-            js(-r.w / 2.0),
-            js(-r.h / 2.0),
-            js(r.w),
-            js(r.h),
+            js(-rw / 2.0),
+            js(-rh / 2.0),
+            js(rw),
+            js(rh),
             js(-l.width / 2.0),
             js(-LINE_HEIGHT / 2.0),
             js(l.width),
@@ -2072,4 +2583,163 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
     }
     out.push_str("</svg>");
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::RefCell;
+
+    thread_local! {
+        /// The `LayoutData` of the last ELK layout: before and after.
+        pub(super) static LAST: RefCell<Option<(LayoutData, LayoutData)>> = const { RefCell::new(None) };
+    }
+
+    fn num(v: Option<f64>) -> String {
+        v.map_or("null".into(), |v| {
+            format!("{:?}", v).replace("inf", "1e999")
+        })
+    }
+
+    fn s(v: &Option<String>) -> String {
+        v.as_ref().map_or("null".into(), |v| format!("{:?}", v))
+    }
+
+    fn data_json(d: &LayoutData) -> String {
+        let nodes: Vec<String> = d
+            .nodes
+            .iter()
+            .map(|n| {
+                format!(
+                    r#"{{"id":{:?},"parentId":{},"isGroup":{},"shape":{},"label":{},"padding":{},"labelBBox":{},"width":{},"height":{},"x":{},"y":{}}}"#,
+                    n.id,
+                    s(&n.parent_id),
+                    n.is_group,
+                    s(&n.shape),
+                    s(&n.label),
+                    num(n.padding),
+                    n.label_bbox.map_or("null".into(), |b| format!(
+                        r#"{{"width":{:?},"height":{:?}}}"#,
+                        b.width, b.height
+                    )),
+                    num(n.width),
+                    num(n.height),
+                    num(n.x),
+                    num(n.y)
+                )
+            })
+            .collect();
+        let edges: Vec<String> = d
+            .edges
+            .iter()
+            .map(|e| {
+                let pts = e.points.as_ref().map_or("null".into(), |p| {
+                    format!(
+                        "[{}]",
+                        p.iter()
+                            .map(|p| format!(r#"{{"x":{:?},"y":{:?}}}"#, p.x, p.y))
+                            .collect::<Vec<_>>()
+                            .join(",")
+                    )
+                });
+                let tls = e.terminal_label_sizes.as_ref().map_or("null".into(), |m| {
+                    format!(
+                        "{{{}}}",
+                        m.iter()
+                            .map(|(k, v)| format!(
+                                r#""{}":{{"width":{:?},"height":{:?}}}"#,
+                                k.name(),
+                                v.width,
+                                v.height
+                            ))
+                            .collect::<Vec<_>>()
+                            .join(",")
+                    )
+                });
+                let tlc = e.terminal_label_centers.as_ref().map_or("null".into(), |m| {
+                    format!(
+                        "{{{}}}",
+                        m.iter()
+                            .map(|(k, v)| format!(r#""{}":{{"x":{:?},"y":{:?}}}"#, k.name(), v.x, v.y))
+                            .collect::<Vec<_>>()
+                            .join(",")
+                    )
+                });
+                format!(
+                    r#"{{"id":{:?},"start":{},"end":{},"label":{},"width":{},"height":{},"arrowTypeStart":{},"arrowTypeEnd":{},"startLabelRight":{},"endLabelLeft":{},"terminalLabelSizes":{},"points":{},"curve":{},"x":{},"y":{},"terminalLabelCenters":{}}}"#,
+                    e.id,
+                    s(&e.start),
+                    s(&e.end),
+                    s(&e.label),
+                    num(e.width),
+                    num(e.height),
+                    s(&e.arrow_type_start),
+                    s(&e.arrow_type_end),
+                    s(&e.start_label_right),
+                    s(&e.end_label_left),
+                    tls,
+                    pts,
+                    s(&e.curve),
+                    num(e.x),
+                    num(e.y),
+                    tlc
+                )
+            })
+            .collect();
+        format!(
+            r#"{{"direction":{},"nodes":[{}],"edges":[{}]}}"#,
+            s(&d.direction),
+            nodes.join(","),
+            edges.join(",")
+        )
+    }
+
+    /// `CLASS_ELK_DUMP=dir cargo test --lib class_elk_dump` writes the
+    /// `LayoutData` of each class fixture case, before and after the ELK
+    /// layout, to `dir/class-<n>.json`.
+    #[test]
+    fn class_elk_dump() {
+        let Ok(dir) = std::env::var("CLASS_ELK_DUMP") else {
+            return;
+        };
+        let text = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/svg/class.txt"
+        ))
+        .unwrap();
+        let options = RenderOptions {
+            id_prefix: "d".into(),
+            ..RenderOptions::default()
+        };
+        for (n, pair) in text.lines().collect::<Vec<_>>().chunks(2).enumerate() {
+            let src = pair[0].strip_prefix(">>> ").unwrap();
+            let mut out = String::new();
+            let mut it = src.chars();
+            while let Some(c) = it.next() {
+                if c == '\\' {
+                    match it.next() {
+                        Some('n') => out.push('\n'),
+                        Some('t') => out.push('\t'),
+                        Some(o) => out.push(o),
+                        None => out.push('\\'),
+                    }
+                } else {
+                    out.push(c);
+                }
+            }
+            LAST.with(|l| *l.borrow_mut() = None);
+            let _ = crate::render_with(&out, &options);
+            if let Some((before, after)) = LAST.with(|l| l.borrow_mut().take()) {
+                std::fs::write(
+                    format!("{dir}/class-{n}.json"),
+                    format!(
+                        r#"{{"before":{},"after":{}}}"#,
+                        data_json(&before),
+                        data_json(&after)
+                    ),
+                )
+                .unwrap();
+            }
+        }
+    }
 }
