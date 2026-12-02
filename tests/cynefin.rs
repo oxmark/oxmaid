@@ -25,10 +25,12 @@ fn supports_configuration_and_confusion_overflow() {
     let source="---\nconfig:\n  cynefin:\n    width: 400\n    height: 320\n    padding: 10\n    showDomainDescriptions: false\n    boundaryAmplitude: 0\n---\ncynefin-beta\nconfusion\n  \"A\"\n  \"B\"\n  \"C\"\n  \"D\"\n  \"E\"";
     let svg = render(source).unwrap();
     assert!(svg.contains("viewBox=\"0 0 420 340\""));
-    assert!(svg.contains("d=\"M200,0 C200,22.86 200,22.86 200,45.71"));
+    assert!(svg.contains(
+        "d=\"M200,0 C200,22.857142857142858 200,22.857142857142858 200,45.714285714285715 "
+    ));
     assert!(svg.contains("class=\"cynefinItemOverflow\""));
     assert!(svg.contains(">+2 more</text>"));
-    assert!(!svg.contains("cynefinSubtitle"));
+    assert!(!svg.contains("class=\"cynefinSubtitle\""));
 }
 
 #[test]

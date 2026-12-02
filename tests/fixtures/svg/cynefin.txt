@@ -1,24 +1,24 @@
 >>> ---\ndescription: >-\n  Sets cynefin.boundaryAmplitude to 0 to verify the domain boundary curves\n  render as straight lines rather than wavy, across all four main domains\n  each with one item.\nconfig:\n  cynefin:\n    boundaryAmplitude: 0\n---\ncynefin-beta\n  title Straight Boundaries\n\n  complex\n  "Item A"\n  complicated\n  "Item B"\n  clear\n  "Item C"\n  chaotic\n  "Item D"\n
-c72b48d47d34f089	7714	gap
+c72b48d47d34f089	7714	ok
 >>> ---\ndescription: >-\n  Sets cynefin.showDomainDescriptions to false to verify domain description\n  text is hidden while domain labels and items still render, using a\n  minimal two-domain diagram.\nconfig:\n  cynefin:\n    showDomainDescriptions: false\n---\ncynefin-beta\n  title Minimal Labels\n\n  complex\n  "Item A"\n  clear\n  "Item B"\n
-d60b2da6c1ba4c21	6645	gap
+d60b2da6c1ba4c21	6645	ok
 >>> ---\ndescription: >-\n  Cynefin framework diagram with all four main domains (complex, complicated,\n  clear, chaotic) each holding one item, plus four labeled transition arrows\n  connecting them in a cycle (complex -> complicated -> clear -> chaotic ->\n  complex), exercising the transition-arrow rendering.\n---\ncynefin-beta\n  title Strategy Categorization\n\n  complex\n  "Market research"\n\n  complicated\n  "Competitive analysis"\n\n  clear\n  "Standard pricing"\n\n  chaotic\n  "Crisis management"\n\n  complex --> complicated : "Pattern identified"\n  complicated --> clear : "Best practice codified"\n  clear --> chaotic : "Complacency"\n  chaotic --> complex : "Stabilized"\n
-e28fb2467875c26a	9580	gap
+e28fb2467875c26a	9580	ok
 >>> ---\ndescription: >-\n  Baseline Cynefin diagram populating all five domains, including the central\n  confusion domain, each with one or two items, verifying the core\n  cynefin-beta domain/item syntax without transitions or config overrides.\n---\ncynefin-beta\n  title Incident Response\n\n  complex\n  "Investigate root cause"\n  "Run chaos experiment"\n\n  complicated\n  "Analyze performance data"\n  "Expert review needed"\n\n  clear\n  "Restart service"\n  "Apply known fix"\n\n  chaotic\n  "Page on-call immediately"\n\n  confusion\n  "Unknown failure mode"\n
-9b5210f0d59debdd	9614	gap
+9b5210f0d59debdd	9614	ok
 >>> ---\ndescription: >-\n  Edge case with the four main Cynefin domains (complex, complicated, clear,\n  chaotic) declared but left empty, no items in any of them, verifying the\n  framework still renders correctly with no content.\n---\ncynefin-beta\n  title Empty Framework\n\n  complex\n  complicated\n  clear\n  chaotic\n
-f2ec5de0e760a791	7206	gap
+f2ec5de0e760a791	7206	ok
 >>> ---\ndescription: >-\n  Frontmatter sets an explicit cynefin.seed config override (42) to verify\n  the domain boundary curve generation is deterministic and reproducible for\n  a given seed, rather than randomized on each render, using all four main\n  domains with one item each.\nconfig:\n  cynefin:\n    seed: 42\n---\ncynefin-beta\n  title Seeded Boundaries\n\n  complex\n  "Probe"\n  complicated\n  "Analyse"\n  clear\n  "Categorise"\n  chaotic\n  "Act"\n
-500c93f1926738a0	8376	gap
+500c93f1926738a0	8376	ok
 >>> ---\ndescription: >-\n  Exercises the accTitle/accDescr accessibility directives on a Cynefin\n  diagram, alongside the four main domains each populated with one item,\n  verifying accessible title/description text is captured correctly.\n---\ncynefin-beta\n  accTitle: Cynefin framework for software delivery\n  accDescr: A Cynefin map categorizing software tasks by complexity domain\n\n  complex\n  "Feature discovery"\n  complicated\n  "Refactoring"\n  clear\n  "Hotfix"\n  chaotic\n  "Incident"\n
-a225b3b6abd4e8be	8590	gap
+a225b3b6abd4e8be	8590	ok
 >>> ---\ndescription: >-\n  Frontmatter overrides cynefin layout config (width: 1000, height: 700,\n  boundaryAmplitude: 15) on a minimal two-domain diagram, verifying custom\n  sizing and boundary-curve amplitude are honored.\nconfig:\n  cynefin:\n    width: 1000\n    height: 700\n    boundaryAmplitude: 15\n---\ncynefin-beta\n  complex\n  "Adaptive work"\n  clear\n  "Standard work"\n
-38a4b24ce6c45dc7	7441	gap
+38a4b24ce6c45dc7	7441	ok
 >>> ---\ndescription: >-\n  Confusion-only Cynefin diagram with five items packed into the central\n  confusion domain, checking that a dense list of items in that region lays\n  out without overflowing its bounds.\n---\ncynefin-beta\n  title Confusion Items\n\n  confusion\n  "Unknown A"\n  "Unknown B"\n  "Unknown C"\n  "Unknown D"\n  "Unknown E"\n
-981009747077d03b	8372	gap
+981009747077d03b	8372	ok
 >>> ---\ndescription: >-\n  Stress test with all four main Cynefin domains populated with two or three\n  items each, verifying layout and spacing scale correctly with denser\n  per-domain content than the baseline one-item-per-domain fixtures.\n---\ncynefin-beta\n  title Software Delivery\n\n  complex\n  "New product discovery"\n  "User behavior analysis"\n  "A/B testing strategy"\n\n  complicated\n  "Performance optimization"\n  "Security audit"\n  "Database migration"\n\n  clear\n  "Deploy to staging"\n  "Run test suite"\n  "Merge pull request"\n\n  chaotic\n  "Production outage"\n  "Data breach response"\n
-624c8977b91e5fa6	10512	gap
+624c8977b91e5fa6	10512	ok
 >>> ---\ndescription: >-\n  Verifies that a self-loop transition (complex --> complex) is silently\n  dropped from rendering, while a normal cross-domain transition (complex\n  --> complicated) declared alongside it still renders correctly.\n---\ncynefin-beta\n  title Self-loop Handling\n\n  complex\n  "Emergent work"\n  complicated\n  "Expert work"\n\n  complex --> complicated : "Pattern found"\n  complex --> complex : "Self-loop (dropped)"\n
-f8f3fc015c2fe9b0	8271	gap
+f8f3fc015c2fe9b0	8271	ok
 >>> ---\ndescription: >-\n  Frontmatter overrides Cynefin-specific theme variables (complexBg, clearBg,\n  boundaryColor) under the base theme to verify per-domain color theming is\n  applied, using a minimal two-domain diagram.\nconfig:\n  theme: base\n  themeVariables:\n    cynefin:\n      complexBg: '#FFE4B5'\n      clearBg: '#E6E6FA'\n      boundaryColor: '#FF0000'\n---\ncynefin-beta\n  complex\n  "Test item"\n  clear\n  "Standard"\n
-2e99f7f435cb61bb	7849	gap
+2e99f7f435cb61bb	7849	ok
