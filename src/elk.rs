@@ -2,6 +2,18 @@
 //! look: the crate's layered layout run with ELK's spacing, then orthogonal
 //! links with ports spread along node sides, in diagram space.
 
+// The ELK Layered port is being built up; parts are not wired in yet.
+#[allow(dead_code)]
+pub(crate) mod graph;
+#[cfg(test)]
+#[allow(dead_code)]
+pub(crate) mod json;
+pub(crate) mod layered;
+#[allow(dead_code)]
+pub(crate) mod math;
+#[allow(dead_code)]
+pub(crate) mod random;
+
 use std::collections::HashMap;
 use std::fmt::Write;
 
