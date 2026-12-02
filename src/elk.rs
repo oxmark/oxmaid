@@ -180,6 +180,7 @@ pub(crate) fn geometry_with(g: &Graph, cluster_rank_sep: Option<f64>) -> Geometr
 
 /// Like [`geometry`], with link labels sized as ELK sizes Mermaid's: their
 /// exact size along the ranks, the next whole pixel across them.
+#[allow(dead_code)]
 pub(crate) fn geometry_exact_labels(g: &Graph) -> Geometry {
     geometry_impl(g, None, true, false)
 }

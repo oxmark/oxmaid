@@ -11,7 +11,13 @@
 use crate::config::Value;
 use crate::doc;
 use crate::dom::{js_num, Dom, NodeId};
-use crate::elk::{self, End, GEdge, GNode, Geometry, Graph, Rect, Spacing};
+use crate::elk::mermaid::line_hops::apply_elk_line_jumps;
+use crate::elk::mermaid::line_jump::{rewrite_dasharray_style, RenderedEdgePath};
+use crate::elk::mermaid::{
+    self, prepare_layout, EdgeRender, ElkConfig, LayoutData, OptValue, Outline, P,
+};
+use crate::elk::mermaid::{Edge as ElkEdge, Node as ElkNode};
+use crate::elk::{self, End, GEdge, GNode, Geometry, Rect};
 use crate::flowchart::Direction;
 use crate::layout::{self, LayoutConfig, LayoutEdge, LayoutNode, Point};
 use crate::styles::{fill, stylesheet, user_styles, StyleOptions};
@@ -1244,69 +1250,6 @@ fn draw_edge_label(dom: &mut Dom, parent: NodeId, ctx: &Ctx, l: &EdgeLabel, id: 
 // ---------------------------------------------------------------------------
 // Edges
 
-/// Exact length of a quadratic Bézier curve.
-fn quad_length(a: Point, c: Point, b: Point) -> f64 {
-    let (ax, ay) = (a.x - 2.0 * c.x + b.x, a.y - 2.0 * c.y + b.y);
-    let (bx, by) = (2.0 * (c.x - a.x), 2.0 * (c.y - a.y));
-    let qa = 4.0 * (ax * ax + ay * ay);
-    let qb = 4.0 * (ax * bx + ay * by);
-    let qc = bx * bx + by * by;
-    if qa < 1e-12 {
-        return elk::dist(a, b);
-    }
-    let sabc = 2.0 * (qa + qb + qc).sqrt();
-    let a2 = qa.sqrt();
-    let a32 = 2.0 * qa * a2;
-    let c2 = 2.0 * qc.sqrt();
-    let ba = qb / a2;
-    let num = 2.0 * a2 + ba + sabc;
-    let den = ba + c2;
-    if den <= 0.0 || num <= 0.0 {
-        // Degenerate (collinear) control polygon.
-        return elk::dist(a, c) + elk::dist(c, b);
-    }
-    (a32 * sabc + a2 * qb * (sabc - c2) + (4.0 * qc * qa - qb * qb) * (num / den).ln())
-        / (4.0 * a32)
-}
-
-/// Length of `generateRoundedPath(points, 5)`.
-fn rounded_length(pts: &[Point]) -> f64 {
-    let mut len = 0.0;
-    let mut cur = match pts.first() {
-        Some(p) => *p,
-        None => return 0.0,
-    };
-    for i in 1..pts.len() {
-        let p = pts[i];
-        if i + 1 < pts.len() {
-            let (a, b) = (pts[i - 1], pts[i + 1]);
-            let (l1, l2) = (elk::dist(a, p), elk::dist(p, b));
-            if l1 >= 1e-5 && l2 >= 1e-5 {
-                let (nx1, ny1) = ((p.x - a.x) / l1, (p.y - a.y) / l1);
-                let (nx2, ny2) = ((b.x - p.x) / l2, (b.y - p.y) / l2);
-                let angle = (nx1 * nx2 + ny1 * ny2).clamp(-1.0, 1.0).acos();
-                if angle >= 1e-5 && (std::f64::consts::PI - angle).abs() >= 1e-5 {
-                    let cut = (5.0 / (angle / 2.0).sin()).min(l1 / 2.0).min(l2 / 2.0);
-                    let s = Point {
-                        x: p.x - nx1 * cut,
-                        y: p.y - ny1 * cut,
-                    };
-                    let e = Point {
-                        x: p.x + nx2 * cut,
-                        y: p.y + ny2 * cut,
-                    };
-                    len += elk::dist(cur, s) + quad_length(s, p, e);
-                    cur = e;
-                    continue;
-                }
-            }
-        }
-        len += elk::dist(cur, p);
-        cur = p;
-    }
-    len
-}
-
 /// `generateRoundedPath(points, 5)`.
 fn rounded_path(pts: &[Point]) -> String {
     let mut d = String::new();
@@ -1342,12 +1285,284 @@ fn rounded_path(pts: &[Point]) -> String {
     d
 }
 
-/// `getTotalLength()`: Chromium measures paths in single precision.
-fn total_length(len: f64) -> f64 {
-    f64::from(len as f32)
+// ---------------------------------------------------------------------------
+
+/// A relationship between two drawn nodes.
+struct EdgeData {
+    counter: usize,
+    from: usize,
+    to: usize,
+    kind: RelationshipType,
+    label: EdgeLabel,
 }
 
-// ---------------------------------------------------------------------------
+/// Where the layout put the nodes, edges and edge labels.
+struct Placement {
+    /// Node centers.
+    centers: Vec<Point>,
+    /// Edge routes.
+    polylines: Vec<Option<Vec<Point>>>,
+    /// Edge label centers.
+    label_centers: Vec<Option<Point>>,
+    /// The laid out `LayoutData` (ELK only), for the line hops.
+    data: Option<LayoutData>,
+}
+
+/// The `LayoutData` Mermaid's ELK layout of a requirement diagram receives:
+/// `requirementDb.getData()` (requirements, then elements, all
+/// `requirementBox`; one edge per relationship) with the sizes
+/// `render.ts` measures and the edge fields `prepareLayoutForElk` fills in.
+fn layout_data(diagram: &Requirement, nodes: &[Node], edges: &[EdgeData]) -> LayoutData {
+    let raw = diagram.config.raw.as_ref();
+    let elk = |key: &str| raw.and_then(|r| r.path(&format!("elk.{key}")));
+    let elk_bool = |key: &str, default: bool| elk(key).and_then(Value::as_bool).unwrap_or(default);
+    let elk_str = |key: &str| elk(key).and_then(Value::as_str).map(str::to_string);
+    let line_hops = match elk("lineHops") {
+        Some(Value::Bool(b)) => OptValue::Bool(*b),
+        Some(Value::Str(s)) => OptValue::Str(s.clone()),
+        _ => OptValue::Bool(true),
+    };
+    let direction = match diagram.direction {
+        Direction::TopBottom => "TB",
+        Direction::BottomTop => "BT",
+        Direction::LeftRight => "LR",
+        Direction::RightLeft => "RL",
+    };
+    let mut data = LayoutData {
+        nodes: nodes
+            .iter()
+            .map(|n| ElkNode {
+                id: n.name.to_string(),
+                shape: Some("requirementBox".into()),
+                outline: Outline::Rect,
+                width: Some(n.width),
+                height: Some(n.height),
+                ..ElkNode::default()
+            })
+            .collect(),
+        edges: edges
+            .iter()
+            .map(|e| {
+                let contains = e.kind == RelationshipType::Contains;
+                let label = format!("&lt;&lt;{}&gt;&gt;", e.kind.label());
+                ElkEdge {
+                    id: format!("{}-{}-{}", nodes[e.from].name, nodes[e.to].name, e.counter),
+                    start: Some(nodes[e.from].name.to_string()),
+                    end: Some(nodes[e.to].name.to_string()),
+                    label: Some(label.clone()),
+                    width: Some(e.label.width),
+                    height: Some(e.label.height),
+                    arrow_type_start: Some(
+                        if contains { "requirement_contains" } else { "" }.into(),
+                    ),
+                    arrow_type_end: Some(if contains { "" } else { "requirement_arrow" }.into()),
+                    render: EdgeRender {
+                        type_: Some("normal".into()),
+                        thickness: Some("normal".into()),
+                        pattern: Some(if contains { "normal" } else { "dashed" }.into()),
+                        style: Some(vec![
+                            "fill:none".into(),
+                            if contains {
+                                ""
+                            } else {
+                                "stroke-dasharray: 10,7"
+                            }
+                            .into(),
+                        ]),
+                        classes: Some("relationshipLine".into()),
+                        labelpos: Some("c".into()),
+                        label_type: Some("markdown".into()),
+                        text: Some(label),
+                        ..EdgeRender::default()
+                    },
+                    ..ElkEdge::default()
+                }
+            })
+            .collect(),
+        direction: Some(direction.into()),
+        elk: Some(ElkConfig {
+            merge_edges: Some(elk_bool("mergeEdges", false)),
+            straighten_edges: Some(elk_bool("straightenEdges", true)),
+            line_hops: Some(line_hops),
+            preset: Some(elk_str("preset").unwrap_or_else(|| "default".into())),
+            node_placement_strategy: elk_str("nodePlacementStrategy"),
+            node_placement_alignment: elk_str("nodePlacementAlignment"),
+            cycle_breaking_strategy: elk_str("cycleBreakingStrategy"),
+            layering_strategy: elk_str("layeringStrategy"),
+            layering_layer_bound: Some(
+                elk("layeringLayerBound")
+                    .and_then(Value::as_f64)
+                    .unwrap_or(4.0),
+            ),
+            force_node_model_order: Some(elk_bool("forceNodeModelOrder", false)),
+            consider_model_order: Some(
+                elk_str("considerModelOrder").unwrap_or_else(|| "NODES_AND_EDGES".into()),
+            ),
+            keep_entry_node_on_top: Some(elk_bool("keepEntryNodeOnTop", false)),
+            orient_feedback_edges: Some(elk_bool("orientFeedbackEdges", true)),
+        }),
+        algorithm: Some("elk.layered".into()),
+        ..LayoutData::default()
+    };
+    prepare_layout(&mut data);
+    data
+}
+
+#[cfg(test)]
+thread_local! {
+    /// The last ELK `LayoutData`, before and after the layout (tests).
+    pub(super) static LAST_LAYOUT: std::cell::RefCell<Option<(LayoutData, LayoutData)>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Lays the diagram out with Mermaid's ELK glue, or `None` when ELK fails.
+fn elk_placement(diagram: &Requirement, nodes: &[Node], edges: &[EdgeData]) -> Option<Placement> {
+    let mut data = layout_data(diagram, nodes, edges);
+    #[cfg(test)]
+    let before = data.clone();
+    mermaid::layout(&mut data).ok()?;
+    #[cfg(test)]
+    LAST_LAYOUT.with(|l| *l.borrow_mut() = Some((before, data.clone())));
+    // Without groups the nodes keep their order.
+    let point = |p: &P| Point { x: p.x, y: p.y };
+    Some(Placement {
+        centers: data
+            .nodes
+            .iter()
+            .map(|n| Point {
+                x: n.x.unwrap_or(0.0),
+                y: n.y.unwrap_or(0.0),
+            })
+            .collect(),
+        polylines: data
+            .edges
+            .iter()
+            .map(|e| e.points.as_ref().map(|ps| ps.iter().map(point).collect()))
+            .collect(),
+        label_centers: data
+            .edges
+            .iter()
+            .map(|e| Some(Point { x: e.x?, y: e.y? }))
+            .collect(),
+        data: Some(data),
+    })
+}
+
+/// `getTotalLength()` of an edge path rewritten with line hops: Blink
+/// turns each semicircle hop (`A r,r 0 0 sweep x,y`) into two cubic curves
+/// before measuring the path.
+fn hop_path_length(d: &str) -> f64 {
+    let mut cur = (0.0, 0.0);
+    let mut normalized = String::new();
+    let mut cmds: Vec<(char, Vec<f64>)> = Vec::new();
+    for (k, c) in d.char_indices() {
+        if c.is_ascii_alphabetic() {
+            let end = d[k + 1..]
+                .find(|ch: char| ch.is_ascii_alphabetic())
+                .map_or(d.len(), |e| k + 1 + e);
+            let nums = d[k + 1..end]
+                .split(|ch: char| ch == ',' || ch.is_whitespace())
+                .filter(|v| !v.is_empty())
+                .filter_map(|v| v.parse().ok())
+                .collect();
+            cmds.push((c, nums));
+        }
+    }
+    for (c, nums) in cmds {
+        let num = |k: usize| nums.get(k).copied().unwrap_or(0.0);
+        match c {
+            'A' => {
+                for (p1, p2, p3) in
+                    arc_to_cubics(cur, (num(0), num(1)), num(4) != 0.0, (num(5), num(6)))
+                {
+                    normalized.push_str(&format!(
+                        "C{},{} {},{} {},{}",
+                        p1.0, p1.1, p2.0, p2.1, p3.0, p3.1
+                    ));
+                }
+                cur = (num(5), num(6));
+            }
+            _ => {
+                normalized.push(c);
+                let parts: Vec<String> = nums.iter().map(|v| v.to_string()).collect();
+                normalized.push_str(&parts.join(","));
+                if nums.len() >= 2 {
+                    cur = (nums[nums.len() - 2], nums[nums.len() - 1]);
+                }
+            }
+        }
+    }
+    f64::from(crate::flowchart::path_length::total_length(&normalized))
+}
+
+/// Blink's `DecomposeArcToCubic` for an arc without rotation whose large
+/// arc flag is clear, in single precision: the cubic curves it measures.
+#[allow(clippy::type_complexity)]
+fn arc_to_cubics(
+    from: (f64, f64),
+    radii: (f64, f64),
+    sweep: bool,
+    to: (f64, f64),
+) -> Vec<((f32, f32), (f32, f32), (f32, f32))> {
+    let (p1, p2) = ((from.0 as f32, from.1 as f32), (to.0 as f32, to.1 as f32));
+    let (mut rx, mut ry) = ((radii.0 as f32).abs(), (radii.1 as f32).abs());
+    if rx == 0.0 || ry == 0.0 || p1 == p2 {
+        return Vec::new();
+    }
+    let mid = ((p1.0 - p2.0) * 0.5, (p1.1 - p2.1) * 0.5);
+    let radii_scale = mid.0 * mid.0 / (rx * rx) + mid.1 * mid.1 / (ry * ry);
+    if radii_scale > 1.0 {
+        rx *= radii_scale.sqrt();
+        ry *= radii_scale.sqrt();
+    }
+    // `AffineTransform` maps in double precision.
+    let unit = |p: (f32, f32)| {
+        (
+            (f64::from(p.0) * (1.0 / f64::from(rx))) as f32,
+            (f64::from(p.1) * (1.0 / f64::from(ry))) as f32,
+        )
+    };
+    let back = |p: (f32, f32)| {
+        (
+            (f64::from(p.0) * f64::from(rx)) as f32,
+            (f64::from(p.1) * f64::from(ry)) as f32,
+        )
+    };
+    let (q1, q2) = (unit(p1), unit(p2));
+    let mut delta = (q2.0 - q1.0, q2.1 - q1.1);
+    let d = delta.0 * delta.0 + delta.1 * delta.1;
+    let mut scale = (1.0 / d - 0.25f32).max(0.0).sqrt();
+    if !sweep {
+        // `arc_sweep == arc_large` (the large arc flag is clear).
+        scale = -scale;
+    }
+    delta = (delta.0 * scale, delta.1 * scale);
+    let center = ((q1.0 + q2.0) * 0.5 - delta.1, (q1.1 + q2.1) * 0.5 + delta.0);
+    let theta1 = (q1.1 - center.1).atan2(q1.0 - center.0);
+    let theta2 = (q2.1 - center.1).atan2(q2.0 - center.0);
+    let mut theta_arc = theta2 - theta1;
+    let two_pi = std::f32::consts::PI * 2.0;
+    if theta_arc < 0.0 && sweep {
+        theta_arc += two_pi;
+    } else if theta_arc > 0.0 && !sweep {
+        theta_arc -= two_pi;
+    }
+    let segments = (theta_arc / (std::f32::consts::FRAC_PI_2 + 0.001))
+        .abs()
+        .ceil() as i32;
+    let mut out = Vec::new();
+    for i in 0..segments {
+        let start = theta1 + i as f32 * theta_arc / segments as f32;
+        let end = theta1 + (i + 1) as f32 * theta_arc / segments as f32;
+        let t = (8.0 / 6.0f32) * (0.25 * (end - start)).tan();
+        let (ss, cs, se, ce) = (start.sin(), start.cos(), end.sin(), end.cos());
+        let c1 = (cs - t * ss + center.0, ss + t * cs + center.1);
+        let target = (ce + center.0, se + center.1);
+        let c2 = (target.0 + t * se, target.1 - t * ce);
+        out.push((back(c1), back(c2), back(target)));
+    }
+    out
+}
 
 /// Renders the requirement diagram to SVG, as Mermaid 12.3 does.
 pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
@@ -1445,13 +1660,6 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
     let index_of = |name: &str| nodes.iter().position(|n| n.name == name);
 
     // Edges.
-    struct EdgeData {
-        counter: usize,
-        from: usize,
-        to: usize,
-        kind: RelationshipType,
-        label: EdgeLabel,
-    }
     let edges: Vec<EdgeData> = diagram
         .relationships
         .iter()
@@ -1486,40 +1694,48 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
         })
         .collect();
     let state = |key: &str| config.lookup("state", key);
-    let mut geometry = if elk_layout {
-        elk::geometry_exact_labels(&Graph {
-            dir: diagram.direction,
-            nodes: &dims,
-            edges: &gedges,
-            clusters: &[],
-            spacing: Spacing {
-                node: 40.0,
-                rank: 40.0,
-                edge: 20.0,
-                cluster_padding: 0.0,
-                title_gap: 0.0,
-                margin: 12.0,
-            },
-            extent: &|_, w, h, vertical, _, _| if vertical { h / 2.0 } else { w / 2.0 },
-        })
+    let placed = if elk_layout {
+        elk_placement(diagram, &nodes, &edges)
     } else {
-        dagre_geometry(
+        None
+    }
+    .unwrap_or_else(|| {
+        let mut geometry = dagre_geometry(
             diagram.direction,
             &dims,
             &gedges,
             number(state("nodeSpacing"), 50.0, 0.0),
             number(state("rankSpacing"), 50.0, 0.0),
-        )
-    };
-    for (j, e) in edges.iter().enumerate() {
-        if geometry.label_rects[j].is_none() {
-            if let Some(points) = geometry.polylines[j].as_ref() {
-                if let Some(&c) = points.get(points.len() / 2) {
-                    geometry.label_rects[j] = Some(Rect::around(c, e.label.width, e.label.height));
+        );
+        for (j, e) in edges.iter().enumerate() {
+            if geometry.label_rects[j].is_none() {
+                if let Some(points) = geometry.polylines[j].as_ref() {
+                    if let Some(&c) = points.get(points.len() / 2) {
+                        geometry.label_rects[j] =
+                            Some(Rect::around(c, e.label.width, e.label.height));
+                    }
                 }
             }
         }
-    }
+        Placement {
+            centers: geometry.node_rects.iter().map(|r| r.center()).collect(),
+            polylines: geometry.polylines.clone(),
+            // The label box is the label rounded up; Mermaid centres the
+            // label on the box's top left corner plus its own half size.
+            label_centers: geometry
+                .label_rects
+                .iter()
+                .zip(&edges)
+                .map(|(r, e)| {
+                    r.map(|rect| Point {
+                        x: rect.x + e.label.width / 2.0,
+                        y: rect.y + e.label.height / 2.0,
+                    })
+                })
+                .collect(),
+            data: None,
+        }
+    });
 
     // Paint.
     let mut dom = doc::root(id);
@@ -1616,15 +1832,16 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
         ));
     }
     for (i, node) in nodes.iter().enumerate() {
-        let rect = geometry.node_rects[i];
-        let c = rect.center();
+        let c = placed.centers[i];
         bounds.add(c.x - node.width / 2.0, c.y - node.height / 2.0);
         bounds.add(c.x + node.width / 2.0, c.y + node.height / 2.0);
         draw_node(&mut dom, nodes_g, &ctx, id, node, i, c);
     }
+    let mut rendered = Vec::new();
+    let mut rendered_nodes = Vec::new();
     for (j, e) in edges.iter().enumerate() {
         let edge_id = format!("{}-{}-{}", nodes[e.from].name, nodes[e.to].name, e.counter);
-        let Some(points) = geometry.polylines[j].clone() else {
+        let Some(points) = placed.polylines[j].clone() else {
             continue;
         };
         for p in &points {
@@ -1650,18 +1867,16 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
             }
         );
         let d = rounded_path(&points);
+        let path_style;
         if look == "handDrawn" {
-            dom.attr(path, "d", d)
+            path_style = styles.iter().fold(String::new(), |a, s| a + ";" + s);
+            dom.attr(path, "d", d.clone())
                 .attr(path, "stroke", "#000")
                 .attr(path, "stroke-width", "1")
                 .attr(path, "fill", "none")
                 .attr(path, "id", format!("{id}-{edge_id}"))
                 .attr(path, "class", class)
-                .attr(
-                    path,
-                    "style",
-                    styles.iter().fold(String::new(), |a, s| a + ";" + s),
-                );
+                .attr(path, "style", path_style.clone());
         } else {
             let joined = styles.iter().fold(String::new(), |a, s| a + s + ";");
             let mut style = format!(
@@ -1669,7 +1884,7 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
                 styles.iter().fold(String::new(), |a, s| a + ";" + s)
             );
             if neo {
-                let len = total_length(rounded_length(&points));
+                let len = f64::from(crate::flowchart::path_length::total_length(&d));
                 let dash = if contains {
                     format!("0 0 {} 0", js_num(len))
                 } else {
@@ -1678,7 +1893,8 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
                 };
                 style = format!("stroke-dasharray: {dash}; stroke-dashoffset: 0;{style}");
             }
-            dom.attr(path, "d", d)
+            path_style = style.clone();
+            dom.attr(path, "d", d.clone())
                 .attr(path, "id", format!("{id}-{edge_id}"))
                 .attr(path, "class", class)
                 .attr(path, "style", style);
@@ -1705,13 +1921,14 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
                 format!("url(#{id}_requirement-requirement_arrowEnd)"),
             );
         }
-        if let Some(rect) = geometry.label_rects[j] {
-            // ELK's label box is the label rounded up; Mermaid centres the
-            // label on the box's top left corner plus its own half size.
-            let c = Point {
-                x: rect.x + e.label.width / 2.0,
-                y: rect.y + e.label.height / 2.0,
-            };
+        rendered.push(RenderedEdgePath {
+            id: edge_id.clone(),
+            data_points: Some(points.iter().map(|p| P::new(p.x, p.y)).collect()),
+            d,
+            style: path_style,
+        });
+        rendered_nodes.push(path);
+        if let Some(c) = placed.label_centers[j] {
             bounds.add(c.x - e.label.width / 2.0, c.y - e.label.height / 2.0);
             bounds.add(c.x + e.label.width / 2.0, c.y + e.label.height / 2.0);
             dom.attr(
@@ -1719,6 +1936,19 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
                 "transform",
                 format!("translate({}, {})", js_num(c.x), js_num(c.y)),
             );
+        }
+    }
+
+    // `applyElkLineJumps`, once every edge is drawn.
+    if let Some(data) = &placed.data {
+        for hop in apply_elk_line_jumps(data, &rendered) {
+            let path = rendered_nodes[hop.path];
+            if let Some((s, e)) = hop.dasharray {
+                let len = hop_path_length(&hop.d);
+                let style = rewrite_dasharray_style(&rendered[hop.path].style, len, s, e);
+                dom.attr(path, "style", style);
+            }
+            dom.attr(path, "d", hop.d);
         }
     }
 
