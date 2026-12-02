@@ -1,392 +1,901 @@
-use super::geometry::{layout, Rect};
-use super::theme::palette;
-use super::{Node, Treemap};
+//! Mermaid 12.3's treemap renderer (`diagrams/treemap/renderer.ts`), ported
+//! step by step: same DOM order, attribute order and number arithmetic.
+
+use super::geometry::{breadth_first, layout, pre_order, HNode};
+use super::Treemap;
 use crate::config::Value;
-use crate::svg::{esc, num, resource_id, safe_css_value};
-use crate::text::{arial_width, trebuchet_width, FontStyle};
+use crate::doc;
+use crate::dom::{js_num, normalize_color, Dom};
+use crate::styles::{fill_with, stylesheet, user_styles, StyleOptions};
+use crate::text::{arial_bbox_width, arial_width, FontStyle};
+use crate::theme::{Theme, V};
 use crate::RenderOptions;
-use std::collections::{BTreeMap, VecDeque};
-use std::fmt::Write;
+use std::collections::HashMap;
 
-const HEADER_HEIGHT: f64 = 25.0;
+const SECTION_HEADER_HEIGHT: f64 = 25.0;
 
-/// Renders weighted, nested treemap rectangles.
+const STYLES: &str = r#"
+  .treemapNode.section {
+    stroke: ${options.sectionStrokeColor};
+    stroke-width: ${options.sectionStrokeWidth};
+    fill: ${options.sectionFillColor};
+  }
+  .treemapNode.leaf {
+    stroke: ${options.leafStrokeColor};
+    stroke-width: ${options.leafStrokeWidth};
+    fill: ${options.leafFillColor};
+  }
+  .treemapLabel {
+    fill: ${labelColor};
+    font-size: ${options.labelFontSize};
+  }
+  .treemapValue {
+    fill: ${valueColor};
+    font-size: ${options.valueFontSize};
+  }
+  .treemapTitle {
+    fill: ${titleColor};
+    font-size: ${options.titleFontSize};
+  }
+  "#;
+
+/// d3's `scaleOrdinal` with an implicit domain.
+struct Ordinal {
+    range: Vec<V>,
+    index: HashMap<String, usize>,
+}
+
+impl Ordinal {
+    fn new(range: Vec<V>) -> Self {
+        Ordinal {
+            range,
+            index: HashMap::new(),
+        }
+    }
+    fn get(&mut self, key: &str) -> V {
+        let n = self.index.len();
+        let i = *self.index.entry(key.to_string()).or_insert(n);
+        self.range[i % self.range.len()].clone()
+    }
+}
+
+/// An inline `style` attribute as Chromium keeps it: the source text until
+/// the CSS object model changes it, then its serialization.
+struct InlineStyle {
+    raw: String,
+    decls: Option<Vec<(String, String, bool)>>,
+    dirty: bool,
+}
+
+impl InlineStyle {
+    fn new(raw: String) -> Self {
+        InlineStyle {
+            raw,
+            decls: None,
+            dirty: false,
+        }
+    }
+
+    fn parsed(&mut self) -> &mut Vec<(String, String, bool)> {
+        if self.decls.is_none() {
+            let mut list: Vec<(String, String, bool)> = Vec::new();
+            for part in self.raw.split(';') {
+                let Some((k, v)) = part.split_once(':') else {
+                    continue;
+                };
+                let name = k.trim().to_ascii_lowercase();
+                let mut value = v.trim();
+                let mut important = false;
+                if let Some(i) = value.to_ascii_lowercase().rfind("!important") {
+                    if value[i + "!important".len()..].trim().is_empty() {
+                        important = true;
+                        value = value[..i].trim_end();
+                    }
+                }
+                if name.is_empty() || value.is_empty() {
+                    continue;
+                }
+                list.push((name, css_value(value), important));
+            }
+            // Chromium keeps the last declaration of each property, the
+            // important ones after the others.
+            let mut out = Vec::new();
+            for important in [false, true] {
+                for (i, d) in list.iter().enumerate() {
+                    if d.2 != important {
+                        continue;
+                    }
+                    let later = list[i + 1..].iter().any(|e| e.0 == d.0 && e.2 == d.2)
+                        || (!important && list.iter().any(|e| e.0 == d.0 && e.2));
+                    if !later {
+                        out.push(d.clone());
+                    }
+                }
+            }
+            self.decls = Some(out);
+        }
+        self.decls.as_mut().expect("parsed")
+    }
+
+    fn get(&mut self, name: &str) -> Option<String> {
+        self.parsed()
+            .iter()
+            .find(|d| d.0 == name)
+            .map(|d| d.1.clone())
+    }
+
+    /// `style.setProperty(name, value)`.
+    fn set(&mut self, name: &str, value: &str) {
+        let value = css_value(value);
+        let decls = self.parsed();
+        match decls.iter_mut().find(|d| d.0 == name) {
+            Some(d) if d.1 == value && !d.2 => return,
+            Some(d) => {
+                d.1 = value;
+                d.2 = false;
+            }
+            None => decls.push((name.to_string(), value, false)),
+        }
+        self.dirty = true;
+    }
+
+    fn text(&self) -> String {
+        if !self.dirty {
+            return self.raw.clone();
+        }
+        let decls = self.decls.as_ref().expect("parsed");
+        decls
+            .iter()
+            .map(|(k, v, i)| format!("{k}: {v}{};", if *i { " !important" } else { "" }))
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+}
+
+/// A declaration value as the CSS object model serializes it.
+fn css_value(v: &str) -> String {
+    let v = v.trim();
+    // Chromium keeps color keywords and serializes hex colors as `rgb()`.
+    match v.starts_with('#') {
+        true => normalize_color(v).unwrap_or_else(|| v.to_string()),
+        false => v.to_string(),
+    }
+}
+
+/// `styles2String({ cssCompiledStyles })`: `(labelStyles, nodeStyles,
+/// borderStyles)`.
+fn styles2string(styles: Option<&[String]>) -> (String, String, Vec<String>) {
+    let mut map: Vec<(String, Option<String>)> = Vec::new();
+    for s in styles.unwrap_or_default() {
+        let mut parts = s.split(':');
+        let key = parts.next().unwrap_or_default().trim().to_string();
+        let value = parts.next().map(|v| v.trim().to_string());
+        match map.iter_mut().find(|(k, _)| *k == key) {
+            Some(slot) => slot.1 = value,
+            None => map.push((key, value)),
+        }
+    }
+    let (mut label, mut node, mut border) = (Vec::new(), Vec::new(), Vec::new());
+    for (k, v) in map {
+        let joined = format!("{k}:{} !important", v.unwrap_or_default());
+        if is_label_style(&k) {
+            label.push(joined);
+        } else {
+            if k.contains("stroke") {
+                border.push(joined.clone());
+            }
+            node.push(joined);
+        }
+    }
+    (label.join(";"), node.join(";"), border)
+}
+
+fn is_label_style(key: &str) -> bool {
+    matches!(
+        key,
+        "color"
+            | "font-size"
+            | "font-family"
+            | "font-weight"
+            | "font-style"
+            | "text-decoration"
+            | "text-align"
+            | "text-transform"
+            | "line-height"
+            | "letter-spacing"
+            | "word-spacing"
+            | "text-shadow"
+            | "text-overflow"
+            | "white-space"
+            | "word-wrap"
+            | "word-break"
+            | "overflow-wrap"
+            | "hyphens"
+    )
+}
+
+/// `getComputedTextLength()` of a line in Arial (the Trebuchet fallback).
+fn text_length(text: &str, size: f64, bold: bool) -> f64 {
+    let style = if bold {
+        FontStyle::Bold
+    } else {
+        FontStyle::Regular
+    };
+    let collapsed = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    arial_width(&collapsed, size, style)
+}
+
+/// JavaScript's `parseInt(s, 10)` / `parseFloat(s)` of a CSS length.
+fn parse_px(s: &str) -> f64 {
+    let t = s.trim_start();
+    let end = t
+        .find(|c: char| !(c.is_ascii_digit() || c == '.' || c == '-' || c == '+'))
+        .unwrap_or(t.len());
+    t[..end].parse().unwrap_or(f64::NAN)
+}
+
+struct Bounds {
+    x0: f64,
+    y0: f64,
+    x1: f64,
+    y1: f64,
+}
+
+impl Bounds {
+    fn add(&mut self, x0: f64, y0: f64, x1: f64, y1: f64) {
+        self.x0 = self.x0.min(x0);
+        self.y0 = self.y0.min(y0);
+        self.x1 = self.x1.max(x1);
+        self.y1 = self.y1.max(y1);
+    }
+}
+
+/// Renders a treemap like Mermaid 12.3.
 pub fn render(chart: &Treemap, options: &RenderOptions) -> String {
     let config = &chart.config;
-    let number = |key, default| {
-        config
-            .lookup("treemap", key)
-            .and_then(Value::as_f64)
-            .filter(|value| (0.0..=10_000.0).contains(value))
-            .unwrap_or(default)
+    let raw = config.raw.as_ref();
+    let setting = |key: &str| raw.and_then(|r| r.path(&format!("treemap.{key}")));
+    let num = |key: &str| setting(key).and_then(Value::as_f64);
+    let flag = |key: &str, default: bool| setting(key).and_then(Value::as_bool).unwrap_or(default);
+    let inner_padding = num("padding").unwrap_or(10.0);
+    let title = chart.title.as_deref().filter(|t| !t.is_empty());
+    let theme = Theme::resolve(config, "treemap");
+    let id = options.id_prefix.as_str();
+    let svg_id = format!("#{id}");
+    let style_options = StyleOptions {
+        theme: &theme,
+        look: config.look.as_deref().unwrap_or("classic"),
+        svg_id: &svg_id,
     };
-    let flag = |key| {
-        config
-            .lookup("treemap", key)
-            .and_then(Value::as_bool)
-            .unwrap_or(true)
-    };
-    let value_format = config
-        .lookup("treemap", "valueFormat")
-        .and_then(Value::as_str)
-        .unwrap_or(",");
-    let width = 10.0 * number("nodeWidth", 100.0);
-    let height = 10.0 * number("nodeHeight", 40.0);
-    let padding = number("diagramPadding", 8.0);
-    let title = chart.title.as_deref().filter(|title| !title.is_empty());
+
     let title_height = if title.is_some() { 30.0 } else { 0.0 };
-    let show_values = flag("showValues");
-    let tiles = layout(&chart.nodes, width, height, number("padding", 10.0));
-    let mut sections = Vec::new();
-    let mut queue = VecDeque::from([0]);
-    while let Some(index) = queue.pop_front() {
-        if !tiles[index].children.is_empty() {
-            sections.push(index);
-            queue.extend(tiles[index].children.iter().copied());
-        }
-    }
-    let mut leaves = Vec::new();
-    let mut stack = vec![0];
-    while let Some(index) = stack.pop() {
-        if tiles[index].children.is_empty() {
-            leaves.push(index);
-        } else {
-            stack.extend(tiles[index].children.iter().rev().copied());
-        }
-    }
-    let name = |index: usize| {
-        index
-            .checked_sub(1)
-            .map(|index| chart.nodes[index].name.as_str())
-            .unwrap_or("")
-    };
-    let node = |index: usize| index.checked_sub(1).map(|index| &chart.nodes[index]);
-    let vars = config
-        .raw
-        .as_ref()
-        .and_then(|raw| raw.get("themeVariables"));
-    let color = |key: &str| {
-        vars.and_then(|vars| vars.get(key))
-            .and_then(Value::as_str)
-            .and_then(safe_css_value)
-    };
-    let [fills, strokes, labels] = palette(config.theme.as_deref().unwrap_or("default"));
-    let mut section_colors = BTreeMap::new();
-    let mut label_colors = BTreeMap::new();
-    for &id in &sections {
-        let count = section_colors.len();
-        section_colors.entry(name(id)).or_insert(count);
-        if id != 0 {
-            let count = label_colors.len();
-            label_colors.entry(name(id)).or_insert(count);
-        }
-    }
-    for &id in &leaves {
-        let count = label_colors.len();
-        label_colors.entry(name(id)).or_insert(count);
-    }
-    let section_color = |id, is_stroke| {
-        let count = section_colors.get(name(id)).copied().unwrap_or(0) % 13;
-        if count == 0 {
-            return "transparent";
-        }
-        let key = if is_stroke { "cScalePeer" } else { "cScale" };
-        let default = if is_stroke {
-            strokes[count - 1]
-        } else {
-            fills[count - 1]
-        };
-        color(&format!("{key}{}", count - 1)).unwrap_or(default)
-    };
-    let label_color = |id| {
-        let count = label_colors.get(name(id)).copied().unwrap_or(0) % 12;
-        color(&format!("cScaleLabel{count}")).unwrap_or(labels[count])
-    };
-    let theme_style = vars.and_then(|vars| vars.get("treemap"));
-    let title_color = theme_style
-        .and_then(|v| v.get("titleColor"))
+    // Mermaid's defaults: nodeWidth 100, nodeHeight 40.
+    let width = num("nodeWidth")
+        .filter(|&w| w != 0.0 && !w.is_nan())
+        .map_or(1000.0, |w| w * 10.0);
+    let height = num("nodeHeight")
+        .filter(|&h| h != 0.0 && !h.is_nan())
+        .map_or(400.0, |h| h * 10.0);
+    let svg_width = width;
+    let svg_height = height + title_height;
+    let use_max_width = flag("useMaxWidth", true);
+
+    let mut dom = doc::root(id);
+    dom.attr(
+        Dom::ROOT,
+        "viewBox",
+        format!("0 0 {} {}", js_num(svg_width), js_num(svg_height)),
+    );
+    doc::configure_size(
+        &mut dom,
+        js_num(svg_height),
+        js_num(svg_width),
+        use_max_width,
+    );
+
+    let value_format = setting("valueFormat")
         .and_then(Value::as_str)
-        .and_then(safe_css_value)
-        .or_else(|| color("titleColor"))
-        .unwrap_or("#333");
-    let title_size = theme_style
-        .and_then(|v| v.get("titleFontSize"))
-        .and_then(Value::as_f64)
-        .filter(|v| (1.0..=300.0).contains(v))
-        .unwrap_or(14.0);
-    let font = vars
-        .and_then(|v| v.get("fontFamily"))
-        .and_then(Value::as_str)
-        .unwrap_or("\"trebuchet ms\",verdana,arial,sans-serif");
-    let style = |node: Option<&Node>| {
-        node.and_then(|n| n.class.as_deref())
-            .and_then(|name| chart.classes.get(name))
+        .filter(|s| !s.is_empty())
+        .unwrap_or(",")
+        .to_string();
+    let format = |v: f64| format_value(v, &value_format);
+
+    let scale = |prefix: &str, first: Option<&str>| {
+        let mut range: Vec<V> = first.map(V::str).into_iter().collect();
+        range.extend((0..12).map(|i| theme.get(&format!("{prefix}{i}"))));
+        Ordinal::new(range)
     };
-    let id_prefix = resource_id(&options.id_prefix);
-    let mut content = String::new();
-    let mut bounds = None::<Rect>;
+    let mut color_scale = scale("cScale", Some("transparent"));
+    let mut color_scale_peer = scale("cScalePeer", Some("transparent"));
+    let mut color_scale_label = scale("cScaleLabel", None);
+
+    let mut bounds: Option<Bounds> = None;
+    let mut include = |x0: f64, y0: f64, x1: f64, y1: f64| match &mut bounds {
+        Some(b) => b.add(x0, y0, x1, y1),
+        None => bounds = Some(Bounds { x0, y0, x1, y1 }),
+    };
+
     if let Some(title) = title {
-        let span = trebuchet_width(title, title_size);
-        let _ = write!(
-            content,
-            r#"<text class="treemapTitle" x="{}" y="15" text-anchor="middle" dominant-baseline="middle" font-size="{}" fill="{}">{}</text>"#,
-            num(width / 2.0),
-            num(title_size),
-            esc(title_color),
-            esc(title)
-        );
+        let t = dom.append(Dom::ROOT, "text");
+        dom.num(t, "x", svg_width / 2.0)
+            .num(t, "y", title_height / 2.0)
+            .attr(t, "class", "treemapTitle")
+            .attr(t, "text-anchor", "middle")
+            .attr(t, "dominant-baseline", "middle")
+            .text(t, title.to_string());
+        let w = arial_bbox_width(title, 14.0);
+        // Chromium's box of a 14px Liberation Sans line centered on y = 15.
+        let top = title_height / 2.0 - 9.296875;
         include(
-            &mut bounds,
-            Rect {
-                x0: (width - span) / 2.0,
-                y0: 15.0 - title_size / 2.0,
-                x1: (width + span) / 2.0,
-                y1: 15.0 + title_size / 2.0,
-            },
+            svg_width / 2.0 - w / 2.0,
+            top,
+            svg_width / 2.0 + w / 2.0,
+            top + 16.0,
         );
     }
-    let _ = write!(
-        content,
-        r#"<g class="treemapContainer" transform="translate(0, {})">"#,
-        num(title_height)
-    );
-    for (position, &id) in sections.iter().enumerate() {
-        if id == 0 {
-            continue;
-        }
-        let tile = &tiles[id];
-        let rect = tile.rect;
-        let width = rect.width();
-        let height = rect.height();
-        let style = style(node(id));
-        let fill = ink(style, "fill").unwrap_or_else(|| section_color(id, false));
-        let stroke = ink(style, "stroke").unwrap_or_else(|| section_color(id, true));
-        let border = ink(style, "stroke-width").unwrap_or("2");
-        let label = ink(style, "color").unwrap_or_else(|| label_color(id));
-        let clip = format!("clip-section-{id_prefix}-{position}");
-        let _ = write!(
-            content,
-            r#"<g class="treemapSection" transform="translate({},{})"><rect class="treemapSectionHeader" width="{}" height="25" fill="none"/><rect class="treemapSection section{position}" width="{}" height="{}" fill="{}" fill-opacity="0.6" stroke="{}" stroke-width="{}" stroke-opacity="0.4"/><clipPath id="{clip}"><rect width="{}" height="25"/></clipPath>"#,
-            num(rect.x0),
-            num(rect.y0),
-            num(width),
-            num(width),
-            num(height),
-            esc(fill),
-            esc(stroke),
-            esc(border),
-            num((width - 12.0).max(0.0))
-        );
-        let label_width = (width
-            - if show_values && tile.total > 0.0 {
-                56.0
-            } else {
-                12.0
-            })
-        .max(15.0);
-        let label_text = truncate(name(id), label_width);
-        let _ = write!(
-            content,
-            r#"<text class="treemapSectionLabel" x="6" y="12.5" dominant-baseline="middle" font-weight="bold" font-size="12" clip-path="url(#{clip})" fill="{}">{}</text>"#,
-            esc(label),
-            esc(&label_text)
-        );
-        if show_values && tile.total > 0.0 {
-            let _ = write!(
-                content,
-                r#"<text class="treemapSectionValue" x="{}" y="12.5" text-anchor="end" dominant-baseline="middle" font-size="10" font-style="italic" fill="{}">{}</text>"#,
-                num(width - 10.0),
-                esc(label),
-                esc(&format_value(tile.total, value_format))
-            );
-        }
-        content.push_str("</g>");
-        include(
-            &mut bounds,
-            shift_rect(
-                Rect {
-                    y1: rect.y1.max(rect.y0 + HEADER_HEIGHT),
-                    ..rect
-                },
-                title_height,
-            ),
-        );
-    }
-    let complex = leaves.len() > 20;
-    let (base_label, min_label, base_value, min_value, gap, margin, threshold) = if complex {
-        (16.0, 4.0, 14.0, 4.0, 1.0, 2.0, 8.0)
-    } else {
-        (38.0, 8.0, 28.0, 6.0, 2.0, 4.0, 10.0)
+
+    let g = dom.append(Dom::ROOT, "g");
+    dom.attr(
+        g,
+        "transform",
+        format!("translate(0, {})", js_num(title_height)),
+    )
+    .attr(g, "class", "treemapContainer");
+
+    let h = layout(&chart.nodes, width, height, inner_padding);
+    let name = |n: &HNode| n.data.map_or("", |d| chart.nodes[d].name.as_str());
+    let class_styles = |n: &HNode| -> Option<Vec<String>> {
+        let sel = n.data.and_then(|d| chart.nodes[d].class.as_deref())?;
+        let styles = chart
+            .classes
+            .iter()
+            .find(|(c, _)| c == sel)
+            .map(|(_, s)| s.clone())
+            .unwrap_or_default();
+        (!styles.is_empty()).then_some(styles)
     };
-    for (position, &id) in leaves.iter().enumerate() {
-        if id == 0 {
+    let show_values = setting("showValues").and_then(Value::as_bool) != Some(false);
+
+    // Sections (branch nodes, breadth first).
+    let branches: Vec<usize> = breadth_first(&h)
+        .into_iter()
+        .filter(|&i| !h[i].children.is_empty())
+        .collect();
+    let groups: Vec<_> = branches
+        .iter()
+        .map(|&i| {
+            let s = dom.append(g, "g");
+            dom.attr(s, "class", "treemapSection").attr(
+                s,
+                "transform",
+                format!("translate({},{})", js_num(h[i].x0), js_num(h[i].y0)),
+            );
+            s
+        })
+        .collect();
+    for (k, &i) in branches.iter().enumerate() {
+        let n = &h[i];
+        let r = dom.append(groups[k], "rect");
+        dom.num(r, "width", n.x1 - n.x0)
+            .num(r, "height", SECTION_HEADER_HEIGHT)
+            .attr(r, "class", "treemapSectionHeader")
+            .attr(r, "fill", "none")
+            .attr(r, "fill-opacity", "0.6")
+            .attr(r, "stroke-width", "0.6")
+            .attr(r, "style", if n.depth == 0 { "display: none;" } else { "" });
+        if n.depth != 0 {
+            include(n.x0, n.y0 + title_height, n.x1, n.y0 + title_height + 25.0);
+        }
+    }
+    for (k, &i) in branches.iter().enumerate() {
+        let n = &h[i];
+        let c = dom.append(groups[k], "clipPath");
+        dom.attr(c, "id", format!("clip-section-{id}-{k}"));
+        let r = dom.append(c, "rect");
+        dom.num(r, "width", (n.x1 - n.x0 - 12.0).max(0.0))
+            .num(r, "height", SECTION_HEADER_HEIGHT);
+    }
+    let rects: Vec<_> = branches
+        .iter()
+        .enumerate()
+        .map(|(k, &i)| {
+            let n = &h[i];
+            let r = dom.append(groups[k], "rect");
+            dom.num(r, "width", n.x1 - n.x0)
+                .num(r, "height", n.y1 - n.y0)
+                .attr(r, "class", format!("treemapSection section{k}"));
+            r
+        })
+        .collect();
+    let set_color = |dom: &mut Dom, el, attr: &'static str, v: V| {
+        if !v.is_nullish() {
+            dom.attr(el, attr, v.to_js_string());
+        }
+    };
+    for (k, &i) in branches.iter().enumerate() {
+        let v = color_scale.get(name(&h[i]));
+        set_color(&mut dom, rects[k], "fill", v);
+        dom.attr(rects[k], "fill-opacity", "0.6");
+    }
+    for (k, &i) in branches.iter().enumerate() {
+        let v = color_scale_peer.get(name(&h[i]));
+        set_color(&mut dom, rects[k], "stroke", v);
+    }
+    for (k, &i) in branches.iter().enumerate() {
+        let n = &h[i];
+        dom.attr(rects[k], "stroke-width", "2")
+            .attr(rects[k], "stroke-opacity", "0.4");
+        let style = if n.depth == 0 {
+            "display: none;".to_string()
+        } else {
+            let (_, node, border) = styles2string(class_styles(n).as_deref());
+            format!("{node};{}", border.join(";"))
+        };
+        dom.attr(rects[k], "style", style);
+        if n.depth != 0 {
+            include(n.x0, n.y0 + title_height, n.x1, n.y1 + title_height);
+        }
+    }
+    // Section labels.
+    let labels: Vec<_> = branches
+        .iter()
+        .enumerate()
+        .map(|(k, &i)| {
+            let n = &h[i];
+            let t = dom.append(groups[k], "text");
+            dom.attr(t, "class", "treemapSectionLabel")
+                .attr(t, "x", "6")
+                .num(t, "y", SECTION_HEADER_HEIGHT / 2.0)
+                .attr(t, "dominant-baseline", "middle")
+                .text(t, if n.depth == 0 { "" } else { name(n) }.to_string());
+            t
+        })
+        .collect();
+    for (k, &i) in branches.iter().enumerate() {
+        let n = &h[i];
+        dom.attr(labels[k], "font-weight", "bold").attr(
+            labels[k],
+            "clip-path",
+            format!("url(#clip-section-{id}-{k})"),
+        );
+        let style = if n.depth == 0 {
+            "display: none;".to_string()
+        } else {
+            let color = color_scale_label.get(name(n)).to_js_string();
+            let (label, _, _) = styles2string(class_styles(n).as_deref());
+            format!(
+                "dominant-baseline: middle; font-size: 12px; fill:{color}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;{}",
+                label.replacen("color:", "fill:", 1)
+            )
+        };
+        dom.attr(labels[k], "style", style);
+    }
+    for (k, &i) in branches.iter().enumerate() {
+        let n = &h[i];
+        if n.depth == 0 {
             continue;
         }
-        let tile = &tiles[id];
-        let rect = tile.rect;
-        let style = style(node(id));
-        let fill = ink(style, "fill").unwrap_or_else(|| section_color(tile.parent, false));
-        let stroke = ink(style, "stroke").unwrap_or_else(|| section_color(tile.parent, false));
-        let border = ink(style, "stroke-width").unwrap_or("3");
-        let label = ink(style, "color").unwrap_or_else(|| label_color(id));
-        let class = node(id)
-            .and_then(|node| node.class.as_deref())
-            .unwrap_or("");
-        let width = rect.width();
-        let height = rect.height();
-        let clip = format!("clip-{id_prefix}-{position}");
-        let _ = write!(
-            content,
-            r#"<g class="treemapNode treemapLeafGroup leaf{position} {}" transform="translate({},{})"><rect class="treemapLeaf" width="{}" height="{}" fill="{}" fill-opacity="0.3" stroke="{}" stroke-width="{}"/><clipPath id="{clip}"><rect width="{}" height="{}"/></clipPath>"#,
-            esc(class),
-            num(rect.x0),
-            num(rect.y0),
-            num(width),
-            num(height),
-            esc(fill),
-            esc(stroke),
-            esc(border),
-            num((width - 4.0).max(0.0)),
-            num((height - 4.0).max(0.0))
-        );
-        let available_width = width - 2.0 * margin;
-        let available_height = height - 2.0 * margin;
-        let value_size = |label: f64| (label * 0.6).round().clamp(min_value, base_value);
-        let mut size = ink(style, "font-size")
-            .and_then(|s| s.trim_end_matches("px").parse::<f64>().ok())
-            .filter(|s| (1.0..=300.0).contains(s))
-            .unwrap_or(base_label);
-        while size > min_label
-            && (trebuchet_width(name(id), size) > available_width
-                || size + gap + value_size(size) > available_height)
-        {
-            size -= 1.0;
+        let original = name(n);
+        let total = n.x1 - n.x0;
+        let space = if show_values && n.value != 0.0 && !n.value.is_nan() {
+            total - 10.0 - 30.0 - 10.0 - 6.0
+        } else {
+            total - 6.0 - 6.0
+        };
+        let available = space.max(15.0);
+        let length = |s: &str| text_length(s, 12.0, true);
+        let mut shown = original.to_string();
+        if length(original) > available {
+            let units: Vec<u16> = original.encode_utf16().collect();
+            let mut len = units.len();
+            while len > 0 {
+                len -= 1;
+                if len == 0 {
+                    shown = "...".into();
+                    if length(&shown) > available {
+                        shown.clear();
+                    }
+                    break;
+                }
+                shown = String::from_utf16_lossy(&units[..len]) + "...";
+                if length(&shown) <= available {
+                    break;
+                }
+            }
         }
-        let visible = available_width >= threshold
-            && available_height >= threshold
-            && size >= min_label
-            && (complex || trebuchet_width(name(id), size) <= available_width);
-        let hidden = if !visible { r#" display="none""# } else { "" };
-        let _ = write!(
-            content,
-            r#"<text class="treemapLabel" x="{}" y="{}" text-anchor="middle" dominant-baseline="middle" font-size="{}" clip-path="url(#{clip})" fill="{}"{hidden}>{}</text>"#,
-            num(width / 2.0),
-            num(height / 2.0),
-            num(size),
-            esc(label),
-            esc(name(id))
-        );
-        if show_values {
-            let text = if tile.total > 0.0 {
-                format_value(tile.total, value_format)
-            } else {
-                String::new()
-            };
-            let value_size = value_size(size);
-            let y = height / 2.0 + size / 2.0 + gap;
-            let hidden = if !visible
-                || y + value_size > height - 4.0
-                || trebuchet_width(&text, value_size) > available_width
-            {
-                r#" display="none""#
-            } else {
-                ""
-            };
-            let _ = write!(
-                content,
-                r#"<text class="treemapValue" x="{}" y="{}" text-anchor="middle" dominant-baseline="hanging" font-size="{}" clip-path="url(#{clip})" fill="{}"{hidden}>{}</text>"#,
-                num(width / 2.0),
-                num(y),
-                num(value_size),
-                esc(label),
-                esc(&text)
+        let w = arial_bbox_width(&shown, 12.0);
+        if !shown.is_empty() {
+            include(
+                n.x0 + 6.0,
+                n.y0 + title_height,
+                n.x0 + 6.0 + w,
+                n.y0 + title_height,
             );
         }
-        content.push_str("</g>");
-        include(&mut bounds, shift_rect(rect, title_height));
+        dom.text(labels[k], shown);
     }
-    content.push_str("</g>");
-    let bounds = bounds.unwrap_or_default();
-    let svg_width = (bounds.width() + padding * 2.0).max(1.0);
-    let svg_height = (bounds.height() + padding * 2.0).max(1.0);
-    let mut svg = format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" id="{}" class="flowchart" role="graphics-document document" aria-roledescription="treemap" viewBox="{} {} {} {}" font-family="{}""#,
-        esc(&options.id_prefix),
-        num(bounds.x0 - padding),
-        num(bounds.y0 - padding),
-        num(svg_width),
-        num(svg_height),
-        esc(font)
-    );
-    if flag("useMaxWidth") {
-        let _ = write!(
-            svg,
-            r#" width="100%" style="max-width: {}px;""#,
-            num(svg_width)
-        );
-    } else {
-        let _ = write!(
-            svg,
-            r#" width="{}" height="{}""#,
-            num(svg_width),
-            num(svg_height)
-        );
+    if show_values {
+        let values: Vec<_> = branches
+            .iter()
+            .enumerate()
+            .map(|(k, &i)| {
+                let n = &h[i];
+                let t = dom.append(groups[k], "text");
+                let text = if n.value != 0.0 && !n.value.is_nan() {
+                    format(n.value)
+                } else {
+                    String::new()
+                };
+                dom.attr(t, "class", "treemapSectionValue")
+                    .num(t, "x", n.x1 - n.x0 - 10.0)
+                    .num(t, "y", SECTION_HEADER_HEIGHT / 2.0)
+                    .attr(t, "text-anchor", "end")
+                    .attr(t, "dominant-baseline", "middle")
+                    .text(t, text.clone())
+                    .attr(t, "font-style", "italic");
+                if n.depth != 0 && !text.is_empty() {
+                    let right = n.x1 - 10.0;
+                    let w = arial_bbox_width(&text, 10.0);
+                    include(right - w, n.y0 + title_height, right, n.y0 + title_height);
+                }
+                t
+            })
+            .collect();
+        for (k, &i) in branches.iter().enumerate() {
+            let n = &h[i];
+            let style = if n.depth == 0 {
+                "display: none;".to_string()
+            } else {
+                let color = color_scale_label.get(name(n)).to_js_string();
+                let (label, _, _) = styles2string(class_styles(n).as_deref());
+                format!(
+                    "text-anchor: end; dominant-baseline: middle; font-size: 10px; fill:{color}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;{}",
+                    label.replacen("color:", "fill:", 1)
+                )
+            };
+            dom.attr(values[k], "style", style);
+        }
     }
-    svg.push('>');
-    if let Some(title) = &chart.acc_title {
-        let _ = write!(svg, "<title>{}</title>", esc(title));
-    }
-    if let Some(desc) = &chart.acc_description {
-        let _ = write!(svg, "<desc>{}</desc>", esc(desc));
-    }
-    svg.push_str(&content);
-    svg.push_str("</svg>");
-    svg
-}
 
-fn ink<'a>(style: Option<&'a BTreeMap<String, String>>, property: &str) -> Option<&'a str> {
-    style
-        .and_then(|values| values.get(property))
-        .and_then(|value| safe_css_value(value))
-}
+    // Leaves (pre-order).
+    let leaves: Vec<usize> = pre_order(&h)
+        .into_iter()
+        .filter(|&i| h[i].children.is_empty())
+        .collect();
+    let complex = leaves.len() > 20;
+    let base_label = if complex { 16.0 } else { 38.0 };
+    let base_value = if complex { 14.0 } else { 28.0 };
+    let min_label = if complex { 4.0 } else { 8.0 };
+    let min_value = if complex { 4.0 } else { 6.0 };
+    let label_padding = if complex { 2.0 } else { 4.0 };
+    let min_display = if complex { 8.0 } else { 10.0 };
+    let spacing = if complex { 1.0 } else { 2.0 };
 
-fn include(bounds: &mut Option<Rect>, value: Rect) {
-    *bounds = Some(match *bounds {
-        Some(existing) => Rect {
-            x0: existing.x0.min(value.x0),
-            y0: existing.y0.min(value.y0),
-            x1: existing.x1.max(value.x1),
-            y1: existing.y1.max(value.y1),
-        },
-        None => value,
+    let cells: Vec<_> = leaves
+        .iter()
+        .enumerate()
+        .map(|(k, &i)| {
+            let n = &h[i];
+            let c = dom.append(g, "g");
+            let class = n
+                .data
+                .and_then(|d| chart.nodes[d].class.as_deref())
+                .filter(|c| !c.is_empty())
+                .map_or(String::new(), |c| format!(" {c}"));
+            dom.attr(
+                c,
+                "class",
+                format!("treemapNode treemapLeafGroup leaf{k}{class}x"),
+            )
+            .attr(
+                c,
+                "transform",
+                format!("translate({},{})", js_num(n.x0), js_num(n.y0)),
+            );
+            c
+        })
+        .collect();
+    let parent_name = |n: &HNode| match n.parent {
+        Some(p) => name(&h[p]).to_string(),
+        None => name(n).to_string(),
+    };
+    let leaf_rects: Vec<_> = leaves
+        .iter()
+        .enumerate()
+        .map(|(k, &i)| {
+            let n = &h[i];
+            let r = dom.append(cells[k], "rect");
+            dom.num(r, "width", n.x1 - n.x0)
+                .num(r, "height", n.y1 - n.y0)
+                .attr(r, "class", "treemapLeaf");
+            include(n.x0, n.y0 + title_height, n.x1, n.y1 + title_height);
+            r
+        })
+        .collect();
+    for (k, &i) in leaves.iter().enumerate() {
+        let v = color_scale.get(&parent_name(&h[i]));
+        set_color(&mut dom, leaf_rects[k], "fill", v);
+    }
+    for (k, &i) in leaves.iter().enumerate() {
+        let (_, node, _) = styles2string(class_styles(&h[i]).as_deref());
+        dom.attr(leaf_rects[k], "style", node)
+            .attr(leaf_rects[k], "fill-opacity", "0.3");
+    }
+    for (k, &i) in leaves.iter().enumerate() {
+        let v = color_scale.get(&parent_name(&h[i]));
+        set_color(&mut dom, leaf_rects[k], "stroke", v);
+        dom.attr(leaf_rects[k], "stroke-width", "3");
+    }
+    for (k, &i) in leaves.iter().enumerate() {
+        let n = &h[i];
+        let c = dom.append(cells[k], "clipPath");
+        dom.attr(c, "id", format!("clip-{id}-{k}"));
+        let r = dom.append(c, "rect");
+        dom.num(r, "width", (n.x1 - n.x0 - 4.0).max(0.0)).num(
+            r,
+            "height",
+            (n.y1 - n.y0 - 4.0).max(0.0),
+        );
+    }
+    let mut label_styles = Vec::new();
+    let leaf_labels: Vec<_> = leaves
+        .iter()
+        .enumerate()
+        .map(|(k, &i)| {
+            let n = &h[i];
+            let t = dom.append(cells[k], "text");
+            dom.attr(t, "class", "treemapLabel")
+                .num(t, "x", (n.x1 - n.x0) / 2.0)
+                .num(t, "y", (n.y1 - n.y0) / 2.0);
+            t
+        })
+        .collect();
+    for (k, &i) in leaves.iter().enumerate() {
+        let n = &h[i];
+        let color = color_scale_label.get(name(n)).to_js_string();
+        let (label, _, _) = styles2string(class_styles(n).as_deref());
+        let style = format!(
+            "text-anchor: middle; dominant-baseline: middle; font-size: {}px;fill:{color};{}",
+            js_num(base_label),
+            label.replacen("color:", "fill:", 1)
+        );
+        dom.attr(leaf_labels[k], "style", style.clone());
+        label_styles.push(InlineStyle::new(style));
+    }
+    for (k, &i) in leaves.iter().enumerate() {
+        dom.attr(leaf_labels[k], "clip-path", format!("url(#clip-{id}-{k})"))
+            .text(leaf_labels[k], name(&h[i]).to_string());
+    }
+    let mut label_shown = vec![false; leaves.len()];
+    for (k, &i) in leaves.iter().enumerate() {
+        let n = &h[i];
+        let style = &mut label_styles[k];
+        let node_width = n.x1 - n.x0;
+        let node_height = n.y1 - n.y0;
+        let available_width = node_width - 2.0 * label_padding;
+        let available_height = node_height - 2.0 * label_padding;
+        let text = name(n);
+        if available_width < min_display || available_height < min_display {
+            style.set("display", "none");
+            continue;
+        }
+        let mut size = style
+            .get("font-size")
+            .map_or(f64::NAN, |s| parse_px(&s).trunc());
+        let value_size = |s: f64| (s * 0.6).round().min(base_value).max(min_value);
+        while text_length(text, size, false) > available_width && size > min_label {
+            size -= 1.0;
+            style.set("font-size", &format!("{}px", js_num(size)));
+        }
+        let mut prospective = value_size(size);
+        let mut combined = size + spacing + prospective;
+        while combined > available_height && size > min_label {
+            size -= 1.0;
+            prospective = value_size(size);
+            if prospective < min_value && size == min_label {
+                break;
+            }
+            style.set("font-size", &format!("{}px", js_num(size)));
+            combined = size + spacing + prospective;
+        }
+        style.set("font-size", &format!("{}px", js_num(size)));
+        let hidden = if complex {
+            size < min_label || available_height < min_label
+        } else {
+            text_length(text, size, false) > available_width
+                || size < min_label
+                || available_height < size
+        };
+        if hidden {
+            style.set("display", "none");
+        } else {
+            label_shown[k] = true;
+            let w = arial_bbox_width(text, size);
+            let cx = n.x0 + node_width / 2.0;
+            let cy = n.y0 + title_height + node_height / 2.0;
+            include(cx - w / 2.0, cy, cx + w / 2.0, cy);
+        }
+    }
+    for (k, style) in label_styles.iter().enumerate() {
+        dom.attr(leaf_labels[k], "style", style.text());
+    }
+
+    if show_values {
+        let mut value_styles = Vec::new();
+        let leaf_values: Vec<_> = leaves
+            .iter()
+            .enumerate()
+            .map(|(k, &i)| {
+                let n = &h[i];
+                let t = dom.append(cells[k], "text");
+                dom.attr(t, "class", "treemapValue")
+                    .num(t, "x", (n.x1 - n.x0) / 2.0)
+                    .num(t, "y", (n.y1 - n.y0) / 2.0);
+                t
+            })
+            .collect();
+        for (k, &i) in leaves.iter().enumerate() {
+            let n = &h[i];
+            let color = color_scale_label.get(name(n)).to_js_string();
+            let (label, _, _) = styles2string(class_styles(n).as_deref());
+            let style = format!(
+                "text-anchor: middle; dominant-baseline: hanging; font-size: {}px;fill:{color};{}",
+                js_num(base_value),
+                label.replacen("color:", "fill:", 1)
+            );
+            dom.attr(leaf_values[k], "style", style.clone());
+            value_styles.push(InlineStyle::new(style));
+        }
+        let texts: Vec<String> = leaves
+            .iter()
+            .enumerate()
+            .map(|(k, &i)| {
+                let v = h[i].value;
+                let text = if v != 0.0 && !v.is_nan() {
+                    format(v)
+                } else {
+                    String::new()
+                };
+                dom.attr(leaf_values[k], "clip-path", format!("url(#clip-{id}-{k})"))
+                    .text(leaf_values[k], text.clone());
+                text
+            })
+            .collect();
+        for (k, &i) in leaves.iter().enumerate() {
+            let n = &h[i];
+            let style = &mut value_styles[k];
+            let label_style = &mut label_styles[k];
+            if label_style.get("display").as_deref() == Some("none") {
+                style.set("display", "none");
+                continue;
+            }
+            let final_label = label_style
+                .get("font-size")
+                .map_or(f64::NAN, |s| parse_px(&s));
+            let actual = (final_label * 0.6).round().min(base_value).max(min_value);
+            style.set("font-size", &format!("{}px", js_num(actual)));
+            let center = (n.y1 - n.y0) / 2.0;
+            let top = center + final_label / 2.0 + spacing;
+            dom.num(leaf_values[k], "y", top);
+            let node_width = n.x1 - n.x0;
+            let max_bottom = (n.y1 - n.y0) - 4.0;
+            let available = node_width - 2.0 * label_padding;
+            if text_length(&texts[k], actual, false) > available
+                || top + actual > max_bottom
+                || actual < min_value
+            {
+                style.set("display", "none");
+            } else if !texts[k].is_empty() && label_shown[k] {
+                let w = arial_bbox_width(&texts[k], actual);
+                let cx = n.x0 + node_width / 2.0;
+                let y = n.y0 + title_height + top;
+                include(cx - w / 2.0, y, cx + w / 2.0, y);
+            }
+        }
+        for (k, style) in value_styles.iter().enumerate() {
+            dom.attr(leaf_values[k], "style", style.text());
+        }
+    }
+
+    // setupViewPortForSVG
+    let padding = num("diagramPadding").unwrap_or(8.0);
+    dom.attr(Dom::ROOT, "class", "flowchart");
+    let b = bounds.unwrap_or(Bounds {
+        x0: 0.0,
+        y0: 0.0,
+        x1: 0.0,
+        y1: 0.0,
     });
+    let (bw, bh) = (b.x1 - b.x0 + padding * 2.0, b.y1 - b.y0 + padding * 2.0);
+    doc::configure_size(&mut dom, js_num(bh), js_num(bw), use_max_width);
+    dom.attr(
+        Dom::ROOT,
+        "viewBox",
+        format!(
+            "{} {} {} {}",
+            js_num(b.x0 - padding),
+            js_num(b.y0 - padding),
+            js_num(bw),
+            js_num(bh)
+        ),
+    );
+
+    let treemap_vars = theme.get("treemap");
+    let opt = |key: &str, default: &str| -> String {
+        match treemap_vars.get(key) {
+            v if !v.is_nullish() => v.to_js_string(),
+            _ => default.to_string(),
+        }
+    };
+    let diagram_css = fill_with(STYLES, &mut |expr| match expr {
+        "labelColor" => opt("labelColor", &theme.s("textColor")),
+        "valueColor" => opt("valueColor", &theme.s("textColor")),
+        "titleColor" => opt("titleColor", &theme.s("titleColor")),
+        e => {
+            let key = e.strip_prefix("options.").unwrap_or(e);
+            let default = match key {
+                "sectionStrokeColor" | "leafStrokeColor" => "black",
+                "sectionStrokeWidth" | "leafStrokeWidth" => "1",
+                "sectionFillColor" | "leafFillColor" => "#efefef",
+                "labelFontSize" => "12px",
+                "valueFontSize" => "10px",
+                "titleFontSize" => "14px",
+                _ => "undefined",
+            };
+            opt(key, default)
+        }
+    });
+    let mut user = user_styles(config);
+    for (class, styles) in &chart.classes {
+        if styles.is_empty() {
+            continue;
+        }
+        let decls = class_declarations(styles);
+        for element in ["> *", "span"] {
+            user.push_str(&format!("\n.{class} {element} {{ {decls} }}"));
+        }
+    }
+    let css = stylesheet(&style_options, &diagram_css, &user);
+    doc::finish(
+        dom,
+        id,
+        "treemap",
+        chart.acc_title.as_deref(),
+        chart.acc_description.as_deref(),
+        css,
+    )
 }
 
-fn shift_rect(rect: Rect, dy: f64) -> Rect {
-    Rect {
-        y0: rect.y0 + dy,
-        y1: rect.y1 + dy,
-        ..rect
+/// `cssImportantStyles` as the CSS object model serializes the rule's block.
+fn class_declarations(styles: &[String]) -> String {
+    let block = styles
+        .iter()
+        .map(|s| format!("{s} !important"))
+        .collect::<Vec<_>>()
+        .join(";");
+    let mut style = InlineStyle::new(block);
+    style.parsed();
+    style.dirty = true;
+    let decls = style.decls.as_mut().expect("parsed");
+    // Values that could leave the rule are dropped, as the CSS parser would.
+    for (k, v, _) in decls.iter_mut() {
+        if k == "stroke-dasharray" {
+            // The CSS object model writes dash lists comma separated.
+            *v = v
+                .split(|c: char| c == ',' || c.is_whitespace())
+                .filter(|p| !p.is_empty())
+                .collect::<Vec<_>>()
+                .join(", ");
+        }
     }
+    decls.retain(|(k, v, _)| {
+        !k.contains(|c: char| !(c.is_ascii_alphanumeric() || c == '-'))
+            && !v.contains(['{', '}', '<', '>', '\\', ';'])
+    });
+    style.text()
 }
 
-fn truncate(text: &str, space: f64) -> String {
-    let measure = |text: &str| arial_width(text, 12.0, FontStyle::Bold);
-    if measure(text) <= space {
-        return text.to_owned();
-    }
-    if measure("...") > space {
-        return String::new();
-    }
-    let mut result = text.to_owned();
-    while !result.is_empty() && measure(&result) + measure("...") > space {
-        result.pop();
-    }
-    result.push_str("...");
-    result
-}
-
-fn format_value(value: f64, format: &str) -> String {
+pub(super) fn format_value(value: f64, format: &str) -> String {
     let (symbol, specifier) = match format.strip_prefix('$') {
         Some("0,0") => ("$", ",".to_owned()),
         Some(rest) if rest.contains(',') => {

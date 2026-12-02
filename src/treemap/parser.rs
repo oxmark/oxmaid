@@ -91,31 +91,23 @@ pub fn parse(src: &str) -> Result<Treemap> {
             continue;
         }
         if let Some(rest) = keyword(line_text, "classDef") {
-            let rest = before_comment(rest);
+            // Mermaid's `classDef\s+(\w+)(?:\s+([^\n\r;]*))?;?`, then
+            // `addClass`: `\,` escapes a comma, `,` and `;` separate styles.
             let (name, values) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
-            if !identifier(name) {
+            let name = name.split(';').next().unwrap_or_default();
+            if !identifier(name) || name.len() < 2 {
                 return Err(syntax(line, "invalid style class name"));
             }
-            let properties = tree.classes.entry(name.to_owned()).or_default();
-            let mut value = String::new();
-            let mut escape = false;
-            for ch in values.chars().chain(std::iter::once(';')) {
-                if escape {
-                    value.push(ch);
-                    escape = false;
-                    continue;
-                }
-                match ch {
-                    '\\' => escape = true,
-                    ',' | ';' => {
-                        if let Some((property, contents)) = value.split_once(':') {
-                            properties
-                                .insert(property.trim().to_string(), contents.trim().to_string());
-                        }
-                        value.clear();
-                    }
-                    _ => value.push(ch),
-                }
+            let text = values.trim_start();
+            let text = text.split(';').next().unwrap_or_default();
+            let styles = text
+                .replace("\\,", "\u{0}")
+                .split([',', ';'])
+                .map(|s| s.replace('\u{0}', ","))
+                .collect::<Vec<_>>();
+            match tree.classes.iter_mut().find(|(n, _)| n == name) {
+                Some((_, list)) => list.extend(styles),
+                None => tree.classes.push((name.to_owned(), styles)),
             }
             continue;
         }
@@ -152,6 +144,11 @@ fn node(text: &str) -> std::result::Result<(String, Option<f64>, Option<String>)
     let tail = before_comment(tail).trim();
     let (tail, class) = if let Some((tail, class)) = tail.split_once(":::") {
         let class = class.trim();
+        // The blank before `:::` lexes as an indentation token, which
+        // Mermaid's grammar rejects there.
+        if tail.ends_with(char::is_whitespace) {
+            return Err("unexpected blank before `:::`");
+        }
         if !identifier(class) {
             return Err("invalid node class");
         }
