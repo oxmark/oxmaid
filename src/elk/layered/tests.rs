@@ -102,6 +102,20 @@ fn states_round_trip() {
     eprintln!("round-tripped {checked} states");
 }
 
+/// The name of the greedy switch `LayerSweepCrossingMinimizer` of step `k`,
+/// from the root graph's greedy switch type.
+fn greedy_switch_name(run: &Path, k: usize) -> String {
+    let state = read_json(&run.join(format!("s{k:03}.json")));
+    let ty = state
+        .get("graphs")
+        .and_then(|g| g.get("g0"))
+        .and_then(|g| g.get("props"))
+        .and_then(|p| p.get("org.eclipse.elk.layered.crossingMinimization.greedySwitch.type"))
+        .and_then(Json::as_str)
+        .unwrap_or("TWO_SIDED");
+    format!("LayerSweepCrossingMinimizer({ty}_GREEDY_SWITCH)")
+}
+
 /// Every processor step against the oracle.
 #[test]
 fn processor_steps() {
@@ -135,9 +149,18 @@ fn processor_steps() {
         runs.sort();
         for run in runs {
             let steps = read_json(&run.join("steps.json"));
+            let mut crossmin_seen = 0;
             for step in steps.as_arr() {
                 let k = step.get("step").and_then(Json::as_f64).unwrap() as usize;
-                let pname = step.get("proc").and_then(Json::as_str).unwrap().to_string();
+                let mut pname = step.get("proc").and_then(Json::as_str).unwrap().to_string();
+                if pname == "LayerSweepCrossingMinimizer" {
+                    // Older dumps name the greedy switch run (the second
+                    // LayerSweepCrossingMinimizer of a run) like the first.
+                    crossmin_seen += 1;
+                    if crossmin_seen == 2 {
+                        pname = greedy_switch_name(&run, k);
+                    }
+                }
                 let base = pname.split('(').next().unwrap().to_string();
                 if procs
                     .as_ref()

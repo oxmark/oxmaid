@@ -5,6 +5,7 @@ pub(crate) mod end_label_postprocessor;
 pub(crate) mod end_label_preprocessor;
 pub(crate) mod end_label_sorter;
 pub(crate) mod graph_transformer;
+pub(crate) mod greedyswitch;
 pub(crate) mod hierarchical_node_resizing_processor;
 pub(crate) mod hierarchical_port_constraint_processor;
 pub(crate) mod hierarchical_port_dummy_size_processor;

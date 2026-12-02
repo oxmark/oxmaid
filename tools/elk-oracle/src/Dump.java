@@ -60,6 +60,13 @@ public class Dump {
     if (n.equals("GraphTransformer")) {
       try { Field f = p.getClass().getDeclaredField("mode"); f.setAccessible(true); n += "(" + f.get(p) + ")"; }
       catch (Exception x) { throw new RuntimeException(x); }
+    } else if (n.equals("LayerSweepCrossingMinimizer")) {
+      // The greedy switch runs the same class with another CrossMinType.
+      try {
+        Field f = p.getClass().getDeclaredField("crossMinType"); f.setAccessible(true);
+        Object t = f.get(p);
+        if (!"BARYCENTER".equals(t.toString())) n += "(" + t + ")";
+      } catch (Exception x) { throw new RuntimeException(x); }
     }
     return n;
   }
