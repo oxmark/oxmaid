@@ -1,10 +1,10 @@
 //! State diagrams (`stateDiagram` and `stateDiagram-v2`).
 
+mod emit;
 mod geometry;
 
 mod parser;
 mod render;
-mod theme;
 
 pub use parser::parse;
 pub use render::render;
@@ -50,6 +50,10 @@ pub struct Node {
     pub notes: Vec<Note>,
     pub link: Option<String>,
     pub tooltip: Option<String>,
+    /// Mermaid's item counter when the state was last visited: the number
+    /// in its DOM id (`state-<id>-<n>`).
+    #[doc(hidden)]
+    pub dom_counter: usize,
 }
 
 impl Node {
@@ -65,6 +69,9 @@ pub struct Transition {
     /// The end node's index in [`State::nodes`].
     pub to: usize,
     pub label: String,
+    /// Mermaid's item counter for the transition: its id is `edge<n>`.
+    #[doc(hidden)]
+    pub counter: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]

@@ -9,7 +9,6 @@ use crate::layout::Point;
 pub(super) struct Placement {
     pub body: Option<Rect>,
     pub notes: Vec<Rect>,
-    pub direction: Direction,
 }
 
 pub(super) struct Drawing {
@@ -23,6 +22,8 @@ pub(super) struct Drawing {
 #[derive(Clone)]
 pub(super) struct Text {
     pub lines: Vec<String>,
+    /// The source paragraphs, before wrapping at the label width.
+    pub paragraphs: Vec<String>,
     pub width: f64,
     pub height: f64,
 }
@@ -207,7 +208,6 @@ struct Scope {
     edges: Vec<(usize, Vec<Point>, Option<Rect>)>,
     width: f64,
     height: f64,
-    dir: Direction,
     padding: f64,
 }
 
@@ -228,7 +228,7 @@ impl<'a> Builder<'a> {
                 let child = compound.then(|| self.scope(id, node.direction));
                 let (w, h) = if let Some(child) = &child {
                     let title = if node.kind == StateKind::Composite {
-                        text.title.height + 6.0
+                        text.title.height + 3.0
                     } else {
                         0.0
                     };
@@ -277,7 +277,6 @@ impl<'a> Builder<'a> {
                 edges: Vec::new(),
                 width,
                 height: height - 24.0,
-                dir,
                 padding: group_padding,
             };
         }
@@ -398,7 +397,6 @@ impl<'a> Builder<'a> {
             edges,
             width: (x1 - x0).max(0.0),
             height: (y1 - y0).max(0.0),
-            dir,
             padding: group_padding,
         }
     }
@@ -431,7 +429,6 @@ impl Scope {
                     .into_iter()
                     .map(|r| shift_rect(r, offset))
                     .collect(),
-                direction: self.dir,
             };
         }
     }

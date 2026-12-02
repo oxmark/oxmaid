@@ -79,12 +79,13 @@ fn models_composite_direction_and_concurrent_scopes() {
     );
     assert_eq!(chart.transitions.len(), 8);
     let svg = render(REGIONS).unwrap();
-    assert_eq!(svg.matches("data-color-id=\"color-0\"").count(), 3);
-    assert_eq!(svg.matches("data-color-id=\"color-1\"").count(), 1);
+    // Each composite takes a color slot and its regions share it.
+    assert_eq!(svg.matches("data-color-id=\"color-0\">").count(), 3);
+    assert_eq!(svg.matches("data-color-id=\"color-1\">").count(), 1);
     assert_eq!(svg.matches("<rect class=\"divider\"").count(), 2);
-    assert!(svg.contains(">Power</tspan>"));
-    assert!(svg.contains(">Region example</text>"));
-    assert!(svg.contains(">Switch</tspan>"));
+    assert!(svg.contains("<p>Power</p>"));
+    assert!(svg.contains(r#"class="statediagramTitleText">Region example</text>"#));
+    assert!(svg.contains("<p>Switch</p>"));
 }
 
 #[test]
@@ -104,15 +105,15 @@ fn renders_labeled_states_start_and_end_and_special_shapes() {
  B: Second description"#;
     let svg = render(src).unwrap();
     for content in [
-        "class=\"state-start\"",
-        "class=\"state-end\"",
-        "class=\"fork-join fork\"",
-        "class=\"fork-join join\"",
-        "class=\"choice\"",
-        "class=\"outer title-state\"",
-        ">First description</tspan>",
-        ">Second description</tspan>",
-        ">yes</tspan>",
+        "<circle class=\"state-start\"",
+        "<g class=\"outer-path\"",
+        "<rect class=\"fork-join\"",
+        "<polygon points=\"0,-14 14,0 0,14 -14,0\" class=\"state-start\"",
+        "<rect class=\"outer title-state\"",
+        "<line class=\"divider\"",
+        "<p>First description</p>",
+        "<p>Second description</p>",
+        "<p>yes</p>",
     ] {
         assert!(svg.contains(content), "{content}");
     }
@@ -137,10 +138,10 @@ fn attaches_inline_and_multiline_notes() {
     assert_eq!(chart.node("B").unwrap().notes[0].side, NoteSide::Right);
     assert!(chart.node("Floating").is_none());
     let svg = render(src).unwrap();
-    assert_eq!(svg.matches("transition note-edge").count(), 2);
-    assert!(svg.contains(">attached note</tspan>"));
-    assert!(svg.contains(">First note line</tspan>"));
-    assert!(svg.contains(">Second line</tspan>"));
+    assert_eq!(svg.matches("transition note-edge\"").count(), 2);
+    assert!(svg.contains("<p>attached note</p>"));
+    assert!(svg.contains("<p>First note line</p>"));
+    assert!(svg.contains("<p>Second line</p>"));
 }
 
 #[test]
@@ -156,13 +157,14 @@ fn applies_state_styles_and_bounds_css() {
  click B href "https://example.com/?a=1&b=2""#;
     let svg = render(src).unwrap();
     for content in [
-        " fill:#f90;",
-        "fill:white;font-weight:bold;",
-        "fill:rgb(1,2,3);",
-        "stroke-width:3px;",
-        "href=\"https://example.com/?a=1&amp;b=2\"",
+        "#oxmaid .hot&gt;*{fill:rgb(255, 153, 0)!important;",
+        "#oxmaid .hot tspan{fill:white!important;}",
+        r#"style="fill:#f90 !important;stroke:#333 !important""#,
+        r#"style="fill:rgb(1,2,3) !important;stroke:#333 !important;stroke-width:3px !important""#,
+        r#"<span style="color:white !important;font-weight:bold !important" class="nodeLabel"#,
+        r#"<a xlink:href="https://example.com/?a=1&amp;b=2">"#,
     ] {
-        assert!(svg.contains(content.trim_start()), "{content}");
+        assert!(svg.contains(content), "{content}");
     }
     assert!(!svg.contains("url(test)"));
 }
@@ -200,6 +202,7 @@ fn reports_malformed_state_statements_and_escapes_svg() {
     assert!(svg.contains(">Visible\nexternal text</desc>"));
     assert!(svg.contains("A &lt;tag&gt;"));
     assert!(!svg.contains("javascript:"));
+    assert!(svg.contains(r#"<a xlink:href="about:blank">"#));
 }
 
 #[test]
@@ -224,7 +227,7 @@ Outer --> [*]"#;
     assert_eq!(chart.nodes[inner].descriptions, ["Readable"]);
     assert_eq!(chart.node("A").unwrap().parent, Some(inner));
     assert_eq!(chart.node("C").unwrap().parent, Some(outer));
-    assert!(render(src).unwrap().contains(">Readable</tspan>"));
+    assert!(render(src).unwrap().contains("<p>Readable</p>"));
     assert!(parse("stateDiagram-v2\nstate A\n\n{\nB\n}").is_err());
     assert!(parse("stateDiagram-v2\nstate A\n# comment\n{\nB\n}").is_err());
 }
@@ -247,9 +250,9 @@ B --> Fork"#;
     assert_eq!(chart.node("Fork").unwrap().kind, StateKind::Fork);
     assert!(chart.node("Orphan").is_none());
     let svg = render(src).unwrap();
-    assert!(svg.contains(">Kept description</tspan>"));
+    assert!(svg.contains("<p>Kept description</p>"));
     assert!(!svg.contains("Ignored description"));
-    assert_eq!(svg.matches("fork-join fork").count(), 1);
+    assert_eq!(svg.matches("<rect class=\"fork-join\"").count(), 1);
 }
 
 #[test]
@@ -272,6 +275,7 @@ fn cross_scope_transitions_attach_to_named_states() {
     let (left, y) = position("B");
     assert!(path(1).starts_with(&format!("M{left},{y}")));
     let (left, y) = position("C");
-    assert!(path(2).ends_with(&format!("L{},{y}\"", left - 4.0)));
+    // The neo arrowhead pulls the path end back by 5.5.
+    assert!(path(2).ends_with(&format!("L{},{y}\"", left - 5.5)));
     assert_eq!(svg.matches("marker-end=").count(), 3);
 }
