@@ -4,7 +4,7 @@ use crate::config::DiagramConfig;
 pub use crate::flowchart::Direction;
 use std::collections::BTreeMap;
 
-mod geometry;
+mod layout;
 mod parser;
 mod render;
 

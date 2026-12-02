@@ -5,15 +5,15 @@
 >>> ---\ndescription: >-\n  A single subgraph ("domain") containing two entities (CUSTOMER, ORDER)\n  with no relationships between them, the baseline single-level subgraph\n  smoke test.\nconfig:\n  logLevel: 1\n---\nerDiagram\n  subgraph domain\n  CUSTOMER\n  ORDER\n  end\n
 cdbc1d69447d8f3a	9308	ok
 >>> ---\ndescription: >-\n  CUSTOMER has a dotted (non-identifying) one-to-many self-referencing\n  relationship ("refers") in addition to the standard\n  CUSTOMER-ORDER-LINE_ITEM chain, verifying an entity can relate to itself.\nconfig:\n  logLevel: 1\n---\nerDiagram\n  CUSTOMER ||..o{ CUSTOMER : refers\n  CUSTOMER ||--o{ ORDER : places\n  ORDER ||--|{ LINE-ITEM : contains\n
-7b7b95eb97f7cf64	12563	gap
+7b7b95eb97f7cf64	12563	ok
 >>> ---\ndescription: >-\n  Three many-to-many relationships (BOOK-AUTHOR, BOOK-GENRE, AUTHOR-GENRE)\n  whose labels are an empty string, a single space, and two spaces\n  respectively, checking that blank or whitespace-only relationship labels\n  don't break layout or rendering.\nconfig:\n  logLevel: 1\n---\nerDiagram\n  BOOK }|..|{ AUTHOR : ""\n  BOOK }|..|{ GENRE : " "\n  AUTHOR }|..|{ GENRE : "  "\n
-ab9d11d322862044	13078	gap
+ab9d11d322862044	13078	ok
 >>> ---\ndescription: >-\n  A subgraph ("emptyDomain") declared with no entities or content inside\n  it, verifying the renderer handles a completely empty subgraph without\n  erroring.\nconfig:\n  logLevel: 1\n---\nerDiagram\n  subgraph emptyDomain\n  end\n
-0c360ab895ba6b96	8138	gap
+0c360ab895ba6b96	8138	ok
 >>> ---\ndescription: >-\n  Pairs a long entity name (PRIVATE_FINANCIAL_INSTITUTION) with typed\n  attributes against a short entity name (EMPLOYEE) whose attribute block\n  is written on a single line, checking entity-box sizing and label layout\n  for both very long and very short identifiers.\nconfig:\n  logLevel: 1\n---\nerDiagram\n    PRIVATE_FINANCIAL_INSTITUTION {\n      string name\n      int    turnover\n    }\n    PRIVATE_FINANCIAL_INSTITUTION ||..|{ EMPLOYEE : employs\n    EMPLOYEE { bool officer_of_firm }\n
 7e6d77c50850b292	25032	random
 >>> ---\ndescription: >-\n  Exercises the verbose English-language cardinality alias syntax (e.g.\n  "one or zero to one or more", "many(0) to many(1)", "only one optionally\n  to only one", "0+ to 1+", "1 to 1") across six entities, covering the\n  full range of textual cardinality aliases as an alternative to the\n  ||--o{ style operators.\nconfig:\n  logLevel: 1\n---\nerDiagram\n  T1 one or zero to one or more T2 : test\n  T2 one or many optionally to zero or one T3 : test\n  T3 zero or more to zero or many T4 : test\n  T4 many(0) to many(1) T5 : test\n  T5 many optionally to one T6 : test\n  T6 only one optionally to only one T1 : test\n  T4 0+ to 1+ T6 : test\n  T1 1 to 1 T3 : test\n
-6b9fdabd39d6344f	21495	gap
+6b9fdabd39d6344f	21495	ok
 >>> ---\ndescription: >-\n  BOOK is declared twice with separate single-attribute blocks (title, then\n  price) interleaved with the AUTHOR-BOOK relationship, verifying that\n  attribute declarations for the same entity given in multiple places are\n  merged rather than overwriting each other.\nconfig:\n  logLevel: 1\n---\nerDiagram\n    BOOK { string title }\n    AUTHOR }|..|{ BOOK : writes\n    BOOK { float price }\n
 5fc614ed09d3cc12	18388	random
 >>> ---\ndescription: >-\n  BOOK and STORE entities each declare an "int *id" attribute where the\n  asterisk precedes the attribute name rather than appearing as a separate\n  key annotation, checking that a leading-asterisk attribute name is parsed\n  correctly.\nconfig:\n  loglevel: 1\n---\nerDiagram\n  BOOK {\n  int         *id\n  string      name\n  varchar(99) summary\n  }\n  BOOK }o..o{ STORE : soldBy\n  STORE {\n  int         *id\n  string      name\n  varchar(50) address\n  }\n
@@ -33,7 +33,7 @@ f83a8d27eed14e3f	16998	random
 >>> ---\ndescription: >-\n  HOTEL and ROOM declare attribute types containing an unescaped comma\n  inside parentheses (GEOMETRY(point,4326), DECIMAL(10,2)) and attribute\n  names containing an unescaped period (room.number, bed.type) without\n  backtick-escaping, checking the parser tolerates these special\n  characters directly - contrast with the sibling "backtick-escaped"\n  fixture, which requires escaping the same kind of characters.\nconfig:\n  loglevel: 1\n---\nerDiagram\n  HOTEL {\n  string               address\n  GEOMETRY(point,4326) location\n  DECIMAL(10,2)        price_per_night\n  }\n  HOTEL ||--o{ ROOM : has\n  ROOM {\n  int room.number\n  string bed.type\n  }\n
 37ff735b64f10591	28750	random
 >>> ---\ndescription: >-\n  Uses the numeric "1" cardinality alias placed before relationship\n  operators (1--1, 1--o{, 1--|{, 1..1) across four entity pairs, covering\n  exactly-one, one-to-many, one-or-more, and dotted exactly-one\n  relationship styles expressed with the shorthand numeric alias.\nconfig:\n  logLevel: 1\n---\nerDiagram\n  CUSTOMER 1--1 ORDER : "exactly one"\n  ORDER 1--o{ LINE-ITEM : "one to many"\n  PRODUCT 1--|{ CATEGORY : "one or more"\n  USER 1..1 PROFILE : "exactly one optional"\n
-e3268b02039fbad8	15787	gap
+e3268b02039fbad8	15787	ok
 >>> ---\ndescription: >-\n  Four entity pairs each combine the numeric "1" cardinality alias with a\n  different line-style combination - solid-solid (1--1), dotted-dotted\n  (1..1), dotted-then-solid (1.-1), and solid-then-dotted (1-.1) - covering\n  all four identifying/non-identifying line-style permutations, the sibling\n  test to "alias-before-relationship-operators" which instead varies the\n  right-hand cardinality symbol.\nconfig:\n  logLevel: 1\n---\nerDiagram\n  A 1--1 B : "solid-solid"\n  C 1..1 D : "dotted-dotted"\n  E 1.-1 F : "dotted-solid"\n  G 1-.1 H : "solid-dotted"\n
 15a8d6bfbe9eebfa	16001	ok
 >>> ---\ndescription: >-\n  Uses decimal numbers (2.5, 1.5, 3.14, 1.0) as entity identifiers on both\n  sides of relationships, verifying decimal-looking entity names don't get\n  misparsed as cardinality tokens.\nconfig:\n  logLevel: 1\n---\nerDiagram\n  2.5 ||--|| 1.5 : has\n  CUSTOMER ||--o{ 3.14 : references\n  1.0 ||--|{ ORDER : contains\n
@@ -53,7 +53,7 @@ e77dc2b662947924	26996	random
 >>> ---\ndescription: >-\n  Two sibling subgraphs ("customers" containing CUSTOMER, "orders"\n  containing ORDER) are connected by a relationship drawn between the\n  subgraph ids themselves (customers ||--o{ orders) rather than their\n  member entities, contrasting with the sibling "across-subgraphs"\n  fixture, which links the two entities directly.\nconfig:\n  logLevel: 1\n---\nerDiagram\n  subgraph customers\n  CUSTOMER\n  end\n\n  subgraph orders\n  ORDER\n  end\n\n  customers ||--o{ orders : places\n
 59150ed01f230f99	10660	ok
 >>> ---\ndescription: >-\n  Sets an outer diagram direction (direction LR) with a nested subgraph\n  ("domain") overriding it with its own direction TB, plus a relationship\n  from a standalone PRODUCT entity to the subgraph itself and an internal\n  CUSTOMER-ORDER relationship, verifying per-subgraph direction overrides\n  layout independently of the parent direction.\nconfig:\n  logLevel: 1\n---\nerDiagram\n  direction LR\n\n  subgraph domain\n  direction TB\n\n  CUSTOMER\n  ORDER\n  end\n\n  PRODUCT\n\n  PRODUCT||--o{ domain: links\n  CUSTOMER ||--o{ ORDER : places\n
-b2c3d358ca97940d	11799	gap
+b2c3d358ca97940d	11799	ok
 >>> ---\ndescription: >-\n  A subgraph is declared with an explicit id plus a separate quoted\n  display title (subgraph domain["Customer Domain"]), verifying the\n  subgraph renders using the title text while still being addressable by\n  its id - contrast with the sibling "quoted-ids" fixture, whose subgraph\n  id is itself the quoted string with no separate title.\nconfig:\n  logLevel: 1\n---\nerDiagram\n  subgraph domain["Customer Domain"]\n  CUSTOMER\n  ORDER\n  end\n\n  CUSTOMER ||--o{ ORDER : places\n
 27579e32ec6404e1	10263	ok
 >>> ---\ndescription: >-\n  A subgraph whose id itself is a quoted multi-word string\n  (subgraph "Customer Domain") with no separate title, later referenced\n  by that same quoted string as the source of a relationship to ORDER,\n  contrasting with the sibling "explicit-id-and-title" fixture, which uses\n  a plain id plus a separate bracketed title.\nconfig:\n  logLevel: 1\n---\nerDiagram\n  subgraph "Customer Domain"\n  CUSTOMER\n  end\n\n  "Customer Domain" ||--o{ ORDER : contains\n
@@ -61,29 +61,29 @@ b0f848d340775d2b	10269	ok
 >>> ---\ndescription: >-\n  Regression fixture tied to issue #1433, which added frontmatter title\n  support for ER diagrams. Renders the same minimal CUSTOMER-ORDER-LINE_ITEM\n  diagram (one-to-many order placement, identifying one-to-many line items)\n  as the baseline "simple ER diagram" test, used here to cover the\n  titled-diagram code path.\n---\nerDiagram\n  CUSTOMER ||--o{ ORDER : places\n  ORDER ||--|{ LINE-ITEM : contains\n
 8b4891f0f9e34920	11363	ok
 >>> ---\ndescription: >-\n  Three entities (A, B, C) linked in a cycle via identical identifying\n  one-to-many "likes" relationships (A to B, B to C, C to A), verifying the\n  renderer handles a cyclical relationship graph without layout errors.\nconfig:\n  logLevel: 1\n---\nerDiagram\n  A ||--|{ B : likes\n  B ||--|{ C : likes\n  C ||--|{ A : likes\n
-115b6642ca892da2	13095	gap
+115b6642ca892da2	13095	ok
 >>> ---\ndescription: >-\n  A larger, more realistic schema (CUSTOMER, DELIVERY-ADDRESS, ORDER,\n  INVOICE, ORDER-ITEM, PRODUCT-CATEGORY, PRODUCT) mixing several\n  cardinality and identification styles - many-to-many, one-to-many, and\n  identifying relationships - to exercise layout of a moderately complex,\n  non-trivial ER diagram.\nconfig:\n  logLevel: 1\n---\nerDiagram\n  CUSTOMER }|..|{ DELIVERY-ADDRESS : has\n  CUSTOMER ||--o{ ORDER : places\n  CUSTOMER ||--o{ INVOICE : "liable for"\n  DELIVERY-ADDRESS ||--o{ ORDER : receives\n  INVOICE ||--|{ ORDER : covers\n  ORDER ||--|{ ORDER-ITEM : includes\n  PRODUCT-CATEGORY ||--|{ PRODUCT : contains\n  PRODUCT ||--o{ ORDER-ITEM : "ordered in"\n
-03039129aa42b97c	21046	gap
+03039129aa42b97c	21046	ok
 >>> ---\ndescription: >-\n  CUSTOMER and ADDRESS are connected by two separate identifying\n  one-to-many relationships ("invoiced at" and "receives goods at"),\n  verifying that multiple distinct edges between the same pair of entities\n  render as separate, correctly labeled relationships.\nconfig:\n  logLevel: 1\n---\nerDiagram\n  CUSTOMER ||--|{ ADDRESS : "invoiced at"\n  CUSTOMER ||--|{ ADDRESS : "receives goods at"\n
-9c7084e6bcde776e	11741	gap
+9c7084e6bcde776e	11741	ok
 >>> ---\ndescription: >-\n  Mixes numeric-looking entity identifiers (CUSTOMER, 1, u, a standalone\n  1.5, and 2.5 with typed attributes) in one diagram alongside relationships\n  and attribute blocks, checking that numeric or bare entity names don't\n  collide with cardinality-number parsing.\nconfig:\n  logLevel: 1\n---\nerDiagram\n  CUSTOMER ||--o{ 1 : places\n  1 ||--|{ u : contains\n  1.5\n  u ||--|| 2.5 : processes\n  2.5 {\n  string id\n  float value\n  }\n  u {\n  varchar(50) name\n  int count\n  }\n
 8651d4ea629f0663	30272	random
 >>> ---\ndescription: >-\n  Sets flowchart.htmlLabels to false in config to force SVG (non-HTML) edge\n  label rendering, then renders a CUSTOMER/ORDER/LINE-ITEM/ADDRESS/INVOICE\n  schema with both single-word and quoted multi-word relationship labels,\n  verifying labels stay legible without HTML label support.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nerDiagram\n  CUSTOMER ||--o{ ORDER : places\n  ORDER ||--|{ LINE-ITEM : contains\n  CUSTOMER ||--|{ ADDRESS : "invoiced at"\n  CUSTOMER ||--|{ ADDRESS : "receives goods at"\n  ORDER ||--o{ INVOICE : "liable for"\n
 debc6f16369c8971	18756	gap
 >>> ---\ndescription: >-\n  Sets er.useMaxWidth to false and includes standalone entities with no\n  relationships (DEAD_PARROT, HERMIT) alongside a self-referencing\n  many-to-many SOCIALITE relationship and a RECLUSE-SOCIALITE edge, checking\n  that unconnected entities still render correctly when max-width scaling is\n  disabled.\nconfig:\n  er:\n    useMaxWidth: false\n---\nerDiagram\n    DEAD_PARROT\n    HERMIT\n    RECLUSE\n    SOCIALITE }o--o{ SOCIALITE : "interacts with"\n    RECLUSE }o--o{ SOCIALITE : avoids\n
-5abaa80205672913	12235	gap
+5abaa80205672913	12235	ok
 >>> ---\ndescription: >-\n  Entities with inline double-quoted comment strings attached to individual\n  attributes (e.g. string name "comment"), verifying attribute-level\n  comment annotations render alongside the attribute name and type.\nconfig:\n  logLevel: 1\n---\nerDiagram\n  AUTHOR_WITH_LONG_ENTITY_NAME {\n    string name "comment"\n  }\n  AUTHOR_WITH_LONG_ENTITY_NAME }|..|{ BOOK : writes\n  BOOK {\n      string author\n      string title "author comment"\n      float price "price comment"\n    }\n
 a54de2e8221403f7	29559	random
 >>> ---\ndescription: >-\n  A subgraph ("domain") nested inside another subgraph, with CUSTOMER at\n  the outer level and ORDER inside the inner "details" subgraph, testing\n  multi-level subgraph nesting without any cross-subgraph relationships.\nconfig:\n  logLevel: 1\n---\nerDiagram\n  subgraph domain\n  CUSTOMER\n\n  subgraph details\n    ORDER\n  end\n  end\n
-e6f9fe6f519cb224	9742	gap
+e6f9fe6f519cb224	9742	ok
 >>> ---\ndescription: >-\n  Two sibling subgraphs ("customers" containing CUSTOMER, "orders"\n  containing ORDER) plus a relationship drawn from the individual entity\n  CUSTOMER directly to the subgraph id "orders", testing that an edge can\n  target a subgraph as a whole rather than only its member entities.\nconfig:\n  logLevel: 1\n---\nerDiagram\n  subgraph customers\n  CUSTOMER\n  end\n\n  subgraph orders\n  ORDER\n  end\n\n  CUSTOMER ||--o{ orders : places\n
 fc74129892517e72	10735	ok
 >>> ---\ndescription: A three-entity relationship cycle (A→B→C→A) under the elk layout.\nconfig:\n  layout: elk\n---\nerDiagram\n    A ||--|{ B : likes\n    B ||--|{ C : likes\n    C ||--|{ A : likes\n
-115b6642ca892da2	13095	gap
+115b6642ca892da2	13095	ok
 >>> ---\ndescription: A three-entity relationship cycle (A→B→C→A) under the handDrawn look.\nconfig:\n  look: handDrawn\n---\nerDiagram\n    A ||--|{ B : likes\n    B ||--|{ C : likes\n    C ||--|{ A : likes\n
 0a33b7685f567348	85610	random
 >>> ---\ndescription: >-\n  Larger 8-entity order/delivery/product model exercising several relationship\n  cardinalities together under the elk layout.\nconfig:\n  layout: elk\n---\nerDiagram\n    CUSTOMER }|..|{ DELIVERY-ADDRESS : has\n    CUSTOMER ||--o{ ORDER : places\n    CUSTOMER ||--o{ INVOICE : "liable for"\n    DELIVERY-ADDRESS ||--o{ ORDER : receives\n    INVOICE ||--|{ ORDER : covers\n    ORDER ||--|{ ORDER-ITEM : includes\n    PRODUCT-CATEGORY ||--|{ PRODUCT : contains\n    PRODUCT ||--o{ ORDER-ITEM : "ordered in"\n
-03039129aa42b97c	21046	gap
+03039129aa42b97c	21046	ok
 >>> ---\ndescription: >-\n  Larger 8-entity order/delivery/product model exercising several relationship\n  cardinalities together under the handDrawn look.\nconfig:\n  look: handDrawn\n---\nerDiagram\n    CUSTOMER }|..|{ DELIVERY-ADDRESS : has\n    CUSTOMER ||--o{ ORDER : places\n    CUSTOMER ||--o{ INVOICE : "liable for"\n    DELIVERY-ADDRESS ||--o{ ORDER : receives\n    INVOICE ||--|{ ORDER : covers\n    ORDER ||--|{ ORDER-ITEM : includes\n    PRODUCT-CATEGORY ||--|{ PRODUCT : contains\n    PRODUCT ||--o{ ORDER-ITEM : "ordered in"\n
 5f4e8c01d42e6d57	209915	random
 >>> ---\ndescription: Larger 8-entity order/delivery/product model with htmlLabels disabled.\nconfig:\n  htmlLabels: false\n---\nerDiagram\n    CUSTOMER }|..|{ DELIVERY-ADDRESS : has\n    CUSTOMER ||--o{ ORDER : places\n    CUSTOMER ||--o{ INVOICE : "liable for"\n    DELIVERY-ADDRESS ||--o{ ORDER : receives\n    INVOICE ||--|{ ORDER : covers\n    ORDER ||--|{ ORDER-ITEM : includes\n    PRODUCT-CATEGORY ||--|{ PRODUCT : contains\n    PRODUCT ||--o{ ORDER-ITEM : "ordered in"\n
@@ -105,27 +105,27 @@ c32530fa5e7d2c00	13442	ok
 >>> ---\ndescription: >-\n  ER diagram covering basic ER relationships (CUSTOMER/ORDER/LINE-ITEM/ADDRESS),\n  rendered under the "neo" look with the "redux" theme.\nconfig:\n  look: neo\n  theme: redux\n---\nerDiagram\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n    CUSTOMER ||--|{ ADDRESS : "has"\n
 875173a3af9480c5	11341	ok
 >>> ---\ndescription: >-\n  An entity (CUSTOMER) with a self-referential relationship under the elk\n  layout.\nconfig:\n  layout: elk\n---\nerDiagram\n    CUSTOMER ||..o{ CUSTOMER : refers\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n
-7b7b95eb97f7cf64	12563	gap
+7b7b95eb97f7cf64	12563	ok
 >>> ---\ndescription: >-\n  An entity (CUSTOMER) with a self-referential relationship under the handDrawn\n  look.\nconfig:\n  look: handDrawn\n---\nerDiagram\n    CUSTOMER ||..o{ CUSTOMER : refers\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n
 7e9d01b9134d2d5a	84020	random
 >>> ---\ndescription: >-\n  Relationship labels that are empty, a single space, and multiple spaces,\n  verifying blank labels don't break layout under the elk layout.\nconfig:\n  layout: elk\n---\nerDiagram\n    BOOK }|..|{ AUTHOR : ""\n    BOOK }|..|{ GENRE : " "\n    AUTHOR }|..|{ GENRE : "  "\n
-ab9d11d322862044	13078	gap
+ab9d11d322862044	13078	ok
 >>> ---\ndescription: >-\n  Relationship labels that are empty, a single space, and multiple spaces,\n  verifying blank labels don't break layout under the handDrawn look.\nconfig:\n  look: handDrawn\n---\nerDiagram\n    BOOK }|..|{ AUTHOR : ""\n    BOOK }|..|{ GENRE : " "\n    AUTHOR }|..|{ GENRE : "  "\n
 0160130a790d0dda	84510	random
 >>> ---\ndescription: >-\n  An explicit `direction BT` statement. Companion to the TB/LR/RL direction\n  variants of the same diagram.\n---\nerDiagram\n    direction BT\n    CAR ||--|{ NAMED-DRIVER : allows\n    PERSON ||..o{ NAMED-DRIVER : is\n
-af4bf449ba838a94	11993	gap
+af4bf449ba838a94	11993	ok
 >>> ---\ndescription: >-\n  An explicit `direction BT` statement. Companion to the TB/LR/RL direction\n  variants of the same diagram under the elk layout.\nconfig:\n  layout: elk\n---\nerDiagram\n    direction BT\n    CAR ||--|{ NAMED-DRIVER : allows\n    PERSON ||..o{ NAMED-DRIVER : is\n
-af4bf449ba838a94	11993	gap
+af4bf449ba838a94	11993	ok
 >>> ---\ndescription: >-\n  An explicit `direction BT` statement. Companion to the TB/LR/RL direction\n  variants of the same diagram under the handDrawn look.\nconfig:\n  look: handDrawn\n---\nerDiagram\n    direction BT\n    CAR ||--|{ NAMED-DRIVER : allows\n    PERSON ||..o{ NAMED-DRIVER : is\n
 e38d14cd99b950b6	86186	random
 >>> ---\ndescription: >-\n  An explicit `direction LR` statement. Companion to the TB/BT/RL direction\n  variants of the same diagram.\n---\nerDiagram\n    direction LR\n    CAR ||--|{ NAMED-DRIVER : allows\n    PERSON ||..o{ NAMED-DRIVER : is\n
-c10908dee4d05d5f	12038	gap
+c10908dee4d05d5f	12038	ok
 >>> ---\ndescription: >-\n  An explicit `direction LR` statement. Companion to the TB/BT/RL direction\n  variants of the same diagram under the elk layout.\nconfig:\n  layout: elk\n---\nerDiagram\n    direction LR\n    CAR ||--|{ NAMED-DRIVER : allows\n    PERSON ||..o{ NAMED-DRIVER : is\n
-c10908dee4d05d5f	12038	gap
+c10908dee4d05d5f	12038	ok
 >>> ---\ndescription: >-\n  An explicit `direction LR` statement. Companion to the TB/BT/RL direction\n  variants of the same diagram under the handDrawn look.\nconfig:\n  look: handDrawn\n---\nerDiagram\n    direction LR\n    CAR ||--|{ NAMED-DRIVER : allows\n    PERSON ||..o{ NAMED-DRIVER : is\n
 2b562ba62a646085	86312	random
 >>> ---\ndescription: >-\n  Two distinct relationships between the same pair of entities under the elk\n  layout.\nconfig:\n  layout: elk\n---\nerDiagram\n    CUSTOMER ||--|{ ADDRESS : "invoiced at"\n    CUSTOMER ||--|{ ADDRESS : "receives goods at"\n
-9c7084e6bcde776e	11741	gap
+9c7084e6bcde776e	11741	ok
 >>> ---\ndescription: >-\n  Two distinct relationships between the same pair of entities under the\n  handDrawn look.\nconfig:\n  look: handDrawn\n---\nerDiagram\n    CUSTOMER ||--|{ ADDRESS : "invoiced at"\n    CUSTOMER ||--|{ ADDRESS : "receives goods at"\n
 8b641ad0684cc5e3	63913	random
 >>> ---\ndescription: >-\n  Unicode/emoji and markdown emphasis in an entity alias, attribute types, and a\n  relationship label.\n---\nerDiagram\n      person[😀] {\n          string *first*Name\n          string _**last**Name_\n      }\n      a["*Customer Account*"] {\n          **string** ema*i*l\n      }\n      person ||--o| a : __hẽ😀__\n
@@ -141,15 +141,15 @@ e3c6d57fedae9dbe	29383	random
 >>> ---\ndescription: >-\n  Unicode/emoji and markdown emphasis in an entity alias, attribute types, and a\n  relationship label, with htmlLabels disabled under the handDrawn look.\nconfig:\n  look: handDrawn\n  htmlLabels: false\n---\nerDiagram\n      person[😀] {\n          string *first*Name\n          string _**last**Name_\n      }\n      a["*Customer Account*"] {\n          **string** ema*i*l\n      }\n      person ||--o| a : __hẽ😀__\n
 674dc54a33a7f45a	182496	random
 >>> ---\ndescription: >-\n  An explicit `direction RL` statement. Companion to the TB/BT/LR direction\n  variants of the same diagram.\n---\nerDiagram\n    direction RL\n    CAR ||--|{ NAMED-DRIVER : allows\n    PERSON ||..o{ NAMED-DRIVER : is\n
-921dae5821373918	12037	gap
+921dae5821373918	12037	ok
 >>> ---\ndescription: >-\n  An explicit `direction RL` statement. Companion to the TB/BT/LR direction\n  variants of the same diagram under the elk layout.\nconfig:\n  layout: elk\n---\nerDiagram\n    direction RL\n    CAR ||--|{ NAMED-DRIVER : allows\n    PERSON ||..o{ NAMED-DRIVER : is\n
-921dae5821373918	12037	gap
+921dae5821373918	12037	ok
 >>> ---\ndescription: >-\n  An explicit `direction RL` statement. Companion to the TB/BT/LR direction\n  variants of the same diagram under the handDrawn look.\nconfig:\n  look: handDrawn\n---\nerDiagram\n    direction RL\n    CAR ||--|{ NAMED-DRIVER : allows\n    PERSON ||..o{ NAMED-DRIVER : is\n
 c50078dfd2a8e4d0	86191	random
 >>> ---\ndescription: >-\n  An explicit `direction TB` statement. Companion to the BT/LR/RL direction\n  variants of the same diagram.\n---\nerDiagram\n    direction TB\n    CAR ||--|{ NAMED-DRIVER : allows\n    PERSON ||..o{ NAMED-DRIVER : is\n
-41749e883a9bd46e	11992	gap
+41749e883a9bd46e	11992	ok
 >>> ---\ndescription: >-\n  An explicit `direction TB` statement. Companion to the BT/LR/RL direction\n  variants of the same diagram under the elk layout.\nconfig:\n  layout: elk\n---\nerDiagram\n    direction TB\n    CAR ||--|{ NAMED-DRIVER : allows\n    PERSON ||..o{ NAMED-DRIVER : is\n
-41749e883a9bd46e	11992	gap
+41749e883a9bd46e	11992	ok
 >>> ---\ndescription: >-\n  An explicit `direction TB` statement. Companion to the BT/LR/RL direction\n  variants of the same diagram under the handDrawn look.\nconfig:\n  look: handDrawn\n---\nerDiagram\n    direction TB\n    CAR ||--|{ NAMED-DRIVER : allows\n    PERSON ||..o{ NAMED-DRIVER : is\n
 a9101b85d65f5331	86271	random
 >>> ---\ndescription: >-\n  Unicode characters and inline markdown emphasis/bold markers in the entity\n  name, attribute types, and comments.\n---\nerDiagram\n    _**testẽζ➕Ø😀㌕ぼ**_ {\n        *__List~List~int~~sdfds__* **driversLicense** PK "***The l😀icense #***"\n        *string(99)~T~~~~~~* firstName "Only __99__ <br>characters are a<br>llowed dsfsdfsdfsdfs"\n        string last*Name*\n        string __phone__ UK\n        int _age_\n    }\n
@@ -165,17 +165,17 @@ d0eeb784f2a6be35	26211	random
 >>> ---\ndescription: >-\n  Unicode characters and inline markdown emphasis/bold markers, with htmlLabels\n  disabled under the handDrawn look.\nconfig:\n  look: handDrawn\n  htmlLabels: false\n---\nerDiagram\n    _**testẽζ➕Ø😀㌕ぼ**_ {\n        *__List~List~int~~sdfds__* **driversLicense** PK "***The l😀icense #***"\n        *string(99)~T~~~~~~* firstName "Only __99__ <br>characters are a<br>llowed dsfsdfsdfsdfs"\n        string last*Name*\n        string __phone__ UK\n        int _age_\n    }\n
 3a43d0c24877bdfb	299768	random
 >>> ---\ndescription: >-\n  ER diagram covering an 8-entity order/delivery/product model exercising many\n  relationships at once, rendered under the "neo" look with the "neo-dark"\n  theme.\nconfig:\n  look: neo\n  theme: neo-dark\n---\nerDiagram\n    CUSTOMER }|..|{ DELIVERY-ADDRESS : has\n    CUSTOMER ||--o{ ORDER : places\n    CUSTOMER ||--o{ INVOICE : "liable for"\n    DELIVERY-ADDRESS ||--o{ ORDER : receives\n    INVOICE ||--|{ ORDER : covers\n    ORDER ||--|{ ORDER-ITEM : includes\n    PRODUCT-CATEGORY ||--|{ PRODUCT : contains\n    PRODUCT ||--o{ ORDER-ITEM : "ordered in"\n
-c95636a6116ff56e	19640	gap
+c95636a6116ff56e	19640	ok
 >>> ---\ndescription: >-\n  ER diagram covering an 8-entity order/delivery/product model exercising many\n  relationships at once, rendered under the "neo" look with the "neo" theme.\nconfig:\n  look: neo\n  theme: neo\n---\nerDiagram\n    CUSTOMER }|..|{ DELIVERY-ADDRESS : has\n    CUSTOMER ||--o{ ORDER : places\n    CUSTOMER ||--o{ INVOICE : "liable for"\n    DELIVERY-ADDRESS ||--o{ ORDER : receives\n    INVOICE ||--|{ ORDER : covers\n    ORDER ||--|{ ORDER-ITEM : includes\n    PRODUCT-CATEGORY ||--|{ PRODUCT : contains\n    PRODUCT ||--o{ ORDER-ITEM : "ordered in"\n
-32d6ba323866d852	19229	gap
+32d6ba323866d852	19229	ok
 >>> ---\ndescription: >-\n  ER diagram covering an 8-entity order/delivery/product model exercising many\n  relationships at once, rendered under the "neo" look with the "redux-color"\n  theme.\nconfig:\n  look: neo\n  theme: redux-color\n---\nerDiagram\n    CUSTOMER }|..|{ DELIVERY-ADDRESS : has\n    CUSTOMER ||--o{ ORDER : places\n    CUSTOMER ||--o{ INVOICE : "liable for"\n    DELIVERY-ADDRESS ||--o{ ORDER : receives\n    INVOICE ||--|{ ORDER : covers\n    ORDER ||--|{ ORDER-ITEM : includes\n    PRODUCT-CATEGORY ||--|{ PRODUCT : contains\n    PRODUCT ||--o{ ORDER-ITEM : "ordered in"\n
-03039129aa42b97c	21046	gap
+03039129aa42b97c	21046	ok
 >>> ---\ndescription: >-\n  ER diagram covering an 8-entity order/delivery/product model exercising many\n  relationships at once, rendered under the "neo" look with the\n  "redux-dark-color" theme.\nconfig:\n  look: neo\n  theme: redux-dark-color\n---\nerDiagram\n    CUSTOMER }|..|{ DELIVERY-ADDRESS : has\n    CUSTOMER ||--o{ ORDER : places\n    CUSTOMER ||--o{ INVOICE : "liable for"\n    DELIVERY-ADDRESS ||--o{ ORDER : receives\n    INVOICE ||--|{ ORDER : covers\n    ORDER ||--|{ ORDER-ITEM : includes\n    PRODUCT-CATEGORY ||--|{ PRODUCT : contains\n    PRODUCT ||--o{ ORDER-ITEM : "ordered in"\n
-ddc066e15fe44b96	21027	gap
+ddc066e15fe44b96	21027	ok
 >>> ---\ndescription: >-\n  ER diagram covering an 8-entity order/delivery/product model exercising many\n  relationships at once, rendered under the "neo" look with the "redux-dark"\n  theme.\nconfig:\n  look: neo\n  theme: redux-dark\n---\nerDiagram\n    CUSTOMER }|..|{ DELIVERY-ADDRESS : has\n    CUSTOMER ||--o{ ORDER : places\n    CUSTOMER ||--o{ INVOICE : "liable for"\n    DELIVERY-ADDRESS ||--o{ ORDER : receives\n    INVOICE ||--|{ ORDER : covers\n    ORDER ||--|{ ORDER-ITEM : includes\n    PRODUCT-CATEGORY ||--|{ PRODUCT : contains\n    PRODUCT ||--o{ ORDER-ITEM : "ordered in"\n
-786cba577ef6d2ca	19238	gap
+786cba577ef6d2ca	19238	ok
 >>> ---\ndescription: >-\n  ER diagram covering an 8-entity order/delivery/product model exercising many\n  relationships at once, rendered under the "neo" look with the "redux" theme.\nconfig:\n  look: neo\n  theme: redux\n---\nerDiagram\n    CUSTOMER }|..|{ DELIVERY-ADDRESS : has\n    CUSTOMER ||--o{ ORDER : places\n    CUSTOMER ||--o{ INVOICE : "liable for"\n    DELIVERY-ADDRESS ||--o{ ORDER : receives\n    INVOICE ||--|{ ORDER : covers\n    ORDER ||--|{ ORDER-ITEM : includes\n    PRODUCT-CATEGORY ||--|{ PRODUCT : contains\n    PRODUCT ||--o{ ORDER-ITEM : "ordered in"\n
-90ff24dac55b861d	18873	gap
+90ff24dac55b861d	18873	ok
 >>> ---\ndescription: >-\n  A very long entity name (PRIVATE_FINANCIAL_INSTITUTION) related to a short one\n  (EMPLOYEE) under the elk layout.\nconfig:\n  layout: elk\n---\nerDiagram\n    PRIVATE_FINANCIAL_INSTITUTION {\n      string name\n      int    turnover\n    }\n    PRIVATE_FINANCIAL_INSTITUTION ||..|{ EMPLOYEE : employs\n    EMPLOYEE { bool officer_of_firm }\n
 db87b79ca9270cfe	25037	random
 >>> ---\ndescription: >-\n  A very long entity name (PRIVATE_FINANCIAL_INSTITUTION) related to a short one\n  (EMPLOYEE) under the handDrawn look.\nconfig:\n  look: handDrawn\n---\nerDiagram\n    PRIVATE_FINANCIAL_INSTITUTION {\n      string name\n      int    turnover\n    }\n    PRIVATE_FINANCIAL_INSTITUTION ||..|{ EMPLOYEE : employs\n    EMPLOYEE { bool officer_of_firm }\n
@@ -187,13 +187,13 @@ f4e8a32ab830c1c6	28487	random
 >>> ---\ndescription: >-\n  A very long entity name related to a short one, with htmlLabels disabled under\n  the handDrawn look.\nconfig:\n  look: handDrawn\n  htmlLabels: false\n---\nerDiagram\n    PRIVATE_FINANCIAL_INSTITUTION {\n      string name\n      int    turnover\n    }\n    PRIVATE_FINANCIAL_INSTITUTION ||..|{ EMPLOYEE : employs\n    EMPLOYEE { bool officer_of_firm }\n
 9d7bfe97fdb2a565	229331	random
 >>> ---\ndescription: >-\n  A mix of fully standalone entities (DEAD_PARROT, HERMIT) alongside related\n  ones, including a self-referential SOCIALITE relationship.\n---\nerDiagram\n    DEAD_PARROT\n    HERMIT\n    RECLUSE\n    SOCIALITE }o--o{ SOCIALITE : "interacts with"\n    RECLUSE }o--o{ SOCIALITE : avoids\n
-2f49b1d8ec3961cf	12249	gap
+2f49b1d8ec3961cf	12249	ok
 >>> ---\ndescription: >-\n  A mix of fully standalone entities (DEAD_PARROT, HERMIT) alongside related\n  ones, including a self-referential SOCIALITE relationship under the elk\n  layout.\nconfig:\n  layout: elk\n---\nerDiagram\n    DEAD_PARROT\n    HERMIT\n    RECLUSE\n    SOCIALITE }o--o{ SOCIALITE : "interacts with"\n    RECLUSE }o--o{ SOCIALITE : avoids\n
-2f49b1d8ec3961cf	12249	gap
+2f49b1d8ec3961cf	12249	ok
 >>> ---\ndescription: >-\n  A mix of fully standalone entities (DEAD_PARROT, HERMIT) alongside related\n  ones, including a self-referential SOCIALITE relationship under the handDrawn\n  look.\nconfig:\n  look: handDrawn\n---\nerDiagram\n    DEAD_PARROT\n    HERMIT\n    RECLUSE\n    SOCIALITE }o--o{ SOCIALITE : "interacts with"\n    RECLUSE }o--o{ SOCIALITE : avoids\n
 b721e31066109d75	108798	random
 >>> ---\ndescription: >-\n  Every English-word and shorthand cardinality alias mermaid supports, across a\n  cycle of 6 entities under the elk layout.\nconfig:\n  layout: elk\n---\nerDiagram\n  T1 one or zero to one or more T2 : test\n  T2 one or many optionally to zero or one T3 : test\n  T3 zero or more to zero or many T4 : test\n  T4 many(0) to many(1) T5 : test\n  T5 many optionally to one T6 : test\n  T6 only one optionally to only one T1 : test\n  T4 0+ to 1+ T6 : test\n  T1 1 to 1 T3 : test\n
-6b9fdabd39d6344f	21495	gap
+6b9fdabd39d6344f	21495	ok
 >>> ---\ndescription: >-\n  Every English-word and shorthand cardinality alias mermaid supports, across a\n  cycle of 6 entities under the handDrawn look.\nconfig:\n  look: handDrawn\n---\nerDiagram\n  T1 one or zero to one or more T2 : test\n  T2 one or many optionally to zero or one T3 : test\n  T3 zero or more to zero or many T4 : test\n  T4 many(0) to many(1) T5 : test\n  T5 many optionally to one T6 : test\n  T6 only one optionally to only one T1 : test\n  T4 0+ to 1+ T6 : test\n  T1 1 to 1 T3 : test\n
 defc0d5298f32ecb	170293	random
 >>> ---\ndescription: >-\n  An entity (BOOK) with two separate attribute blocks merged together, alongside\n  a plain entity (AUTHOR) with no attributes under the elk layout.\nconfig:\n  layout: elk\n---\nerDiagram\n    BOOK { string title }\n    AUTHOR }|..|{ BOOK : writes\n    BOOK { float price }\n
@@ -289,23 +289,23 @@ bfde1bfb5eaec668	69960	random
 >>> ---\ndescription: >-\n  Two entities styled directly via a `style` statement, with htmlLabels disabled\n  under the handDrawn look.\nconfig:\n  look: handDrawn\n  htmlLabels: false\n---\nerDiagram\n      c[CUSTOMER]\n      p[PERSON]\n      style c,p fill:#f9f,stroke:blue, color:grey, font-size:24px,font-weight:bold\n
 3be38dea2b886042	68805	random
 >>> ---\ndescription: >-\n  Verifies precedence across three simultaneous styling mechanisms: the implicit\n  `default` classDef (applies to c), an explicit `:::blue` classDef (applies to\n  p), and a direct `style` statement (also applies to c, on top of default).\n---\nerDiagram\n      c[CUSTOMER]\n      p[PERSON]:::blue\n      classDef blue stroke:lightblue, color: #0000FF\n      classDef default fill:pink\n      style c color:green\n
-4e4cd53e2fe72b53	9093	gap
+4e4cd53e2fe72b53	9093	ok
 >>> ---\ndescription: >-\n  Verifies precedence across three simultaneous styling mechanisms: the implicit\n  `default` classDef (applies to c), an explicit `:::blue` classDef (applies to\n  p), and a direct `style` statement (also applies to c, on top of default)\n  under the elk layout.\nconfig:\n  layout: elk\n---\nerDiagram\n      c[CUSTOMER]\n      p[PERSON]:::blue\n      classDef blue stroke:lightblue, color: #0000FF\n      classDef default fill:pink\n      style c color:green\n
-4e4cd53e2fe72b53	9093	gap
+4e4cd53e2fe72b53	9093	ok
 >>> ---\ndescription: >-\n  Verifies precedence across three simultaneous styling mechanisms: the implicit\n  `default` classDef (applies to c), an explicit `:::blue` classDef (applies to\n  p), and a direct `style` statement (also applies to c, on top of default)\n  under the handDrawn look.\nconfig:\n  look: handDrawn\n---\nerDiagram\n      c[CUSTOMER]\n      p[PERSON]:::blue\n      classDef blue stroke:lightblue, color: #0000FF\n      classDef default fill:pink\n      style c color:green\n
 29db8dad01b7f48b	55104	random
 >>> ---\ndescription: >-\n  ER diagram covering all 5 relationship-cardinality/identifying combinations\n  mermaid supports, one pair of entities each, rendered under the "neo" look\n  with the "neo-dark" theme.\nconfig:\n  look: neo\n  theme: neo-dark\n---\nerDiagram\n    ENTITY_A0 ||--|| ENTITY_B0 : "one-to-one-identifying"\n    ENTITY_A1 ||--o{ ENTITY_B1 : "one-to-many-identifying"\n    ENTITY_A2 }o--o{ ENTITY_B2 : "many-to-many-identifying"\n    ENTITY_A3 ||..o| ENTITY_B3 : "one-to-zero-or-one-non-identifying"\n    ENTITY_A4 }|..o{ ENTITY_B4 : "one-or-more-to-many-non-identifying"\n
-1abba7effe3f5f2e	17380	gap
+1abba7effe3f5f2e	17380	ok
 >>> ---\ndescription: >-\n  ER diagram covering all 5 relationship-cardinality/identifying combinations\n  mermaid supports, one pair of entities each, rendered under the "neo" look\n  with the "neo" theme.\nconfig:\n  look: neo\n  theme: neo\n---\nerDiagram\n    ENTITY_A0 ||--|| ENTITY_B0 : "one-to-one-identifying"\n    ENTITY_A1 ||--o{ ENTITY_B1 : "one-to-many-identifying"\n    ENTITY_A2 }o--o{ ENTITY_B2 : "many-to-many-identifying"\n    ENTITY_A3 ||..o| ENTITY_B3 : "one-to-zero-or-one-non-identifying"\n    ENTITY_A4 }|..o{ ENTITY_B4 : "one-or-more-to-many-non-identifying"\n
-8e5614acaba34c6c	16969	gap
+8e5614acaba34c6c	16969	ok
 >>> ---\ndescription: >-\n  ER diagram covering all 5 relationship-cardinality/identifying combinations\n  mermaid supports, one pair of entities each, rendered under the "neo" look\n  with the "redux-color" theme.\nconfig:\n  look: neo\n  theme: redux-color\n---\nerDiagram\n    ENTITY_A0 ||--|| ENTITY_B0 : "one-to-one-identifying"\n    ENTITY_A1 ||--o{ ENTITY_B1 : "one-to-many-identifying"\n    ENTITY_A2 }o--o{ ENTITY_B2 : "many-to-many-identifying"\n    ENTITY_A3 ||..o| ENTITY_B3 : "one-to-zero-or-one-non-identifying"\n    ENTITY_A4 }|..o{ ENTITY_B4 : "one-or-more-to-many-non-identifying"\n
-ec4019c8393333a1	18858	gap
+ec4019c8393333a1	18858	ok
 >>> ---\ndescription: >-\n  ER diagram covering all 5 relationship-cardinality/identifying combinations\n  mermaid supports, one pair of entities each, rendered under the "neo" look\n  with the "redux-dark-color" theme.\nconfig:\n  look: neo\n  theme: redux-dark-color\n---\nerDiagram\n    ENTITY_A0 ||--|| ENTITY_B0 : "one-to-one-identifying"\n    ENTITY_A1 ||--o{ ENTITY_B1 : "one-to-many-identifying"\n    ENTITY_A2 }o--o{ ENTITY_B2 : "many-to-many-identifying"\n    ENTITY_A3 ||..o| ENTITY_B3 : "one-to-zero-or-one-non-identifying"\n    ENTITY_A4 }|..o{ ENTITY_B4 : "one-or-more-to-many-non-identifying"\n
-02a84b1a86919a45	18839	gap
+02a84b1a86919a45	18839	ok
 >>> ---\ndescription: >-\n  ER diagram covering all 5 relationship-cardinality/identifying combinations\n  mermaid supports, one pair of entities each, rendered under the "neo" look\n  with the "redux-dark" theme.\nconfig:\n  look: neo\n  theme: redux-dark\n---\nerDiagram\n    ENTITY_A0 ||--|| ENTITY_B0 : "one-to-one-identifying"\n    ENTITY_A1 ||--o{ ENTITY_B1 : "one-to-many-identifying"\n    ENTITY_A2 }o--o{ ENTITY_B2 : "many-to-many-identifying"\n    ENTITY_A3 ||..o| ENTITY_B3 : "one-to-zero-or-one-non-identifying"\n    ENTITY_A4 }|..o{ ENTITY_B4 : "one-or-more-to-many-non-identifying"\n
-f07f96702212248c	16978	gap
+f07f96702212248c	16978	ok
 >>> ---\ndescription: >-\n  ER diagram covering all 5 relationship-cardinality/identifying combinations\n  mermaid supports, one pair of entities each, rendered under the "neo" look\n  with the "redux" theme.\nconfig:\n  look: neo\n  theme: redux\n---\nerDiagram\n    ENTITY_A0 ||--|| ENTITY_B0 : "one-to-one-identifying"\n    ENTITY_A1 ||--o{ ENTITY_B1 : "one-to-many-identifying"\n    ENTITY_A2 }o--o{ ENTITY_B2 : "many-to-many-identifying"\n    ENTITY_A3 ||..o| ENTITY_B3 : "one-to-zero-or-one-non-identifying"\n    ENTITY_A4 }|..o{ ENTITY_B4 : "one-or-more-to-many-non-identifying"\n
-3d2447b285bc9831	16613	gap
+3d2447b285bc9831	16613	ok
 >>> ---\ndescription: >-\n  Multiple relationships sharing entities (CUSTOMER/ORDER/ADDRESS/INVOICE),\n  verifying edge labels stay centered with htmlLabels disabled.\nconfig:\n  htmlLabels: false\n---\nerDiagram\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n    CUSTOMER ||--|{ ADDRESS : "invoiced at"\n    CUSTOMER ||--|{ ADDRESS : "receives goods at"\n    ORDER ||--o{ INVOICE : "liable for"\n
 cad91d05e5388a11	18963	gap
 >>> ---\ndescription: >-\n  Multiple relationships sharing entities (CUSTOMER/ORDER/ADDRESS/INVOICE),\n  verifying edge labels stay centered with htmlLabels disabled under the elk\n  layout.\nconfig:\n  layout: elk\n  htmlLabels: false\n---\nerDiagram\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n    CUSTOMER ||--|{ ADDRESS : "invoiced at"\n    CUSTOMER ||--|{ ADDRESS : "receives goods at"\n    ORDER ||--o{ INVOICE : "liable for"\n
@@ -391,9 +391,9 @@ b863a2fe77158233	24996	random
 >>> ---\ndescription: Two entities grouped inside a `subgraph` block under the handDrawn look.\nconfig:\n  look: handDrawn\n---\nerDiagram\n    subgraph customers\n      CUSTOMER\n      ORDER\n    end\n\n    CUSTOMER ||--o{ ORDER : places\n
 571f35e38f7d09c0	110169	random
 >>> ---\ndescription: >-\n  Nested subgraphs (a "details" subgraph inside "domain") where the inner\n  subgraph's `direction TB` overrides the outer diagram's `direction LR`, plus a\n  relationship targeting the subgraph itself rather than an entity inside it.\n---\nerDiagram\n    direction LR\n\n    subgraph domain\n      direction TB\n\n      CUSTOMER\n\n      subgraph details\n        ORDER\n      end\n    end\n\n    PRODUCT\n\n    PRODUCT ||--o{ domain : links\n    CUSTOMER ||--o{ ORDER : places\n
-11f8e5a89307aa84	12309	gap
+11f8e5a89307aa84	12309	ok
 >>> ---\ndescription: >-\n  Nested subgraphs (a "details" subgraph inside "domain") where the inner\n  subgraph's `direction TB` overrides the outer diagram's `direction LR`, plus a\n  relationship targeting the subgraph itself rather than an entity inside it\n  under the elk layout.\nconfig:\n  layout: elk\n---\nerDiagram\n    direction LR\n\n    subgraph domain\n      direction TB\n\n      CUSTOMER\n\n      subgraph details\n        ORDER\n      end\n    end\n\n    PRODUCT\n\n    PRODUCT ||--o{ domain : links\n    CUSTOMER ||--o{ ORDER : places\n
-11f8e5a89307aa84	12309	gap
+11f8e5a89307aa84	12309	ok
 >>> ---\ndescription: >-\n  Nested subgraphs (a "details" subgraph inside "domain") where the inner\n  subgraph's `direction TB` overrides the outer diagram's `direction LR`, plus a\n  relationship targeting the subgraph itself rather than an entity inside it\n  under the handDrawn look.\nconfig:\n  look: handDrawn\n---\nerDiagram\n    direction LR\n\n    subgraph domain\n      direction TB\n\n      CUSTOMER\n\n      subgraph details\n        ORDER\n      end\n    end\n\n    PRODUCT\n\n    PRODUCT ||--o{ domain : links\n    CUSTOMER ||--o{ ORDER : places\n
 ea0b73f0af7d255a	191542	random
 >>> ---\ndescription: >-\n  Relationship labels with 1 to 5 `<br/>`-separated lines, across four\n  entity-alias pairs under the elk layout.\nconfig:\n  layout: elk\n---\nerDiagram\n  p[Person] {\n      string firstName\n      string lastName\n  }\n  a["Customer Account"] {\n      string email\n  }\n\n  b["Customer Account Secondary"] {\n    string email\n  }\n\n  c["Customer Account Tertiary"] {\n    string email\n  }\n\n  d["Customer Account Nth"] {\n    string email\n  }\n\n  p ||--o| a : "has<br />one"\n  p ||--o| b : "has<br />one<br />two"\n  p ||--o| c : "has<br />one<br/>two<br />three"\n  p ||--o| d : "has<br />one<br />two<br/>three<br />...<br/>Nth"\n
