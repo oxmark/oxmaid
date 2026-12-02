@@ -17,6 +17,9 @@ pub(crate) mod json;
 pub(crate) mod layered;
 #[allow(dead_code)]
 pub(crate) mod math;
+// Mermaid's ELK layout glue; the diagrams are not wired to it yet.
+#[allow(dead_code)]
+pub(crate) mod mermaid;
 #[allow(dead_code)]
 pub(crate) mod random;
 pub(crate) mod rectpacking;

@@ -145,3 +145,96 @@ impl ElkGraph {
         }
     }
 }
+
+/// `ElkGraphUtil.updateContainment` and its helpers, for graphs built outside
+/// the JSON importer.
+impl ElkGraph {
+    fn shape_node(&self, c: Connectable) -> ElkIndex {
+        match c {
+            Connectable::Node(n) => n,
+            Connectable::Port(p) => self.ports[p as usize].parent,
+        }
+    }
+
+    fn is_descendant(&self, child: ElkIndex, ancestor: ElkIndex) -> bool {
+        let mut current = child;
+        while let Some(p) = self.nodes[current as usize].parent {
+            current = p;
+            if current == ancestor {
+                return true;
+            }
+        }
+        false
+    }
+
+    fn lowest_common_ancestor(&self, a: ElkIndex, b: ElkIndex) -> Option<ElkIndex> {
+        let chain = |mut n: ElkIndex| {
+            let mut v = vec![n];
+            while let Some(p) = self.nodes[n as usize].parent {
+                v.push(p);
+                n = p;
+            }
+            v
+        };
+        let (ca, cb) = (chain(a), chain(b));
+        let mut common = None;
+        for (x, y) in ca.iter().rev().zip(cb.iter().rev()) {
+            if x == y {
+                common = Some(*x);
+            } else {
+                break;
+            }
+        }
+        common
+    }
+
+    /// `ElkGraphUtil.findBestEdgeContainment`.
+    pub fn find_best_edge_containment(&self, e: ElkIndex) -> Option<ElkIndex> {
+        let edge = &self.edges[e as usize];
+        let parent = |n: ElkIndex| self.nodes[n as usize].parent;
+        if edge.sources.len() + edge.targets.len() == 1 {
+            let c = edge.sources.first().or(edge.targets.first()).copied()?;
+            return parent(self.shape_node(c));
+        }
+        if edge.sources.len() == 1 && edge.targets.len() == 1 {
+            let s = self.shape_node(edge.sources[0]);
+            let t = self.shape_node(edge.targets[0]);
+            if parent(s) == parent(t) {
+                return parent(s);
+            } else if Some(s) == parent(t) {
+                return Some(s);
+            } else if Some(t) == parent(s) {
+                return Some(t);
+            }
+        }
+        let mut shapes = edge.sources.iter().chain(edge.targets.iter());
+        let mut common = self.shape_node(*shapes.next()?);
+        for &c in shapes {
+            let n = self.shape_node(c);
+            if n != common && !self.is_descendant(n, common) {
+                if parent(n) == parent(common) {
+                    common = parent(n)?;
+                } else {
+                    common = self.lowest_common_ancestor(common, n)?;
+                }
+            }
+        }
+        Some(common)
+    }
+
+    /// `ElkGraphUtil.updateContainment`: moves the edge into its best containment.
+    pub fn update_containment(&mut self, e: ElkIndex) {
+        let best = self.find_best_edge_containment(e);
+        let old = self.edges[e as usize].container;
+        if best == old {
+            return;
+        }
+        if let Some(o) = old {
+            self.nodes[o as usize].edges.retain(|&x| x != e);
+        }
+        self.edges[e as usize].container = best;
+        if let Some(b) = best {
+            self.nodes[b as usize].edges.push(e);
+        }
+    }
+}
