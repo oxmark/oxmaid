@@ -59,6 +59,47 @@ fn cubic_length(curve: [P; 4]) -> f32 {
 /// Total length of an SVG path made of absolute `M`, `L`, `H`, `V`, `Q`,
 /// `C` and `Z` commands.
 pub(crate) fn total_length(d: &str) -> f32 {
+    length_with(d, |t| t.parse::<f64>().unwrap_or(0.0) as f32)
+}
+
+/// [`total_length`], with the numbers read as Blink's SVG path parser reads
+/// them (`GenericParseNumber`: digits accumulated in single precision, the
+/// fraction with a running power of 0.1), which can be an ulp or two off
+/// the nearest `f32`.
+pub(crate) fn total_length_blink(d: &str) -> f32 {
+    length_with(d, blink_number)
+}
+
+fn blink_number(token: &str) -> f32 {
+    let (sign, rest) = match token.strip_prefix('-') {
+        Some(r) => (-1.0f32, r),
+        None => (1.0, token.strip_prefix('+').unwrap_or(token)),
+    };
+    let (mantissa, exponent) = match rest.find(['e', 'E']) {
+        Some(i) => (&rest[..i], rest[i + 1..].parse::<i32>().unwrap_or(0)),
+        None => (rest, 0),
+    };
+    let (int_part, frac_part) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let mut integer = 0f32;
+    let mut multiplier = 1f32;
+    for b in int_part.bytes().rev() {
+        integer += multiplier * f32::from(b - b'0');
+        multiplier *= 10.0;
+    }
+    let mut decimal = 0f32;
+    let mut frac = 1f32;
+    for b in frac_part.bytes() {
+        frac *= 0.1;
+        decimal += f32::from(b - b'0') * frac;
+    }
+    let mut number = integer + decimal;
+    if exponent != 0 {
+        number *= 10f64.powi(exponent) as f32;
+    }
+    number * sign
+}
+
+fn length_with(d: &str, parse: impl Fn(&str) -> f32) -> f32 {
     let mut nums: Vec<f32> = Vec::new();
     let mut total = 0f32;
     let mut cur: P = (0.0, 0.0);
@@ -92,7 +133,7 @@ pub(crate) fn total_length(d: &str) -> f32 {
                 end = j + ch.len_utf8();
                 it.next();
             }
-            nums.push(d[i..end].parse::<f64>().unwrap_or(0.0) as f32);
+            nums.push(parse(&d[i..end]));
         } else {
             it.next();
         }
@@ -154,7 +195,13 @@ pub(crate) fn total_length(d: &str) -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use super::total_length;
+    use super::{total_length, total_length_blink};
+
+    #[test]
+    fn blink_variant_matches_chromium() {
+        let d = "M375.5,117L375.5,139.92893218813452Q375.5,147 368.4289321881345,147L280.72106781186545,147Q273.65,147 273.65,154.07106781186548L273.65,173";
+        assert_eq!(f64::from(total_length_blink(d)), 152.52171325683594);
+    }
 
     #[test]
     fn matches_chromium() {

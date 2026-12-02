@@ -1,22 +1,28 @@
 //! Agentflow rendering, as Mermaid 12.3's `agentflow` renderer draws it: the
-//! flowchart `neo` drawing (ELK layout) with Agentflow's stylesheet, markers,
-//! flow containers, collapsed flows and reference documents.
+//! flowchart `neo` drawing with Agentflow's stylesheet, markers, flow
+//! containers, collapsed flows and reference documents. The layout is the
+//! `LayoutData` of Agentflow's `getData()` run through Mermaid's ELK glue
+//! (`crate::elk::mermaid`), drawn as `rendering-util/render.ts` paints it.
 
 use std::fmt::Write;
 
 use super::{Agentflow, NodeKind};
 use crate::color;
 use crate::config::Value;
-use crate::elk::{
-    self, base64, basis_path, dist, js, points_json, pull, rounded_length, rounded_path, End,
-    GCluster, GEdge, GNode, Geometry, Graph, Spacing,
+use crate::elk::mermaid::geometry::hypot;
+use crate::elk::mermaid::line_hops;
+use crate::elk::mermaid::line_jump::{rewrite_dasharray_style, RenderedEdgePath};
+use crate::elk::mermaid::{
+    self, Edge as MEdge, ElkConfig, LayoutData, Node as MNode, OptValue, Outline as MOutline, Size,
+    P,
 };
+use crate::elk::{base64, js, points_json, pull, Rect};
 use crate::flowchart::neo::{
-    build_label, class_props, declaration_order, label_div, marker_gap, marker_name, shape,
-    split_styles, style_attr, Label, Shape, CLUSTER_PADDING, CLUSTER_TITLE_GAP, EDGE_SPACING,
-    EDGE_WRAP, MARGIN, MARKERS, NODE_SPACING, NODE_WRAP, RANK_SPACING, VIEW_PADDING,
+    build_label, class_props, label_div, marker_gap, marker_name, shape, split_styles, style_attr,
+    Label, Shape, EDGE_WRAP, MARKERS, NODE_WRAP, VIEW_PADDING,
 };
-use crate::flowchart::{self, Arrow, EdgeEnd, Flowchart, Node, NodeShape, Stroke};
+use crate::flowchart::path_length::total_length_blink;
+use crate::flowchart::{self, Arrow, Direction, EdgeEnd, Flowchart, Node, NodeShape, Stroke};
 use crate::layout::Point;
 use crate::styles::{self, fill, StyleOptions};
 use crate::svg::esc;
@@ -58,9 +64,6 @@ const KINDS: [NodeKind; 7] = [
     NodeKind::Action,
 ];
 
-/// Layer spacing inside a flow (`spacing.baseValue` of a nested ELK graph).
-const FLOW_RANK_SPACING: f64 = 24.0;
-
 /// A collapsed flow (`collapsedGroup.ts`): padding, separator gap, indicator row.
 const COLLAPSED_PADDING: f64 = 8.0;
 const SEPARATOR_GAP: f64 = 8.0;
@@ -84,7 +87,6 @@ pub(crate) fn render(agent: &Agentflow, options: &RenderOptions) -> String {
     let fc = &vis.fc;
     let theme = Theme::resolve(&fc.config, "agentflow");
     let id = esc(&options.id_prefix);
-    let dir = fc.direction;
     let palette: Vec<String> = match theme.get("borderColorArray") {
         V::Arr(a) => a.iter().map(V::to_js_string).collect(),
         _ => Vec::new(),
@@ -165,119 +167,47 @@ pub(crate) fn render(agent: &Agentflow, options: &RenderOptions) -> String {
         .map(|s| build_label(&s.title, s.label_type, f64::INFINITY, 0.0))
         .collect();
 
-    // Layout and link routes.
-    let gnodes: Vec<GNode> = shapes
-        .iter()
-        .zip(&fc.nodes)
-        .map(|(s, n)| GNode {
-            w: s.w,
-            h: s.h,
-            cluster: n.subgraph,
-        })
-        .collect();
-    let end = |e: EdgeEnd| match e {
-        EdgeEnd::Node(i) => End::Node(i),
-        EdgeEnd::Subgraph(s) => End::Cluster(s),
-    };
-    let gedges: Vec<GEdge> = fc
-        .edges
-        .iter()
-        .zip(&edge_labels)
-        .map(|(e, l)| GEdge {
-            from: end(e.from),
-            to: end(e.to),
-            min_len: e.length,
-            label: l.as_ref().map(|l| (l.width, l.height)),
-        })
-        .collect();
-    let gclusters: Vec<GCluster> = fc
-        .subgraphs
-        .iter()
-        .zip(&cluster_labels)
-        .map(|(s, l)| GCluster {
-            parent: s.parent,
-            title: (l.width, l.height),
-        })
-        .collect();
-    // Links end on the bounding box; the outline is found afterwards, as
-    // Mermaid's `cutter2` does it.
-    let extent = |_: usize, w: f64, h: f64, vertical: bool, _: f64, _: bool| {
-        if vertical {
-            h / 2.0
-        } else {
-            w / 2.0
-        }
-    };
-    let graph = Graph {
-        dir,
-        nodes: &gnodes,
-        edges: &gedges,
-        clusters: &gclusters,
-        spacing: Spacing {
-            node: NODE_SPACING,
-            rank: RANK_SPACING,
-            edge: EDGE_SPACING,
-            cluster_padding: CLUSTER_PADDING,
-            title_gap: CLUSTER_TITLE_GAP,
-            margin: MARGIN,
-        },
-        extent: &extent,
-    };
-    let Geometry {
-        node_rects,
-        cluster_rects,
-        label_rects,
-        mut polylines,
-        bounds: (mut x0, mut y0, mut x1, y1),
-    } = elk::geometry_with(&graph, Some(FLOW_RANK_SPACING));
+    // Layout: the `LayoutData` Mermaid's `getData()` builds, laid out by
+    // Mermaid's ELK glue.
     let outlines: Vec<Outline> = (0..fc.nodes.len())
         .map(|i| outline(&fc.nodes[i], vis.collapsed[i], &shapes[i], &node_labels[i]))
         .collect();
-    for (k, e) in gedges.iter().enumerate() {
-        let Some(line) = polylines[k].as_mut() else {
-            continue;
-        };
-        if line.len() < 2 || e.from == e.to {
-            continue;
-        }
-        // ELK puts the hierarchical ports of a straight link between two
-        // aligned flows in the middle of their facing sides.
-        if let (End::Cluster(a), End::Cluster(b), 2) = (e.from, e.to, line.len()) {
-            if let (Some(ra), Some(rb)) = (cluster_rects[a], cluster_rects[b]) {
-                let (ca, cb) = (ra.center(), rb.center());
-                if line[0].y == line[1].y && ca.y == cb.y {
-                    line[0].y = ca.y;
-                    line[1].y = ca.y;
-                } else if line[0].x == line[1].x && ca.x == cb.x {
-                    line[0].x = ca.x;
-                    line[1].x = ca.x;
-                }
+    // What each node draws, around its center, for the bounding box.
+    let extents: Vec<[f64; 4]> = (0..fc.nodes.len())
+        .map(|i| {
+            let (w, h) = (shapes[i].w, shapes[i].h);
+            if vis.collapsed[i] {
+                [-w / 2.0, -h / 2.0, w / 2.0, h / 2.0]
+            } else if vis.kinds[i] == Some(NodeKind::Refdoc) {
+                let l = &node_labels[i];
+                let wave = (l.height + 24.0) / 4.0;
+                let pts = refdoc_points(l.width, l.height);
+                let (y0, y1) = pts
+                    .iter()
+                    .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), p| {
+                        (a.min(p.1), b.max(p.1))
+                    });
+                [pts[0].0, y0 - wave / 2.0, -pts[0].0, y1 - wave / 2.0]
+            } else if fc.nodes[i].shape == NodeShape::Diamond {
+                // `question` draws its polygon half a pixel to the right.
+                [-w / 2.0 + 0.5, -h / 2.0, w / 2.0 + 0.5, h / 2.0]
+            } else {
+                [-w / 2.0, -h / 2.0, w / 2.0, h / 2.0]
             }
-        }
-        if let End::Node(i) = e.from {
-            let r = node_rects[i];
-            if let Some(p) = attach(&outlines[i], r.center(), r.w, r.h, line[0], line[1]) {
-                if (p.x - line[0].x).abs() > 1e-6 || (p.y - line[0].y).abs() > 1e-6 {
-                    line.insert(0, p);
-                }
-            }
-        }
-        if let End::Node(i) = e.to {
-            let r = node_rects[i];
-            let n = line.len();
-            if let Some(p) = attach(&outlines[i], r.center(), r.w, r.h, line[n - 1], line[n - 2]) {
-                if (p.x - line[n - 1].x).abs() > 1e-6 || (p.y - line[n - 1].y).abs() > 1e-6 {
-                    line.push(p);
-                }
-            }
-        }
-        // `cutter2` drops a last point too close to the one before.
-        let n = line.len();
-        if n > 2 && dist(line[n - 1], line[n - 2]) < 2.0 {
-            line.pop();
-        }
-    }
-    let depth = |s: usize| elk::depth(&gclusters, s);
+        })
+        .collect();
+    let laid = elk_layout(
+        agent,
+        &vis,
+        &shapes,
+        &outlines,
+        &extents,
+        &edge_labels,
+        &cluster_labels,
+    );
+    let node_rects = &laid.node_rects;
+    let cluster_rects = &laid.cluster_rects;
+    let (mut x0, mut y0, mut x1, y1) = laid.bounds;
     let title = fc.title.as_deref().filter(|t| !t.trim().is_empty());
     let title_x = (x0 + x1) / 2.0;
     let title_y = -fc
@@ -298,7 +228,9 @@ pub(crate) fn render(agent: &Agentflow, options: &RenderOptions) -> String {
         .and_then(Value::as_f64)
         .unwrap_or(VIEW_PADDING);
     let (vx, vy) = (x0 - padding, y0 - padding);
-    let (vw, vh) = (x1 - x0 + 2.0 * padding, y1 - y0 + 2.0 * padding);
+    // `getBBox` answers in single precision.
+    let size = |a: f64, b: f64| f64::from(b as f32 - a as f32);
+    let (vw, vh) = (size(x0, x1) + 2.0 * padding, size(y0, y1) + 2.0 * padding);
     let max_width = fc
         .config
         .lookup("agentflow", "useMaxWidth")
@@ -341,11 +273,11 @@ pub(crate) fn render(agent: &Agentflow, options: &RenderOptions) -> String {
     out.push_str(&HIERARCHY_MARKERS.replace("id=\"ID_", &format!("id=\"{id}_")));
     out.push_str(r#"<g class="root"><g class="clusters">"#);
 
-    // Clusters: outer ones first, later declarations first among equals.
-    let mut draw: Vec<usize> = (0..fc.subgraphs.len()).collect();
-    let declared = declaration_order(fc);
-    draw.sort_by_key(|&s| (depth(s), std::cmp::Reverse(declared[s])));
-    for s in draw {
+    // Clusters, in the order Mermaid paints the laid out nodes.
+    for s in laid.paint.iter().filter_map(|p| match *p {
+        Paint::Cluster(s) => Some(s),
+        Paint::Node(_) => None,
+    }) {
         let Some(r) = cluster_rects[s] else { continue };
         let sg = &fc.subgraphs[s];
         let props: Vec<(String, String)> = class_props(fc, &sg.classes)
@@ -393,14 +325,12 @@ pub(crate) fn render(agent: &Agentflow, options: &RenderOptions) -> String {
     }
     out.push_str(r#"</g><g class="edges edgePaths">"#);
 
-    let default_curve = fc.default_curve.clone().or_else(|| {
-        fc.config
-            .lookup("flowchart", "curve")
-            .and_then(|v| v.as_str())
-            .map(str::to_string)
-    });
+    // Edges are drawn first and written once the line hops are known.
+    let mut drawn: Vec<(usize, RenderedEdgePath)> = Vec::new();
     for (k, e) in fc.edges.iter().enumerate() {
-        let Some(line) = &polylines[k] else { continue };
+        let Some(line) = &laid.edges[k].points else {
+            continue;
+        };
         if line.len() < 2 {
             continue;
         }
@@ -412,9 +342,7 @@ pub(crate) fn render(agent: &Agentflow, options: &RenderOptions) -> String {
         if e.end == Arrow::Point {
             pts[n - 1] = pull(pts[n - 1], pts[n - 2], 4.0);
         }
-        let curve = e.curve.clone().or_else(|| default_curve.clone());
-        let (d, len) = match curve.as_deref() {
-            Some("basis") => (basis_path(&pts), rounded_length(&pts)),
+        let d = match laid.edges[k].curve.as_deref() {
             Some("linear") => {
                 let mut d = String::new();
                 for (i, p) in pts.iter().enumerate() {
@@ -426,30 +354,13 @@ pub(crate) fn render(agent: &Agentflow, options: &RenderOptions) -> String {
                         js(p.y)
                     );
                 }
-                (d, pts.windows(2).map(|w| dist(w[0], w[1])).sum())
+                d
             }
-            _ => (rounded_path(&pts), rounded_length(&pts)),
+            _ => rounded_path(&pts),
         };
         // Chromium measures the path drawn, in single precision.
-        let len = path_length(&d).unwrap_or(len);
-        let (thickness, pattern) = match e.stroke {
-            Stroke::Normal => ("normal", "solid"),
-            Stroke::Thick => ("thick", "solid"),
-            Stroke::Dotted => ("normal", "dotted"),
-            Stroke::Invisible => ("invisible", "solid"),
-        };
+        let len = f64::from(total_length_blink(&d));
         let animated = e.animate || e.animation.is_some();
-        let animation_class = if animated {
-            format!(
-                " edge-animation-{}",
-                e.animation
-                    .as_deref()
-                    .filter(|a| *a == "fast")
-                    .unwrap_or("slow")
-            )
-        } else {
-            String::new()
-        };
         let (os, oe) = (marker_gap(e.start), marker_gap(e.end));
         let mut style = String::new();
         if !animated {
@@ -464,13 +375,59 @@ pub(crate) fn render(agent: &Agentflow, options: &RenderOptions) -> String {
         // Agentflow edges carry an empty style list, joined with `;`.
         style.push(';');
         flowchart::write_link_styles(&mut style, fc, e);
+        drawn.push((
+            k,
+            RenderedEdgePath {
+                id: e.id.clone(),
+                data_points: Some(line.iter().map(|p| P::new(p.x, p.y)).collect()),
+                d,
+                style,
+            },
+        ));
+    }
+    // `applyElkLineJumps`, after painting.
+    let paths: Vec<RenderedEdgePath> = drawn.iter().map(|(_, p)| p.clone()).collect();
+    for hop in line_hops::apply_elk_line_jumps(&laid.data, &paths) {
+        let path = &mut drawn[hop.path].1;
+        if let Some((s, e)) = hop.dasharray {
+            let len = f64::from(total_length_blink(&hop.d));
+            path.style = rewrite_dasharray_style(&path.style, len, s, e);
+        }
+        path.d = hop.d;
+    }
+    for (k, path) in &drawn {
+        let e = &fc.edges[*k];
+        let (thickness, pattern) = match e.stroke {
+            Stroke::Normal => ("normal", "solid"),
+            Stroke::Thick => ("thick", "solid"),
+            Stroke::Dotted => ("normal", "dotted"),
+            Stroke::Invisible => ("invisible", "solid"),
+        };
+        let animation_class = if e.animate || e.animation.is_some() {
+            format!(
+                " edge-animation-{}",
+                e.animation
+                    .as_deref()
+                    .filter(|a| *a == "fast")
+                    .unwrap_or("slow")
+            )
+        } else {
+            String::new()
+        };
+        let line: Vec<Point> = path
+            .data_points
+            .iter()
+            .flatten()
+            .map(|p| Point { x: p.x, y: p.y })
+            .collect();
         let _ = write!(
             out,
-            r#"<path d="{d}" id="{id}-{}" class="edge-thickness-{thickness} edge-pattern-{pattern} edge-thickness-normal edge-pattern-solid flowchart-link{animation_class}" style="{}" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="neo""#,
+            r#"<path d="{}" id="{id}-{}" class="edge-thickness-{thickness} edge-pattern-{pattern} edge-thickness-normal edge-pattern-solid flowchart-link{animation_class}" style="{}" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="neo""#,
+            path.d,
             esc(&e.id),
-            esc(&style),
+            esc(&path.style),
             esc(&e.id),
-            base64(points_json(line).as_bytes())
+            base64(points_json(&line).as_bytes())
         );
         if let Some(m) = marker_name(e.start, false) {
             let _ = write!(out, r#" marker-start="url(#{id}_agentflow-{m})""#);
@@ -482,14 +439,16 @@ pub(crate) fn render(agent: &Agentflow, options: &RenderOptions) -> String {
     }
     out.push_str(r#"</g><g class="edgeLabels">"#);
     for (k, e) in fc.edges.iter().enumerate() {
-        let (Some(l), Some(r)) = (&edge_labels[k], label_rects[k]) else {
+        let Some(l) = &edge_labels[k] else {
             continue;
         };
-        if polylines[k].is_none() {
+        let le = &laid.edges[k];
+        let (Some(cx), Some(cy)) = (le.x, le.y) else {
+            continue;
+        };
+        if le.points.is_none() {
             continue;
         }
-        let cx = r.x + l.width / 2.0;
-        let cy = r.y + l.height / 2.0;
         let _ = write!(
             out,
             r#"<g class="edgeLabel" transform="translate({}, {})"><g class="label" data-id="{}" transform="translate({}, {})"><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
@@ -504,7 +463,11 @@ pub(crate) fn render(agent: &Agentflow, options: &RenderOptions) -> String {
         );
     }
     out.push_str(r#"</g><g class="nodes">"#);
-    for (i, n) in fc.nodes.iter().enumerate() {
+    for i in laid.paint.iter().filter_map(|p| match *p {
+        Paint::Node(i) => Some(i),
+        Paint::Cluster(_) => None,
+    }) {
+        let n = &fc.nodes[i];
         let c = node_rects[i].center();
         if vis.collapsed[i] {
             write_collapsed(
@@ -560,6 +523,288 @@ pub(crate) fn render(agent: &Agentflow, options: &RenderOptions) -> String {
     }
     out.push_str("</svg>");
     out
+}
+
+/// A laid out edge: Mermaid's `edge.points`, `edge.curve` and label center.
+#[derive(Default)]
+struct LaidEdge {
+    points: Option<Vec<Point>>,
+    curve: Option<String>,
+    x: Option<f64>,
+    y: Option<f64>,
+}
+
+/// What Mermaid paints for a laid out node.
+#[derive(Clone, Copy)]
+enum Paint {
+    Cluster(usize),
+    Node(usize),
+}
+
+/// The ELK layout, read back from Mermaid's `LayoutData`.
+struct Laid {
+    node_rects: Vec<Rect>,
+    cluster_rects: Vec<Option<Rect>>,
+    edges: Vec<LaidEdge>,
+    /// Clusters and nodes in Mermaid's paint order.
+    paint: Vec<Paint>,
+    /// The drawing's bounding box: `(x0, y0, x1, y1)`.
+    bounds: (f64, f64, f64, f64),
+    data: LayoutData,
+}
+
+/// `config.elk`, with Mermaid's defaults.
+fn elk_config(fc: &Flowchart) -> ElkConfig {
+    let raw = fc.config.raw.as_ref();
+    let get = |key: &str| raw.and_then(|r| r.path(&format!("elk.{key}")));
+    let s = |key: &str, default: Option<&str>| {
+        get(key)
+            .and_then(Value::as_str)
+            .or(default)
+            .map(str::to_string)
+    };
+    let b = |key: &str, default: Option<bool>| get(key).and_then(Value::as_bool).or(default);
+    ElkConfig {
+        merge_edges: b("mergeEdges", Some(false)),
+        straighten_edges: b("straightenEdges", Some(true)),
+        line_hops: Some(match get("lineHops") {
+            Some(Value::Bool(v)) => OptValue::Bool(*v),
+            Some(Value::Str(v)) => OptValue::Str(v.clone()),
+            _ => OptValue::Bool(true),
+        }),
+        preset: s("preset", Some("default")),
+        node_placement_strategy: s("nodePlacementStrategy", None),
+        node_placement_alignment: s("nodePlacementAlignment", None),
+        cycle_breaking_strategy: s("cycleBreakingStrategy", None),
+        layering_strategy: s("layeringStrategy", None),
+        layering_layer_bound: Some(
+            get("layeringLayerBound")
+                .and_then(Value::as_f64)
+                .unwrap_or(4.0),
+        ),
+        force_node_model_order: b("forceNodeModelOrder", Some(false)),
+        consider_model_order: s("considerModelOrder", Some("NODES_AND_EDGES")),
+        keep_entry_node_on_top: b("keepEntryNodeOnTop", Some(false)),
+        orient_feedback_edges: b("orientFeedbackEdges", Some(true)),
+    }
+}
+
+fn direction_name(d: Direction) -> &'static str {
+    match d {
+        Direction::TopBottom => "TB",
+        Direction::BottomTop => "BT",
+        Direction::LeftRight => "LR",
+        Direction::RightLeft => "RL",
+    }
+}
+
+fn arrow_type(a: Arrow) -> &'static str {
+    match a {
+        Arrow::None => "none",
+        Arrow::Point => "arrow_point",
+        Arrow::Circle => "arrow_circle",
+        Arrow::Cross => "arrow_cross",
+    }
+}
+
+/// The Mermaid shape a node is drawn with (`normaliseNodeShapes`).
+fn shape_name(n: &Node, collapsed: bool) -> &'static str {
+    if collapsed {
+        return "collapsedGroup";
+    }
+    match n.shape {
+        NodeShape::Subroutine => "subroutine",
+        NodeShape::LeanRight => "lean-right",
+        NodeShape::Diamond => "diamond",
+        NodeShape::LinedDocument => "lin-doc",
+        NodeShape::Hexagon => "hexagon",
+        _ => "roundedRect",
+    }
+}
+
+/// Builds the `LayoutData` of Mermaid's agentflow `getData()` (groups in
+/// reverse completion order, then the vertices, then the edges) and lays it
+/// out with Mermaid's ELK glue.
+fn elk_layout(
+    agent: &Agentflow,
+    vis: &Visible,
+    shapes: &[Shape],
+    outlines: &[Outline],
+    extents: &[[f64; 4]],
+    edge_labels: &[Option<Label>],
+    cluster_labels: &[Label],
+) -> Laid {
+    let fc = &vis.fc;
+    let wrap = fc
+        .config
+        .lookup("flowchart", "wrappingWidth")
+        .and_then(Value::as_f64)
+        .unwrap_or(NODE_WRAP);
+    let parent_id = |s: Option<usize>| s.map(|s| fc.subgraphs[s].id.clone());
+    let mut nodes: Vec<MNode> = Vec::new();
+    let mut ids: Vec<(String, Paint)> = Vec::new();
+    // Containers, last completed first: open ones as groups, collapsed ones
+    // as nodes.
+    for group in agent.graph.subgraphs.iter().rev() {
+        if let Some(s) = fc.subgraphs.iter().position(|g| g.id == group.id) {
+            let sg = &fc.subgraphs[s];
+            let l = &cluster_labels[s];
+            nodes.push(MNode {
+                id: sg.id.clone(),
+                parent_id: parent_id(sg.parent),
+                is_group: true,
+                shape: Some("flowGroup".into()),
+                label: Some(sg.title.clone()),
+                padding: Some(8.0),
+                label_bbox: Some(Size {
+                    width: l.width,
+                    height: l.height,
+                }),
+                dir: sg.direction.map(|d| direction_name(d).to_string()),
+                ..MNode::default()
+            });
+            ids.push((sg.id.clone(), Paint::Cluster(s)));
+        } else if let Some(i) =
+            (0..fc.nodes.len()).find(|&i| vis.collapsed[i] && fc.nodes[i].id == group.id)
+        {
+            nodes.push(leaf(fc, i, true, &shapes[i], &outlines[i], wrap));
+            ids.push((fc.nodes[i].id.clone(), Paint::Node(i)));
+        }
+    }
+    for i in (0..fc.nodes.len()).filter(|&i| !vis.collapsed[i]) {
+        nodes.push(leaf(fc, i, false, &shapes[i], &outlines[i], wrap));
+        ids.push((fc.nodes[i].id.clone(), Paint::Node(i)));
+    }
+    let end_id = |e: EdgeEnd| match e {
+        EdgeEnd::Node(i) => fc.nodes[i].id.clone(),
+        EdgeEnd::Subgraph(s) => fc.subgraphs[s].id.clone(),
+    };
+    let edges: Vec<MEdge> = fc
+        .edges
+        .iter()
+        .zip(edge_labels)
+        .map(|(e, l)| MEdge {
+            id: e.id.clone(),
+            start: Some(end_id(e.from)),
+            end: Some(end_id(e.to)),
+            label: Some(e.label.clone().unwrap_or_default()),
+            width: l.as_ref().map(|l| l.width),
+            height: l.as_ref().map(|l| l.height),
+            arrow_type_start: Some(arrow_type(e.start).into()),
+            arrow_type_end: Some(arrow_type(e.end).into()),
+            ..MEdge::default()
+        })
+        .collect();
+    let mut data = LayoutData {
+        nodes,
+        edges,
+        direction: Some(direction_name(fc.direction).into()),
+        elk: Some(elk_config(fc)),
+        flowchart_wrapping_width: Some(wrap),
+        algorithm: Some("elk.layered".into()),
+        ..LayoutData::default()
+    };
+    let ok = mermaid::layout(&mut data).is_ok();
+
+    let mut node_rects = vec![Rect::around(Point { x: 0.0, y: 0.0 }, 0.0, 0.0); fc.nodes.len()];
+    let mut cluster_rects = vec![None; fc.subgraphs.len()];
+    let mut paint = Vec::new();
+    let (mut x0, mut y0, mut x1, mut y1) = (
+        f64::INFINITY,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NEG_INFINITY,
+    );
+    let mut extend = |[a, b, c, d]: [f64; 4]| {
+        x0 = x0.min(a);
+        y0 = y0.min(b);
+        x1 = x1.max(c);
+        y1 = y1.max(d);
+    };
+    for n in &data.nodes {
+        let Some(&(_, p)) = ids.iter().find(|(id, _)| *id == n.id) else {
+            continue;
+        };
+        paint.push(p);
+        let c = Point {
+            x: n.x.unwrap_or(0.0),
+            y: n.y.unwrap_or(0.0),
+        };
+        let r = Rect::around(c, n.width.unwrap_or(0.0), n.height.unwrap_or(0.0));
+        if ok {
+            // `getBBox` adds up the drawn coordinates in single precision.
+            let at = |a: f64, b: f64| f64::from(a as f32 + b as f32);
+            extend(match p {
+                Paint::Cluster(_) => [r.x, r.y, at(r.x, r.w), at(r.y, r.h)],
+                Paint::Node(i) => {
+                    let [a, b, d, e] = extents[i];
+                    [at(c.x, a), at(c.y, b), at(c.x, d), at(c.y, e)]
+                }
+            });
+        }
+        match p {
+            Paint::Cluster(s) => cluster_rects[s] = Some(r),
+            Paint::Node(i) => node_rects[i] = r,
+        }
+    }
+    let laid_edges: Vec<LaidEdge> = data
+        .edges
+        .iter()
+        .zip(edge_labels)
+        .map(|(e, l)| {
+            let points: Option<Vec<Point>> = e
+                .points
+                .as_ref()
+                .map(|ps| ps.iter().map(|p| Point { x: p.x, y: p.y }).collect());
+            for p in points.iter().flatten() {
+                extend([p.x, p.y, p.x, p.y]);
+            }
+            if let (Some(l), Some(x), Some(y)) = (l, e.x, e.y) {
+                let (hw, hh) = (l.width / 2.0, l.height / 2.0);
+                extend([x - hw, y - hh, x + hw, y + hh]);
+            }
+            LaidEdge {
+                points,
+                curve: e.curve.clone(),
+                x: e.x,
+                y: e.y,
+            }
+        })
+        .collect();
+    if !x0.is_finite() {
+        (x0, y0, x1, y1) = (0.0, 0.0, 0.0, 0.0);
+    }
+    let f = |v: f64| f64::from(v as f32);
+    let (x0, y0, x1, y1) = (f(x0), f(y0), f(x1), f(y1));
+    Laid {
+        node_rects,
+        cluster_rects,
+        edges: laid_edges,
+        paint,
+        bounds: (x0, y0, x1, y1),
+        data,
+    }
+}
+
+/// A vertex (or a collapsed container) as `addNodeFromVertex` lays it out.
+fn leaf(fc: &Flowchart, i: usize, collapsed: bool, s: &Shape, o: &Outline, wrap: f64) -> MNode {
+    let n = &fc.nodes[i];
+    let p = |p: &Point| P::new(p.x, p.y);
+    MNode {
+        id: n.id.clone(),
+        parent_id: n.subgraph.map(|s| fc.subgraphs[s].id.clone()),
+        shape: Some(shape_name(n, collapsed).into()),
+        label: Some(n.label.clone()),
+        padding: Some(if collapsed { COLLAPSED_PADDING } else { 15.0 }),
+        wrapping_width: (!collapsed).then_some(wrap),
+        outline: match o {
+            Outline::Rect => MOutline::Rect,
+            Outline::Polygon(pts) => MOutline::Polygon(pts.iter().map(p).collect()),
+        },
+        width: Some(s.w),
+        height: Some(s.h),
+        ..MNode::default()
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -686,13 +931,8 @@ fn collapsed_shape(label: &Label, style: &str, stroke: &str) -> Shape {
     }
 }
 
-/// `linedWaveEdgedRect` in the neo look: a rough.js polygon with roughness 0.
-///
-/// rough.js still draws each side as two curves whose control points sit at
-/// a random fraction of the side (`Math.random`), so Mermaid's output varies
-/// between runs; the fraction is fixed here.
-fn refdoc_shape(label: &Label, style: &str, theme: &Theme) -> Shape {
-    let (bw, bh) = (label.width, label.height);
+/// The outline points of `linedWaveEdgedRect` around a label of this size.
+fn refdoc_points(bw: f64, bh: f64) -> Vec<(f64, f64)> {
     let w = bw + 32.0;
     let h = bh + 24.0;
     let wave = h / 4.0;
@@ -715,6 +955,21 @@ fn refdoc_shape(label: &Label, style: &str, theme: &Theme) -> Shape {
         (-w / 2.0, (fh / 2.0) * 1.1),
         (-w / 2.0, -fh / 2.0),
     ]);
+    pts
+}
+
+/// `linedWaveEdgedRect` in the neo look: a rough.js polygon with roughness 0.
+///
+/// rough.js still draws each side as two curves whose control points sit at
+/// a random fraction of the side (`Math.random`), so Mermaid's output varies
+/// between runs; the fraction is fixed here.
+fn refdoc_shape(label: &Label, style: &str, theme: &Theme) -> Shape {
+    let (bw, bh) = (label.width, label.height);
+    let w = bw + 32.0;
+    let h = bh + 24.0;
+    let wave = h / 4.0;
+    let pts = refdoc_points(bw, bh);
+    let (x1, x2) = (pts[0].0, pts[pts.len() - 5].0);
     let mut fill_d = String::new();
     for (i, (x, y)) in pts.iter().enumerate() {
         let _ = write!(
@@ -753,14 +1008,16 @@ fn refdoc_shape(label: &Label, style: &str, theme: &Theme) -> Shape {
         esc(&theme.s("mainBkg")),
         esc(&theme.s("nodeBorder")),
     );
+    // `getBBox` answers in single precision.
+    let f = |v: f64| v as f32;
     let (y0, y1) = pts
         .iter()
-        .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), p| {
-            (a.min(p.1), b.max(p.1))
+        .fold((f32::INFINITY, f32::NEG_INFINITY), |(a, b), p| {
+            (a.min(f(p.1)), b.max(f(p.1)))
         });
     Shape {
-        w: f64::from((x2 - x1) as f32),
-        h: f64::from((y1 - y0) as f32),
+        w: f64::from(f(x2) - f(x1)),
+        h: f64::from(y1 - y0),
         svg,
         // The label box's top left is where Mermaid puts it.
         label_dx: -w / 2.0 + 15.0 + (w / 2.0) * 0.1 / 2.0 + bw / 2.0,
@@ -768,9 +1025,46 @@ fn refdoc_shape(label: &Label, style: &str, theme: &Theme) -> Shape {
     }
 }
 
+/// `generateRoundedPath(points, 5)`.
+fn rounded_path(pts: &[Point]) -> String {
+    let mut d = String::new();
+    for (i, p) in pts.iter().enumerate() {
+        if i == 0 {
+            let _ = write!(d, "M{},{}", js(p.x), js(p.y));
+            continue;
+        }
+        if i + 1 < pts.len() {
+            let (a, b) = (pts[i - 1], pts[i + 1]);
+            let (dx1, dy1) = (p.x - a.x, p.y - a.y);
+            let (dx2, dy2) = (b.x - p.x, b.y - p.y);
+            let (l1, l2) = (hypot(dx1, dy1), hypot(dx2, dy2));
+            if l1 >= 1e-5 && l2 >= 1e-5 {
+                let (nx1, ny1) = (dx1 / l1, dy1 / l1);
+                let (nx2, ny2) = (dx2 / l2, dy2 / l2);
+                let angle = (nx1 * nx2 + ny1 * ny2).clamp(-1.0, 1.0).acos();
+                if angle >= 1e-5 && (std::f64::consts::PI - angle).abs() >= 1e-5 {
+                    let cut = (5.0 / (angle / 2.0).sin()).min(l1 / 2.0).min(l2 / 2.0);
+                    let _ = write!(
+                        d,
+                        "L{},{}Q{},{} {},{}",
+                        js(p.x - nx1 * cut),
+                        js(p.y - ny1 * cut),
+                        js(p.x),
+                        js(p.y),
+                        js(p.x + nx2 * cut),
+                        js(p.y + ny2 * cut)
+                    );
+                    continue;
+                }
+            }
+        }
+        let _ = write!(d, "L{},{}", js(p.x), js(p.y));
+    }
+    d
+}
+
 // ---------------------------------------------------------------------------
-// Where links meet node outlines (`outlineAttachPoint` in Mermaid's ELK
-// geometry), with Mermaid's arithmetic.
+// The outlines nodes clip links with (`node.intersect`).
 
 /// The outline a node's `intersect` follows.
 enum Outline {
@@ -834,256 +1128,14 @@ fn outline(n: &Node, collapsed: bool, s: &Shape, label: &Label) -> Outline {
                 p(-8.0, 0.0),
             ])
         }
-        NodeShape::LinedDocument => {
-            // Same points as `refdoc_shape`.
-            let w = lw + 32.0;
-            let h = lh + 24.0;
-            let wave = h / 4.0;
-            let fh = h + wave;
-            let x1 = -w / 2.0 - (w / 2.0) * 0.1;
-            let x2 = w / 2.0 + (w / 2.0) * 0.1;
-            let delta = x2 - x1;
-            let frequency = 2.0 * std::f64::consts::PI / (delta / 0.8);
-            let mut pts = vec![p(x1, -fh / 2.0), p(x1, fh / 2.0)];
-            for i in 0..=50 {
-                let x = x1 + f64::from(i) / 50.0 * delta;
-                pts.push(p(x, fh / 2.0 + wave * (frequency * (x - x1)).sin()));
-            }
-            pts.extend([
-                p(x2, -fh / 2.0),
-                p(x1, -fh / 2.0),
-                p(-w / 2.0, -fh / 2.0),
-                p(-w / 2.0, (fh / 2.0) * 1.1),
-                p(-w / 2.0, -fh / 2.0),
-            ]);
-            Outline::Polygon(pts)
-        }
+        NodeShape::LinedDocument => Outline::Polygon(
+            refdoc_points(lw, lh)
+                .into_iter()
+                .map(|(x, y)| p(x, y))
+                .collect(),
+        ),
         _ => Outline::Rect,
     }
-}
-
-/// V8's `Math.hypot`: scaled, with Kahan summation.
-fn hypot(a: f64, b: f64) -> f64 {
-    let (a, b) = (a.abs(), b.abs());
-    let max = a.max(b);
-    if max == 0.0 {
-        return 0.0;
-    }
-    let mut sum = 0.0;
-    let mut compensation = 0.0;
-    for v in [a, b] {
-        let n = v / max;
-        let summand = n * n - compensation;
-        let preliminary = sum + summand;
-        compensation = (preliminary - sum) - summand;
-        sum = preliminary;
-    }
-    sum.sqrt() * max
-}
-
-/// `intersectLine`.
-fn intersect_line(p1: Point, p2: Point, q1: Point, q2: Point) -> Option<Point> {
-    let a1 = p2.y - p1.y;
-    let b1 = p1.x - p2.x;
-    let c1 = p2.x * p1.y - p1.x * p2.y;
-    let r3 = a1 * q1.x + b1 * q1.y + c1;
-    let r4 = a1 * q2.x + b1 * q2.y + c1;
-    if r3 != 0.0 && r4 != 0.0 && r3 * r4 > 0.0 {
-        return None;
-    }
-    let a2 = q2.y - q1.y;
-    let b2 = q1.x - q2.x;
-    let c2 = q2.x * q1.y - q1.x * q2.y;
-    let r1 = a2 * p1.x + b2 * p1.y + c2;
-    let r2 = a2 * p2.x + b2 * p2.y + c2;
-    if r1.abs() < 1e-6 && r2.abs() < 1e-6 && r1 * r2 > 0.0 {
-        return None;
-    }
-    let denom = a1 * b2 - a2 * b1;
-    if denom == 0.0 {
-        return None;
-    }
-    Some(Point {
-        x: (b1 * c2 - b2 * c1) / denom,
-        y: (a2 * c1 - a1 * c2) / denom,
-    })
-}
-
-/// `node.intersect(point)` for a node centred on `c`.
-fn intersect(o: &Outline, c: Point, w: f64, h: f64, point: Point) -> Point {
-    match o {
-        Outline::Rect => {
-            let (dx, dy) = (point.x - c.x, point.y - c.y);
-            let (mut hw, mut hh) = (w / 2.0, h / 2.0);
-            let (sx, sy);
-            if dy.abs() * hw > dx.abs() * hh {
-                if dy < 0.0 {
-                    hh = -hh;
-                }
-                sx = if dy == 0.0 { 0.0 } else { hh * dx / dy };
-                sy = hh;
-            } else {
-                if dx < 0.0 {
-                    hw = -hw;
-                }
-                sx = hw;
-                sy = if dx == 0.0 { 0.0 } else { hw * dy / dx };
-            }
-            Point {
-                x: c.x + sx,
-                y: c.y + sy,
-            }
-        }
-        Outline::Polygon(pts) => {
-            let min_x = pts.iter().map(|p| p.x).fold(f64::INFINITY, f64::min);
-            let min_y = pts.iter().map(|p| p.y).fold(f64::INFINITY, f64::min);
-            let left = c.x - w / 2.0 - min_x;
-            let top = c.y - h / 2.0 - min_y;
-            let mut hits: Vec<Point> = (0..pts.len())
-                .filter_map(|i| {
-                    let (p1, p2) = (pts[i], pts[(i + 1) % pts.len()]);
-                    intersect_line(
-                        c,
-                        point,
-                        Point {
-                            x: left + p1.x,
-                            y: top + p1.y,
-                        },
-                        Point {
-                            x: left + p2.x,
-                            y: top + p2.y,
-                        },
-                    )
-                })
-                .collect();
-            if hits.is_empty() {
-                return c;
-            }
-            let d = |p: &Point| {
-                let (dx, dy) = (p.x - point.x, p.y - point.y);
-                (dx * dx + dy * dy).sqrt()
-            };
-            // A stable sort, as `Array.prototype.sort`.
-            hits.sort_by(|p, q| d(p).total_cmp(&d(q)));
-            hits[0]
-        }
-    }
-}
-
-fn inside_outline(o: &Outline, c: Point, w: f64, h: f64, probe: Point) -> bool {
-    let crossing = intersect(o, c, w, h, probe);
-    hypot(probe.x - c.x, probe.y - c.y) <= hypot(crossing.x - c.x, crossing.y - c.y) + 1e-9
-}
-
-/// `outlineAttachPoint`: bisects along the departure axis, from the centre
-/// line to the port on the bounding box.
-fn attach(o: &Outline, c: Point, w: f64, h: f64, port: Point, next: Point) -> Option<Point> {
-    let (dx, dy) = (next.x - port.x, next.y - port.y);
-    if dx == 0.0 && dy == 0.0 || dx.abs() > 1e-6 && dy.abs() > 1e-6 {
-        return None;
-    }
-    let horizontal = dx.abs() > dy.abs();
-    let along = |t: f64| {
-        if horizontal {
-            Point { x: t, y: port.y }
-        } else {
-            Point { x: port.x, y: t }
-        }
-    };
-    let (mut inner, mut outer) = if horizontal {
-        (c.x, port.x)
-    } else {
-        (c.y, port.y)
-    };
-    if !inside_outline(o, c, w, h, along(inner)) {
-        return None;
-    }
-    if inside_outline(o, c, w, h, along(outer)) {
-        return Some(port);
-    }
-    for _ in 0..20 {
-        let mid = (inner + outer) / 2.0;
-        if inside_outline(o, c, w, h, along(mid)) {
-            inner = mid;
-        } else {
-            outer = mid;
-        }
-    }
-    Some(along(inner))
-}
-
-// ---------------------------------------------------------------------------
-// Path length, as Chromium's `getTotalLength` measures it in single precision
-
-/// The length of a path made of `M`, `L` and `Q` commands with absolute
-/// coordinates, or `None` for anything else.
-fn path_length(d: &str) -> Option<f64> {
-    let mut cmds: Vec<(char, Vec<f32>)> = Vec::new();
-    let mut num = String::new();
-    let flush = |num: &mut String, cmds: &mut Vec<(char, Vec<f32>)>| -> Option<()> {
-        if !num.is_empty() {
-            let v: f64 = num.parse().ok()?;
-            cmds.last_mut()?.1.push(v as f32);
-            num.clear();
-        }
-        Some(())
-    };
-    for c in d.chars() {
-        match c {
-            'M' | 'L' | 'Q' => {
-                flush(&mut num, &mut cmds)?;
-                cmds.push((c, Vec::new()));
-            }
-            ',' | ' ' => flush(&mut num, &mut cmds)?,
-            '-' if !num.is_empty() && !num.ends_with('e') => {
-                flush(&mut num, &mut cmds)?;
-                num.push(c);
-            }
-            '0'..='9' | '.' | '-' | 'e' | '+' => num.push(c),
-            _ => return None,
-        }
-    }
-    flush(&mut num, &mut cmds)?;
-    let mut total = 0f32;
-    let mut at = (0f32, 0f32);
-    for (c, v) in cmds {
-        match (c, v.as_slice()) {
-            ('M', [x, y]) => at = (*x, *y),
-            ('L', [x, y]) => {
-                total += sk_distance(at, (*x, *y));
-                at = (*x, *y);
-            }
-            ('Q', [cx, cy, x, y]) => {
-                total += quad_len([at, (*cx, *cy), (*x, *y)]);
-                at = (*x, *y);
-            }
-            _ => return None,
-        }
-    }
-    Some(f64::from(total))
-}
-
-fn sk_distance(a: (f32, f32), b: (f32, f32)) -> f32 {
-    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
-    (dx * dx + dy * dy).sqrt()
-}
-
-/// Length of a quadratic curve. Chromium's own approximation is not
-/// reproduced: this is the exact length, which it is within 1e-4 of.
-fn quad_len(p: [(f32, f32); 3]) -> f32 {
-    let pt = |(x, y): (f32, f32)| Point {
-        x: f64::from(x),
-        y: f64::from(y),
-    };
-    let (a, c, b) = (pt(p[0]), pt(p[1]), pt(p[2]));
-    let at = |t: f64| Point {
-        x: (1.0 - t).powi(2) * a.x + 2.0 * (1.0 - t) * t * c.x + t * t * b.x,
-        y: (1.0 - t).powi(2) * a.y + 2.0 * (1.0 - t) * t * c.y + t * t * b.y,
-    };
-    let steps = 256;
-    (0..steps)
-        .map(|i| dist(at(f64::from(i) / 256.0), at(f64::from(i + 1) / 256.0)))
-        .sum::<f64>() as f32
 }
 
 // ---------------------------------------------------------------------------

@@ -9,7 +9,7 @@ use crate::svg::{esc, safe_css_value};
 mod lanes;
 pub(crate) mod neo;
 mod parser;
-mod path_length;
+pub(crate) mod path_length;
 mod render;
 mod styles;
 mod swimlane;

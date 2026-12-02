@@ -174,6 +174,7 @@ pub(crate) fn geometry(g: &Graph) -> Geometry {
 
 /// [`geometry`], with `cluster_rank_sep` as the layer gap inside a cluster
 /// (see [`layout::layout_with`]).
+#[allow(dead_code)]
 pub(crate) fn geometry_with(g: &Graph, cluster_rank_sep: Option<f64>) -> Geometry {
     geometry_impl(g, cluster_rank_sep, false, false)
 }
