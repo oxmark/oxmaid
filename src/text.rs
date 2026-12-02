@@ -330,6 +330,15 @@ pub fn text_dimensions(text: &str, font_size: f64, font: SvgFont) -> TextDims {
 /// glyph's ink rounded out to whole pixels. White space collapses as in SVG
 /// text.
 pub(crate) fn arial_bbox_width(line: &str, font_size: f64) -> f64 {
+    let (left, right) = arial_bbox_extent(line, font_size);
+    right - left
+}
+
+/// Horizontal extent of an SVG text line set in Arial, relative to its start
+/// point, as Chromium's `getBBox()` reports it: `(left, right)`, where `left`
+/// is the ink left of the origin (zero or negative) and `right` the advance
+/// in layout units or the ink, whichever reaches further.
+pub(crate) fn arial_bbox_extent(line: &str, font_size: f64) -> (f64, f64) {
     use crate::font_metrics as m;
     use crate::font_metrics_svg as s;
     let px = font_size / 2048.0;
@@ -359,7 +368,7 @@ pub(crate) fn arial_bbox_width(line: &str, font_size: f64) -> f64 {
         units += advance;
         prev = Some(c);
     }
-    layout_units(units * px).max(right) - left
+    (left, layout_units(units * px).max(right))
 }
 
 #[cfg(test)]

@@ -1,53 +1,105 @@
-use std::fmt::Write;
+//! Sankey rendering, after Mermaid 12.3's `sankeyRenderer.ts` and
+//! `styles.js`.
 
+use super::layout::{self, Alignment, Graph, Layout, Parameters};
+use super::Sankey;
 use crate::config::Value;
-use crate::svg::{esc, num, safe_css_value, Decimal};
-use crate::text::{arial_width, layout_units, trebuchet_width, FontStyle};
+use crate::doc;
+use crate::dom::{js_num, Dom};
+use crate::styles::{fill, stylesheet, user_styles, StyleOptions};
+use crate::text::{arial_bbox_extent, arial_width, layout_units, FontStyle};
+use crate::theme::Theme;
 use crate::RenderOptions;
 
-use super::layout::{self, Alignment, Graph, Parameters};
-use super::Sankey;
+const STYLES: &str = r#"
+  .label {
+    font-family: ${options.fontFamily};
+  }
 
+  .node-labels {
+    font-family: ${options.fontFamily};
+  }
+
+  /* Outlined label style - background stroke for better readability */
+  .sankey-label-bg {
+    stroke: ${options.mainBkg || options.background || '#fff'};
+    stroke-width: 4px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+  }
+
+  /* Foreground label text */
+  .sankey-label-fg {
+    fill: ${options.textColor};
+  }
+
+  /* Node styling */
+  .node rect {
+    shape-rendering: crispEdges;
+  }
+
+  /* Link styling */
+  .link {
+    fill: none;
+    stroke-opacity: 0.5;
+    mix-blend-mode: multiply;
+  }
+"#;
+
+/// d3's `schemeTableau10`.
 const TABLEAU: [&str; 10] = [
     "#4e79a7", "#f28e2c", "#e15759", "#76b7b2", "#59a14f", "#edc949", "#af7aa1", "#ff9da7",
     "#9c755f", "#bab0ab",
 ];
 
-struct Label {
-    x: f64,
-    y: f64,
-    anchor: &'static str,
-    text: String,
-}
-
-/// Renders a Sankey diagram to SVG with horizontal links.
+/// Renders a Sankey diagram to SVG, as Mermaid 12.3's `sankeyRenderer`.
 pub fn render(diagram: &Sankey, options: &RenderOptions) -> String {
     let config = &diagram.config;
     let lookup = |key| config.lookup("sankey", key);
-    let number = |key, min, default| {
+    let number = |key, default| {
         lookup(key)
             .and_then(Value::as_f64)
-            .filter(|n| *n >= min && *n <= 1_000_000.0)
+            .filter(|n| n.is_finite())
             .unwrap_or(default)
     };
     let flag = |key, default| lookup(key).and_then(Value::as_bool).unwrap_or(default);
-    let strings = |key, default| lookup(key).and_then(Value::as_str).unwrap_or(default);
-    let width = number("width", 1.0, 600.0);
-    let height = number("height", 1.0, 400.0);
-    let node_width = number("nodeWidth", 0.0, 10.0).min(width);
+    let string = |key, default| lookup(key).and_then(Value::as_str).unwrap_or(default);
+    let width = number("width", 600.0);
+    let height = number("height", 400.0);
+    let use_max_width = flag("useMaxWidth", true);
     let show_values = flag("showValues", true);
-    let outlined = strings("labelStyle", "legacy") == "outlined";
-    let prefix = strings("prefix", "");
-    let suffix = strings("suffix", "");
-    let link_color = safe_css_value(strings("linkColor", "gradient")).unwrap_or("gradient");
-    let alignment = match strings("nodeAlignment", "justify") {
+    let prefix = string("prefix", "");
+    let suffix = string("suffix", "");
+    let node_width = number("nodeWidth", 10.0);
+    let node_padding = number("nodePadding", 12.0);
+    let outlined = string("labelStyle", "legacy") == "outlined";
+    let link_color = string("linkColor", "gradient");
+    let alignment = match string("nodeAlignment", "justify") {
         "left" => Alignment::Left,
         "right" => Alignment::Right,
         "center" => Alignment::Center,
         _ => Alignment::Justify,
     };
-    let layout = Graph::new(diagram.nodes.len(), &diagram.links)
-        .ok()
+
+    let id = options.id_prefix.as_str();
+    let theme = Theme::resolve(config, "sankey");
+    let svg_id = format!("#{id}");
+    let style_options = StyleOptions {
+        theme: &theme,
+        look: config.look.as_deref().unwrap_or("classic"),
+        svg_id: &svg_id,
+    };
+    // The only other expression: `options.mainBkg || options.background || '#fff'`.
+    let diagram_css = fill(STYLES, &style_options, &mut |_| {
+        ["mainBkg", "background"]
+            .iter()
+            .map(|k| theme.get(k))
+            .find(|v| v.truthy())
+            .map_or_else(|| "#fff".to_string(), |v| v.to_js_string())
+    });
+    let css = stylesheet(&style_options, &diagram_css, &user_styles(config));
+
+    let Layout { nodes, links } = Graph::new(diagram.nodes.len(), &diagram.links)
         .map(|graph| {
             layout::compute(
                 graph,
@@ -55,254 +107,275 @@ pub fn render(diagram: &Sankey, options: &RenderOptions) -> String {
                     width,
                     height,
                     node_width,
-                    padding: number("nodePadding", 0.0, 12.0)
-                        + if show_values { 15.0 } else { 0.0 },
+                    padding: node_padding + if show_values { 15.0 } else { 0.0 },
                     alignment,
                 },
             )
         })
         .unwrap_or_default();
-    let mut central_layer = 0;
-    let mut largest = 0.0;
-    for node in &layout.nodes {
-        if node.value > largest {
-            largest = node.value;
+
+    // findCentralNodeLayer
+    let (mut max_value, mut central_layer) = (0.0, 0);
+    for node in &nodes {
+        if node.value > max_value {
+            max_value = node.value;
             central_layer = node.layer;
         }
     }
-    let values = config
-        .raw
-        .as_ref()
-        .and_then(|raw| raw.get("themeVariables"));
-    let variable = |key| values.and_then(|v| v.get(key)).and_then(Value::as_str);
-    let paint = |key, fallback| variable(key).and_then(safe_css_value).unwrap_or(fallback);
-    let (default_font, default_ink, default_background) = match config.theme.as_deref() {
-        Some("neo") => ("arial, sans-serif", "#333", "#fff"),
-        Some("neo-dark") => ("arial, sans-serif", "#ccc", "#2a2020"),
-        Some("redux" | "redux-color") => (
-            "\"Recursive Variable\", arial, sans-serif",
-            "#28253d",
-            "#fff",
-        ),
-        Some("redux-dark" | "redux-dark-color") => (
-            "\"Recursive Variable\", arial, sans-serif",
-            "#ccc",
-            "#111113",
-        ),
-        Some("dark") => (DEFAULT_FONT, "#ccc", "#1f2020"),
-        Some("forest") => (DEFAULT_FONT, "#000", "#cde498"),
-        Some("neutral") => (DEFAULT_FONT, "#000", "#eee"),
-        Some("base") => (DEFAULT_FONT, "#333", "#fff4dd"),
-        _ => (DEFAULT_FONT, "#333", "#ECECFF"),
-    };
-    let font = variable("fontFamily").unwrap_or(default_font);
-    let ink = paint("textColor", default_ink);
-    let outline_color = paint("mainBkg", paint("background", default_background));
-    let id = esc(&options.id_prefix);
-    let mut fallback_index = 0;
-    let colors: Vec<&str> = diagram
-        .nodes
-        .iter()
-        .map(|name| {
-            lookup("nodeColors")
-                .and_then(|colors| colors.get(name))
-                .and_then(Value::as_str)
-                .and_then(safe_css_value)
-                .unwrap_or_else(|| {
-                    let color = TABLEAU[fallback_index % TABLEAU.len()];
-                    fallback_index += 1;
-                    color
-                })
-        })
-        .collect();
 
-    let mut bounds = Bounds::new();
-    let mut svg_nodes = String::new();
-    let mut labels = Vec::new();
-    let trebuchet = font.to_ascii_lowercase().contains("trebuchet ms");
-    for (i, node) in layout.nodes.iter().enumerate() {
-        let x = num(node.x);
-        let y = num(node.y);
-        let _ = write!(
-            svg_nodes,
-            r#"<g class="node" id="{id}-node-{i}" transform="translate({x},{y})" x="{x}" y="{y}"><rect height="{}" width="{}" fill="{}" shape-rendering="crispEdges"/></g>"#,
-            num(node.height),
-            num(node_width),
-            colors[i]
-        );
-        bounds.add(node.x, node.y);
-        bounds.add(node.x + node_width, node.y + node.height);
-        let right = if outlined {
-            node.layer >= central_layer
-        } else {
-            node.x < width / 2.0
-        };
-        let (x, anchor) = if right {
-            (node.x + node_width + 6.0, "start")
-        } else {
-            (node.x - 6.0, "end")
-        };
-        let y = node.y + node.height / 2.0;
-        let mut text = diagram.nodes[i].clone();
-        if show_values {
-            let _ = write!(text, "\n{prefix}{}{suffix}", value_text(node.value));
-        }
-        let collapsed = text.split_whitespace().collect::<Vec<_>>().join(" ");
-        if !collapsed.is_empty() {
-            let label_width = layout_units(if trebuchet {
-                trebuchet_width(&collapsed, 14.0)
-            } else {
-                arial_width(&collapsed, 14.0, FontStyle::Regular)
-            });
-            let offset = if show_values { 0.0 } else { 4.9 };
-            let (left, right) = if right {
-                (x, x + label_width)
-            } else {
-                (x - label_width, x)
-            };
-            bounds.add(left, y + offset - 13.0);
-            bounds.add(right, y + offset + 3.0);
-        }
-        labels.push(Label { x, y, anchor, text });
-    }
-
-    let mut svg_links = String::new();
-    for (i, (link, position)) in diagram.links.iter().zip(&layout.links).enumerate() {
-        let start_x = layout.nodes[link.source].x + node_width;
-        let end_x = layout.nodes[link.target].x;
-        let middle_x = (start_x + end_x) / 2.0;
-        let stroke_width = num(position.width.max(1.0));
-        bounds.add(start_x, position.from_y);
-        bounds.add(end_x, position.to_y);
-        svg_links.push_str(r#"<g class="link" style="mix-blend-mode: multiply;">"#);
-        let gradient = format!("{id}-gradient-{i}");
-        let paint = match link_color {
-            "gradient" => {
-                let _ = write!(
-                    svg_links,
-                    r#"<linearGradient id="{gradient}" gradientUnits="userSpaceOnUse" x1="{}" x2="{}"><stop offset="0%" stop-color="{}"/><stop offset="100%" stop-color="{}"/></linearGradient>"#,
-                    num(start_x),
-                    num(end_x),
-                    colors[link.source],
-                    colors[link.target]
-                );
-                format!("url(#{gradient})")
+    // d3.scaleOrdinal(schemeTableau10), asked only for nodes without a color.
+    let custom = lookup("nodeColors");
+    let mut scheme: Vec<&str> = Vec::new();
+    let mut colors: Vec<String> = Vec::with_capacity(nodes.len());
+    for name in &diagram.nodes {
+        let color = match custom.and_then(|c| c.get(name)) {
+            Some(Value::Null) | None => {
+                let i = match scheme.iter().position(|n| *n == name) {
+                    Some(i) => i,
+                    None => {
+                        scheme.push(name);
+                        scheme.len() - 1
+                    }
+                };
+                TABLEAU[i % TABLEAU.len()].to_string()
             }
-            "source" => colors[link.source].to_owned(),
-            "target" => colors[link.target].to_owned(),
-            color => color.to_owned(),
+            Some(v) => value_string(v),
         };
-        let _ = write!(
-            svg_links,
-            r#"<path d="M{},{}C{},{},{},{},{},{}" stroke="{paint}" stroke-width="{stroke_width}"/></g>"#,
-            position_text(start_x),
-            position_text(position.from_y),
-            position_text(middle_x),
-            position_text(position.from_y),
-            position_text(middle_x),
-            position_text(position.to_y),
-            position_text(end_x),
-            position_text(position.to_y)
-        );
+        colors.push(color);
     }
-    if layout.nodes.is_empty() {
-        bounds.add(0.0, 0.0);
-        bounds.add(width, height);
+
+    let mut uid = 0;
+    let mut bbox = BBox::default();
+    let mut dom = doc::root(id);
+    let nodes_g = dom.append(Dom::ROOT, "g");
+    dom.attr(nodes_g, "class", "nodes");
+    for (i, node) in nodes.iter().enumerate() {
+        let g = dom.append(nodes_g, "g");
+        uid += 1;
+        dom.attr(g, "class", "node")
+            .attr(g, "id", format!("node-{uid}"))
+            .attr(
+                g,
+                "transform",
+                format!("translate({},{})", js_num(node.x0), js_num(node.y0)),
+            )
+            .num(g, "x", node.x0)
+            .num(g, "y", node.y0);
+        let rect = dom.append(g, "rect");
+        let (h, w) = (node.y1 - node.y0, node.x1 - node.x0);
+        dom.num(rect, "height", h)
+            .num(rect, "width", w)
+            .attr(rect, "fill", colors[i].clone());
+        bbox.add_rect(f(node.x0) + 0.0, f(node.y0), f(w), f(h));
     }
-    let svg_width = num((bounds.right - bounds.left).max(1.0));
-    let svg_height = num((bounds.bottom - bounds.top).max(1.0));
-    let mut svg = String::new();
-    let _ = write!(
-        svg,
-        r#"<svg id="{id}" xmlns="http://www.w3.org/2000/svg" role="graphics-document document" aria-roledescription="sankey" viewBox="{} {} {svg_width} {svg_height}" font-family="{}" fill="{ink}""#,
-        num(bounds.left),
-        num(bounds.top),
-        esc(font)
-    );
-    if flag("useMaxWidth", true) {
-        let _ = write!(svg, r#" width="100%" style="max-width: {svg_width}px;""#);
+
+    let labels = dom.append(Dom::ROOT, "g");
+    dom.attr(labels, "class", "node-labels")
+        .attr(labels, "font-size", "14");
+    let label = |d: &layout::Node| -> (f64, &'static str) {
+        let left = if outlined {
+            d.layer < central_layer
+        } else {
+            d.x0 >= width / 2.0
+        };
+        if left {
+            (d.x0 - 6.0, "end")
+        } else {
+            (d.x1 + 6.0, "start")
+        }
+    };
+    let classes: &[Option<&'static str>] = if outlined {
+        &[Some("sankey-label-bg"), Some("sankey-label-fg")]
     } else {
-        let _ = write!(svg, r#" width="{svg_width}" height="{svg_height}""#);
-    }
-    let title = config.title.as_deref().filter(|title| !title.is_empty());
-    if title.is_some() {
-        let _ = write!(svg, r#" aria-labelledby="chart-title-{id}""#);
-    }
-    svg.push('>');
-    if let Some(title) = title {
-        let _ = write!(
-            svg,
-            r#"<title id="chart-title-{id}">{}</title>"#,
-            esc(title)
-        );
-    }
-    svg.push_str(r#"<g></g><g class="nodes">"#);
-    svg.push_str(&svg_nodes);
-    svg.push_str(r#"</g><g class="node-labels" font-size="14">"#);
-    let dy = if show_values { "0em" } else { "0.35em" };
-    if outlined {
-        let background = format!(
-            r#" class="sankey-label-bg" stroke="{outline_color}" stroke-width="4px" stroke-linejoin="round" paint-order="stroke""#
-        );
-        write_labels(&mut svg, &labels, dy, &background);
-        write_labels(&mut svg, &labels, dy, r#" class="sankey-label-fg""#);
-    } else {
-        write_labels(&mut svg, &labels, dy, "");
-    }
-    svg.push_str(r#"</g><g class="links" fill="none" stroke-opacity="0.5">"#);
-    svg.push_str(&svg_links);
-    svg.push_str("</g></svg>");
-    svg
-}
-
-const DEFAULT_FONT: &str = "\"trebuchet ms\", verdana, arial, sans-serif";
-
-fn position_text(value: f64) -> Decimal {
-    Decimal((value * 1000.0).round() / 1000.0)
-}
-
-fn value_text(value: f64) -> Decimal {
-    if value <= f64::MAX / 100.0 {
-        num(value)
-    } else {
-        Decimal(value)
-    }
-}
-
-fn write_labels(svg: &mut String, labels: &[Label], dy: &str, style: &str) {
-    for label in labels {
-        let _ = write!(
-            svg,
-            r#"<text{style} x="{}" y="{}" dy="{dy}" text-anchor="{}">{}</text>"#,
-            num(label.x),
-            num(label.y),
-            label.anchor,
-            esc(&label.text)
-        );
-    }
-}
-
-struct Bounds {
-    left: f64,
-    top: f64,
-    right: f64,
-    bottom: f64,
-}
-
-impl Bounds {
-    fn new() -> Self {
-        Self {
-            left: f64::INFINITY,
-            top: f64::INFINITY,
-            right: f64::NEG_INFINITY,
-            bottom: f64::NEG_INFINITY,
+        &[None]
+    };
+    let dy = if show_values { 0.0 } else { 0.35 * 14.0 };
+    for class in classes {
+        for (i, node) in nodes.iter().enumerate() {
+            let text = dom.append(labels, "text");
+            if let Some(class) = class {
+                dom.attr(text, "class", *class);
+            }
+            let (x, anchor) = label(node);
+            let y = (node.y1 + node.y0) / 2.0;
+            dom.num(text, "x", x)
+                .num(text, "y", y)
+                .attr(text, "dy", if show_values { "0em" } else { "0.35em" })
+                .attr(text, "text-anchor", anchor);
+            let content = if show_values {
+                format!(
+                    "{}\n{prefix}{}{suffix}",
+                    diagram.nodes[i],
+                    js_num(js_round(node.value * 100.0) / 100.0)
+                )
+            } else {
+                diagram.nodes[i].clone()
+            };
+            bbox.add_text(&content, x, y, dy, anchor);
+            dom.text(text, content);
         }
     }
 
-    fn add(&mut self, x: f64, y: f64) {
-        self.left = self.left.min(x);
-        self.top = self.top.min(y);
-        self.right = self.right.max(x);
-        self.bottom = self.bottom.max(y);
+    let links_g = dom.append(Dom::ROOT, "g");
+    dom.attr(links_g, "class", "links")
+        .attr(links_g, "fill", "none")
+        .attr(links_g, "stroke-opacity", "0.5");
+    for link in &links {
+        let g = dom.append(links_g, "g");
+        dom.attr(g, "class", "link")
+            .style(g, "mix-blend-mode", "multiply");
+        let (source, target) = (&nodes[link.source], &nodes[link.target]);
+        let stroke = match link_color {
+            "gradient" => {
+                uid += 1;
+                let gradient_id = format!("linearGradient-{uid}");
+                let gradient = dom.append(g, "linearGradient");
+                dom.attr(gradient, "id", gradient_id.clone())
+                    .attr(gradient, "gradientUnits", "userSpaceOnUse")
+                    .num(gradient, "x1", source.x1)
+                    .num(gradient, "x2", target.x0);
+                for (offset, node) in [("0%", link.source), ("100%", link.target)] {
+                    let stop = dom.append(gradient, "stop");
+                    dom.attr(stop, "offset", offset)
+                        .attr(stop, "stop-color", colors[node].clone());
+                }
+                format!("url(#{gradient_id})")
+            }
+            "source" => colors[link.source].clone(),
+            "target" => colors[link.target].clone(),
+            color => color.to_string(),
+        };
+        let path = dom.append(g, "path");
+        let (sx, tx) = (source.x1, target.x0);
+        let mx = (sx + tx) / 2.0;
+        dom.attr(
+            path,
+            "d",
+            format!(
+                "M{},{}C{},{},{},{},{},{}",
+                r3(sx),
+                r3(link.y0),
+                r3(mx),
+                r3(link.y0),
+                r3(mx),
+                r3(link.y1),
+                r3(tx),
+                r3(link.y1)
+            ),
+        )
+        .attr(path, "stroke", stroke)
+        .num(path, "stroke-width", js_max(1.0, link.width));
+        bbox.add_points(&[(sx, link.y0), (tx, link.y1)]);
+    }
+
+    // setupGraphViewbox(undefined, svg, 0, useMaxWidth)
+    let (x, y, w, h) = bbox.rect();
+    doc::configure_size(&mut dom, js_num(h), js_num(w), use_max_width);
+    dom.attr(
+        Dom::ROOT,
+        "viewBox",
+        format!("{} {} {} {}", js_num(x), js_num(y), js_num(w), js_num(h)),
+    );
+    doc::finish(dom, id, "sankey", None, None, css)
+}
+
+/// A config value as `String(value)` sets it as an attribute.
+fn value_string(v: &Value) -> String {
+    match v {
+        Value::Str(s) => s.clone(),
+        Value::Bool(b) => b.to_string(),
+        other => other.as_f64().map_or_else(String::new, js_num),
+    }
+}
+
+/// `Math.round`.
+fn js_round(v: f64) -> f64 {
+    let floor = v.floor();
+    if v - floor >= 0.5 {
+        floor + 1.0
+    } else {
+        floor
+    }
+}
+
+/// `Math.max` of two numbers.
+fn js_max(a: f64, b: f64) -> f64 {
+    if a.is_nan() || b.is_nan() {
+        f64::NAN
+    } else {
+        a.max(b)
+    }
+}
+
+/// A coordinate as d3-path writes it (Mermaid's d3-shape does not round).
+fn r3(v: f64) -> String {
+    js_num(v)
+}
+
+/// A value in Chromium's single precision geometry.
+fn f(v: f64) -> f32 {
+    v as f32
+}
+
+/// The union `getBBox()` computes over the diagram, in single precision.
+#[derive(Default)]
+struct BBox {
+    rect: Option<(f32, f32, f32, f32)>,
+}
+
+impl BBox {
+    fn unite(&mut self, x0: f32, y0: f32, x1: f32, y1: f32) {
+        self.rect = Some(match self.rect {
+            None => (x0, y0, x1, y1),
+            Some((a, b, c, d)) => (a.min(x0), b.min(y0), c.max(x1), d.max(y1)),
+        });
+    }
+
+    /// Geometry with a NaN coordinate (zero flows) is invalid and ignored.
+    fn add_rect(&mut self, x: f32, y: f32, w: f32, h: f32) {
+        if [x, y, w, h].iter().any(|v| v.is_nan()) {
+            return;
+        }
+        self.unite(x, y, x + w, y + h);
+    }
+
+    fn add_points(&mut self, points: &[(f64, f64)]) {
+        if points.iter().any(|p| p.0.is_nan() || p.1.is_nan()) {
+            return;
+        }
+        let xs = points.iter().map(|p| f(p.0));
+        let ys = points.iter().map(|p| f(p.1));
+        let (x0, x1) = xs.fold((f32::INFINITY, f32::NEG_INFINITY), |(a, b), v| {
+            (a.min(v), b.max(v))
+        });
+        let (y0, y1) = ys.fold((f32::INFINITY, f32::NEG_INFINITY), |(a, b), v| {
+            (a.min(v), b.max(v))
+        });
+        self.unite(x0, y0, x1, y1);
+    }
+
+    /// An SVG `<text>` line at 14px Arial: its advance (anchored) and ink
+    /// horizontally, the font's ascent and descent vertically.
+    fn add_text(&mut self, text: &str, x: f64, y: f64, dy: f64, anchor: &str) {
+        let (left, right) = arial_bbox_extent(text, 14.0);
+        if right - left == 0.0 {
+            return;
+        }
+        let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let advance = layout_units(arial_width(&line, 14.0, FontStyle::Regular));
+        // An unparsable `y` attribute ("NaN") counts as 0.
+        let y = if y.is_nan() { 0.0 } else { y };
+        let start = if anchor == "end" { x - advance } else { x };
+        self.add_rect(f(start + left), f(y) + f(dy) - 13.0, f(right - left), 16.0);
+    }
+
+    fn rect(&self) -> (f64, f64, f64, f64) {
+        let (x0, y0, x1, y1) = self.rect.unwrap_or_default();
+        (
+            f64::from(x0),
+            f64::from(y0),
+            f64::from(x1 - x0),
+            f64::from(y1 - y0),
+        )
     }
 }
