@@ -347,6 +347,8 @@ java_enum!(
         TailLayer = "TAIL_LAYER",
         HeadLayer = "HEAD_LAYER",
         SpaceEfficientLayer = "SPACE_EFFICIENT_LAYER",
+        WidestLayer = "WIDEST_LAYER",
+        CenterLayer = "CENTER_LAYER",
     }
 );
 java_enum!(

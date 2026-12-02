@@ -43,5 +43,8 @@ pub(crate) fn extra_keys() -> &'static [&'static [props::Key]] {
     &[
         intermediate::layer_constraint_preprocessor::KEYS,
         compound::cross_hierarchy_edge::KEYS,
+        intermediate::label_dummy_switcher::KEYS,
+        intermediate::end_label_preprocessor::KEYS,
+        intermediate::loops::self_loop_holder::KEYS,
     ]
 }
