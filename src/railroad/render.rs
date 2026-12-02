@@ -1,126 +1,209 @@
-//! Railroad track geometry adapted from Mermaid 12.3.0's `railroadRenderer.ts`.
+//! Railroad renderer ported from Mermaid 12.3.0's `railroadRenderer.ts` and
+//! `styles.ts`: same element and attribute order, same arithmetic.
 //! Copyright (c) 2014 - 2022 Knut Sveidqvist. Licensed under MIT (LICENSE-MERMAID).
 
-use std::collections::HashMap;
 use std::fmt::Write;
 
-use super::{theme, Dialect, Expression, Predicate, Railroad};
+use super::{Dialect, Expression, Predicate, Railroad};
 use crate::config::Value;
-use crate::dom::{escape_text, js_num};
+use crate::doc;
+use crate::dom::{escape_text, js_num, Dom};
 use crate::source::decode_entity_markers;
-use crate::svg::{esc, safe_css_value};
-use crate::text::{
-    arial_width, layout_units, svg_text_height, trebuchet_width, FontStyle, SvgFont,
-};
+use crate::styles::{fill_with, stylesheet, user_styles, StyleOptions};
+use crate::text::{arial_bbox_width, svg_text_height, SvgFont};
+use crate::theme::{Theme, V};
 use crate::RenderOptions;
+
+/// Mermaid's `getStyles` template for railroad diagrams, verbatim.
+const STYLES: &str = r#"
+  .railroad-diagram {
+    font-family: ${fontFamily};
+    font-size: ${fontSize}px;
+  }
+
+  .railroad-terminal rect {
+    fill: ${terminalFill};
+    stroke: ${terminalStroke};
+    stroke-width: ${strokeWidth}px;
+  }
+
+  .railroad-terminal text {
+    fill: ${terminalTextColor};
+    font-family: ${fontFamily};
+    font-size: ${fontSize}px;
+    text-anchor: middle;
+    dominant-baseline: middle;
+  }
+
+  .railroad-nonterminal rect {
+    fill: ${nonTerminalFill};
+    stroke: ${nonTerminalStroke};
+    stroke-width: ${strokeWidth}px;
+  }
+
+  .railroad-nonterminal text {
+    fill: ${nonTerminalTextColor};
+    font-family: ${fontFamily};
+    font-size: ${fontSize}px;
+    text-anchor: middle;
+    dominant-baseline: middle;
+  }
+
+  .railroad-line {
+    stroke: ${lineColor};
+    stroke-width: ${strokeWidth}px;
+    fill: none;
+  }
+
+  .railroad-start circle,
+  .railroad-end circle {
+    fill: ${markerFill};
+  }
+
+  .railroad-comment ellipse {
+    fill: ${commentFill};
+    stroke: ${commentStroke};
+    stroke-width: ${strokeWidth}px;
+  }
+
+  .railroad-comment text {
+    fill: ${commentTextColor};
+    font-style: italic;
+    font-family: ${fontFamily};
+    font-size: ${fontSize}px;
+    text-anchor: middle;
+    dominant-baseline: middle;
+  }
+
+  .railroad-special rect {
+    fill: ${specialFill};
+    stroke: ${specialStroke};
+    stroke-width: ${strokeWidth}px;
+    stroke-dasharray: 5,3;
+  }
+
+  .railroad-special text {
+    fill: ${nonTerminalTextColor};
+    font-family: ${fontFamily};
+    font-size: ${fontSize}px;
+    text-anchor: middle;
+    dominant-baseline: middle;
+  }
+
+  .railroad-rule-name {
+    font-weight: bold;
+    fill: ${ruleNameColor};
+    font-family: ${fontFamily};
+    font-size: ${fontSize}px;
+  }
+
+  .railroad-group {
+    /* Grouping container, no specific styles */
+  }
+"#;
 
 /// Renders a Railroad diagram as standalone SVG.
 pub fn render(chart: &Railroad, options: &RenderOptions) -> String {
-    let config = Config::new(chart);
+    let theme = Theme::resolve(&chart.config, "railroad");
+    let config = Config::new(chart, &theme);
     let rolename = match chart.dialect {
         Dialect::Ir => "railroad",
         Dialect::Ebnf => "railroadEbnf",
         Dialect::Abnf => "railroadAbnf",
         Dialect::Peg => "railroadPeg",
     };
-    let id = esc(&options.id_prefix);
-    let render = Renderer { config: &config };
-    let mut body = String::new();
-    let mut y = config.padding;
-    let mut widest = 0.0_f64;
-    for rule in &chart.rules {
-        let result = render.diagram(&rule.definition);
-        let baseline = result.up.max(20.0);
-        let name = format!("{} =", rule.name);
-        let name_width = render.measure(&name).0 + 20.0;
-        let definition_x = name_width + 20.0;
-        let definition_y = baseline - result.up;
-        let rule_end = definition_x + result.width;
-        let end = rule_end + 10.0;
-        let _ = write!(
-            body,
-            r#"<g class="railroad-rule" transform="translate(0, {})"><g transform="translate({}, {})">"#,
-            js_num(y),
-            js_num(definition_x),
-            js_num(definition_y)
-        );
-        result.write(&mut body, None);
-        body.push_str("</g>");
-        let color = config.get("ruleNameColor");
-        let yy = js_num(baseline);
-        let _ = write!(
-            body,
-            r#"<g class="railroad-rule-name-group"><text class="railroad-rule-name" x="0" y="{yy}" fill="{color}" font-weight="bold">"#
-        );
-        svg_text(&mut body, &name);
-        body.push_str("</text></g>");
-        let radius = config.marker;
-        if config.show_markers {
-            let fill = config.get("markerFill");
-            for (kind, x) in [("start", name_width), ("end", end)] {
-                let _ = write!(
-                    body,
-                    r#"<g class="railroad-{kind}"><circle cx="{}" cy="{yy}" r="{radius}" fill="{fill}"></circle></g>"#,
-                    js_num(x)
-                );
-            }
-        }
-        let marker = if config.show_markers { radius } else { 0.0 };
-        render.line(
-            &mut body,
-            Path::start(name_width + marker, baseline).line(definition_x, baseline),
-        );
-        render.line(
-            &mut body,
-            Path::start(rule_end, baseline).line(end - marker, baseline),
-        );
-        body.push_str("</g>");
-        widest = widest.max(end + marker);
-        y += (definition_y + result.up + result.down + config.padding * 2.0).max(40.0)
-            + config.vertical;
-    }
+    let id = options.id_prefix.as_str();
+    let svg_id = format!("#{id}");
+    let style_options = StyleOptions {
+        theme: &theme,
+        look: chart.config.look.as_deref().unwrap_or("classic"),
+        svg_id: &svg_id,
+    };
+    let diagram_css = fill_with(STYLES, &mut |expr| config.css(expr));
+    let css = stylesheet(&style_options, &diagram_css, &user_styles(&chart.config));
+
+    let mut dom = doc::root(id);
+    dom.attr(Dom::ROOT, "class", "railroad-diagram");
+    let use_max_width = chart
+        .config
+        .raw
+        .as_ref()
+        .and_then(|r| r.path("railroad.useMaxWidth"))
+        .and_then(Value::as_bool)
+        .unwrap_or(true);
+
     let (width, height) = if chart.rules.is_empty() {
         (200.0, 100.0)
     } else {
-        (widest + 2.0 * config.padding, y + config.padding)
+        let render = Renderer { config: &config };
+        let mut body = String::new();
+        let mut y = config.padding;
+        let mut max_width = 0.0_f64;
+        for rule in &chart.rules {
+            let (h, w) = render.rule(&mut body, &rule.name, &rule.definition, y);
+            y += h + config.vertical;
+            max_width = max_width.max(w);
+        }
+        dom.append_raw(Dom::ROOT, body);
+        (max_width + config.padding * 2.0, y + config.padding)
     };
     let (width, height) = (js_num(width), js_num(height));
-    let dimensions = if config.max_width {
-        format!(r#"width="100%" style="max-width: {width}px;""#)
-    } else {
-        format!(r#"width="{width}" height="{height}""#)
-    };
-    let mut svg = format!(
-        r#"<svg id="{id}" xmlns="http://www.w3.org/2000/svg" {dimensions} class="railroad-diagram" viewBox="0 0 {width} {height}" role="graphics-document document" aria-roledescription="{rolename}" font-family="{}" font-size="{}""#,
-        esc(config.font),
-        config.font_size
-    );
-    let desc = chart.acc_descr.as_deref().filter(|s| !s.is_empty());
-    let title = chart.acc_title.as_deref().filter(|s| !s.is_empty());
-    if desc.is_some() {
-        let _ = write!(svg, r#" aria-describedby="chart-desc-{id}""#);
-    }
-    if title.is_some() {
-        let _ = write!(svg, r#" aria-labelledby="chart-title-{id}""#);
-    }
-    svg.push('>');
-    if let Some(title) = title {
-        let _ = write!(svg, r#"<title id="chart-title-{id}">"#);
-        svg_text(&mut svg, title);
-        svg.push_str("</title>");
-    }
-    if let Some(desc) = desc {
-        let _ = write!(svg, r#"<desc id="chart-desc-{id}">"#);
-        svg_text(&mut svg, desc);
-        svg.push_str("</desc>");
-    }
-    svg.push_str(&body);
-    svg.push_str("</svg>");
-    svg
+    doc::configure_size(&mut dom, height.clone(), width.clone(), use_max_width);
+    dom.attr(Dom::ROOT, "viewBox", format!("0 0 {width} {height}"));
+    doc::finish(
+        dom,
+        id,
+        rolename,
+        chart.acc_title.as_deref(),
+        chart.acc_descr.as_deref(),
+        css,
+    )
 }
 
-struct Config<'a> {
-    font: &'a str,
+/// `DEFAULT_RAILROAD_CONFIG` colors, by option name.
+const DEFAULT_COLORS: [(&str, &str); 14] = [
+    ("terminalFill", "#FFFFC0"),
+    ("terminalStroke", "#000000"),
+    ("terminalTextColor", "#000000"),
+    ("nonTerminalFill", "#FFFFFF"),
+    ("nonTerminalStroke", "#000000"),
+    ("nonTerminalTextColor", "#000000"),
+    ("lineColor", "#000000"),
+    ("markerFill", "#000000"),
+    ("commentFill", "#E8E8E8"),
+    ("commentStroke", "#888888"),
+    ("commentTextColor", "#666666"),
+    ("specialFill", "#F0E0FF"),
+    ("specialStroke", "#8800CC"),
+    ("ruleNameColor", "#000066"),
+];
+
+/// The theme variables each color option derives from (`a ?? b`).
+const THEME_SOURCES: [(&str, &str, &str); 14] = [
+    ("terminalFill", "secondBkg", "secondaryColor"),
+    ("terminalStroke", "secondaryBorderColor", "lineColor"),
+    ("terminalTextColor", "secondaryTextColor", "textColor"),
+    ("nonTerminalFill", "mainBkg", "background"),
+    ("nonTerminalStroke", "primaryBorderColor", "lineColor"),
+    ("nonTerminalTextColor", "primaryTextColor", "textColor"),
+    ("lineColor", "lineColor", "lineColor"),
+    ("markerFill", "lineColor", "lineColor"),
+    ("commentFill", "labelBackground", "tertiaryColor"),
+    ("commentStroke", "tertiaryBorderColor", "lineColor"),
+    ("commentTextColor", "tertiaryTextColor", "textColor"),
+    ("specialFill", "tertiaryColor", "secondaryColor"),
+    (
+        "specialStroke",
+        "tertiaryBorderColor",
+        "secondaryBorderColor",
+    ),
+    ("ruleNameColor", "titleColor", "textColor"),
+];
+
+/// `buildRailroadStyleOptions()`: the theme's colors and font, overridden by
+/// the `railroad` config section, each value sanitized.
+struct Config {
+    font_family: String,
     font_size: f64,
     padding: f64,
     vertical: f64,
@@ -128,147 +211,317 @@ struct Config<'a> {
     radius: f64,
     stroke: f64,
     marker: f64,
-    show_markers: bool,
-    max_width: bool,
-    colors: HashMap<&'static str, &'a str>,
+    colors: Vec<(&'static str, String)>,
 }
 
-impl<'a> Config<'a> {
-    fn new(chart: &'a Railroad) -> Self {
-        let option = |name| chart.config.lookup("railroad", name);
-        let variables = option("themeVariables");
-        let defaults: HashMap<_, _> = theme::defaults(chart.config.theme.as_deref()).collect();
-        let variable = |name| variables.and_then(|vars| vars.get(name));
-        let style_number = |name, fallback| {
-            option(name)
-                .and_then(Value::as_f64)
-                .filter(|n| (0.0..=100_000.0).contains(n))
-                .unwrap_or(fallback)
+impl Config {
+    fn new(chart: &Railroad, active: &Theme) -> Self {
+        // `{ ...getThemeVariables(), ...config.themeVariables }`: the default
+        // theme's variables under the active theme's.
+        let default = Theme::compute("default", None);
+        let theme = Variables { active, default };
+        let theme = &theme;
+        let raw = chart.config.raw.as_ref();
+        let option = |name: &str| raw.and_then(|r| r.path(&format!("railroad.{name}")));
+        let theme_font = match theme.get("fontFamily") {
+            V::Str(s) => sanitize_font_family(&s).unwrap_or("monospace").to_string(),
+            _ => "monospace".to_string(),
         };
-        let font = option("fontFamily")
-            .or_else(|| variable("fontFamily"))
-            .and_then(Value::as_str)
-            .filter(|s| {
-                !s.is_empty()
-                    && s.chars()
-                        .all(|c| c.is_ascii_alphanumeric() || " _\"',.-".contains(c))
-            })
-            .unwrap_or(defaults["fontFamily"]);
-        let default_size = defaults["fontSize"]
-            .trim_end_matches("px")
-            .parse()
-            .unwrap_or(16.0);
-        let font_size = variable("fontSize")
-            .and_then(Value::as_f64)
-            .filter(|n| *n > 0.0 && *n <= 100_000.0)
-            .unwrap_or(default_size);
-        let colors = theme::SOURCES
-            .into_iter()
-            .skip(2)
-            .map(|(key, theme_keys)| {
+        let theme_size = match theme.get("fontSize") {
+            V::Num(n) => Some(n),
+            V::Str(s) => parse_float(&s),
+            _ => None,
+        }
+        .filter(|n| n.is_finite() && *n > 0.0)
+        .unwrap_or(14.0);
+        let colors = THEME_SOURCES
+            .iter()
+            .map(|&(key, first, second)| {
+                let v = match theme.get(first) {
+                    v if v.is_nullish() => theme.get(second),
+                    v => v,
+                };
+                let fallback = DEFAULT_COLORS
+                    .iter()
+                    .find(|(k, _)| *k == key)
+                    .map_or("", |(_, c)| c);
+                let themed = match v {
+                    V::Str(s) => sanitize_color(&s).unwrap_or(fallback).to_string(),
+                    _ => fallback.to_string(),
+                };
                 let color = option(key)
                     .and_then(Value::as_str)
-                    .and_then(safe_css_value)
-                    .or_else(|| {
-                        theme_keys.iter().find_map(|name| {
-                            variable(name)
-                                .and_then(Value::as_str)
-                                .and_then(safe_css_value)
-                        })
-                    })
-                    .unwrap_or(defaults[key]);
+                    .and_then(sanitize_color)
+                    .map_or(themed, str::to_string);
                 (key, color)
             })
             .collect();
+        let number = |name: &str, fallback: f64| {
+            match option(name) {
+                Some(Value::Num(n)) => Some(*n),
+                Some(Value::Str(s)) => parse_float(s),
+                _ => None,
+            }
+            .filter(|n| n.is_finite() && *n >= 0.0)
+            .unwrap_or(fallback)
+        };
+        let font_family = option("fontFamily")
+            .and_then(Value::as_str)
+            .and_then(sanitize_font_family)
+            .map_or(theme_font, str::to_string);
         Self {
-            font,
-            font_size: style_number("fontSize", font_size),
-            padding: style_number("padding", 10.0),
-            vertical: style_number("verticalSeparation", 8.0),
-            horizontal: style_number("horizontalSeparation", 10.0),
-            radius: style_number("arcRadius", 10.0),
-            stroke: style_number("strokeWidth", 2.0),
-            marker: style_number("markerRadius", 5.0),
-            show_markers: option("showMarkers")
-                .and_then(Value::as_bool)
-                .unwrap_or(true),
-            max_width: option("useMaxWidth")
-                .and_then(Value::as_bool)
-                .unwrap_or(true),
+            font_family,
+            font_size: number("fontSize", theme_size),
+            padding: number("padding", 10.0),
+            vertical: number("verticalSeparation", 8.0),
+            horizontal: number("horizontalSeparation", 10.0),
+            radius: number("arcRadius", 10.0),
+            stroke: number("strokeWidth", 2.0),
+            marker: number("markerRadius", 5.0),
             colors,
         }
     }
 
-    fn get(&self, key: &str) -> &str {
-        self.colors[key]
+    /// A `${name}` of the style template.
+    fn css(&self, name: &str) -> String {
+        match name {
+            "fontFamily" => self.font_family.clone(),
+            "fontSize" => js_num(self.font_size),
+            "strokeWidth" => js_num(self.stroke),
+            _ => self
+                .colors
+                .iter()
+                .find(|(k, _)| *k == name)
+                .map(|(_, c)| c.clone())
+                .unwrap_or_else(|| "undefined".into()),
+        }
     }
 }
 
+/// The theme variables `buildRailroadStyleOptions` reads.
+struct Variables<'a> {
+    active: &'a Theme,
+    default: Option<Theme>,
+}
+
+impl Variables<'_> {
+    fn get(&self, name: &str) -> V {
+        match self.active.get(name) {
+            V::Undef => self.default.as_ref().map_or(V::Undef, |d| d.get(name)),
+            v => v,
+        }
+    }
+}
+
+/// `COLOR_VALUE_PATTERN` of `styles.ts`, applied to the trimmed value.
+fn sanitize_color(value: &str) -> Option<&str> {
+    let v = value.trim();
+    let hex = v.strip_prefix('#').is_some_and(|h| {
+        matches!(h.len(), 3 | 4 | 6 | 8) && h.chars().all(|c| c.is_ascii_hexdigit())
+    });
+    let function = v.find('(').is_some_and(|open| {
+        let name = v[..open].to_ascii_lowercase();
+        let inner = &v[open + 1..];
+        [
+            "rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch",
+        ]
+        .contains(&name.as_str())
+            && inner.strip_suffix(')').is_some_and(|args| {
+                !args.is_empty()
+                    && args
+                        .chars()
+                        .all(|c| c.is_ascii_digit() || c.is_whitespace() || "%+,./-".contains(c))
+            })
+    });
+    let word = !v.is_empty() && v.chars().all(|c| c.is_ascii_alphabetic());
+    (hex || function || word).then_some(v)
+}
+
+/// `FONT_FAMILY_PATTERN` of `styles.ts`, applied to the trimmed value.
+fn sanitize_font_family(value: &str) -> Option<&str> {
+    let v = value.trim();
+    (!v.is_empty()
+        && v.chars()
+            .all(|c| c.is_ascii_alphanumeric() || " _\"',.-".contains(c)))
+    .then_some(v)
+}
+
+/// JavaScript's `Number.parseFloat`.
+fn parse_float(s: &str) -> Option<f64> {
+    let t = s.trim_start();
+    let b = t.as_bytes();
+    let mut i = 0;
+    if matches!(b.first(), Some(b'+' | b'-')) {
+        i += 1;
+    }
+    if t[i..].starts_with("Infinity") {
+        return Some(if b[0] == b'-' {
+            f64::NEG_INFINITY
+        } else {
+            f64::INFINITY
+        });
+    }
+    let digits = |i: &mut usize| {
+        let start = *i;
+        while b.get(*i).is_some_and(u8::is_ascii_digit) {
+            *i += 1;
+        }
+        *i - start
+    };
+    let mut n = digits(&mut i);
+    if b.get(i) == Some(&b'.') {
+        let mut j = i + 1;
+        let frac = digits(&mut j);
+        if n + frac > 0 {
+            i = j;
+            n += frac;
+        }
+    }
+    if n == 0 {
+        return None;
+    }
+    if matches!(b.get(i), Some(b'e' | b'E')) {
+        let mut j = i + 1;
+        if matches!(b.get(j), Some(b'+' | b'-')) {
+            j += 1;
+        }
+        if digits(&mut j) > 0 {
+            i = j;
+        }
+    }
+    t[..i].parse().ok()
+}
+
+/// A rendered element: its markup (a `<g>` whose `transform` is set when it
+/// is placed) and `RenderResult.dimensions`.
 struct Shape {
     class: &'static str,
     contents: String,
     width: f64,
+    height: f64,
     up: f64,
     down: f64,
 }
 
 impl Shape {
-    fn write(&self, out: &mut String, offset: Option<(f64, f64)>) {
-        let _ = write!(out, r#"<g class="railroad-{}""#, self.class);
-        if let Some((x, y)) = offset {
-            let _ = write!(
-                out,
-                r#" transform="translate({}, {})""#,
-                js_num(x),
-                js_num(y)
-            );
-        }
-        out.push('>');
+    fn write(&self, out: &mut String, x: f64, y: f64) {
+        let _ = write!(
+            out,
+            r#"<g class="railroad-{}" transform="translate({}, {})">"#,
+            self.class,
+            js_num(x),
+            js_num(y)
+        );
         out.push_str(&self.contents);
         out.push_str("</g>");
     }
 }
 
-struct Renderer<'a, 'b> {
-    config: &'a Config<'b>,
+struct Renderer<'a> {
+    config: &'a Config,
 }
 
-impl Renderer<'_, '_> {
+impl Renderer<'_> {
+    /// `measureText`: the `getBBox()` of a `<text>` with the configured font.
+    /// The text still holds Mermaid's entity markers, which are only decoded
+    /// in the final SVG.
     fn measure(&self, text: &str) -> (f64, f64) {
-        // The browser collapses whitespace before measuring a single SVG text run.
-        let text = text.split_ascii_whitespace().collect::<Vec<_>>().join(" ");
-        if text.is_empty() {
+        let size = self.config.font_size;
+        if text.chars().all(|c| c.is_ascii_whitespace()) {
             return (0.0, 0.0);
         }
-        let size = self.config.font_size;
-        let family = self.config.font;
-        let (width, height) = if family.to_ascii_lowercase().contains("trebuchet ms") {
-            (trebuchet_width(&text, size), (size * 1.1875).round())
-        } else if family.to_ascii_lowercase().contains("monospace") {
+        // Monospaced fonts Chromium falls back to here: Liberation Mono for
+        // Courier, DejaVu Sans Mono for the generic family.
+        let mono = |advance: f64, ascent: f64, descent: f64| {
+            let n = text.split_ascii_whitespace().collect::<Vec<_>>().join(" ");
+            let width = n.chars().count() as f64 * advance / 2048.0 * size;
+            let s = size / 2048.0;
             (
-                text.chars().count() as f64 * size * 0.602,
-                (size * 1.2).round(),
-            )
-        } else {
-            (
-                arial_width(&text, size, FontStyle::Regular),
-                svg_text_height(&text, size, SvgFont::Arial),
+                (width * 64.0 - 1e-6).ceil() / 64.0,
+                (ascent * s).round() + (descent * s).round(),
             )
         };
-        (layout_units(width), height)
+        for family in self.config.font_family.split(',') {
+            let family = family
+                .trim()
+                .trim_matches(|c| c == '"' || c == '\'')
+                .to_ascii_lowercase();
+            match family.as_str() {
+                "arial" | "helvetica" | "liberation sans" | "sans-serif" => break,
+                "courier new" | "courier" | "liberation mono" => {
+                    return mono(1229.0, 1705.0, 615.0)
+                }
+                "monospace" | "dejavu sans mono" => return mono(1233.0, 1901.0, 483.0),
+                _ => {}
+            }
+        }
+        (
+            arial_bbox_width(text, size),
+            svg_text_height(text, size, SvgFont::Arial),
+        )
     }
 
     fn line(&self, out: &mut String, path: Path) {
-        let _ = write!(
-            out,
-            r#"<path class="railroad-line" d="{}" fill="none" stroke="{}" stroke-width="{}"></path>"#,
-            path.0,
-            self.config.get("lineColor"),
-            self.config.stroke
-        );
+        let _ = write!(out, r#"<path class="railroad-line" d="{}"></path>"#, path.0);
     }
 
-    fn diagram(&self, node: &Expression) -> Shape {
+    /// `renderRule`: returns the rule's height and width.
+    fn rule(&self, out: &mut String, name: &str, definition: &Expression, y: f64) -> (f64, f64) {
+        let c = self.config;
+        let _ = write!(
+            out,
+            r#"<g class="railroad-rule" transform="translate(0, {})">"#,
+            js_num(y)
+        );
+        let rule_name = format!("{name} =");
+        let name_width = self.measure(&rule_name).0 + 20.0;
+        let definition_x = name_width + 20.0;
+        let result = self.expression(definition);
+        let baseline = result.up.max(20.0);
+        let definition_y = baseline - result.up;
+        let _ = write!(
+            out,
+            r#"<g transform="translate({}, {})">"#,
+            js_num(definition_x),
+            js_num(definition_y)
+        );
+        out.push_str(r#"<g class="railroad-"#);
+        out.push_str(result.class);
+        out.push_str(r#"">"#);
+        out.push_str(&result.contents);
+        out.push_str("</g></g>");
+        let base = js_num(baseline);
+        let _ = write!(
+            out,
+            r#"<g class="railroad-rule-name-group"><text class="railroad-rule-name" x="0" y="{base}">"#
+        );
+        svg_text(out, &rule_name);
+        out.push_str("</text></g>");
+        let r = js_num(c.marker);
+        let end_x = definition_x + result.width + 10.0;
+        let _ = write!(
+            out,
+            r#"<g class="railroad-start"><circle cx="{}" cy="{base}" r="{r}"></circle></g><g class="railroad-end"><circle cx="{}" cy="{base}" r="{r}"></circle></g>"#,
+            js_num(name_width),
+            js_num(end_x)
+        );
+        self.line(
+            out,
+            Path::start(name_width + c.marker, baseline).line(definition_x, baseline),
+        );
+        self.line(
+            out,
+            Path::start(definition_x + result.width, baseline)
+                .line(definition_x + result.width + 10.0 - c.marker, baseline),
+        );
+        out.push_str("</g>");
+        (
+            (definition_y + result.height + c.padding * 2.0).max(40.0),
+            definition_x + result.width + 10.0 + c.marker,
+        )
+    }
+
+    fn expression(&self, node: &Expression) -> Shape {
         match node {
             Expression::Terminal(text) | Expression::Numeric(text) => {
                 self.symbol(Symbol::Terminal, text)
@@ -288,60 +541,39 @@ impl Renderer<'_, '_> {
                 )
             }
             Expression::Sequence(items) => {
-                self.sequence(items.iter().map(|expr| self.diagram(expr)).collect())
+                self.sequence(items.iter().map(|expr| self.expression(expr)).collect())
             }
             Expression::Choice(items) => {
-                self.choice(items.iter().map(|expr| self.diagram(expr)).collect())
+                self.choice(items.iter().map(|expr| self.expression(expr)).collect())
             }
-            Expression::Optional(expr) => self.looping(self.diagram(expr), true, false),
+            Expression::Optional(expr) => self.optional(self.expression(expr)),
             Expression::Repetition { element, min, .. } => {
-                self.looping(self.diagram(element), *min == 0, true)
+                self.repetition(self.expression(element), *min == 0)
             }
             Expression::Exception { included, excluded } => self.sequence(vec![
-                self.diagram(included),
+                self.expression(included),
                 self.symbol(Symbol::Terminal, "-"),
-                self.diagram(excluded),
+                self.expression(excluded),
             ]),
         }
     }
 
+    /// `renderTerminal`, `renderNonTerminal` and `renderSpecial`.
     fn symbol(&self, kind: Symbol, text: &str) -> Shape {
         let (w, h) = self.measure(text);
         let width = w + self.config.padding * 2.0;
         let height = h + self.config.padding * 2.0;
-        let (class, fill, stroke, color, extra) = match kind {
-            Symbol::Terminal => (
-                "terminal",
-                "terminalFill",
-                "terminalStroke",
-                "terminalTextColor",
-                " rx=\"10\" ry=\"10\"",
-            ),
-            Symbol::NonTerminal => (
-                "nonterminal",
-                "nonTerminalFill",
-                "nonTerminalStroke",
-                "nonTerminalTextColor",
-                "",
-            ),
-            Symbol::Special => (
-                "special",
-                "specialFill",
-                "specialStroke",
-                "nonTerminalTextColor",
-                " stroke-dasharray=\"5,3\"",
-            ),
+        let (class, corners) = match kind {
+            Symbol::Terminal => ("terminal", r#" rx="10" ry="10""#),
+            Symbol::NonTerminal => ("nonterminal", ""),
+            Symbol::Special => ("special", ""),
         };
         let mut contents = format!(
-            r#"<rect x="0" y="0" width="{}" height="{}" fill="{}" stroke="{}" stroke-width="{}"{extra}></rect><text x="{}" y="{}" text-anchor="middle" dominant-baseline="middle" fill="{}">"#,
+            r#"<rect x="0" y="0" width="{}" height="{}"{corners}></rect><text x="{}" y="{}">"#,
             js_num(width),
             js_num(height),
-            self.config.get(fill),
-            self.config.get(stroke),
-            self.config.stroke,
             js_num(width / 2.0),
             js_num(height / 2.0),
-            self.config.get(color)
         );
         svg_text(&mut contents, text);
         contents.push_str("</text>");
@@ -349,6 +581,7 @@ impl Renderer<'_, '_> {
             class,
             contents,
             width,
+            height,
             up: height / 2.0,
             down: height / 2.0,
         }
@@ -356,22 +589,30 @@ impl Renderer<'_, '_> {
 
     fn sequence(&self, parts: Vec<Shape>) -> Shape {
         let gap = self.config.horizontal;
-        let up = parts.iter().map(|part| part.up).fold(0.0, f64::max);
-        let down = parts.iter().map(|part| part.down).fold(0.0, f64::max);
+        let mut total_width = 0.0;
+        let mut up = 0.0_f64;
+        let mut down = 0.0_f64;
+        for part in &parts {
+            total_width += part.width;
+            up = up.max(part.up);
+            down = down.max(part.down);
+        }
+        total_width += (parts.len() as f64 - 1.0) * gap;
         let mut x = 0.0;
         let mut contents = String::new();
         for (i, part) in parts.iter().enumerate() {
-            part.write(&mut contents, Some((x, up - part.up)));
-            x += part.width;
+            part.write(&mut contents, x, up - part.up);
             if i + 1 < parts.len() {
-                self.line(&mut contents, Path::start(x, up).line(x + gap, up));
-                x += gap;
+                let x1 = x + part.width;
+                self.line(&mut contents, Path::start(x1, up).line(x1 + gap, up));
             }
+            x += part.width + gap;
         }
         Shape {
             class: "sequence",
             contents,
-            width: x,
+            width: total_width,
+            height: up + down,
             up,
             down,
         }
@@ -379,100 +620,138 @@ impl Renderer<'_, '_> {
 
     fn choice(&self, alternatives: Vec<Shape>) -> Shape {
         let radius = self.config.radius;
-        let max_width = alternatives
-            .iter()
-            .map(|item| item.width)
-            .fold(0.0, f64::max);
-        let width = max_width + 4.0 * radius;
-        let height = alternatives
-            .iter()
-            .map(|item| item.down + item.up)
-            .sum::<f64>()
-            + alternatives.len().saturating_sub(1) as f64 * self.config.vertical;
+        let mut max_width = 0.0_f64;
+        let mut height = 0.0;
+        for item in &alternatives {
+            max_width = max_width.max(item.width);
+            height += item.height;
+        }
+        height += (alternatives.len() as f64 - 1.0) * self.config.vertical;
+        let width = max_width + radius * 4.0;
         let center = height / 2.0;
         let mut y = 0.0;
         let mut contents = String::new();
-        for item in alternatives {
-            let entry = 2.0 * radius + (max_width - item.width) / 2.0;
-            let exit = entry + item.width;
+        for item in &alternatives {
             let mid = y + item.up;
-            item.write(&mut contents, Some((entry, y)));
+            let entry = radius * 2.0 + (max_width - item.width) / 2.0;
+            item.write(&mut contents, entry, y);
             let below = mid > center;
             let r = if below { radius } else { -radius };
-            let start = Path::start(0.0, center);
-            let end = Path::start(exit, mid);
-            let (start, end) = if center == mid {
-                (start.line(entry, mid), end.line(width, center))
+            let left = Path::start(0.0, center);
+            let left = if mid == center {
+                left.line(entry, mid)
             } else {
-                (
-                    start
-                        .arc(radius, below, radius, center + r)
-                        .line(radius, mid - r)
-                        .arc(radius, !below, 2.0 * radius, mid)
-                        .line(entry, mid),
-                    end.line(width - 2.0 * radius, mid)
-                        .arc(radius, !below, width - radius, mid - r)
-                        .line(width - radius, center + r)
-                        .arc(radius, below, width, center),
-                )
+                left.arc(radius, below, radius, center + r)
+                    .line(radius, mid - r)
+                    .arc(radius, !below, radius * 2.0, mid)
+                    .line(entry, mid)
             };
-            self.line(&mut contents, start);
-            self.line(&mut contents, end);
-            y += item.up + item.down + self.config.vertical;
+            self.line(&mut contents, left);
+            let exit = entry + item.width;
+            let lane = width - radius * 2.0;
+            let right = Path::start(exit, mid);
+            let right = if mid == center {
+                right.line(width, center)
+            } else {
+                right
+                    .line(lane, mid)
+                    .arc(radius, !below, width - radius, mid - r)
+                    .line(width - radius, center + r)
+                    .arc(radius, below, width, center)
+            };
+            self.line(&mut contents, right);
+            y += item.height + self.config.vertical;
         }
         Shape {
             class: "choice",
             contents,
             width,
+            height,
             up: center,
             down: height - center,
         }
     }
 
-    fn looping(&self, item: Shape, bypass: bool, loop_back: bool) -> Shape {
+    /// The bypass track above an element, shared by `?` and `*`.
+    fn bypass(&self, width: f64, center: f64) -> Path {
         let r = self.config.radius;
-        let inset = 2.0 * r;
-        let y = if bypass { inset } else { 0.0 };
-        let up = y + item.up;
-        let width = item.width + 2.0 * inset;
-        let exit = inset + item.width;
+        Path::start(0.0, center)
+            .arc(r, false, r, center - r)
+            .line(r, r)
+            .arc(r, true, r * 2.0, 0.0)
+            .line(width - r * 2.0, 0.0)
+            .arc(r, true, width - r, r)
+            .line(width - r, center - r)
+            .arc(r, false, width, center)
+    }
+
+    fn optional(&self, inner: Shape) -> Shape {
+        let r = self.config.radius;
+        let arc_height = r * 2.0;
+        let width = inner.width + r * 4.0;
+        let height = inner.height + arc_height;
+        let elem_x = r * 2.0;
+        let elem_y = arc_height;
         let mut contents = String::new();
-        item.write(&mut contents, Some((inset, y)));
-        self.line(&mut contents, Path::start(0.0, up).line(inset, up));
-        self.line(&mut contents, Path::start(exit, up).line(width, up));
-        if loop_back {
-            let bottom = up + item.down + r;
-            self.line(
-                &mut contents,
-                Path::start(exit, up)
-                    .arc(r, true, exit + r, up + r)
-                    .line(exit + r, bottom)
-                    .arc(r, true, exit, bottom + r)
-                    .line(inset, bottom + r)
-                    .arc(r, true, r, bottom)
-                    .line(r, up + r)
-                    .arc(r, true, inset, up),
-            );
-        }
-        if bypass {
-            self.line(
-                &mut contents,
-                Path::start(0.0, up)
-                    .arc(r, false, r, up - r)
-                    .line(r, r)
-                    .arc(r, true, inset, 0.0)
-                    .line(exit, 0.0)
-                    .arc(r, true, width - r, r)
-                    .line(width - r, up - r)
-                    .arc(r, false, width, up),
-            );
-        }
+        inner.write(&mut contents, elem_x, elem_y);
+        let center = elem_y + inner.up;
+        self.line(
+            &mut contents,
+            Path::start(0.0, center).line(r * 2.0, center),
+        );
+        self.line(
+            &mut contents,
+            Path::start(elem_x + inner.width, center).line(width, center),
+        );
+        self.line(&mut contents, self.bypass(width, center));
         Shape {
-            class: if loop_back { "repetition" } else { "optional" },
+            class: "optional",
             contents,
             width,
-            up,
-            down: item.down + if loop_back { inset } else { 0.0 },
+            height,
+            up: center,
+            down: height - center,
+        }
+    }
+
+    fn repetition(&self, inner: Shape, has_bypass: bool) -> Shape {
+        let r = self.config.radius;
+        let arc_height = r * 2.0;
+        let width = inner.width + r * 4.0;
+        let height = inner.height + arc_height + if has_bypass { arc_height } else { 0.0 };
+        let elem_x = r * 2.0;
+        let elem_y = if has_bypass { arc_height } else { 0.0 };
+        let mut contents = String::new();
+        inner.write(&mut contents, elem_x, elem_y);
+        let center = elem_y + inner.up;
+        self.line(
+            &mut contents,
+            Path::start(0.0, center).line(r * 2.0, center),
+        );
+        let exit = elem_x + inner.width;
+        self.line(&mut contents, Path::start(exit, center).line(width, center));
+        let loop_y = elem_y + inner.height + r;
+        self.line(
+            &mut contents,
+            Path::start(exit, center)
+                .arc(r, true, exit + r, center + r)
+                .line(exit + r, loop_y)
+                .arc(r, true, exit, loop_y + r)
+                .line(r * 2.0, loop_y + r)
+                .arc(r, true, r, loop_y)
+                .line(r, center + r)
+                .arc(r, true, r * 2.0, center),
+        );
+        if has_bypass {
+            self.line(&mut contents, self.bypass(width, center));
+        }
+        Shape {
+            class: "repetition",
+            contents,
+            width,
+            height,
+            up: center,
+            down: height - center,
         }
     }
 }
@@ -483,6 +762,7 @@ enum Symbol {
     Special,
 }
 
+/// `nodeToLabel` of Mermaid's PEG parser.
 fn predicate_label(node: &Expression) -> String {
     match node {
         Expression::Terminal(text) => format!("\"{text}\""),
@@ -496,19 +776,24 @@ fn svg_text(out: &mut String, text: &str) {
     escape_text(&decode_entity_markers(text), out);
 }
 
+/// Mermaid's `PathBuilder`.
 struct Path(String);
+
 impl Path {
     fn start(x: f64, y: f64) -> Self {
         Self(format!("M {} {}", js_num(x), js_num(y)))
     }
+
     fn line(mut self, x: f64, y: f64) -> Self {
         let _ = write!(self.0, " L {} {}", js_num(x), js_num(y));
         self
     }
+
     fn arc(mut self, radius: f64, sweep: bool, x: f64, y: f64) -> Self {
+        let r = js_num(radius);
         let _ = write!(
             self.0,
-            " A {radius} {radius} 0 0 {} {} {}",
+            " A {r} {r} 0 0 {} {} {}",
             u8::from(sweep),
             js_num(x),
             js_num(y)
