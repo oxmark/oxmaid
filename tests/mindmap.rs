@@ -50,14 +50,17 @@ fn draws_all_shapes_and_preserves_node_decorations() {
     assert_eq!(map.nodes[1].class.as_deref(), Some("highlight selected"));
     assert_eq!(map.nodes[1].icon.as_deref(), Some("fa fa-book"));
     let svg = render(input).unwrap();
-    assert_eq!(svg.matches("class=\"edge section-edge-").count(), 6);
+    assert_eq!(svg.matches(" edge section-edge-").count(), 6);
     assert!(svg.contains("<circle"));
     assert!(svg.contains("<polygon"));
+    // Cloud arcs bulge out, bang arcs cut in.
     assert!(svg.contains(" 0 0,1 "));
-    assert!(svg.contains(" 0 0,0 "));
+    assert!(svg.contains(" 1 0,0 "));
     assert!(svg.contains("node-line-"));
-    assert!(svg.contains("section-0 highlight selected"));
-    assert!(svg.contains("<i class=\"fa fa-book\""));
+    assert!(svg.contains("mindmap-node section-0 highlight selected"));
+    // Mermaid 12.3 draws no icon; an icon gives the label a background.
+    assert!(svg.contains("class=\"labelBkg\""));
+    assert!(!svg.contains("fa-book"));
 }
 
 #[test]
@@ -89,39 +92,26 @@ mindmap
     let svg = render_with(input, &options).unwrap();
     assert_eq!(svg.matches("mindmap-node section-0").count(), 2);
     assert_eq!(svg.matches("mindmap-node section-1").count(), 2);
-    assert_eq!(svg.matches("fill=\"#abc123\"").count(), 2);
-    assert_eq!(svg.matches("fill=\"#05f\"").count(), 2);
-    assert!(svg.contains("edge-depth-7"));
-    assert!(svg.contains("<title id=\"mind-title\">Map &amp; guides</title>"));
+    assert_eq!(svg.matches("fill:#abc123").count(), 2);
+    assert_eq!(svg.matches("fill:#05f").count(), 2);
+    assert_eq!(svg.matches("edge-depth-7").count(), 2);
+    // Mermaid's mindmap renderer adds no `<title>` for a front matter title.
+    assert!(!svg.contains("<title"));
     assert!(svg.contains("font-weight=\"bold\">Bold</tspan>"));
-    assert!(svg.contains("font-style=\"italic\"> italic</tspan>"));
+    assert!(svg.contains(
+        "font-style=\"italic\" class=\"text-inner-tspan\" font-weight=\"normal\"> italic</tspan>"
+    ));
     assert!(!svg.contains("<foreignObject"));
     assert!(!svg.contains("width=\"100%\""));
 }
 
 #[test]
-fn tidy_tree_places_first_level_on_both_sides_of_the_root() {
-    let input =
-        "%%{init: {layout: 'tidy-tree'}}%%\nmindmap\n  r[Root]\n   A\n    A1\n   B\n    B1\n";
-    let svg = render(input).unwrap();
-    let x = |i| {
-        let node = format!("id=\"oxmaid-node_{i}\"");
-        svg.split_once(&node)
-            .unwrap()
-            .1
-            .split_once("translate(")
-            .unwrap()
-            .1
-            .split_once(',')
-            .unwrap()
-            .0
-            .parse::<f64>()
-            .unwrap()
-    };
-    assert!(x(2) < x(1) && x(1) < x(0));
-    assert!(x(0) < x(3) && x(3) < x(4));
-    assert!(svg.contains("data-from=\"1\" data-to=\"2\""));
-    assert!(svg.contains("data-from=\"3\" data-to=\"4\""));
+fn tidy_tree_falls_back_to_cose_bilkent() {
+    // Mermaid 12.3 registers no tidy-tree layout, so mindmaps asking for it
+    // are laid out with cose-bilkent like the others.
+    let body = "mindmap\n  r[Root]\n   A\n    A1\n   B\n    B1\n";
+    let tidy = render(&format!("%%{{init: {{layout: 'tidy-tree'}}}}%%\n{body}")).unwrap();
+    assert_eq!(tidy, render(body).unwrap());
 }
 
 #[test]
