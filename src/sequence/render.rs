@@ -1,7 +1,7 @@
 //! Sequence diagram rendering, a step-by-step port of Mermaid 12.3's
-//! `sequenceRenderer.ts` and `svgDraw.js` for its default look (`neo`) and
-//! theme (`redux-color`). The classic look keeps its geometry where it does
-//! not depend on the browser measuring drawn shapes.
+//! `sequenceRenderer.ts`, `svgDraw.js` and `styles.js`, for every theme and
+//! both looks. The classic look keeps its geometry where it does not depend
+//! on the browser measuring drawn shapes.
 //!
 //! Mermaid measures labels in the browser. The measurement text there gets
 //! the configured font family, `"trebuchet ms", verdana, arial, sans-serif;`,
@@ -16,9 +16,158 @@ use crate::config::Value;
 use crate::dom::{js_num, Dom, NodeId};
 use crate::options::RenderOptions;
 use crate::source::{decode_entity_markers, ENTITY_CLOSE, ENTITY_OPEN};
+use crate::styles::{fill, stylesheet, user_styles, StyleOptions};
 use crate::text::{has_breaks, split_breaks, svg_text_height, text_dimensions, SvgFont, TextDims};
+use crate::theme::{Theme, V};
 
-const CSS: &str = include_str!("neo.css");
+/// Mermaid 12.3's sequence `styles.js` template, verbatim.
+const STYLES: &str = r#".actor {
+    stroke: ${options.actorBorder};
+    fill: ${options.actorBkg};
+    stroke-width: ${options.strokeWidth ?? 1};
+  }
+
+  rect.actor.outer-path[data-look="neo"] {
+      filter: ${dropShadow};
+  }
+
+  rect.note[data-look="neo"] {
+      stroke:${options.noteBorderColor};
+      fill:${options.noteBkgColor};
+      filter: ${dropShadow};
+  }
+
+  text.actor > tspan {
+    fill: ${options.actorTextColor};
+    stroke: none;
+  }
+
+  .actor-line {
+    stroke: ${options.actorLineColor};
+  }
+
+  .innerArc {
+    stroke-width: 1.5;
+    stroke-dasharray: none;
+  }
+
+  .messageLine0 {
+    stroke-width: 1.5;
+    stroke-dasharray: none;
+    stroke: ${options.signalColor};
+  }
+
+  .messageLine1 {
+    stroke-width: 1.5;
+    stroke-dasharray: 2, 2;
+    stroke: ${options.signalColor};
+  }
+
+  [id$="-arrowhead"] path {
+    fill: ${options.signalColor};
+    stroke: ${options.signalColor};
+  }
+
+  .sequenceNumber {
+    fill: ${options.sequenceNumberColor};
+  }
+
+  [id$="-sequencenumber"] {
+    fill: ${options.signalColor};
+  }
+
+  [id$="-crosshead"] path {
+    fill: ${options.signalColor};
+    stroke: ${options.signalColor};
+  }
+
+  .messageText {
+    fill: ${options.signalTextColor};
+    stroke: none;
+  }
+
+  .labelBox {
+    stroke: ${options.labelBoxBorderColor};
+    fill: ${options.labelBoxBkgColor};
+    filter: ${look === 'neo' ? dropShadow : 'none'};
+  }
+
+  .labelText, .labelText > tspan {
+    fill: ${options.labelTextColor};
+    stroke: none;
+  }
+
+  .loopText, .loopText > tspan {
+    fill: ${options.loopTextColor};
+    stroke: none;
+  }
+
+  .sectionTitle, .sectionTitle > tspan {
+    fill: ${options.loopTextColor};
+    stroke: none;
+  }
+
+  .loopLine {
+    stroke-width: 2px;
+    stroke-dasharray: 2, 2;
+    stroke: ${options.labelBoxBorderColor};
+    fill: ${options.labelBoxBorderColor};
+  }
+
+  .note {
+    //stroke: #decc93;
+    stroke: ${options.noteBorderColor};
+    fill: ${options.noteBkgColor};
+  }
+
+  /*
+   * No font-weight here, deliberately. Note text renders inside tspan elements, and a weight emitted at
+   * tspan level outranks the inline style drawText puts on the parent text element from the
+   * sequence.noteFontWeight config key -- so that documented key would never reach the glyphs.
+   * The theme variable formerly emitted here is a different value from that config key, and
+   * git/styles.js reads it as its own bold-label weight under redux and neo, so it cannot be
+   * lowered there either.
+   */
+  .noteText, .noteText > tspan {
+    fill: ${options.noteTextColor};
+    stroke: none;
+  }
+
+  .activation0 {
+    fill: ${options.activationBkgColor};
+    stroke: ${options.activationBorderColor};
+  }
+
+  .activation1 {
+    fill: ${options.activationBkgColor};
+    stroke: ${options.activationBorderColor};
+  }
+
+  .activation2 {
+    fill: ${options.activationBkgColor};
+    stroke: ${options.activationBorderColor};
+  }
+
+  .actorPopupMenu {
+    position: absolute;
+  }
+
+  .actorPopupMenuPanel {
+    position: absolute;
+    fill: ${options.actorBkg};
+    box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+    filter: drop-shadow(3px 5px 2px rgb(0 0 0 / 0.4));
+}
+  .actor-man circle, line {
+    fill: ${options.actorBkg};
+    stroke-width: 2px;
+  }
+
+  g rect.rect {
+    filter: ${dropShadow};
+    stroke: ${options.nodeBorder};
+  }
+"#;
 
 const GLYPH_BAND_HEIGHT: f64 = 44.0;
 const GLYPH_LABEL_GAP: f64 = 6.0;
@@ -26,18 +175,6 @@ const LABEL_LIFELINE_GAP: f64 = 6.0;
 const ACTOR_TYPE_WIDTH: f64 = 36.0;
 const ACTOR_GLYPH_BOTTOM: f64 = 60.0;
 const ACTOR_GLYPH_HEIGHT: f64 = 65.0;
-
-const BORDER_COLORS: [&str; 12] = [
-    "#E879F9", "#2DD4BF", "#FB923C", "#22D3EE", "#4ADE80", "#A78BFA", "#F87171", "#FACC15",
-    "#818CF8", "#A3E635 ", "#38BDF8", "#FB7185",
-];
-const BKG_COLORS: [&str; 12] = [
-    "#FDF4FF", "#F0FDFA", "#FFF7ED", "#ECFEFF", "#F0FDF4", "#F5F3FF", "#FEF2F2", "#FEFCE8",
-    "#EEF2FF", "#F7FEE7", "#F0F9FF", "#FFF1F2",
-];
-const RECT_BKG_COLOR: &str = "hsl(0, 0%, 96%)";
-const ACTOR_BORDER: &str = "#28253D";
-const ACTOR_BKG: &str = "#ffffff";
 
 const DATABASE_ICON: &str = include_str!("database_icon.txt");
 
@@ -97,6 +234,48 @@ struct Conf {
     neo: bool,
     color_theme: bool,
     theme: String,
+    /// The theme variables the drawing reads.
+    colors: Colors,
+}
+
+/// Theme variables read while drawing (`themeVariables` in `svgDraw.js`).
+struct Colors {
+    border: Vec<String>,
+    bkg: Vec<String>,
+    actor_border: Option<String>,
+    actor_bkg: Option<String>,
+    main_bkg: Option<String>,
+    /// The default fill of a `rect` block without a color.
+    rect_bkg: String,
+}
+
+impl Colors {
+    fn new(theme: &Theme) -> Colors {
+        let list = |name: &str| match theme.get(name) {
+            V::Arr(a) => a.iter().map(V::to_js_string).collect(),
+            _ => Vec::new(),
+        };
+        let opt = |name: &str| {
+            Some(theme.get(name))
+                .filter(|v| !v.is_nullish())
+                .map(|v| v.to_js_string())
+        };
+        let truthy = |name: &str| {
+            Some(theme.get(name))
+                .filter(V::truthy)
+                .map(|v| v.to_js_string())
+        };
+        Colors {
+            border: list("borderColorArray"),
+            bkg: list("bkgColorArray"),
+            actor_border: opt("actorBorder"),
+            actor_bkg: opt("actorBkg"),
+            main_bkg: opt("mainBkg"),
+            rect_bkg: truthy("rectBkgColor")
+                .or_else(|| truthy("actorBkg"))
+                .unwrap_or_else(|| "rgba(128, 128, 128, 0.5)".into()),
+        }
+    }
 }
 
 /// Resolves a list of font names to one of the fonts with metrics.
@@ -291,6 +470,7 @@ impl Conf {
             message_font,
             neo: look == "neo",
             color_theme: theme == "redux-color" || theme == "redux-dark-color",
+            colors: Colors::new(&Theme::resolve(&d.config, "sequence")),
             theme,
         }
     }
@@ -681,12 +861,18 @@ impl<'a> R<'a> {
         self.b.insert(a, b, c, d, bm);
     }
 
-    fn palette(&self, name: &str) -> (String, String) {
+    /// `paletteColor(borderColorArray, i)` and `paletteColor(bkgColorArray, i)`.
+    fn palette(&self, name: &str) -> (Option<String>, Option<String>) {
         let i = self.palette_index.get(name).copied().unwrap_or(0);
-        (
-            BORDER_COLORS[i % BORDER_COLORS.len()].to_string(),
-            BKG_COLORS[i % BKG_COLORS.len()].to_string(),
-        )
+        let pick = |p: &Vec<String>| (!p.is_empty()).then(|| p[i % p.len()].clone());
+        (pick(&self.c.colors.border), pick(&self.c.colors.bkg))
+    }
+
+    /// d3's `style(name, value)`, where an undefined value sets nothing.
+    fn style_opt(&mut self, e: NodeId, name: &'static str, value: Option<&str>) {
+        if let Some(v) = value {
+            self.dom.style(e, name, v);
+        }
     }
 
     fn drop_shadow(&self) -> String {
@@ -881,7 +1067,7 @@ impl<'a> R<'a> {
         let name = self.actors[ai].name.clone();
         let l = self.dom.append(parent, "line");
         self.dom
-            .attr(l, "id", format!("{}-actor{cnt}", self.id))
+            .attr(l, "id", format!("actor{cnt}"))
             .num(l, "x1", center)
             .num(l, "y1", center_y)
             .num(l, "x2", center)
@@ -898,13 +1084,14 @@ impl<'a> R<'a> {
         l
     }
 
-    fn popup_id(&self, ai: usize) -> String {
-        format!("{}-actor{ai}_popup", self.id)
+    /// Mermaid's popup ids are `actor<actorCnt>_popup`, without the diagram id.
+    fn popup_id(cnt: i64) -> String {
+        format!("actor{cnt}_popup")
     }
 
     fn popup_toggle(&mut self, g: NodeId, ai: usize) {
         if !self.actors[ai].links.is_empty() && !self.c.force_menus {
-            let id = self.popup_id(ai);
+            let id = Self::popup_id(self.actor_cnt + 1);
             self.dom
                 .attr(
                     g,
@@ -916,10 +1103,10 @@ impl<'a> R<'a> {
         }
     }
 
-    fn glyph_id(&self, ai: usize, footer: bool, role: &str) -> String {
-        let cnt = self.actors[ai].actor_cnt.expect("header has a lifeline");
-        let suffix = if footer { "-bottom" } else { "" };
-        format!("{}-{role}{cnt}{suffix}", self.id)
+    /// Mermaid names the glyph parts after its module-level `actorCnt`, so a
+    /// footer glyph reuses the id of the last header participant drawn.
+    fn glyph_id(&self, role: &str) -> String {
+        format!("{role}{}", self.actor_cnt)
     }
 
     fn bands(&self, ai: usize, footer: bool, actor_y: f64) -> Option<(f64, f64, f64)> {
@@ -998,8 +1185,7 @@ impl<'a> R<'a> {
         self.popup_toggle(outer, ai);
         self.lifeline(outer, ai, center, center_y);
         let g = self.dom.append(outer, "g");
-        self.dom
-            .attr(g, "id", format!("{}-root-{}", self.id, self.actor_cnt));
+        self.dom.attr(g, "id", format!("root-{}", self.actor_cnt));
         if self.c.neo {
             self.dom.attr(g, "data-look", "neo");
         }
@@ -1041,7 +1227,8 @@ impl<'a> R<'a> {
         let name = self.actors[ai].name.clone();
         if self.c.color_theme {
             let (stroke, fill) = self.palette(&name);
-            self.dom.style(e, "stroke", &stroke).style(e, "fill", &fill);
+            self.style_opt(e, "stroke", stroke.as_deref());
+            self.style_opt(e, "fill", fill.as_deref());
         }
         if self.c.neo {
             let f = self.drop_shadow();
@@ -1104,8 +1291,10 @@ impl<'a> R<'a> {
         let name = self.actors[ai].name.clone();
         if self.c.color_theme {
             let (stroke, fill) = self.palette(&name);
-            self.dom.style(e, "stroke", &stroke).style(e, "fill", &fill);
-            self.dom.style(s, "stroke", &stroke).style(s, "fill", &fill);
+            self.style_opt(e, "stroke", stroke.as_deref());
+            self.style_opt(e, "fill", fill.as_deref());
+            self.style_opt(s, "stroke", stroke.as_deref());
+            self.style_opt(s, "fill", fill.as_deref());
         }
         self.draw_icon(g, ai, rect.x + rect.width - 20.0, rect.y + 10.0);
         let desc = self.actors[ai].description.clone();
@@ -1194,12 +1383,10 @@ impl<'a> R<'a> {
         let name = self.actors[ai].name.clone();
         if self.c.color_theme {
             let (stroke, fill) = self.palette(&name);
-            self.dom
-                .style(cyl, "stroke", &stroke)
-                .style(cyl, "fill", &fill);
-            self.dom
-                .style(arc, "stroke", &stroke)
-                .style(arc, "fill", &fill);
+            self.style_opt(cyl, "stroke", stroke.as_deref());
+            self.style_opt(cyl, "fill", fill.as_deref());
+            self.style_opt(arc, "stroke", stroke.as_deref());
+            self.style_opt(arc, "fill", fill.as_deref());
         }
         self.draw_icon(g, ai, x + w - 20.0, actor_y + 10.0);
         let desc = self.actors[ai].description.clone();
@@ -1237,13 +1424,16 @@ impl<'a> R<'a> {
         let name = self.actors[ai].name.clone();
         if self.c.color_theme {
             let (stroke, fill) = self.palette(&name);
-            self.dom.style(e, "stroke", &stroke).style(e, "fill", &fill);
+            self.style_opt(e, "stroke", stroke.as_deref());
+            self.style_opt(e, "fill", fill.as_deref());
         } else {
             if border_fallback {
-                self.dom.style(e, "stroke", ACTOR_BORDER);
+                let v = self.c.colors.actor_border.clone();
+                self.style_opt(e, "stroke", v.as_deref());
             }
             if bkg_fallback {
-                self.dom.style(e, "fill", ACTOR_BKG);
+                let v = self.c.colors.actor_bkg.clone();
+                self.style_opt(e, "fill", v.as_deref());
             }
         }
     }
@@ -1270,7 +1460,7 @@ impl<'a> R<'a> {
         let r = 22.0;
         let defs = self.dom.append(e, "defs");
         let m = self.dom.append(defs, "marker");
-        let marker_id = self.glyph_id(ai, footer, "filled-head-control-");
+        let marker_id = format!("{}-filled-head-control", self.id);
         self.dom
             .attr(m, "id", marker_id.clone())
             .attr(m, "refX", "11")
@@ -1462,8 +1652,8 @@ impl<'a> R<'a> {
             self.lifeline(line, ai, center, center_y);
         }
         let e = self.man_group(ai, footer, "actor-man");
-        let torso_id = self.glyph_id(ai, footer, "actor-man-torso");
-        let arms_id = self.glyph_id(ai, footer, "actor-man-arms");
+        let torso_id = self.glyph_id("actor-man-torso");
+        let arms_id = self.glyph_id("actor-man-arms");
         let l1 = self.dom.append(e, "line");
         self.dom
             .attr(l1, "id", torso_id)
@@ -1540,8 +1730,8 @@ impl<'a> R<'a> {
             None => actor_y + o,
         };
         let gx = |o: f64| center + o * scale;
-        let torso_id = self.glyph_id(ai, footer, "actor-man-torso");
-        let arms_id = self.glyph_id(ai, footer, "actor-man-arms");
+        let torso_id = self.glyph_id("actor-man-torso");
+        let arms_id = self.glyph_id("actor-man-arms");
         let torso = self.dom.append(e, "line");
         self.dom
             .attr(torso, "id", torso_id)
@@ -2328,7 +2518,7 @@ impl<'a> R<'a> {
             }
             RectStart => {
                 let fill = if self.msgs[i].text.is_empty() {
-                    RECT_BKG_COLOR.to_string()
+                    self.c.colors.rect_bkg.clone()
                 } else {
                     self.msgs[i].text.clone()
                 };
@@ -2465,7 +2655,9 @@ impl<'a> R<'a> {
         let e = self.draw_rect(g, &rect);
         if self.c.color_theme {
             let (stroke, fill) = self.palette(act.actor.as_deref().unwrap_or(""));
-            self.dom.style(e, "stroke", &stroke).style(e, "fill", &fill);
+            let fill = fill.or_else(|| self.c.colors.main_bkg.clone());
+            self.style_opt(e, "stroke", stroke.as_deref());
+            self.style_opt(e, "fill", fill.as_deref());
         }
     }
 
@@ -2781,7 +2973,7 @@ impl<'a> R<'a> {
             }
             let root = self.root;
             let g = self.dom.append(root, "g");
-            let id = self.popup_id(ai);
+            let id = Self::popup_id(self.actors[ai].actor_cnt.map_or(-1, |c| c as i64));
             self.dom
                 .attr(g, "id", id)
                 .attr(g, "class", "actorPopupMenu")
@@ -2999,6 +3191,38 @@ fn insert_markers(dom: &mut Dom, root: NodeId, id: &str) {
         .attr(p, "fill", "none");
 }
 
+/// The diagram's `<style>`: Mermaid's base rules around the sequence ones.
+fn stylesheet_for(d: &SequenceDiagram, c: &Conf, id: &str) -> String {
+    let theme = Theme::resolve(&d.config, "sequence");
+    let svg_id = format!("#{id}");
+    let look = if c.neo { "neo" } else { "classic" };
+    let o = StyleOptions {
+        theme: &theme,
+        look,
+        svg_id: &svg_id,
+    };
+    let drop_shadow = match theme.get("dropShadow") {
+        v if v.is_nullish() => "none".to_string(),
+        v => v.to_js_string(),
+    };
+    let diagram = fill(STYLES, &o, &mut |expr| match expr {
+        "dropShadow" => drop_shadow.clone(),
+        "options.strokeWidth ?? 1" => match theme.get("strokeWidth") {
+            v if v.is_nullish() => "1".into(),
+            v => v.to_js_string(),
+        },
+        "look === 'neo' ? dropShadow : 'none'" => {
+            if c.neo {
+                drop_shadow.clone()
+            } else {
+                "none".into()
+            }
+        }
+        e => panic!("unhandled sequence style expression {e}"),
+    });
+    stylesheet(&o, &diagram, &user_styles(&d.config))
+}
+
 /// Renders a sequence diagram to SVG.
 pub fn render(d: &SequenceDiagram, o: &RenderOptions) -> String {
     let c = Conf::new(d);
@@ -3009,22 +3233,7 @@ pub fn render(d: &SequenceDiagram, o: &RenderOptions) -> String {
         .attr(root, "width", "100%")
         .attr(root, "xmlns", "http://www.w3.org/2000/svg");
     let style = dom.append(root, "style");
-    let mut css = String::with_capacity(CSS.len() + 64 * id.len());
-    let mut parts = CSS.split("#ID");
-    css.push_str(parts.next().unwrap_or_default());
-    for p in parts {
-        css.push('#');
-        css.push_str(&id);
-        css.push_str(p);
-    }
-    if !c.neo {
-        // The classic look draws loop label boxes flat.
-        css = css.replace(
-            ".labelBox{stroke:#28253D;fill:#ffffff;filter:url(#drop-shadow);}",
-            ".labelBox{stroke:#28253D;fill:#ffffff;filter:none;}",
-        );
-    }
-    dom.text(style, css);
+    dom.text(style, stylesheet_for(d, &c, &id));
     dom.append(root, "g");
 
     let actors: Vec<Actor> = d
@@ -3444,46 +3653,38 @@ impl JsRound for f64 {
 #[cfg(test)]
 mod tests {
     #[test]
-    fn participant_ids_and_references_are_unique_across_diagrams() {
-        let diagram = crate::parse(concat!(
-            "sequenceDiagram\n",
-            "participant A\n",
-            "actor B\n",
-            "participant C@{ type: boundary }\n",
-            "participant D@{ type: control }\n",
-            "participant E@{ type: control }\n",
-            "link A: Docs @ https://example.test/\n",
-            "A->>B: msg\n",
-        ))
-        .unwrap();
-        let mut ids = std::collections::HashSet::new();
-        for prefix in ["first", "second"] {
-            let svg = diagram.to_svg(&crate::RenderOptions {
-                id_prefix: prefix.into(),
+    fn participant_ids_follow_mermaid() {
+        // Mermaid 12.3 does not prefix participant ids with the diagram id,
+        // and its footer glyphs reuse the module-level actor counter.
+        let svg = crate::render_with(
+            concat!(
+                "sequenceDiagram\n",
+                "participant A\n",
+                "actor B\n",
+                "participant C@{ type: boundary }\n",
+                "participant D@{ type: control }\n",
+                "participant E@{ type: control }\n",
+                "link A: Docs @ https://example.test/\n",
+                "A->>B: msg\n",
+            ),
+            &crate::RenderOptions {
+                id_prefix: "first".into(),
                 ..crate::RenderOptions::default()
-            });
-            for attr in svg.split(" id=\"").skip(1) {
-                let id = attr.split_once('"').unwrap().0;
-                assert!(ids.insert(id.to_owned()), "duplicate id {id}");
-            }
-            for id in [
-                "actor0",
-                "root-0",
-                "actor0_popup",
-                "actor-man-torso1-bottom",
-            ] {
-                assert!(svg.contains(&format!(r#"id="{prefix}-{id}""#)));
-            }
-            assert!(svg.contains(&format!(r#"aria-controls="{prefix}-actor0_popup""#)));
-            assert!(svg.contains("this.ownerSVGElement.getElementById"));
-            for count in [3, 4] {
-                for suffix in ["", "-bottom"] {
-                    let id = format!("{prefix}-filled-head-control-{count}{suffix}");
-                    assert!(ids.contains(&id));
-                    assert!(svg.contains(&format!(r#"marker-end="url(#{id})""#)));
-                }
-            }
+            },
+        )
+        .unwrap();
+        for id in [
+            "actor0",
+            "root-0",
+            "actor0_popup",
+            "actor-man-torso1",
+            "actor-man-torso4",
+        ] {
+            assert!(svg.contains(&format!(r#"id="{id}""#)), "{id}");
         }
+        assert!(svg.contains(r#"aria-controls="actor0_popup""#));
+        assert!(svg.contains("this.ownerSVGElement.getElementById"));
+        assert!(svg.contains(r#"marker-end="url(#first-filled-head-control)""#));
     }
 
     #[test]
