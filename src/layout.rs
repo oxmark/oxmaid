@@ -236,6 +236,19 @@ pub fn layout(
     clusters: &[LayoutCluster],
     cfg: &LayoutConfig,
 ) -> Layout {
+    layout_with(nodes, edges, clusters, cfg, None)
+}
+
+/// [`layout`], with `cluster_rank_sep` (when set) as the gap between two
+/// ranks whose nodes all sit inside one common cluster: ELK lays out each
+/// nested graph with that graph's own layer spacing.
+pub fn layout_with(
+    nodes: &[LayoutNode],
+    edges: &[LayoutEdge],
+    clusters: &[LayoutCluster],
+    cfg: &LayoutConfig,
+    cluster_rank_sep: Option<f64>,
+) -> Layout {
     let tree = Tree { clusters };
     let n = nodes.len();
     if n == 0 {
@@ -343,7 +356,7 @@ pub fn layout(
         .map(|v| x[v] - vs[v].w / 2.0)
         .fold(f64::INFINITY, f64::min);
     x.iter_mut().for_each(|v| *v -= min);
-    let (rank_y, height) = place_y(&vs, &layers, cfg, &tree);
+    let (rank_y, height) = place_y(&vs, &layers, cfg, &tree, cluster_rank_sep);
     let rank_bounds: Vec<(f64, f64)> = layers
         .iter()
         .zip(&rank_y)
@@ -1156,6 +1169,7 @@ fn place_y(
     layers: &[Vec<usize>],
     cfg: &LayoutConfig,
     tree: &Tree,
+    cluster_rank_sep: Option<f64>,
 ) -> (Vec<f64>, f64) {
     let heights: Vec<f64> = layers
         .iter()
@@ -1175,12 +1189,25 @@ fn place_y(
             after[r1] += cl.padding + cl.extra_bottom;
         }
     }
-    let half = cfg.rank_sep / 2.0;
+    // Whether every node of two ranks sits inside one common cluster.
+    let nested = |r: usize| {
+        let mut it = layers[r - 1]
+            .iter()
+            .chain(&layers[r])
+            .map(|&v| vs[v].cluster);
+        let first = it.next().flatten();
+        it.fold(first, |acc, c| acc.and_then(|a| tree.lca(Some(a), c)))
+            .is_some()
+    };
     let gap = |r: usize| {
+        let sep = match cluster_rank_sep {
+            Some(sep) if nested(r) => sep,
+            _ => cfg.rank_sep,
+        };
         if cfg.elk_ranks && heights[r - 1] > 0.0 && heights[r] > 0.0 {
-            cfg.rank_sep
+            sep
         } else {
-            half
+            sep / 2.0
         }
     };
     let mut ys = Vec::with_capacity(layers.len());

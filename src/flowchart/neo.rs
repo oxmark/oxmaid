@@ -24,26 +24,26 @@ const FONT_SIZE: f64 = 14.0;
 const LINE_HEIGHT: f64 = 21.0;
 /// `flowchart.wrappingWidth` for node labels in the neo look, also their
 /// minimum width (`flowchart.minNodeWidth`).
-const NODE_WRAP: f64 = 120.0;
+pub(crate) const NODE_WRAP: f64 = 120.0;
 /// Maximum width of a link label.
-const EDGE_WRAP: f64 = 200.0;
+pub(crate) const EDGE_WRAP: f64 = 200.0;
 /// `flowchart.padding`.
-const NODE_PADDING: f64 = 15.0;
+pub(crate) const NODE_PADDING: f64 = 15.0;
 /// ELK's padding around the graph.
-const MARGIN: f64 = 12.0;
+pub(crate) const MARGIN: f64 = 12.0;
 /// Mermaid's padding around the drawing in the `viewBox`.
-const VIEW_PADDING: f64 = 8.0;
-const NODE_SPACING: f64 = 40.0;
-const RANK_SPACING: f64 = 40.0;
-const EDGE_SPACING: f64 = 20.0;
-const CLUSTER_PADDING: f64 = 24.0;
+pub(crate) const VIEW_PADDING: f64 = 8.0;
+pub(crate) const NODE_SPACING: f64 = 40.0;
+pub(crate) const RANK_SPACING: f64 = 40.0;
+pub(crate) const EDGE_SPACING: f64 = 20.0;
+pub(crate) const CLUSTER_PADDING: f64 = 24.0;
 /// Room for a cluster title, on top of its height.
-const CLUSTER_TITLE_GAP: f64 = 3.0;
+pub(crate) const CLUSTER_TITLE_GAP: f64 = 3.0;
 /// `themeVariables.radius` of the redux themes.
 const RADIUS: f64 = 12.0;
 
 const CSS: &str = include_str!("neo.css");
-const MARKERS: &str = include_str!("neo_markers.svg");
+pub(crate) const MARKERS: &str = include_str!("neo_markers.svg");
 
 /// Cluster colors of `redux-color` (stroke, fill), picked by declaration order.
 const CLUSTER_COLORS: usize = 12;
@@ -61,10 +61,10 @@ pub(crate) enum Seg {
 
 /// A measured HTML label.
 #[derive(Debug, Clone, Default)]
-struct Label {
-    html: String,
-    width: f64,
-    height: f64,
+pub(crate) struct Label {
+    pub(crate) html: String,
+    pub(crate) width: f64,
+    pub(crate) height: f64,
     wrapped: bool,
     markdown: bool,
 }
@@ -274,7 +274,7 @@ pub(crate) fn parse_markdown(text: &str) -> Vec<Seg> {
 
 /// Lays a label out like a `display: table` div with `max-width: wrap`:
 /// on one line when it fits, else wrapped at spaces (`break-spaces`).
-fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) -> Label {
+pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) -> Label {
     let markdown = ty == LabelType::Markdown;
     let segs = if markdown {
         parse_markdown(text)
@@ -376,7 +376,7 @@ fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) -> Label {
     }
 }
 
-fn label_div(
+pub(crate) fn label_div(
     label: &Label,
     wrap: Option<f64>,
     min_width: f64,
@@ -425,7 +425,7 @@ fn label_div(
 
 /// Mermaid's `styles2String`: label properties (`color`, `font-*`, `text-*`)
 /// go to the label, the rest to the shape, each marked `!important`.
-fn split_styles(props: &[(String, String)]) -> (String, String) {
+pub(crate) fn split_styles(props: &[(String, String)]) -> (String, String) {
     let mut shape = Vec::new();
     let mut label = Vec::new();
     for (k, v) in props {
@@ -447,7 +447,7 @@ fn split_styles(props: &[(String, String)]) -> (String, String) {
     (shape.join(";"), label.join(";"))
 }
 
-fn class_props<'a>(
+pub(crate) fn class_props<'a>(
     fc: &'a Flowchart,
     classes: &'a [String],
 ) -> impl Iterator<Item = &'a (String, String)> {
@@ -491,14 +491,14 @@ fn class_css(fc: &Flowchart, id: &str) -> String {
 // Shapes
 
 /// A node drawn around its label.
-struct Shape {
-    w: f64,
-    h: f64,
+pub(crate) struct Shape {
+    pub(crate) w: f64,
+    pub(crate) h: f64,
     /// SVG of the outline, centered on the node.
-    svg: String,
+    pub(crate) svg: String,
     /// Offset of the label center from the node center.
-    label_dx: f64,
-    label_dy: f64,
+    pub(crate) label_dx: f64,
+    pub(crate) label_dy: f64,
 }
 
 fn points_attr(points: &[(f64, f64)]) -> String {
@@ -509,7 +509,7 @@ fn points_attr(points: &[(f64, f64)]) -> String {
         .join(" ")
 }
 
-fn style_attr(style: &str) -> String {
+pub(crate) fn style_attr(style: &str) -> String {
     format!(r#" style="{}""#, esc(style))
 }
 
@@ -537,7 +537,7 @@ fn outer_path(d: &str, transform: Option<String>, style: &str) -> String {
     )
 }
 
-fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
+pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
     let (lw, lh) = (label.width, label.height);
     let rect = |w: f64, h: f64, r: Option<f64>| {
         let radius = r
@@ -849,7 +849,7 @@ fn half_extent(kind: NodeShape, w: f64, h: f64, vertical: bool, d: f64, forward:
 // Links
 
 /// Space a marker takes at an end, for the dash array (`markerOffsets2`).
-fn marker_gap(a: Arrow) -> f64 {
+pub(crate) fn marker_gap(a: Arrow) -> f64 {
     match a {
         Arrow::None => 0.0,
         Arrow::Point => 4.0,
@@ -857,7 +857,7 @@ fn marker_gap(a: Arrow) -> f64 {
     }
 }
 
-fn marker_name(a: Arrow, end: bool) -> Option<&'static str> {
+pub(crate) fn marker_name(a: Arrow, end: bool) -> Option<&'static str> {
     Some(match (a, end) {
         (Arrow::None, _) => return None,
         (Arrow::Point, true) => "pointEnd-margin",
@@ -1281,7 +1281,7 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
 
 /// Subgraph indices in the order their `subgraph` lines appear. Subgraphs
 /// are stored in closing order, where a parent follows its children.
-fn declaration_order(fc: &Flowchart) -> Vec<usize> {
+pub(crate) fn declaration_order(fc: &Flowchart) -> Vec<usize> {
     // Opening order is a pre-order walk of the tree, children by closing order.
     let mut out = vec![0; fc.subgraphs.len()];
     let mut next = 0;

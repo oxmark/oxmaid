@@ -147,6 +147,12 @@ pub(crate) fn base64(data: &[u8]) -> String {
 
 /// Lays out the graph and routes its links.
 pub(crate) fn geometry(g: &Graph) -> Geometry {
+    geometry_with(g, None)
+}
+
+/// [`geometry`], with `cluster_rank_sep` as the layer gap inside a cluster
+/// (see [`layout::layout_with`]).
+pub(crate) fn geometry_with(g: &Graph, cluster_rank_sep: Option<f64>) -> Geometry {
     let sp = g.spacing;
     let dir = g.dir;
     let horizontal = dir.is_horizontal();
@@ -268,7 +274,7 @@ pub(crate) fn geometry(g: &Graph) -> Geometry {
         edge_sep: sp.edge,
         elk_ranks: true,
     };
-    let lay = layout::layout(&lnodes, &ledges, &lclusters, &cfg);
+    let lay = layout::layout_with(&lnodes, &ledges, &lclusters, &cfg, cluster_rank_sep);
 
     // Boxes in layout space.
     let node_box: Vec<Rect> = lay

@@ -40,7 +40,8 @@ fn detects_agentflow_and_render_shapes_by_kind() {
     let svg = render(source).unwrap();
     assert!(svg.contains(r#"aria-roledescription="agentflow""#));
     assert!(svg.contains("af-kind-connector"));
-    assert!(svg.contains("af-document-line"));
+    assert!(svg.contains(r#"<g class="basic label-container outer-path" transform="translate(0,"#));
+    assert!(svg.contains("_agentflow-hierarchyEnd\""));
 }
 
 #[test]

@@ -27,7 +27,7 @@ pub(crate) fn render(fc: &Flowchart, o: &crate::RenderOptions) -> String {
     }
 }
 
-fn write_link_open(out: &mut String, node: &Node) -> bool {
+pub(crate) fn write_link_open(out: &mut String, node: &Node) -> bool {
     let Some(url) = node.link.as_deref().and_then(parser::format_url) else {
         return false;
     };
@@ -39,7 +39,7 @@ fn write_link_open(out: &mut String, node: &Node) -> bool {
     true
 }
 
-fn write_link_styles(out: &mut String, chart: &Flowchart, edge: &Edge) {
+pub(crate) fn write_link_styles(out: &mut String, chart: &Flowchart, edge: &Edge) {
     for (key, value) in chart.default_link_styles.iter().chain(&edge.styles) {
         if key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
             if let Some(value) = safe_css_value(value) {
@@ -50,7 +50,7 @@ fn write_link_styles(out: &mut String, chart: &Flowchart, edge: &Edge) {
 }
 
 /// Completes the SVG opening tag and writes its accessible name and description.
-fn finish_svg_header(out: &mut String, fc: &Flowchart, id: &str) {
+pub(crate) fn finish_svg_header(out: &mut String, fc: &Flowchart, id: &str) {
     let title = fc.acc_title.as_deref().filter(|t| !t.is_empty());
     let desc = fc.acc_descr.as_deref().filter(|t| !t.is_empty());
     if title.is_some() {

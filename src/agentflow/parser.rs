@@ -17,9 +17,12 @@ struct Adapter {
     metadata_lines: BTreeMap<String, usize>,
     prefix: String,
     flow_count: usize,
+    /// IDs of the flows already closed: metadata on them goes to the flow.
+    closed_flows: BTreeSet<String>,
 }
 
 struct Container {
+    id: String,
     start: usize,
     anonymous: bool,
     global: Option<String>,
@@ -208,6 +211,7 @@ impl Adapter {
                 }
                 let id = format!("{}{}", self.prefix, start);
                 self.containers.push(Container {
+                    id: id.clone(),
                     start,
                     anonymous: false,
                     global: Some(id.clone()),
@@ -218,6 +222,11 @@ impl Adapter {
                 let (head, data) = self.container(rest, line)?;
                 let anonymous = head.is_empty();
                 self.containers.push(Container {
+                    id: head
+                        .split_once('[')
+                        .map_or(head, |(id, _)| id)
+                        .trim()
+                        .to_string(),
                     start,
                     anonymous,
                     global: None,
@@ -254,6 +263,8 @@ impl Adapter {
                     if opened.anonymous {
                         self.statements[opened.start] =
                             format!("subgraph subGraph{}[\"\"]", self.flow_count);
+                    } else {
+                        self.closed_flows.insert(opened.id);
                     }
                     self.flow_count += 1;
                 }
@@ -303,6 +314,18 @@ impl Adapter {
                 .ok_or_else(|| syntax(line, "metadata needs an element ID"))?;
             let data = self.attach(id, &source[at + 2..end - 1], line);
             adapted.push_str(&source[start..at]);
+            // Mermaid stores metadata on a connector or a closed flow without
+            // counting a vertex: only the bare ID statement counts.
+            if self.connectors.contains(id) || self.closed_flows.contains(id) {
+                adapted.extend(
+                    source[at..end]
+                        .bytes()
+                        .filter(|&b| b == b'\n')
+                        .map(|_| '\n'),
+                );
+                start = end;
+                continue;
+            }
             adapted.push_str("@{");
             let mut separator = "";
             for key in ["label", "labelType", "curve", "animation"] {
