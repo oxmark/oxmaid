@@ -167,7 +167,10 @@ fn er_rejects_malformed_diagrams_with_syntax_positions() {
 }
 
 #[test]
-fn er_subgraphs_honor_local_direction() {
+fn er_subgraphs_lay_out_like_mermaid() {
+    // Mermaid's ELK layout keeps a subgraph's own direction out of a graph
+    // whose edges cross its border: the entities stack in the diagram's
+    // direction either way.
     let source = r#"erDiagram
 direction TB
 subgraph G [Group]
@@ -176,60 +179,60 @@ subgraph G [Group]
 end
 B ||--o{ Z : leaves
 Q ||--o{ A : enters"#;
-    let number = |raw: &str| raw.trim().parse::<f64>().unwrap();
-    // (left, top, width, height) of an entity's box.
-    let position = |svg: &str, id| {
-        let node = svg
-            .split_once(&format!(r#"id="oxmaid-entity-{id}-"#))
-            .unwrap()
-            .1;
-        let (cx, cy) = node
-            .split_once(r#"transform="translate("#)
-            .unwrap()
-            .1
-            .split_once(')')
-            .unwrap()
-            .0
-            .split_once(',')
-            .unwrap();
-        let attr = |key: &str| {
-            let rect = node
-                .split_once(r#"class="basic label-container""#)
-                .unwrap()
-                .1;
-            number(
-                rect.split_once(&format!(r#" {key}=""#))
-                    .unwrap()
-                    .1
-                    .split_once('"')
-                    .unwrap()
-                    .0,
-            )
-        };
-        let (w, h) = (attr("width"), attr("height"));
-        (number(cx) - w / 2.0, number(cy) - h / 2.0, w, h)
+    let options = RenderOptions {
+        id_prefix: "d".into(),
+        ..RenderOptions::default()
     };
-    let path = |svg: &str, edge: usize| {
-        svg.split(r#"<path d=""#)
-            .find(|p| p.contains(&format!(r#"_{edge}" class="edge-thickness"#)))
-            .unwrap()
-            .split_once('"')
-            .unwrap()
-            .0
-            .to_string()
+    for source in [
+        source.to_string(),
+        source.replace("direction LR", "direction BT"),
+    ] {
+        let svg = render_with(&source, &options).unwrap();
+        for (id, at) in [
+            ("A-0", "86, 292.5"),
+            ("B-1", "86, 442.5"),
+            ("Z-2", "86, 658.5"),
+            ("Q-3", "86, 52.5"),
+        ] {
+            assert!(
+                svg.contains(&format!(
+                    r#"id="d-entity-{id}" data-color-id="color-{}" data-look="neo" transform="translate({at})""#,
+                    &id[2..]
+                )),
+                "{id}"
+            );
+        }
+        for path in [
+            r#"<path d="M86,333L86,402" id="d-id_entity-A-0_entity-B-1_0""#,
+            r#"<path d="M86,483L86,517L86,618" id="d-id_entity-B-1_entity-Z-2_1""#,
+            r#"<path d="M86,93L86,194L86,252" id="d-id_entity-Q-3_entity-A-0_2""#,
+        ] {
+            assert!(svg.contains(path), "{path}");
+        }
+    }
+}
+
+#[test]
+fn er_crossing_relationships_hop_like_mermaid() {
+    let source = "erDiagram
+  A ||--o{ D : x
+  A ||--o{ E : x
+  A ||--o{ F : x
+  B ||--o{ D : y
+  B ||--o{ E : y
+  B ||..o{ F : y
+  C ||--o{ D : z
+  C ||--o{ E : z
+  C ||--o{ F : z
+";
+    let options = RenderOptions {
+        id_prefix: "d".into(),
+        ..RenderOptions::default()
     };
-
-    let svg = render(source).unwrap();
-    let (ax, ay, aw, _) = position(&svg, "A");
-    let (bx, by, bw, bh) = position(&svg, "B");
-    assert_eq!(ay, by);
-    assert!(ax + aw < bx);
-    assert!(path(&svg, 1).starts_with(&format!("M{},{}", bx + bw / 2.0, by + bh)));
-    assert!(path(&svg, 2).ends_with(&format!("L{},{ay}", ax + aw / 2.0)));
-
-    let reverse = render(&source.replace("direction LR", "direction BT")).unwrap();
-    let (ax, ay, _, _) = position(&reverse, "A");
-    let (bx, by, _, bh) = position(&reverse, "B");
-    assert_eq!(ax, bx);
-    assert!(by + bh < ay);
+    let svg = render_with(source, &options).unwrap();
+    // Mermaid 12.3's path, with its two hops and the dash length of the
+    // rewritten path.
+    assert!(svg.contains(
+        r#"<path d="M62,93 L62,226.929 Q62,234 69.071,234 L139.5,234 A6,6 0 0 1 151.5,234 L159.5,234 A6,6 0 0 1 171.5,234 L258.429,234 Q265.5,234 265.5,241.071 L265.5,274" id="d-id_entity-A-0_entity-E-2_1" class="edge-thickness-normal edge-pattern-solid relationshipLine" style="stroke-dasharray: 0 0 392.87646484375 0; stroke-dashoffset: 0;fill:none;fill:none""#
+    ));
 }
