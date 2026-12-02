@@ -55,7 +55,7 @@ pub(crate) mod nested_edge_order;
 pub(crate) mod render;
 pub(crate) mod subgraph_feedback_edges;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 pub(crate) use geometry::P;
 #[allow(unused_imports)]

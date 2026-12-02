@@ -1,0 +1,692 @@
+//! Flowchart layout with Mermaid's ELK integration: the `LayoutData` that
+//! `flowDb.getData()` and `flowRenderer-v3-unified.ts` hand
+//! `rendering-util/render.ts`, laid out with [`crate::elk::mermaid::layout`].
+
+use std::collections::HashMap;
+
+use super::neo::{Label, Shape, NODE_WRAP};
+use super::{Arrow, Direction, Flowchart, NodeShape, Stroke};
+use crate::elk::mermaid::{self, intersect, ElkConfig, LayoutData, OptValue, Outline, Size, P};
+use crate::layout::Point;
+
+/// The ELK algorithm Mermaid lays the flowchart out with, or `None` when it
+/// uses another layout (`dagre`, `swimlane`, ...).
+pub(crate) fn elk_algorithm(fc: &Flowchart) -> Option<&'static str> {
+    match fc.config.layout.as_deref() {
+        None | Some("elk") | Some("elk.layered") => Some("elk.layered"),
+        Some("elk.box") => Some("elk.box"),
+        Some("elk.rectpacking") => Some("elk.rectpacking"),
+        _ => None,
+    }
+}
+
+/// Where ELK put everything, by flowchart index.
+pub(crate) struct Placement {
+    /// Node centers.
+    pub nodes: Vec<Option<Point>>,
+    /// Subgraph frames: center, width, height.
+    pub clusters: Vec<Option<(Point, f64, f64)>>,
+    /// Centers of the subgraphs drawn as collapsed nodes.
+    pub collapsed: Vec<Option<Point>>,
+    /// Subgraphs in paint order.
+    pub cluster_order: Vec<usize>,
+    /// Edge label centers.
+    pub labels: Vec<Option<Point>>,
+    /// Edge routes, cut at the node outlines.
+    pub points: Vec<Option<Vec<Point>>>,
+    /// Edge curves (`rounded` or `linear`).
+    pub curves: Vec<Option<String>>,
+    /// The laid out data, for the line hops.
+    pub data: LayoutData,
+}
+
+fn dir_name(d: Direction) -> &'static str {
+    match d {
+        Direction::TopBottom => "TB",
+        Direction::BottomTop => "BT",
+        Direction::LeftRight => "LR",
+        Direction::RightLeft => "RL",
+    }
+}
+
+fn arrow_type(a: Arrow) -> &'static str {
+    match a {
+        Arrow::None => "none",
+        Arrow::Point => "arrow_point",
+        Arrow::Circle => "arrow_circle",
+        Arrow::Cross => "arrow_cross",
+    }
+}
+
+fn pts(points: &[(f64, f64)]) -> Vec<P> {
+    points.iter().map(|&(x, y)| P::new(x, y)).collect()
+}
+
+/// `generateCirclePoints`.
+fn circle_points(cx: f64, cy: f64, r: f64, n: usize, start: f64, end: f64) -> Vec<P> {
+    let (a0, a1) = (
+        start * std::f64::consts::PI / 180.0,
+        end * std::f64::consts::PI / 180.0,
+    );
+    let step = (a1 - a0) / (n as f64 - 1.0);
+    (0..n)
+        .map(|i| {
+            let a = a0 + i as f64 * step;
+            P::new(-(cx + r * a.cos()), -(cy + r * a.sin()))
+        })
+        .collect()
+}
+
+/// The outline the node's Mermaid shape intersects edges with.
+pub(crate) fn outline(kind: NodeShape, label: &Label, shape: &Shape) -> Outline {
+    let (lw, lh) = (label.width, label.height);
+    let (w, h) = (shape.w, shape.h);
+    match kind {
+        NodeShape::Diamond => Outline::Polygon(intersect::question_points(w)),
+        NodeShape::Choice => Outline::Polygon(pts(&[
+            (0.0, w / 2.0),
+            (w / 2.0, 0.0),
+            (0.0, -w / 2.0),
+            (-w / 2.0, 0.0),
+        ])),
+        NodeShape::Circle
+        | NodeShape::DoubleCircle
+        | NodeShape::SmallCircle
+        | NodeShape::FilledCircle
+        | NodeShape::FramedCircle => Outline::Ellipse {
+            rx: w / 2.0,
+            ry: w / 2.0,
+        },
+        NodeShape::Ellipse => Outline::Ellipse {
+            rx: w / 2.0,
+            ry: h / 2.0,
+        },
+        NodeShape::Cylinder | NodeShape::LinedCylinder | NodeShape::DataStore => {
+            let (rx, ry) = intersect::cylinder_radii(w);
+            Outline::Cylinder { rx, ry }
+        }
+        NodeShape::Stadium => {
+            let r = h / 2.0;
+            let mut p = vec![
+                P::new(-w / 2.0 + r, -h / 2.0),
+                P::new(w / 2.0 - r, -h / 2.0),
+            ];
+            p.extend(circle_points(-w / 2.0 + r, 0.0, r, 50, 90.0, 270.0));
+            p.push(P::new(w / 2.0 - r, h / 2.0));
+            p.extend(circle_points(w / 2.0 - r, 0.0, r, 50, 270.0, 450.0));
+            Outline::Polygon(p)
+        }
+        NodeShape::Subroutine => {
+            let iw = w - 16.0;
+            Outline::Polygon(pts(&[
+                (0.0, 0.0),
+                (iw, 0.0),
+                (iw, -h),
+                (0.0, -h),
+                (0.0, 0.0),
+                (-8.0, 0.0),
+                (iw + 8.0, 0.0),
+                (iw + 8.0, -h),
+                (-8.0, -h),
+                (-8.0, 0.0),
+            ]))
+        }
+        NodeShape::Hexagon => {
+            let m = h / 3.5;
+            Outline::Polygon(pts(&[
+                (m, 0.0),
+                (w - m, 0.0),
+                (w, -h / 2.0),
+                (w - m, -h),
+                (m, -h),
+                (0.0, -h / 2.0),
+            ]))
+        }
+        NodeShape::Odd => {
+            let iw = lw + 42.0;
+            let (x, y) = (-iw / 2.0, -h / 2.0);
+            let notch = y / 2.0;
+            Outline::Polygon(pts(&[
+                (x + notch, y),
+                (x, 0.0),
+                (x + notch, -y),
+                (-x, -y),
+                (-x, y),
+            ]))
+        }
+        NodeShape::LeanRight | NodeShape::LeanLeft | NodeShape::TrapezoidBottom => {
+            let iw = lw + 2.0 * super::neo::NODE_PADDING;
+            let k = 3.0 * h / 6.0;
+            Outline::Polygon(pts(&match kind {
+                NodeShape::LeanRight => [(-k, 0.0), (iw, 0.0), (iw + k, -h), (0.0, -h)],
+                NodeShape::LeanLeft => [(0.0, 0.0), (iw + k, 0.0), (iw, -h), (-k, -h)],
+                _ => [(-k, 0.0), (iw + k, 0.0), (iw, -h), (0.0, -h)],
+            }))
+        }
+        NodeShape::TrapezoidTop => {
+            let iw = lw + 4.0 * super::neo::NODE_PADDING;
+            let k = 3.0 * h / 6.0;
+            Outline::Polygon(pts(&[(0.0, 0.0), (iw, 0.0), (iw + k, -h), (-k, -h)]))
+        }
+        _ => {
+            let _ = lh;
+            Outline::Rect
+        }
+    }
+}
+
+/// The flowchart's `config.elk`, with Mermaid's defaults.
+fn elk_config(fc: &Flowchart) -> ElkConfig {
+    let raw = fc.config.raw.as_ref();
+    let get = |k: &str| raw.and_then(|r| r.path(&format!("elk.{k}")));
+    let b = |k: &str, d: bool| get(k).and_then(|v| v.as_bool()).unwrap_or(d);
+    let s = |k: &str| get(k).and_then(|v| v.as_str()).map(str::to_string);
+    ElkConfig {
+        merge_edges: Some(b("mergeEdges", false)),
+        straighten_edges: Some(b("straightenEdges", true)),
+        line_hops: Some(match get("lineHops") {
+            Some(v) => match (v.as_bool(), v.as_str()) {
+                (Some(b), _) => OptValue::Bool(b),
+                (_, Some(s)) => OptValue::str(s),
+                _ => OptValue::Bool(true),
+            },
+            None => OptValue::Bool(true),
+        }),
+        preset: Some(s("preset").unwrap_or_else(|| "default".into())),
+        node_placement_strategy: s("nodePlacementStrategy"),
+        node_placement_alignment: s("nodePlacementAlignment"),
+        cycle_breaking_strategy: s("cycleBreakingStrategy"),
+        layering_strategy: s("layeringStrategy"),
+        layering_layer_bound: Some(
+            get("layeringLayerBound")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(4.0),
+        ),
+        force_node_model_order: Some(b("forceNodeModelOrder", false)),
+        consider_model_order: Some(
+            s("considerModelOrder").unwrap_or_else(|| "NODES_AND_EDGES".into()),
+        ),
+        keep_entry_node_on_top: Some(b("keepEntryNodeOnTop", false)),
+        orient_feedback_edges: Some(b("orientFeedbackEdges", true)),
+    }
+}
+
+/// `@{ view: collapsed }` subgraphs (`flowDb.getData()`): what each node and
+/// subgraph turns into.
+pub(crate) struct Collapse {
+    /// Per node: the collapsed subgraph that hides it.
+    pub node: Vec<Option<usize>>,
+    /// Per subgraph: its outermost collapsed ancestor, itself included. A
+    /// subgraph that is its own is drawn as one node; one with another is
+    /// hidden.
+    pub subgraph: Vec<Option<usize>>,
+}
+
+impl Collapse {
+    pub(crate) fn new(fc: &Flowchart) -> Collapse {
+        let outermost = |s: usize| {
+            crate::elk::cluster_ancestors(fc.subgraphs.len(), Some(s), |s| fc.subgraphs[s].parent)
+                .filter(|&a| fc.subgraphs[a].collapsed)
+                .last()
+        };
+        Collapse {
+            node: fc
+                .nodes
+                .iter()
+                .map(|n| n.subgraph.and_then(outermost))
+                .collect(),
+            subgraph: (0..fc.subgraphs.len()).map(outermost).collect(),
+        }
+    }
+
+    /// Whether the subgraph is drawn as a collapsed node.
+    pub(crate) fn is_node(&self, s: usize) -> bool {
+        self.subgraph[s] == Some(s)
+    }
+
+    /// Whether the subgraph is drawn at all, as a frame or a node.
+    pub(crate) fn hidden(&self, s: usize) -> bool {
+        self.subgraph[s].is_some_and(|a| a != s)
+    }
+
+    /// The id an edge end is drawn at, and whether it was redirected.
+    fn end<'a>(&self, fc: &'a Flowchart, end: super::EdgeEnd) -> (&'a str, bool) {
+        let to = match end {
+            super::EdgeEnd::Node(i) => self.node[i],
+            super::EdgeEnd::Subgraph(s) => self.subgraph[s].filter(|&a| a != s),
+        };
+        match to {
+            Some(a) => (&fc.subgraphs[a].id, true),
+            None => (fc.end_id(end), false),
+        }
+    }
+
+    /// The edge's ends, or `None` when it is dropped: an edge inside a
+    /// collapsed subgraph.
+    pub(crate) fn edge<'a>(
+        &self,
+        fc: &'a Flowchart,
+        e: &super::Edge,
+    ) -> Option<(&'a str, &'a str)> {
+        let (start, a) = self.end(fc, e.from);
+        let (end, b) = self.end(fc, e.to);
+        if start == end && (a || b) {
+            return None;
+        }
+        Some((start, end))
+    }
+}
+
+/// The `LayoutData` Mermaid builds for the flowchart.
+pub(crate) fn layout_data(
+    fc: &Flowchart,
+    algorithm: &str,
+    shapes: &[Shape],
+    outlines: Vec<Outline>,
+    edge_labels: &[Option<Label>],
+    cluster_labels: &[Label],
+    collapsed_sizes: &[Option<(f64, f64)>],
+) -> LayoutData {
+    let collapse = Collapse::new(fc);
+    let mut nodes = Vec::new();
+    // `flowchart.inheritDir`: subgraphs without a direction take the chart's.
+    let inherit_dir = fc
+        .config
+        .lookup("flowchart", "inheritDir")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    // Subgraphs, last closed first.
+    for (s, sg) in fc.subgraphs.iter().enumerate().rev() {
+        if collapse.hidden(s) {
+            continue;
+        }
+        if collapse.is_node(s) {
+            let (w, h) = collapsed_sizes[s].unwrap_or_default();
+            nodes.push(mermaid::Node {
+                id: sg.id.clone(),
+                parent_id: sg.parent.map(|p| fc.subgraphs[p].id.clone()),
+                shape: Some("collapsedGroup".into()),
+                label: Some(sg.title.clone()),
+                padding: Some(8.0),
+                dir: sg.direction.map(|d| dir_name(d).to_string()),
+                outline: Outline::Rect,
+                width: Some(f64::from(w as f32)),
+                height: Some(f64::from(h as f32)),
+                ..mermaid::Node::default()
+            });
+            continue;
+        }
+        let l = &cluster_labels[s];
+        nodes.push(mermaid::Node {
+            id: sg.id.clone(),
+            parent_id: sg.parent.map(|p| fc.subgraphs[p].id.clone()),
+            is_group: true,
+            shape: Some("rect".into()),
+            label: Some(sg.title.clone()),
+            padding: Some(8.0),
+            label_bbox: Some(Size {
+                width: l.width,
+                height: l.height,
+            }),
+            dir: sg
+                .direction
+                .or(inherit_dir.then_some(fc.direction))
+                .map(|d| dir_name(d).to_string()),
+            metadata_algorithm: sg.algorithm.clone(),
+            ..mermaid::Node::default()
+        });
+    }
+    let padding = fc
+        .config
+        .lookup("flowchart", "padding")
+        .and_then(|v| v.as_f64())
+        .filter(|&p| p != 0.0)
+        .unwrap_or(15.0);
+    for (((n, shape), outline), hidden) in fc
+        .nodes
+        .iter()
+        .zip(shapes)
+        .zip(outlines)
+        .zip(&collapse.node)
+    {
+        if hidden.is_some() || nodes.iter().any(|g: &mermaid::Node| g.id == n.id) {
+            continue;
+        }
+        nodes.push(mermaid::Node {
+            id: n.id.clone(),
+            parent_id: n.subgraph.map(|s| fc.subgraphs[s].id.clone()),
+            shape: Some(n.shape.name().to_string()),
+            label: Some(n.label.clone()),
+            padding: Some(padding),
+            outline,
+            // `getBBox()` measures in single precision.
+            width: Some(f64::from(shape.w as f32)),
+            height: Some(f64::from(shape.h as f32)),
+            ..mermaid::Node::default()
+        });
+    }
+    let edges = fc
+        .edges
+        .iter()
+        .zip(edge_labels)
+        .filter_map(|(e, l)| {
+            let (start, end) = collapse.edge(fc, e)?;
+            let none = e.stroke == Stroke::Invisible;
+            let label = e.label.clone().unwrap_or_default();
+            let size = l.as_ref().filter(|_| !label.is_empty());
+            Some(mermaid::Edge {
+                id: e.id.clone(),
+                start: Some(start.to_string()),
+                end: Some(end.to_string()),
+                label: Some(label),
+                width: size.map(|l| l.width),
+                height: size.map(|l| l.height),
+                arrow_type_start: Some(if none { "none" } else { arrow_type(e.start) }.into()),
+                arrow_type_end: Some(if none { "none" } else { arrow_type(e.end) }.into()),
+                ..mermaid::Edge::default()
+            })
+        })
+        .collect();
+    LayoutData {
+        nodes,
+        edges,
+        direction: Some(dir_name(fc.direction).to_string()),
+        elk: Some(elk_config(fc)),
+        flowchart_wrapping_width: Some(
+            fc.config
+                .lookup("flowchart", "wrappingWidth")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(NODE_WRAP),
+        ),
+        algorithm: Some(algorithm.to_string()),
+        ..LayoutData::default()
+    }
+}
+
+/// Lays the flowchart out with ELK.
+pub(crate) fn place(mut data: LayoutData, fc: &Flowchart) -> Option<Placement> {
+    mermaid::layout(&mut data).ok()?;
+    let p = |x: Option<f64>, y: Option<f64>| Some(Point { x: x?, y: y? });
+    let by_id: HashMap<&str, usize> = data
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(i, n)| (n.id.as_str(), i))
+        .collect();
+    let nodes = fc
+        .nodes
+        .iter()
+        .map(|n| {
+            let d = &data.nodes[*by_id.get(n.id.as_str())?];
+            if d.is_group {
+                return None;
+            }
+            p(d.x, d.y)
+        })
+        .collect();
+    let sg_index: HashMap<&str, usize> = fc
+        .subgraphs
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (s.id.as_str(), i))
+        .collect();
+    let mut clusters = vec![None; fc.subgraphs.len()];
+    let mut collapsed = vec![None; fc.subgraphs.len()];
+    let mut cluster_order = Vec::new();
+    for d in &data.nodes {
+        let Some(&s) = sg_index.get(d.id.as_str()) else {
+            continue;
+        };
+        if !d.is_group {
+            if d.shape.as_deref() == Some("collapsedGroup") {
+                collapsed[s] = p(d.x, d.y);
+            }
+            continue;
+        }
+        if let (Some(c), Some(w), Some(h)) = (p(d.x, d.y), d.width, d.height) {
+            clusters[s] = Some((c, w, h));
+            cluster_order.push(s);
+        }
+    }
+    let mut labels = Vec::new();
+    let mut points = Vec::new();
+    let mut curves = Vec::new();
+    let collapse = Collapse::new(fc);
+    let mut laid_out = data.edges.iter();
+    for e in &fc.edges {
+        let Some(e) = collapse.edge(fc, e).and_then(|_| laid_out.next()) else {
+            labels.push(None);
+            points.push(None);
+            curves.push(None);
+            continue;
+        };
+        labels.push(p(e.x, e.y));
+        points.push(
+            e.points
+                .as_ref()
+                .map(|ps| ps.iter().map(|q| Point { x: q.x, y: q.y }).collect()),
+        );
+        curves.push(e.curve.clone());
+    }
+    Some(Placement {
+        nodes,
+        clusters,
+        collapsed,
+        cluster_order,
+        labels,
+        points,
+        curves,
+        data,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    //! `ELK_MERMAID=/path/layouts.jsonl cargo test --lib
+    //! flowchart::elk_layout::tests::layout_data_matches_mermaid -- --nocapture`
+    //! compares the `LayoutData` built here with the one Mermaid built
+    //! (`ELK_CASE=flowchart-0414,...` filters the records).
+    use super::*;
+    use crate::elk::json::Json;
+    use crate::elk::mermaid::tests::data_from;
+
+    fn close(a: Option<f64>, b: Option<f64>) -> bool {
+        match (a, b) {
+            (Some(a), Some(b)) => (a - b).abs() < 1e-9,
+            (None, None) => true,
+            _ => false,
+        }
+    }
+
+    fn outline_str(o: &Outline, w: f64) -> String {
+        let r = |v: f64| format!("{:.6}", v / w.max(1.0) * 1000.0);
+        match o {
+            Outline::Polygon(p) => {
+                let p: Vec<String> = p.iter().map(|q| format!("{},{}", r(q.x), r(q.y))).collect();
+                format!("poly[{}]", p.join(" "))
+            }
+            Outline::Ellipse { rx, ry } => format!("ell({},{})", r(*rx), r(*ry)),
+            Outline::Cylinder { rx, ry } => format!("cyl({},{})", r(*rx), r(*ry)),
+            Outline::TiltedCylinder { rx, ry } => format!("tcyl({},{})", r(*rx), r(*ry)),
+            o => format!("{o:?}"),
+        }
+    }
+
+    fn compare(ours: &LayoutData, theirs: &LayoutData, rough: bool) -> Vec<String> {
+        let mut d = Vec::new();
+        if ours.nodes.len() != theirs.nodes.len() {
+            d.push(format!(
+                "node count {} vs {}",
+                ours.nodes.len(),
+                theirs.nodes.len()
+            ));
+        }
+        for (a, b) in ours.nodes.iter().zip(&theirs.nodes) {
+            let id = &b.id;
+            if a.id != b.id {
+                d.push(format!("node id {} vs {}", a.id, b.id));
+                continue;
+            }
+            if a.parent_id != b.parent_id {
+                d.push(format!(
+                    "{id}: parent {:?} vs {:?}",
+                    a.parent_id, b.parent_id
+                ));
+            }
+            if a.is_group != b.is_group {
+                d.push(format!("{id}: isGroup {} vs {}", a.is_group, b.is_group));
+            }
+            if a.is_group && a.shape != b.shape {
+                d.push(format!("{id}: shape {:?} vs {:?}", a.shape, b.shape));
+            }
+            if a.is_group && a.label != b.label {
+                d.push(format!("{id}: label {:?} vs {:?}", a.label, b.label));
+            }
+            if !close(a.padding, b.padding) {
+                d.push(format!("{id}: padding {:?} vs {:?}", a.padding, b.padding));
+            }
+            if a.label_bbox != b.label_bbox {
+                d.push(format!(
+                    "{id}: labelBBox {:?} vs {:?}",
+                    a.label_bbox, b.label_bbox
+                ));
+            }
+            let norm = |s: &Option<String>| {
+                s.as_deref()
+                    .map(|s| if s == "TD" { "TB" } else { s })
+                    .map(str::to_string)
+            };
+            if norm(&a.dir) != norm(&b.dir) {
+                d.push(format!("{id}: dir {:?} vs {:?}", a.dir, b.dir));
+            }
+            if a.metadata_algorithm != b.metadata_algorithm {
+                d.push(format!(
+                    "{id}: algorithm {:?} vs {:?}",
+                    a.metadata_algorithm, b.metadata_algorithm
+                ));
+            }
+            if rough {
+                continue;
+            }
+            if !close(a.width, b.width) || !close(a.height, b.height) {
+                d.push(format!(
+                    "{id} ({:?}): size {:?}x{:?} vs {:?}x{:?}",
+                    b.shape, a.width, a.height, b.width, b.height
+                ));
+            }
+            let w = b.width.unwrap_or(1.0);
+            let (oa, ob) = (outline_str(&a.outline, w), outline_str(&b.outline, w));
+            if oa != ob {
+                d.push(format!("{id} ({:?}): outline {oa} vs {ob}", b.shape));
+            }
+        }
+        if ours.edges.len() != theirs.edges.len() {
+            d.push(format!(
+                "edge count {} vs {}",
+                ours.edges.len(),
+                theirs.edges.len()
+            ));
+        }
+        for (a, b) in ours.edges.iter().zip(&theirs.edges) {
+            let id = &b.id;
+            if a.id != b.id || a.start != b.start || a.end != b.end {
+                d.push(format!(
+                    "edge {}:{:?}->{:?} vs {}:{:?}->{:?}",
+                    a.id, a.start, a.end, b.id, b.start, b.end
+                ));
+                continue;
+            }
+            if a.label != b.label {
+                d.push(format!("{id}: label {:?} vs {:?}", a.label, b.label));
+            }
+            if !close(a.width, b.width) || !close(a.height, b.height) {
+                d.push(format!(
+                    "{id}: label size {:?}x{:?} vs {:?}x{:?}",
+                    a.width, a.height, b.width, b.height
+                ));
+            }
+            if a.arrow_type_start != b.arrow_type_start || a.arrow_type_end != b.arrow_type_end {
+                d.push(format!(
+                    "{id}: arrows {:?}/{:?} vs {:?}/{:?}",
+                    a.arrow_type_start, a.arrow_type_end, b.arrow_type_start, b.arrow_type_end
+                ));
+            }
+        }
+        let norm = |s: &Option<String>| {
+            s.as_deref()
+                .map(|s| if s == "TD" { "TB" } else { s })
+                .map(str::to_string)
+        };
+        if norm(&ours.direction) != norm(&theirs.direction) {
+            d.push(format!(
+                "direction {:?} vs {:?}",
+                ours.direction, theirs.direction
+            ));
+        }
+        if ours.algorithm != theirs.algorithm {
+            d.push(format!(
+                "algorithm {:?} vs {:?}",
+                ours.algorithm, theirs.algorithm
+            ));
+        }
+        let (ea, eb) = (format!("{:?}", ours.elk), format!("{:?}", theirs.elk));
+        if ea != eb {
+            d.push(format!("elk {ea} vs {eb}"));
+        }
+        d
+    }
+
+    #[test]
+    fn layout_data_matches_mermaid() {
+        let Ok(path) = std::env::var("ELK_MERMAID") else {
+            return;
+        };
+        let filter: Option<Vec<String>> = std::env::var("ELK_CASE")
+            .ok()
+            .filter(|s| !s.is_empty())
+            .map(|s| s.split(',').map(str::to_string).collect());
+        let corpus = std::env::var("ELK_CORPUS").unwrap_or("/tmp/mermaid/e2e/diagrams".into());
+        let text = std::fs::read_to_string(path).unwrap();
+        let (mut ok, mut total) = (0, 0);
+        for line in text.lines().filter(|l| !l.trim().is_empty()) {
+            let rec = Json::parse(line).unwrap();
+            if rec.get("type").and_then(Json::as_str) != Some("flowchart") {
+                continue;
+            }
+            let case = format!(
+                "flowchart-{:04}",
+                rec.get("index").and_then(Json::as_f64).unwrap_or(0.0) as usize
+            );
+            if filter.as_ref().is_some_and(|f| !f.contains(&case)) {
+                continue;
+            }
+            let file = rec.get("file").and_then(Json::as_str).unwrap();
+            let src = std::fs::read_to_string(format!("{corpus}/{file}")).unwrap();
+            let layout = &rec.get("layouts").unwrap().as_arr()[0];
+            let theirs = data_from(layout);
+            total += 1;
+            let fc = match crate::flowchart::parse(&src) {
+                Ok(fc) => fc,
+                Err(e) => {
+                    println!("{case}: parse error {e}");
+                    continue;
+                }
+            };
+            let Some(ours) = super::super::neo::elk_layout_data(&fc) else {
+                println!("{case}: not an ELK layout");
+                continue;
+            };
+            let rough = line.contains("\"look\":\"handDrawn\"");
+            let diffs = compare(&ours, &theirs, rough);
+            if diffs.is_empty() {
+                ok += 1;
+            } else {
+                println!("{case} ({} differences):", diffs.len());
+                for d in diffs.iter().take(8) {
+                    println!("    {d}");
+                }
+            }
+        }
+        println!("layout data: {ok}/{total} match");
+    }
+}

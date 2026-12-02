@@ -56,8 +56,115 @@ fn cubic_length(curve: [P; 4]) -> f32 {
     total
 }
 
+/// An affine transform in double precision (Blink's `AffineTransform`):
+/// `[a, b, c, d, e, f]`.
+type Affine = [f64; 6];
+
+fn affine_mul(m: Affine, n: Affine) -> Affine {
+    // `m * n`: apply `n` first, then `m`.
+    [
+        m[0] * n[0] + m[2] * n[1],
+        m[1] * n[0] + m[3] * n[1],
+        m[0] * n[2] + m[2] * n[3],
+        m[1] * n[2] + m[3] * n[3],
+        m[0] * n[4] + m[2] * n[5] + m[4],
+        m[1] * n[4] + m[3] * n[5] + m[5],
+    ]
+}
+
+fn rotate(m: Affine, degrees: f64) -> Affine {
+    let r = degrees.to_radians();
+    let (s, c) = r.sin_cos();
+    affine_mul(m, [c, s, -s, c, 0.0, 0.0])
+}
+
+fn scale(m: Affine, sx: f64, sy: f64) -> Affine {
+    affine_mul(m, [sx, 0.0, 0.0, sy, 0.0, 0.0])
+}
+
+fn map(m: Affine, p: P) -> P {
+    let (x, y) = (f64::from(p.0), f64::from(p.1));
+    (
+        (m[0] * x + m[2] * y + m[4]) as f32,
+        (m[1] * x + m[3] * y + m[5]) as f32,
+    )
+}
+
+const IDENTITY: Affine = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+
+/// Blink's `SVGPathNormalizer::DecomposeArcToCubic`: the cubic curves of an
+/// arc, or `None` when it is drawn as a line.
+fn arc_to_cubics(cur: P, a: &[f32]) -> Option<Vec<[P; 4]>> {
+    let (mut rx, mut ry) = (a[0].abs(), a[1].abs());
+    if rx == 0.0 || ry == 0.0 {
+        return None;
+    }
+    let target = (a[5], a[6]);
+    if target == cur {
+        return Some(Vec::new());
+    }
+    let angle = f64::from(a[2]);
+    let (large, sweep) = (a[3] != 0.0, a[4] != 0.0);
+    let mid_distance = ((cur.0 - target.0) * 0.5, (cur.1 - target.1) * 0.5);
+    let m = map(rotate(IDENTITY, -angle), mid_distance);
+    let (square_rx, square_ry) = (rx * rx, ry * ry);
+    let (square_x, square_y) = (m.0 * m.0, m.1 * m.1);
+    let radii_scale = square_x / square_rx + square_y / square_ry;
+    if radii_scale > 1.0 {
+        rx *= radii_scale.sqrt();
+        ry *= radii_scale.sqrt();
+    }
+    let t = rotate(
+        scale(IDENTITY, f64::from(1.0 / rx), f64::from(1.0 / ry)),
+        -angle,
+    );
+    let p1 = map(t, cur);
+    let p2 = map(t, target);
+    let mut delta = (p2.0 - p1.0, p2.1 - p1.1);
+    let d = delta.0 * delta.0 + delta.1 * delta.1;
+    let mut factor = (1.0 / d - 0.25).max(0.0).sqrt();
+    if sweep == large {
+        factor = -factor;
+    }
+    delta = (delta.0 * factor, delta.1 * factor);
+    let mut center = (0.5 * (p1.0 + p2.0), 0.5 * (p1.1 + p2.1));
+    center = (center.0 - delta.1, center.1 + delta.0);
+    let theta1 = (p1.1 - center.1).atan2(p1.0 - center.0);
+    let theta2 = (p2.1 - center.1).atan2(p2.0 - center.0);
+    let mut theta_arc = theta2 - theta1;
+    let two_pi = std::f32::consts::PI * 2.0;
+    if theta_arc < 0.0 && sweep {
+        theta_arc += two_pi;
+    } else if theta_arc > 0.0 && !sweep {
+        theta_arc -= two_pi;
+    }
+    let back = scale(rotate(IDENTITY, angle), f64::from(rx), f64::from(ry));
+    let segments = (theta_arc / (std::f32::consts::FRAC_PI_2 + 0.001))
+        .abs()
+        .ceil() as i32;
+    let mut out = Vec::new();
+    let mut from = cur;
+    for i in 0..segments {
+        let start = theta1 + i as f32 * theta_arc / segments as f32;
+        let end = theta1 + (i + 1) as f32 * theta_arc / segments as f32;
+        let t = (8.0 / 6.0f32) * (0.25 * (end - start)).tan();
+        if !t.is_finite() {
+            return None;
+        }
+        let (ss, cs) = (start.sin(), start.cos());
+        let (se, ce) = (end.sin(), end.cos());
+        let q1 = (cs - t * ss + center.0, ss + t * cs + center.1);
+        let e = (ce + center.0, se + center.1);
+        let q2 = (e.0 + t * se, e.1 - t * ce);
+        let e = map(back, e);
+        out.push([from, map(back, q1), map(back, q2), e]);
+        from = e;
+    }
+    Some(out)
+}
+
 /// Total length of an SVG path made of absolute `M`, `L`, `H`, `V`, `Q`,
-/// `C` and `Z` commands.
+/// `C`, `A` and `Z` commands.
 pub(crate) fn total_length(d: &str) -> f32 {
     let mut nums: Vec<f32> = Vec::new();
     let mut total = 0f32;
@@ -104,6 +211,7 @@ pub(crate) fn total_length(d: &str) -> f32 {
             'H' | 'V' => 1,
             'Q' => 4,
             'C' => 6,
+            'A' => 7,
             _ => 0,
         };
         if arity == 0 {
@@ -141,6 +249,18 @@ pub(crate) fn total_length(d: &str) -> f32 {
                     total += cubic_length([cur, blend(cur), blend(e), e]);
                     cur = e;
                 }
+                'A' => {
+                    let e = (a[5], a[6]);
+                    match arc_to_cubics(cur, a) {
+                        Some(curves) => {
+                            for c in curves {
+                                total += cubic_length(c);
+                            }
+                        }
+                        None => total += distance(cur, e),
+                    }
+                    cur = e;
+                }
                 _ => {
                     let e = (a[4], a[5]);
                     total += cubic_length([cur, (a[0], a[1]), (a[2], a[3]), e]);
@@ -164,6 +284,8 @@ mod tests {
             ("M0,0Q100,0 100,100", 162.3225555419922),
             ("M0,0C10,0 10,10 20,10", 23.110309600830078),
             ("M0,0Q7.0710678,0 7.0710678,7.0710678", 11.477943420410156),
+            ("M700.906,161.5 L766.734,161.5 L779.663,161.5 Q786.734,161.5 786.734,154.429 L786.734,116.821 Q786.734,109.75 793.805,109.75 L800.734,109.75 A6,6 0 0 1 812.734,109.75 L826.734,109.75 L856.734,109.75", 209.10208129882812),
+            ("M400,260.75 L454.906,260.75 L467.835,260.75 Q474.906,260.75 474.906,253.679 L474.906,168.571 Q474.906,161.5 481.977,161.5 L488.906,161.5 A6,6 0 0 1 500.906,161.5 L514.906,161.5 L544.906,161.5", 245.6801300048828),
         ];
         for (d, want) in cases {
             assert_eq!(f64::from(total_length(d)), want, "{d}");
