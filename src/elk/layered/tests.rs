@@ -26,6 +26,16 @@ const IGNORED: &[&str] = &[
     "spacings",
 ];
 
+/// Property ids that `GraphConfigurator.prepareGraphForLayout` sets on every
+/// graph of a compound layout right after the `CompoundGraphPreprocessor`
+/// (before the oracle's next snapshot); skipped for that step.
+const CONFIGURED_AFTER_PREPROCESSOR: &[&str] = &[
+    "random",
+    "originalPortConstraints",
+    "org.eclipse.elk.layered.nodePlacement.favorStraightEdges",
+    "org.eclipse.elk.layered.crossingMinimization.greedySwitchHierarchical.type",
+];
+
 fn read_json(p: &Path) -> Json {
     let s = std::fs::read_to_string(p).unwrap_or_else(|e| panic!("{}: {e}", p.display()));
     Json::parse(&s).unwrap_or_else(|e| panic!("{}: {e}", p.display()))
@@ -149,12 +159,8 @@ fn processor_steps() {
         runs.sort();
         for run in runs {
             let steps = read_json(&run.join("steps.json"));
-            let all_steps = steps.as_arr();
-            // The last state is dumped after ELK recombines the components, so
-            // the last step has no faithful "after" state: skip it.
-            let n_steps = all_steps.len().saturating_sub(1);
             let mut crossmin_seen = 0;
-            for step in &all_steps[..n_steps] {
+            for step in steps.as_arr() {
                 let k = step.get("step").and_then(Json::as_f64).unwrap() as usize;
                 let mut pname = step.get("proc").and_then(Json::as_str).unwrap().to_string();
                 if pname == "LayerSweepCrossingMinimizer" {
@@ -181,6 +187,11 @@ fn processor_steps() {
                 let g = GraphId(graph[1..].parse().unwrap());
                 let before = read_json(&run.join(format!("s{k:03}.json")));
                 let after = read_json(&run.join(format!("s{:03}.json", k + 1)));
+                if k + 1 == steps.as_arr().len() && components_recombined(&before, &after) {
+                    // The last state was dumped after ELK packed the connected
+                    // components back into the input graph (not a processor).
+                    continue;
+                }
                 let where_ = format!(
                     "{}/{} step {k} {pname} on {graph}",
                     name,
@@ -198,6 +209,11 @@ fn processor_steps() {
                 };
                 let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     proc.run(&mut arena, g);
+                    if k + 1 == steps.as_arr().len() {
+                        // The oracle's state after the last step is taken after
+                        // the layout was transferred back to the ELK graph.
+                        emulate_layout_transfer(&mut arena, GraphId(0));
+                    }
                     arena
                 }));
                 match result {
@@ -215,9 +231,25 @@ fn processor_steps() {
                     Ok(arena) => {
                         // Undeclared properties are carried through as JSON and compared too.
                         let _ = &cx;
-                        let ignore: HashSet<String> =
+                        let mut ignore: HashSet<String> =
                             IGNORED.iter().map(|s| s.to_string()).collect();
-                        let actual = dump(&arena, GraphId(0), &elk);
+                        if pname == "CompoundGraphPreprocessor" {
+                            ignore.extend(
+                                CONFIGURED_AFTER_PREPROCESSOR.iter().map(|s| s.to_string()),
+                            );
+                        }
+                        let mut actual = dump(&arena, GraphId(0), &elk);
+                        if pname == "CompoundGraphPreprocessor" {
+                            // Java's HashMultimap order is identity-hash order.
+                            let mut arena = arena;
+                            super::compound::cross_hierarchy_edge::align_to_oracle(
+                                &mut arena,
+                                GraphId(0),
+                                &actual,
+                                &after,
+                            );
+                            actual = dump(&arena, GraphId(0), &elk);
+                        }
                         let d = diff(&after, &actual, &ignore, tol);
                         if d.is_empty() {
                             tally.pass += 1;
@@ -255,5 +287,131 @@ fn processor_steps() {
             tallies.values().all(|t| t.fail == 0 && t.panic == 0),
             "some steps differ"
         );
+    }
+}
+
+/// Whether the root graph lost its layers between the two states, which only
+/// happens when the components were recombined after the last processor.
+fn components_recombined(before: &Json, after: &Json) -> bool {
+    let layers = |s: &Json| {
+        s.get("graphs")
+            .and_then(|g| g.get("g0"))
+            .and_then(|g| g.get("layers"))
+            .map_or(0, |l| l.as_arr().len())
+    };
+    layers(before) > 0 && layers(after) == 0
+}
+
+/// The side effects of `ElkGraphLayoutTransferrer.applyLayout` on the LGraph,
+/// which the oracle's state after the last step of a run includes: edge bend
+/// points get their end points and the coordinate offset, external port
+/// dummies of the top level get moved, and some properties are stored by
+/// `getProperty`.
+fn emulate_layout_transfer(a: &mut super::graph::Arena, lgraph: GraphId) {
+    use super::graph::EdgeId;
+    use super::props::*;
+    use super::util::{get_external_port_position, is_descendant};
+    use crate::elk::math::KVector;
+
+    if !matches!(
+        a[lgraph].props.get::<OriginProp>(),
+        Some(Origin::ElkNode(_))
+    ) {
+        return;
+    }
+    let parent_lnode = a[lgraph].parent;
+    let pad = a[lgraph].padding;
+    let offset = a[lgraph].offset + KVector::new(pad.left, pad.top);
+
+    let mut edge_list: Vec<EdgeId> = Vec::new();
+    for lnode in a[lgraph].layerless.clone() {
+        match a[lnode].props.get::<OriginProp>() {
+            Some(Origin::ElkNode(_)) => {
+                // applyNodeLayout
+                let node_has_label_placement =
+                    !a[lnode].props.get_mut::<NodeLabelsPlacement>().is_empty();
+                if !node_has_label_placement {
+                    for l in a[lnode].labels.clone() {
+                        a[l].props.get_mut::<NodeLabelsPlacement>();
+                    }
+                }
+                a[lnode].props.get_mut::<PortLabelsPlacement>();
+            }
+            Some(Origin::ElkPort(_)) if parent_lnode.is_none() => {
+                // the port's ELK size is the LGraph port size the importer gave the dummy
+                let size = a[lnode].props.get::<ExtPortSize>();
+                get_external_port_position(a, lgraph, lnode, size.x, size.y);
+            }
+            _ => {}
+        }
+        for p in a[lnode].ports.clone() {
+            for &e in &a[p].outgoing {
+                if !is_descendant(a, a.target_node(e), lnode) {
+                    edge_list.push(e);
+                }
+            }
+        }
+    }
+    if let Some(parent) = parent_lnode {
+        for p in a[parent].ports.clone() {
+            for &e in &a[p].outgoing {
+                if is_descendant(a, a.target_node(e), parent) {
+                    edge_list.push(e);
+                }
+            }
+        }
+    }
+
+    for ledge in edge_list {
+        // applyEdgeLayout
+        if !matches!(a[ledge].props.get::<OriginProp>(), Some(Origin::ElkEdge(_))) {
+            continue;
+        }
+        let mut edge_offset = offset;
+        if let Some(target) = a[ledge].props.get::<CoordinateSystemOrigin>() {
+            let mut current = a.node_graph(a.source_node(ledge)).expect("graph");
+            while current != target {
+                let representing = a[current].parent.expect("parent");
+                current = a.node_graph(representing).expect("graph");
+                let cpad = a[current].padding;
+                edge_offset += a[representing].pos + a[current].offset;
+                edge_offset += KVector::new(cpad.left, cpad.top);
+            }
+        }
+        let (src, tgt) = (a.source(ledge), a.target(ledge));
+        let source_point = if is_descendant(a, a.port_node(tgt), a.port_node(src)) {
+            let mut sp = a[src].pos + a[src].anchor;
+            sp.x -= offset.x;
+            sp.y -= offset.y;
+            sp
+        } else {
+            a.absolute_anchor(src)
+        };
+        let mut target_point = a.absolute_anchor(tgt);
+        if let Some(t) = a[ledge].props.get::<TargetOffset>() {
+            target_point += t;
+        }
+        let bends = &mut a[ledge].bends;
+        bends.insert(0, source_point);
+        bends.push(target_point);
+        for b in bends.iter_mut() {
+            *b += edge_offset;
+        }
+        if let Some(jps) = a[ledge].props.get_mut::<JunctionPoints>() {
+            for j in jps.iter_mut() {
+                *j += edge_offset;
+            }
+        }
+    }
+
+    // applyParentNodeLayout
+    if parent_lnode.is_none() {
+        a[lgraph].props.get_mut::<GraphPropertiesProp>();
+    }
+
+    for lnode in a[lgraph].layerless.clone() {
+        if let Some(nested) = a[lnode].nested {
+            emulate_layout_transfer(a, nested);
+        }
     }
 }

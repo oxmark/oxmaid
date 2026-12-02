@@ -29,5 +29,8 @@ pub(crate) mod util;
 /// that own them), for the step oracle. Add each module's `KEYS` here.
 #[cfg(test)]
 pub(crate) fn extra_keys() -> &'static [&'static [props::Key]] {
-    &[intermediate::layer_constraint_preprocessor::KEYS]
+    &[
+        intermediate::layer_constraint_preprocessor::KEYS,
+        compound::cross_hierarchy_edge::KEYS,
+    ]
 }

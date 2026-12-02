@@ -36,6 +36,8 @@ pub(crate) struct LoadCx {
 pub(crate) struct DumpCx {
     names: std::cell::RefCell<Namer>,
     pub elk: ElkIds,
+    /// The next `objid` of a serialized `org.eclipse.elk.alg.*` object.
+    objids: std::cell::Cell<u32>,
 }
 
 /// The identifiers of an ELK JSON input graph, indexed like the importer
@@ -544,6 +546,13 @@ impl DumpCx {
     pub fn name(&self, e: Elem) -> String {
         self.names.borrow_mut().name(e)
     }
+
+    /// The `objid` of the next serialized `org.eclipse.elk.alg.*` object.
+    pub fn next_objid(&self) -> u32 {
+        let id = self.objids.get();
+        self.objids.set(id + 1);
+        id
+    }
 }
 
 // ----- dump ----------------------------------------------------------------
@@ -553,6 +562,7 @@ pub(crate) fn dump(a: &Arena, root: GraphId, elk: &ElkIds) -> Json {
     let cx = DumpCx {
         names: Default::default(),
         elk: elk.clone(),
+        objids: Default::default(),
     };
     visit_graph(a, root, &cx);
     let mut sections: Vec<(&str, Vec<(String, Json)>)> =
