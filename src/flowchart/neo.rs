@@ -320,7 +320,8 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
             }
             Seg::Tag(t) => html.push_str(t),
             Seg::Break => {
-                html.push_str("<br/>");
+                // As the browser serializes it.
+                html.push_str("<br>");
                 lines.push(Vec::new());
             }
         }
@@ -1608,6 +1609,21 @@ fn write_collapsed(
     out.push_str("</g>");
 }
 
+/// A length as the CSSOM serializes it: at most six significant digits.
+fn css_px(v: f64) -> String {
+    if v == 0.0 || !v.is_finite() {
+        return js(v).to_string();
+    }
+    let digits = 6 - (v.abs().log10().floor() as i32 + 1);
+    let s = format!("{:.*}", digits.max(0) as usize, v);
+    let s = if s.contains('.') {
+        s.trim_end_matches('0').trim_end_matches('.').to_string()
+    } else {
+        s
+    };
+    s
+}
+
 fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) -> String {
     let id = esc(&o.id_prefix);
     let dir = fc.direction;
@@ -1907,8 +1923,23 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             js(l.width),
             js(l.height),
             {
-                // `clusters.js`: the label styles go on the span.
-                let div = label_div(l, None, 0.0, "", "nodeLabel");
+                // `clusters.js`: the label styles go on the span; a markdown
+                // title is laid out at the frame's width.
+                let width = placement
+                    .as_ref()
+                    .filter(|_| l.markdown)
+                    .and_then(|pl| pl.clusters[s])
+                    .map(|(_, w, _)| w);
+                let div = match width {
+                    Some(w) => label_div(l, Some(w), 0.0, "", "nodeLabel")
+                        .replacen(
+                            &format!("max-width: {}px;", js(w)),
+                            &format!("max-width: {}px;", css_px(w)),
+                            1,
+                        )
+                        .replacen("nodeLabel markdown-node-label", "nodeLabel", 1),
+                    None => label_div(l, None, 0.0, "", "nodeLabel"),
+                };
                 if label_style.is_empty() {
                     div
                 } else {
@@ -2099,7 +2130,12 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             js(-l.height / 2.0),
             js(l.width),
             js(l.height),
-            label_div(l, Some(EDGE_WRAP), 0.0, "labelBkg", "edgeLabel")
+            // Only node labels take the markdown class.
+            label_div(l, Some(EDGE_WRAP), 0.0, "labelBkg", "edgeLabel").replacen(
+                "edgeLabel markdown-node-label",
+                "edgeLabel",
+                1
+            )
         );
     }
     out.push_str(r#"</g><g class="nodes">"#);
@@ -2181,17 +2217,39 @@ pub(crate) fn write_node(
     c: Point,
 ) {
     let classes: String = n.classes.iter().map(|c| format!(" {}", esc(c))).collect();
-    let linked = super::write_link_open(out, n);
-    let _ = write!(
-        out,
-        r#"<g class="node default{classes}" id="{id}-flowchart-{}-{}" data-look="neo" transform="translate({}, {})">"#,
-        esc(&n.id),
-        n.dom_index,
-        js(c.x),
-        js(c.y)
-    );
-    if let Some(t) = &n.tooltip {
-        let _ = write!(out, "<title>{}</title>", esc(t));
+    // `insertNode`: a linked node's shape goes in an `<a>`, which then takes
+    // the node's look and position; the tooltip is a `title` attribute.
+    let transform = format!("translate({}, {})", js(c.x), js(c.y));
+    let title = n
+        .tooltip
+        .as_ref()
+        .map(|t| format!(r#" title="{}""#, esc(t)))
+        .unwrap_or_default();
+    let linked = n.link.is_some();
+    if linked {
+        // DOMPurify drops `target` and the URLs it does not allow.
+        out.push_str("<a");
+        if let Some(url) = n
+            .link
+            .as_deref()
+            .and_then(super::format_url)
+            .filter(|u| crate::purify::uri_allowed(u))
+        {
+            let _ = write!(out, r#" xlink:href="{}""#, esc(&url));
+        }
+        let _ = write!(
+            out,
+            r#" data-look="neo" transform="{transform}"><g class="node default{classes}" id="{id}-flowchart-{}-{}"{title}>"#,
+            esc(&n.id),
+            n.dom_index,
+        );
+    } else {
+        let _ = write!(
+            out,
+            r#"<g class="node default{classes}" id="{id}-flowchart-{}-{}" data-look="neo"{title} transform="{transform}">"#,
+            esc(&n.id),
+            n.dom_index,
+        );
     }
     out.push_str(&shape.svg);
     if n.shape == NodeShape::Choice {
@@ -2302,7 +2360,7 @@ mod tests {
         );
         assert_eq!(
             l.html,
-            r#"<b>bold</b> &lt;script&gt;x&lt;/script&gt;<br/><i class="fa fa-car"></i> Car"#
+            r#"<b>bold</b> &lt;script&gt;x&lt;/script&gt;<br><i class="fa fa-car"></i> Car"#
         );
         let l = build_label("**md** *it*", LabelType::Markdown, NODE_WRAP, 0.0);
         assert_eq!(l.html, "<strong>md</strong> <em>it</em>");
