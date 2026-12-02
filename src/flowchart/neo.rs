@@ -240,12 +240,10 @@ pub(crate) fn parse_markdown(text: &str) -> Vec<Seg> {
             } else {
                 ("em", 1)
             };
-            let open = stack.iter().rposition(|&t| t == tag);
-            let emphasis = if open.is_some() {
-                can_close
-            } else {
-                can_open && closes(size)
-            };
+            // A delimiter that cannot close an open tag may still open a
+            // nested one, as in `_a _b_ c_`.
+            let open = stack.iter().rposition(|&t| t == tag).filter(|_| can_close);
+            let emphasis = open.is_some() || (can_open && closes(size));
             if emphasis {
                 push_text(&mut segs, &std::mem::take(&mut buf), tag_style(&stack));
                 if let Some(j) = open {

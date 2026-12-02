@@ -17,15 +17,18 @@ use super::{Class, ClassDiagram, Member, RelationKind};
 use crate::config::Value;
 use crate::dom::{escape_attr, escape_text};
 use crate::elk::{
-    self, base64, dist, js, points_json, rounded_length, rounded_path, End, GCluster, GEdge, GNode,
-    Graph, Spacing,
+    self, base64, dist, js, points_json, End, GCluster, GEdge, GNode, Graph, Spacing,
 };
 use crate::flowchart::neo::{parse_markdown, Seg};
 use crate::flowchart::Direction;
 use crate::layout::Point;
+use crate::styles::{fill, fill_with, stylesheet, user_styles, StyleOptions};
 use crate::svg::{css_color, safe_css_value};
-use crate::text::{arial_width, layout_units, FontStyle};
+use crate::text::{arial_width, layout_units, svg_text_height, svg_text_width, FontStyle, SvgFont};
+use crate::theme::{Theme, V};
 use crate::RenderOptions;
+
+use super::svg_text::{self, SvgText};
 
 /// Escapes an attribute value the way `XMLSerializer` does.
 fn esc(s: &str) -> String {
@@ -34,7 +37,239 @@ fn esc(s: &str) -> String {
     out
 }
 
-const CSS: &str = include_str!("neo.css");
+/// Mermaid's `class/styles.js` template, as written.
+const STYLES: &str = r#"${genColor(options)}
+  g.classGroup text {
+  fill: ${options.nodeBorder || options.classText};
+  stroke: none;
+  font-family: ${options.fontFamily};
+  font-size: 10px;
+
+  .title {
+    font-weight: bolder;
+  }
+
+}
+
+  .cluster-label text {
+    fill: ${options.titleColor};
+  }
+  .cluster-label span {
+    color: ${options.titleColor};
+  }
+  .cluster-label span p {
+    background-color: transparent;
+  }
+
+  .cluster rect {
+    fill: ${options.clusterBkg};
+    stroke: ${options.clusterBorder};
+    stroke-width: 1px;
+  }
+
+  .cluster text {
+    fill: ${options.titleColor};
+  }
+
+  .cluster span {
+    color: ${options.titleColor};
+  }
+
+.nodeLabel, .edgeLabel {
+  color: ${options.classText};
+}
+
+.noteLabel .nodeLabel, .noteLabel .edgeLabel {
+  color: ${options.noteTextColor};
+}
+.edgeLabel .label rect {
+  fill: ${options.mainBkg};
+}
+.label text {
+  fill: ${options.classText};
+}
+
+.labelBkg {
+  background: ${options.mainBkg};
+}
+.edgeLabel .label span {
+  background: ${options.mainBkg};
+}
+
+.classTitle {
+  font-weight: bolder;
+}
+.node rect,
+  .node circle,
+  .node ellipse,
+  .node polygon,
+  .node path {
+    fill: ${options.mainBkg};
+    stroke: ${options.nodeBorder};
+    stroke-width: ${options.strokeWidth};
+  }
+
+
+.divider {
+  stroke: ${options.nodeBorder};
+  stroke-width: 1;
+}
+
+g.clickable {
+  cursor: pointer;
+}
+
+g.classGroup rect {
+  fill: ${options.mainBkg};
+  stroke: ${options.nodeBorder};
+}
+
+g.classGroup line {
+  stroke: ${options.nodeBorder};
+  stroke-width: 1;
+}
+
+.classLabel .box {
+  stroke: none;
+  stroke-width: 0;
+  fill: ${options.mainBkg};
+  opacity: 0.5;
+}
+
+.classLabel .label {
+  fill: ${options.nodeBorder};
+  font-size: 10px;
+}
+
+.relation {
+  stroke: ${options.lineColor};
+  stroke-width: ${options.strokeWidth};
+  fill: none;
+}
+
+.dashed-line{
+  stroke-dasharray: 3;
+}
+
+.dotted-line{
+  stroke-dasharray: 1 2;
+}
+
+[id$="-compositionStart"], .composition {
+  fill: ${options.lineColor} !important;
+  stroke: ${options.lineColor} !important;
+  stroke-width: 1;
+}
+
+[id$="-compositionEnd"], .composition {
+  fill: ${options.lineColor} !important;
+  stroke: ${options.lineColor} !important;
+  stroke-width: 1;
+}
+
+[id$="-dependencyStart"], .dependency {
+  fill: ${options.lineColor} !important;
+  stroke: ${options.lineColor} !important;
+  stroke-width: 1;
+}
+
+[id$="-dependencyEnd"], .dependency {
+  fill: ${options.lineColor} !important;
+  stroke: ${options.lineColor} !important;
+  stroke-width: 1;
+}
+
+[id$="-extensionStart"], .extension {
+  fill: transparent !important;
+  stroke: ${options.lineColor} !important;
+  stroke-width: 1;
+}
+
+[id$="-extensionEnd"], .extension {
+  fill: transparent !important;
+  stroke: ${options.lineColor} !important;
+  stroke-width: 1;
+}
+
+[id$="-aggregationStart"], .aggregation {
+  fill: transparent !important;
+  stroke: ${options.lineColor} !important;
+  stroke-width: 1;
+}
+
+[id$="-aggregationEnd"], .aggregation {
+  fill: transparent !important;
+  stroke: ${options.lineColor} !important;
+  stroke-width: 1;
+}
+
+[id$="-lollipopStart"], .lollipop {
+  fill: ${options.mainBkg} !important;
+  stroke: ${options.lineColor} !important;
+  stroke-width: 1;
+}
+
+[id$="-lollipopEnd"], .lollipop {
+  fill: ${options.mainBkg} !important;
+  stroke: ${options.lineColor} !important;
+  stroke-width: 1;
+}
+
+.edgeTerminals {
+  font-size: 11px;
+  line-height: initial;
+}
+
+.classTitleText {
+  text-anchor: middle;
+  font-size: 18px;
+  fill: ${options.textColor};
+}
+
+.edgeLabel[data-look="neo"] {
+  background-color: ${options.edgeLabelBackground};
+  p {
+    background-color: ${options.edgeLabelBackground};
+  }
+  rect {
+    opacity: 0.5;
+    background-color: ${options.edgeLabelBackground};
+    fill: ${options.edgeLabelBackground};
+  }
+  text-align: center;
+}
+  ${getIconStyles()}
+"#;
+
+/// One slot of `genColor` in `class/styles.js`.
+const COLOR_RULES: &str = r#"
+
+    [data-look="${look}"][data-color-id="color-${i}"].node .outer-path path {
+      stroke: ${borderColor};
+      ${fill}
+    }
+
+    [data-look="${look}"][data-color-id="color-${i}"].node .divider path {
+      stroke: ${borderColor};
+    }
+    "#;
+
+/// `getIconStyles()` of `globalStyles.ts`.
+const ICON_STYLES: &str = r#"
+  /* Font Awesome icon styling - consolidated */
+  .label-icon {
+    display: inline-block;
+    height: 1em;
+    overflow: visible;
+    vertical-align: -0.125em;
+  }
+  
+  .node .label-icon path {
+    fill: currentColor;
+    stroke: revert;
+    stroke-width: revert;
+  }
+"#;
 const MARKERS: &str = include_str!("neo_markers.svg");
 
 const FONT_SIZE: f64 = 14.0;
@@ -49,12 +284,92 @@ const NOTE_WRAP: f64 = 120.0;
 const NOTE_PADDING: f64 = 6.0;
 /// Mermaid's padding around the drawing in the `viewBox`.
 const VIEW_PADDING: f64 = 8.0;
-/// Class boxes are colored by declaration order, in 12 slots.
-const COLOR_SLOTS: usize = 12;
-const MAIN_BKG: &str = "#ffffff";
-const NODE_BORDER: &str = "#28253D";
-const NOTE_BKG: &str = "#fff5ad";
-const NOTE_BORDER: &str = "#FACC15";
+
+/// What the drawing reads from the configuration and the theme.
+struct Ctx {
+    look: String,
+    main_bkg: String,
+    node_border: String,
+    note_bkg: String,
+    note_border: String,
+    /// Dividers get `neo-line` in the neo look without gradients.
+    neo_line: bool,
+}
+
+impl Ctx {
+    fn new(theme: &Theme, look: &str) -> Self {
+        Ctx {
+            look: look.to_string(),
+            main_bkg: theme.s("mainBkg"),
+            node_border: theme.s("nodeBorder"),
+            note_bkg: theme.s("noteBkgColor"),
+            note_border: theme.s("noteBorderColor"),
+            neo_line: look == "neo" && !theme.get("useGradient").truthy(),
+        }
+    }
+}
+
+fn palette(theme: &Theme, name: &str) -> Vec<String> {
+    match theme.get(name) {
+        V::Arr(items) => items.iter().map(V::to_js_string).collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// Whether the theme colors classes by slot (`isColorTheme`).
+fn color_theme(theme: &Theme) -> bool {
+    matches!(theme.name.as_str(), "redux-color" | "redux-dark-color")
+        && !palette(theme, "borderColorArray").is_empty()
+}
+
+/// `safeLook`: a look that is safe in a selector, else `classic`.
+fn safe_look(look: &str) -> &str {
+    if !look.is_empty()
+        && look
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    {
+        look
+    } else {
+        "classic"
+    }
+}
+
+/// The class diagram's own rules: `genColor`, then `getStyles`.
+fn diagram_css(theme: &Theme, o: &StyleOptions, look: &str) -> String {
+    let border = palette(theme, "borderColorArray");
+    let bkg = palette(theme, "bkgColorArray");
+    let mut colors = String::new();
+    if color_theme(theme) {
+        for i in 0..border.len().min(64) {
+            let fill_decl = if bkg.is_empty() {
+                String::new()
+            } else {
+                format!("fill: {};", bkg[i % bkg.len()])
+            };
+            colors.push_str(&fill_with(COLOR_RULES, &mut |e| match e {
+                "look" => safe_look(look).to_string(),
+                "i" => i.to_string(),
+                "borderColor" => border[i % border.len()].clone(),
+                "fill" => fill_decl.clone(),
+                e => panic!("class color rule {e}"),
+            }));
+        }
+    }
+    fill(STYLES, o, &mut |e| match e {
+        "genColor(options)" => colors.clone(),
+        "getIconStyles()" => ICON_STYLES.to_string(),
+        "options.nodeBorder || options.classText" => {
+            let v = theme.get("nodeBorder");
+            if v.truthy() {
+                v.to_js_string()
+            } else {
+                theme.s("classText")
+            }
+        }
+        e => panic!("class style {e}"),
+    })
+}
 
 // ---------------------------------------------------------------------------
 // Labels
@@ -66,6 +381,8 @@ struct Label {
     width: f64,
     height: f64,
     lines: usize,
+    /// The label as SVG text, when HTML labels are off.
+    svg: Option<SvgText>,
 }
 
 impl Label {
@@ -73,6 +390,55 @@ impl Label {
     /// centers the first line, not the whole block, on it.
     fn top(&self) -> f64 {
         -self.height / (2.0 * self.lines.max(1) as f64)
+    }
+
+    /// Left of the ink box, relative to where the text starts.
+    fn ink_x(&self) -> f64 {
+        self.svg.as_ref().map_or(0.0, |t| t.left)
+    }
+
+    /// Top of the ink box, relative to the label's origin.
+    fn ink_top(&self) -> f64 {
+        self.svg.as_ref().map_or(0.0, |t| t.top)
+    }
+}
+
+/// `getBBox` of a centered (`text-anchor="middle"`) SVG text label, in
+/// single precision: (x, y, width, height).
+fn text_bbox(t: &SvgText) -> (f64, f64, f64, f64) {
+    let f = |v: f64| f64::from(v as f32);
+    (
+        f(-t.advance / 2.0 + t.left),
+        f(t.top),
+        f(t.width),
+        f(t.height),
+    )
+}
+
+/// A label as SVG text (`createText` with `useHtmlLabels` off).
+fn svg_label(text: &str, size: f64, bold: bool) -> Label {
+    let shown = shown_text(text);
+    let mut lines = Vec::new();
+    for line in shown.split('\n') {
+        let mut words = Vec::new();
+        for seg in parse_markdown(line.trim()) {
+            if let Seg::Text(t, style) = seg {
+                words.extend(
+                    t.split(' ')
+                        .filter(|w| !w.is_empty())
+                        .map(|w| (w.to_string(), style)),
+                );
+            }
+        }
+        lines.push(words);
+    }
+    let t = svg_text::layout(lines, size, bold);
+    Label {
+        html: String::new(),
+        width: t.width,
+        height: t.height,
+        lines: t.lines.len().max(1),
+        svg: Some(t),
     }
 }
 
@@ -155,7 +521,7 @@ fn label(text: &str, style: FontStyle, font_size: f64, line_height: f64) -> Labe
     for line in shown.split('\n') {
         let line = line.trim();
         if lines > 0 {
-            html.push_str("<br/>");
+            html.push_str("<br>");
         }
         // `*italic*`, `**bold**` and their `_` forms become tags.
         let mut w = 0.0;
@@ -167,7 +533,7 @@ fn label(text: &str, style: FontStyle, font_size: f64, line_height: f64) -> Labe
                     w += arial_width(&t, font_size, s);
                 }
                 Seg::Tag(t) => html.push_str(&t),
-                Seg::Break => html.push_str("<br/>"),
+                Seg::Break => html.push_str("<br>"),
             }
         }
         width = width.max(layout_units(w));
@@ -178,6 +544,7 @@ fn label(text: &str, style: FontStyle, font_size: f64, line_height: f64) -> Labe
         width,
         height: line_height * lines as f64,
         lines,
+        svg: None,
     }
 }
 
@@ -185,9 +552,42 @@ fn text_label(text: &str, style: FontStyle) -> Label {
     label(text, style, FONT_SIZE, LINE_HEIGHT)
 }
 
+/// Mermaid's `calculateTextWidth` with the configuration's font: the larger
+/// of `sans-serif` and the configured family, whose default ends with a
+/// semicolon that invalidates the inline style, so the text falls back to the
+/// page's serif font.
+fn calculate_text_width(text: &str, size: f64) -> f64 {
+    if text.is_empty() {
+        return 0.0;
+    }
+    let lines = crate::text::split_breaks(text);
+    let measure = |font: SvgFont| {
+        let (mut w, mut h, mut lh) = (0.0_f64, 0.0, 0.0_f64);
+        for line in &lines {
+            let line = if line.is_empty() { "\u{200b}" } else { line };
+            let lw = match font {
+                SvgFont::Arial => crate::text::arial_bbox_width(line, size),
+                SvgFont::Times => svg_text_width(line, size, font),
+            };
+            w = w.max(lw).round();
+            let ch = svg_text_height(line, size, font).round();
+            h += ch;
+            lh = lh.max(ch).round();
+        }
+        (w, h, lh)
+    };
+    let sans = measure(SvgFont::Arial);
+    let own = measure(SvgFont::Times);
+    if sans.1 > own.1 && sans.0 > own.0 && sans.2 > own.2 {
+        sans.0
+    } else {
+        own.0
+    }
+}
+
 /// `max-width` Mermaid gives a class label: its estimated width plus 50.
 fn max_width(text: &str) -> f64 {
-    (arial_width(text, 15.0, FontStyle::Regular)).round() + 50.0
+    calculate_text_width(text, 16.0) + 50.0
 }
 
 // ---------------------------------------------------------------------------
@@ -229,7 +629,7 @@ fn prop<'a>(props: &'a [(String, String)], key: &str) -> Option<&'a str> {
 }
 
 /// `#id .Class>*{...}` rules for classes with styles.
-fn class_css(d: &ClassDiagram, id: &str) -> String {
+fn class_css(d: &ClassDiagram, html: bool) -> String {
     let mut out = String::new();
     for c in &d.classes {
         if c.styles.is_empty()
@@ -242,16 +642,19 @@ fn class_css(d: &ClassDiagram, id: &str) -> String {
         }
         let decls: String = class_styles(c)
             .iter()
-            .map(|(k, v)| format!("{k}:{}!important;", css_color(v)))
+            .map(|(k, v)| format!("{k}:{} !important;", css_color(v)))
             .collect();
         if decls.is_empty() {
             continue;
         }
-        let _ = write!(
-            out,
-            "#{id} .{0}>*{{{decls}}}#{id} .{0} span{{{decls}}}",
-            c.id
-        );
+        let elements: &[&str] = if html {
+            &["> *", "span"]
+        } else {
+            &["rect", "polygon", "ellipse", "circle", "path"]
+        };
+        for e in elements {
+            let _ = write!(out, ".{} {e} {{ {decls} }}", c.id);
+        }
     }
     out
 }
@@ -288,6 +691,8 @@ struct Paint {
     width: String,
     dash: String,
     style: String,
+    /// No inline style on the hand-drawn outline.
+    bare: bool,
 }
 
 impl Paint {
@@ -300,27 +705,45 @@ impl Paint {
                 .unwrap_or_else(|| "1.3".into()),
             dash: prop(props, "stroke-dasharray").unwrap_or("0 0").to_string(),
             style,
+            bare: false,
         }
     }
 }
 
 /// The background and the rough outline of a box centered on the origin.
-fn rough_rect(out: &mut String, x: f64, y: f64, w: f64, h: f64, p: &Paint) {
+fn rough_rect(out: &mut String, x: f64, y: f64, w: f64, h: f64, p: &Paint, hand_drawn: bool) {
     let (x1, y1) = (x + w, y + h);
-    let _ = write!(
-        out,
-        r#"<path d="M{} {} L{} {} L{} {} L{} {}" stroke="none" stroke-width="0" fill="{}" style="{}"></path><path d=""#,
-        js(x),
-        js(y),
-        js(x1),
-        js(y),
-        js(x1),
-        js(y1),
-        js(x),
-        js(y1),
-        esc(&p.fill),
-        esc(&p.style)
-    );
+    if hand_drawn {
+        // A hachure fill: strokes in the fill color, unstyled.
+        let _ = write!(
+            out,
+            r#"<path d="M{} {} L{} {} M{} {} L{} {}" stroke="{}" stroke-width="1.5" fill="none" stroke-dasharray="0 0"></path><path d=""#,
+            js(x),
+            js(y1),
+            js(x1),
+            js(y),
+            js(x),
+            js(y),
+            js(x1),
+            js(y1),
+            esc(&p.fill),
+        );
+    } else {
+        let _ = write!(
+            out,
+            r#"<path d="M{} {} L{} {} L{} {} L{} {}" stroke="none" stroke-width="0" fill="{}" style="{}"></path><path d=""#,
+            js(x),
+            js(y),
+            js(x1),
+            js(y),
+            js(x1),
+            js(y1),
+            js(x),
+            js(y1),
+            esc(&p.fill),
+            esc(&p.style)
+        );
+    }
     let corners = [
         Point { x, y },
         Point { x: x1, y },
@@ -335,16 +758,62 @@ fn rough_rect(out: &mut String, x: f64, y: f64, w: f64, h: f64, p: &Paint) {
     }
     let _ = write!(
         out,
-        r#"" stroke="{}" stroke-width="{}" fill="none" stroke-dasharray="{}" style="{}"></path>"#,
+        r#"" stroke="{}" stroke-width="{}" fill="none" stroke-dasharray="{}""#,
         esc(&p.stroke),
         esc(&p.width),
         esc(&p.dash),
-        esc(&p.style)
     );
+    // A hand-drawn note keeps rough.js' bare outline.
+    if !(hand_drawn && p.bare) {
+        let _ = write!(out, r#" style="{}""#, esc(&p.style));
+    }
+    out.push_str("></path>");
 }
 
 // ---------------------------------------------------------------------------
 // Class boxes
+
+/// `v` as a single-precision float, the way Chromium stores geometry.
+fn f32r(v: f64) -> f64 {
+    v as f32 as f64
+}
+
+/// A bounding box as `getBBox` computes it, in single precision.
+#[derive(Debug, Clone, Copy, Default)]
+struct Box32 {
+    x0: f64,
+    y0: f64,
+    x1: f64,
+    y1: f64,
+}
+
+impl Box32 {
+    fn union(self, o: Box32) -> Box32 {
+        Box32 {
+            x0: self.x0.min(o.x0),
+            y0: self.y0.min(o.y0),
+            x1: self.x1.max(o.x1),
+            y1: self.y1.max(o.y1),
+        }
+    }
+
+    fn shift(self, dx: f64, dy: f64) -> Box32 {
+        Box32 {
+            x0: f32r(self.x0 + dx),
+            y0: f32r(self.y0 + dy),
+            x1: f32r(self.x1 + dx),
+            y1: f32r(self.y1 + dy),
+        }
+    }
+
+    fn width(self) -> f64 {
+        f32r(self.x1 - self.x0)
+    }
+
+    fn height(self) -> f64 {
+        f32r(self.y1 - self.y0)
+    }
+}
 
 /// A class box, laid out the way `textHelper` and `classBox` do it.
 struct ClassBox {
@@ -371,7 +840,7 @@ fn classifier_style(m: &Member) -> &'static str {
     }
 }
 
-fn member_labels(ms: &[Member]) -> Vec<(Label, &'static str, String)> {
+fn member_labels(ms: &[Member], html: bool) -> Vec<(Label, &'static str, String)> {
     ms.iter()
         .map(|m| {
             let css = classifier_style(m);
@@ -380,25 +849,67 @@ fn member_labels(ms: &[Member]) -> Vec<(Label, &'static str, String)> {
             } else {
                 FontStyle::Regular
             };
-            (text_label(&m.text, style), css, m.text.clone())
+            let l = if html {
+                text_label(&m.text, style)
+            } else {
+                // The tspans' own `font-style: normal` wins over the
+                // classifier's italic.
+                svg_label(&m.text, FONT_SIZE, false)
+            };
+            (l, css, m.text.clone())
         })
         .collect()
 }
 
-fn class_box(c: &Class, hide_empty: bool) -> ClassBox {
+fn class_box(c: &Class, hide_empty: bool, html: bool) -> ClassBox {
     const GAP: f64 = PADDING;
-    let annotation = c
-        .annotations
-        .first()
-        .map(|a| text_label(&format!("«{a}»"), FontStyle::Regular));
-    let name = text_label(&c.text, FontStyle::Bold);
-    let members = member_labels(&c.members);
-    let methods = member_labels(&c.methods);
+    // SVG text items are 3px apart.
+    let pad = if html { 0.0 } else { 3.0 };
+    let annotation = c.annotations.first().map(|a| {
+        let text = format!("«{a}»");
+        if html {
+            text_label(&text, FontStyle::Regular)
+        } else {
+            svg_label(&text, FONT_SIZE, false)
+        }
+    });
+    let name = if html {
+        text_label(&c.text, FontStyle::Bold)
+    } else {
+        svg_label(&c.text, FONT_SIZE, true)
+    };
+    let members = member_labels(&c.members, html);
+    let methods = member_labels(&c.methods, html);
 
-    // textHelper: the groups before the box is centered.
-    let ah = annotation.as_ref().map_or(0.0, |a| a.height);
-    let lh = name.height;
-    let members_h: f64 = members.iter().map(|m| m.0.height).sum();
+    // textHelper, with `getBBox`'s single precision: a box maps through a
+    // translation corner by corner, and a union keeps float edges.
+    let item = |l: &Label, ty: f64| -> Box32 {
+        let (x0, y0) = (f32r(l.ink_x()), f32r(l.ink_top()));
+        let (x1, y1) = (f32r(x0 + f32r(l.width)), f32r(y0 + f32r(l.height)));
+        Box32 {
+            x0,
+            y0: f32r(y0 + ty),
+            x1,
+            y1: f32r(y1 + ty),
+        }
+    };
+    let stack = |items: &[(Label, &'static str, String)]| -> Option<Box32> {
+        let mut y = 0.0;
+        let mut out: Option<Box32> = None;
+        for (l, _, _) in items {
+            let r = item(l, l.top() + y);
+            out = Some(out.map_or(r, |o| o.union(r)));
+            y += f32r(l.height) + pad;
+        }
+        out
+    };
+    let annotation_box = annotation.as_ref().map(|a| item(a, a.top()));
+    let name_box = item(&name, name.top());
+    let members_box = stack(&members);
+    let methods_box = stack(&methods);
+    let ah = annotation_box.map_or(0.0, |r| r.height());
+    let lh = name_box.height();
+    let members_h = members_box.map_or(0.0, |r| r.height());
     let mh = if members_h <= 0.0 {
         GAP / 2.0
     } else {
@@ -406,46 +917,19 @@ fn class_box(c: &Class, hide_empty: bool) -> ClassBox {
     };
     let members_y = ah + lh + GAP * 2.0;
     let methods_y = ah + lh + mh + GAP * 4.0;
-    // Bounding box of what is drawn: (x0, y0, x1, y1).
-    let mut bb: Option<(f64, f64, f64, f64)> = None;
-    let mut add = |x0: f64, y0: f64, x1: f64, y1: f64| {
-        bb = Some(match bb {
-            None => (x0, y0, x1, y1),
-            Some(b) => (b.0.min(x0), b.1.min(y0), b.2.max(x1), b.3.max(y1)),
-        });
-    };
-    if let Some(a) = &annotation {
-        add(-a.width / 2.0, a.top(), a.width / 2.0, a.top() + a.height);
+    let mut bb: Option<Box32> = None;
+    let placed = [
+        annotation_box.map(|r| r.shift(-r.width() / 2.0, 0.0)),
+        Some(name_box.shift(-name_box.width() / 2.0, ah)),
+        members_box.map(|r| r.shift(0.0, members_y)),
+        methods_box.map(|r| r.shift(0.0, methods_y)),
+    ];
+    for r in placed.into_iter().flatten() {
+        bb = Some(bb.map_or(r, |b| b.union(r)));
     }
-    add(
-        -name.width / 2.0,
-        ah + name.top(),
-        name.width / 2.0,
-        ah + name.top() + name.height,
-    );
-    let mut y = 0.0;
-    for (l, _, _) in &members {
-        add(
-            0.0,
-            members_y + y + l.top(),
-            l.width,
-            members_y + y + l.top() + l.height,
-        );
-        y += l.height;
-    }
-    let mut y = 0.0;
-    for (l, _, _) in &methods {
-        add(
-            0.0,
-            methods_y + y + l.top(),
-            l.width,
-            methods_y + y + l.top() + l.height,
-        );
-        y += l.height;
-    }
-    let (bx0, by0, bx1, by1) = bb.unwrap_or_default();
-    let w = bx1 - bx0;
-    let mut h = by1 - by0;
+    let bb = bb.unwrap_or_default();
+    let w = bb.width();
+    let mut h = bb.height();
 
     // classBox.
     let none = c.members.is_empty() && c.methods.is_empty();
@@ -491,6 +975,12 @@ fn class_box(c: &Class, hide_empty: bool) -> ClassBox {
             methods_y,
         ];
     }
+    if !html {
+        // "Fix so non html labels are better centered."
+        for t in &mut ty {
+            *t -= 4.0;
+        }
+    }
     let groups = [
         (-annotation.as_ref().map_or(0.0, |a| a.width) / 2.0, ty[0]),
         (-name.width / 2.0, ty[1]),
@@ -516,7 +1006,35 @@ fn class_box(c: &Class, hide_empty: bool) -> ClassBox {
     }
 }
 
-fn write_text_item(out: &mut String, l: &Label, css: &str, y: f64, raw: &str, span_style: &str) {
+/// `svg_fill` is the class's text color as SVG text takes it, which only
+/// the name's tspans get.
+fn write_text_item(
+    out: &mut String,
+    l: &Label,
+    css: &str,
+    y: f64,
+    raw: &str,
+    span_style: &str,
+    svg_fill: &str,
+) {
+    if let Some(t) = &l.svg {
+        // The class name's tspans lose their weight to `font-weight: bolder`.
+        let bold = css.contains("bolder");
+        let _ = write!(
+            out,
+            r#"<g class="label" style="{}" transform="translate(0,{})"><g><rect class="background" style="stroke: none"></rect><text y="-10.1" style="">{}</text></g></g>"#,
+            esc(css),
+            js(y),
+            svg_text::tspans(
+                t,
+                false,
+                if bold { "" } else { "normal" },
+                bold.then_some(""),
+                (bold && !svg_fill.is_empty()).then_some(svg_fill)
+            )
+        );
+        return;
+    }
     let _ = write!(
         out,
         r#"<g class="label" style="{}" transform="translate(0,{})"><foreignObject width="{}" height="{}"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: {}px; text-align: center;"><span class="nodeLabel markdown-node-label" style="{}"><p>{}</p></span></div></foreignObject></g>"#,
@@ -531,11 +1049,37 @@ fn write_text_item(out: &mut String, l: &Label, css: &str, y: f64, raw: &str, sp
 }
 
 #[allow(clippy::too_many_arguments)]
-fn write_class(out: &mut String, id: &str, c: &Class, b: &ClassBox, color: usize, center: Point) {
+fn write_class(
+    out: &mut String,
+    id: &str,
+    c: &Class,
+    b: &ClassBox,
+    color: Option<usize>,
+    ctx: &Ctx,
+    center: Point,
+) {
+    let look = ctx.look.as_str();
+    let color_attr = color
+        .map(|k| format!(r#" data-color-id="color-{k}""#))
+        .unwrap_or_default();
     let props = class_styles(c);
     let styles = style_string(&props);
     let span_style = styles.clone();
-    let mut classes = format!("node {}", c.css_classes);
+    let svg_fill = class_styles(c)
+        .iter()
+        .filter(|(k, _)| k == "color")
+        .map(|(_, v)| format!("fill:{v}"))
+        .collect::<Vec<_>>()
+        .join(";");
+    let mut classes = format!(
+        "{} {}",
+        if look == "handDrawn" {
+            "rough-node"
+        } else {
+            "node"
+        },
+        c.css_classes
+    );
     if c.have_callback {
         classes.push_str("  clickable");
     }
@@ -550,26 +1094,26 @@ fn write_class(out: &mut String, id: &str, c: &Class, b: &ClassBox, color: usize
         Some(link) => {
             let _ = write!(
                 out,
-                r#"<a xlink:href="{}" data-look="neo" transform="{transform}"><g class="{}" id="{id}-{}" data-color-id="color-{}"{title}>"#,
+                r#"<a xlink:href="{}" data-look="{}" transform="{transform}"><g class="{}" id="{id}-{}"{color_attr}{title}>"#,
                 esc(link),
+                esc(look),
                 esc(&classes),
                 esc(&c.dom_id),
-                color % COLOR_SLOTS
             );
         }
         None => {
             let _ = write!(
                 out,
-                r#"<g class="{}" id="{id}-{}" data-color-id="color-{}" data-look="neo"{title} transform="{transform}">"#,
+                r#"<g class="{}" id="{id}-{}"{color_attr} data-look="{}"{title} transform="{transform}">"#,
                 esc(&classes),
                 esc(&c.dom_id),
-                color % COLOR_SLOTS
+                esc(look),
             );
         }
     }
-    let paint = Paint::new(&props, MAIN_BKG, NODE_BORDER, styles.clone());
+    let paint = Paint::new(&props, &ctx.main_bkg, &ctx.node_border, styles.clone());
     out.push_str(r#"<g class="basic label-container outer-path">"#);
-    rough_rect(out, b.rx, b.ry, b.w, b.h, &paint);
+    rough_rect(out, b.rx, b.ry, b.w, b.h, &paint, ctx.look == "handDrawn");
     out.push_str("</g>");
     let group = |out: &mut String, class: &str, k: usize| {
         let _ = write!(
@@ -581,7 +1125,7 @@ fn write_class(out: &mut String, id: &str, c: &Class, b: &ClassBox, color: usize
     };
     group(out, "annotation-group", 0);
     if let (Some(a), Some(raw)) = (&b.annotation, c.annotations.first()) {
-        write_text_item(out, a, "", a.top(), &format!("«{raw}»"), &span_style);
+        write_text_item(out, a, "", a.top(), &format!("«{raw}»"), &span_style, "");
     }
     out.push_str("</g>");
     group(out, "label-group", 1);
@@ -592,6 +1136,7 @@ fn write_class(out: &mut String, id: &str, c: &Class, b: &ClassBox, color: usize
         b.name.top(),
         &c.text,
         &span_style,
+        &svg_fill,
     );
     out.push_str("</g>");
     for (k, (class, items)) in [("members-group", &b.members), ("methods-group", &b.methods)]
@@ -601,15 +1146,16 @@ fn write_class(out: &mut String, id: &str, c: &Class, b: &ClassBox, color: usize
         group(out, class, k + 2);
         let mut y = 0.0;
         for (l, css, raw) in items {
-            write_text_item(out, l, css, l.top() + y, raw, &span_style);
-            y += l.height;
+            write_text_item(out, l, css, l.top() + y, raw, &span_style, "");
+            y += l.height + if l.svg.is_some() { 3.0 } else { 0.0 };
         }
         out.push_str("</g>");
     }
     for &y in &b.dividers {
         let _ = write!(
             out,
-            r#"<g class="divider neo-line" style="{}"><path d=""#,
+            r#"<g class="divider{}" style="{}"><path d=""#,
+            if ctx.neo_line { " neo-line" } else { "" },
             esc(&styles)
         );
         rough_line(
@@ -718,9 +1264,171 @@ struct Link {
     end: Option<RelationKind>,
     pattern: &'static str,
     style: &'static str,
+    /// The style a hand-drawn link gets instead.
+    hd_style: &'static str,
     label: Option<Label>,
     start_label: Option<(Label, usize)>,
     end_label: Option<(Label, usize)>,
+}
+
+// ---------------------------------------------------------------------------
+// Link paths: Mermaid's `generateRoundedPath`.
+
+/// `getTotalLength()` of a path made of `M`, `L` and `Q` commands, as
+/// Chromium measures it: in single precision, quadratics turned into
+/// cubics, and cubics split in halves until their control polygon is as
+/// long as their chord (Blink's `PathTraversalState`).
+fn path_length(d: &str) -> f64 {
+    type P = (f32, f32);
+    fn dist(a: P, b: P) -> f32 {
+        let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+        f64::from(dx).hypot(f64::from(dy)) as f32
+    }
+    fn mid(a: P, b: P) -> P {
+        ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0)
+    }
+    fn cubic(c: [P; 4]) -> f32 {
+        let dot = |p: P| f64::from(p.0 * p.0 + p.1 * p.1);
+        let scale = (dot(c[0]) + dot(c[1]) + dot(c[2]) + dot(c[3])) / 16.0;
+        if scale < 1e-16 {
+            return 0.0;
+        }
+        let mut stack = vec![(c, 0u16)];
+        let mut total = 0f32;
+        while let Some(&(cur, depth)) = stack.last() {
+            let length = dist(cur[0], cur[1]) + dist(cur[1], cur[2]) + dist(cur[2], cur[3]);
+            let gap = f64::from(length) - f64::from(dist(cur[0], cur[3]));
+            stack.pop();
+            if gap * gap / scale > 1e-16 && depth < 20 {
+                let [s, c1, c2, e] = cur;
+                let l1 = mid(s, c1);
+                let r2 = mid(c2, e);
+                let m = mid(c1, c2);
+                let l2 = mid(l1, m);
+                let r1 = mid(m, r2);
+                let lm = mid(l2, r1);
+                stack.push(([lm, r1, r2, e], depth + 1));
+                stack.push(([s, l1, l2, lm], depth + 1));
+            } else {
+                total += length;
+            }
+        }
+        total
+    }
+    let blend = |a: P, c: P| -> P {
+        let k = 1.0f32 / 3.0;
+        ((a.0 + 2.0 * c.0) * k, (a.1 + 2.0 * c.1) * k)
+    };
+    let mut nums = Vec::new();
+    let mut cmds = Vec::new();
+    let mut token = String::new();
+    let flush = |token: &mut String, nums: &mut Vec<f32>| {
+        if !token.is_empty() {
+            nums.push(blink_number(token));
+            token.clear();
+        }
+    };
+    for c in d.chars() {
+        match c {
+            'M' | 'L' | 'Q' => {
+                flush(&mut token, &mut nums);
+                cmds.push((c, nums.len()));
+            }
+            ',' | ' ' => flush(&mut token, &mut nums),
+            _ => token.push(c),
+        }
+    }
+    flush(&mut token, &mut nums);
+    let mut total = 0f32;
+    let mut cur = (0f32, 0f32);
+    for (c, at) in cmds {
+        let pt = |k: usize| -> P {
+            (
+                nums.get(at + 2 * k).copied().unwrap_or(0.0),
+                nums.get(at + 2 * k + 1).copied().unwrap_or(0.0),
+            )
+        };
+        match c {
+            'M' => cur = pt(0),
+            'L' => {
+                let next = pt(0);
+                total += dist(cur, next);
+                cur = next;
+            }
+            _ => {
+                let (ctrl, next) = (pt(0), pt(1));
+                total += cubic([cur, blend(cur, ctrl), blend(next, ctrl), next]);
+                cur = next;
+            }
+        }
+    }
+    f64::from(total)
+}
+
+/// A path number as Blink's SVG parser reads it: digits accumulated in
+/// single precision, the fraction with a running power of 0.1.
+fn blink_number(token: &str) -> f32 {
+    let (sign, rest) = match token.strip_prefix('-') {
+        Some(r) => (-1.0f32, r),
+        None => (1.0, token.strip_prefix('+').unwrap_or(token)),
+    };
+    let (mantissa, exponent) = match rest.find(['e', 'E']) {
+        Some(i) => (&rest[..i], rest[i + 1..].parse::<i32>().unwrap_or(0)),
+        None => (rest, 0),
+    };
+    let (int_part, frac_part) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let mut integer = 0f32;
+    let mut multiplier = 1f32;
+    for b in int_part.bytes().rev() {
+        integer += multiplier * f32::from(b - b'0');
+        multiplier *= 10.0;
+    }
+    let mut decimal = 0f32;
+    let mut frac = 1f32;
+    for b in frac_part.bytes() {
+        frac *= 0.1;
+        decimal += f32::from(b - b'0') * frac;
+    }
+    let mut number = integer + decimal;
+    if exponent != 0 {
+        number *= 10f64.powi(exponent) as f32;
+    }
+    number * sign
+}
+
+/// `generateRoundedPath(points, 5)`.
+fn rounded_path(pts: &[Point]) -> String {
+    let mut d = String::new();
+    for (i, p) in pts.iter().enumerate() {
+        if i == 0 {
+            d.push_str(&format!("M{},{}", js(p.x), js(p.y)));
+            continue;
+        }
+        if i + 1 < pts.len() {
+            let (a, b) = (pts[i - 1], pts[i + 1]);
+            let (l1, l2) = (dist(a, *p), dist(*p, b));
+            if l1 >= 1e-5 && l2 >= 1e-5 {
+                let (nx1, ny1) = ((p.x - a.x) / l1, (p.y - a.y) / l1);
+                let (nx2, ny2) = ((b.x - p.x) / l2, (b.y - p.y) / l2);
+                let angle = (nx1 * nx2 + ny1 * ny2).clamp(-1.0, 1.0).acos();
+                if angle >= 1e-5 && (std::f64::consts::PI - angle).abs() >= 1e-5 {
+                    let cut = (5.0 / (angle / 2.0).sin()).min(l1 / 2.0).min(l2 / 2.0);
+                    d.push_str(&format!(
+                        "L{},{}Q{},{} {},{}",
+                        js(p.x - nx1 * cut),
+                        js(p.y - ny1 * cut),
+                        js(p.x),
+                        js(p.y),
+                        js(p.x + nx2 * cut),
+                        js(p.y + ny2 * cut)
+                    ));
+                    continue;
+                }
+            }
+        }
+        d.push_str(&format!("L{},{}", js(p.x), js(p.y)));
+    }
+    d
 }
 
 // ---------------------------------------------------------------------------
@@ -728,6 +1436,14 @@ struct Link {
 
 pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
     let id = esc(&o.id_prefix);
+    let theme = Theme::resolve(&d.config, "class");
+    let look = d.config.look.clone().unwrap_or_else(|| "neo".into());
+    let look = look.as_str();
+    let ctx = Ctx::new(&theme, look);
+    let elk_layout = !matches!(
+        d.config.layout.as_deref(),
+        Some("dagre" | "dagre-wrapper" | "dagre-d3")
+    );
     let dir = Direction::from_keyword(&d.direction).unwrap_or_default();
     let class_cfg = |key: &str| d.config.lookup("class", key);
     let hide_empty = class_cfg("hideEmptyMembersBox")
@@ -760,7 +1476,32 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
     let class_index = |name: &str| d.classes.iter().position(|c| c.id == name);
 
     // Nodes: classes, then notes, then interfaces.
-    let boxes: Vec<ClassBox> = d.classes.iter().map(|c| class_box(c, hide_empty)).collect();
+    let node_html = d
+        .config
+        .raw
+        .as_ref()
+        .and_then(|r| r.get("htmlLabels"))
+        .and_then(Value::as_bool)
+        .unwrap_or(true);
+    // Edge labels follow the effective setting, which falls back to the
+    // flowchart's.
+    let edge_html = d
+        .config
+        .raw
+        .as_ref()
+        .and_then(|r| {
+            r.get("htmlLabels").and_then(Value::as_bool).or_else(|| {
+                r.get("flowchart")
+                    .and_then(|f| f.get("htmlLabels"))
+                    .and_then(Value::as_bool)
+            })
+        })
+        .unwrap_or(true);
+    let boxes: Vec<ClassBox> = d
+        .classes
+        .iter()
+        .map(|c| class_box(c, hide_empty, node_html))
+        .collect();
     let note_labels: Vec<Label> = d
         .notes
         .iter()
@@ -817,6 +1558,7 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
             end: None,
             pattern: "dotted",
             style: "fill: none;;;fill: none",
+            hd_style: ";fill: none",
             label: None,
             start_label: None,
             end_label: None,
@@ -829,7 +1571,11 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
         let terminal = |t: &str| {
             (t != "none" && !t.is_empty()).then(|| {
                 (
-                    label(t, FontStyle::Regular, TERMINAL_FONT_SIZE, TERMINAL_HEIGHT),
+                    if edge_html {
+                        label(t, FontStyle::Regular, TERMINAL_FONT_SIZE, TERMINAL_HEIGHT)
+                    } else {
+                        svg_label(t, TERMINAL_FONT_SIZE, false)
+                    },
                     shown_text(t).encode_utf16().count(),
                 )
             })
@@ -842,11 +1588,18 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
             end: r.type2,
             pattern: if r.dotted { "dashed" } else { "solid" },
             style: ";;;",
-            label: r
-                .title
-                .as_deref()
-                .filter(|t| !t.is_empty())
-                .map(|t| text_label(t, FontStyle::Regular)),
+            hd_style: ";",
+            label: r.title.as_deref().filter(|t| !t.is_empty()).map(|t| {
+                if edge_html {
+                    text_label(t, FontStyle::Regular)
+                } else {
+                    // The label's box takes in its 2px background.
+                    let mut l = svg_label(t, FONT_SIZE, false);
+                    l.width += 4.0;
+                    l.height += 4.0;
+                    l
+                }
+            }),
             start_label: terminal(&r.title1),
             end_label: terminal(&r.title2),
         });
@@ -890,7 +1643,7 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
             w / 2.0
         }
     };
-    let geo = elk::geometry(&Graph {
+    let geo = elk::geometry_port_aligned(&Graph {
         dir,
         nodes: &gnodes,
         edges: &gedges,
@@ -937,9 +1690,6 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
     if acc_title.is_some() {
         let _ = write!(out, r#" aria-labelledby="chart-title-{id}""#);
     }
-    if d.classes.iter().any(|c| c.link.is_some()) {
-        out.push_str(r#" xmlns:xlink="http://www.w3.org/1999/xlink""#);
-    }
     out.push('>');
     if let Some(t) = acc_title {
         let _ = write!(out, r#"<title id="chart-title-{id}">{}</title>"#, esc(t));
@@ -948,8 +1698,19 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
         let _ = write!(out, r#"<desc id="chart-desc-{id}">{}</desc>"#, esc(t));
     }
     out.push_str("<style>");
-    out.push_str(&CSS.replace("#ID", &format!("#{id}")));
-    out.push_str(&class_css(d, &id));
+    let svg_id = format!("#{id}");
+    let style_options = StyleOptions {
+        theme: &theme,
+        look,
+        svg_id: &svg_id,
+    };
+    let user = format!("{}{}", user_styles(&d.config), class_css(d, edge_html));
+    let css = stylesheet(
+        &style_options,
+        &diagram_css(&theme, &style_options, look),
+        &user,
+    );
+    escape_text(&css, &mut out);
     out.push_str("</style><g>");
     out.push_str(&MARKERS.replace("id=\"ID_", &format!("id=\"{id}_")));
 
@@ -967,12 +1728,31 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
         let l = &ns_labels[s];
         let _ = write!(
             out,
-            r#"<g class="cluster undefined" id="{id}-{}" data-look="neo"><rect style="" x="{}" y="{}" width="{}" height="{}"></rect><g class="cluster-label" transform="translate({}, {})"><foreignObject width="{}" height="{}"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5;"><span class="nodeLabel"><p>{}</p></span></div></foreignObject></g></g>"#,
+            r#"<g class="cluster undefined" id="{id}-{}" data-look="{}">{}<g class="cluster-label" transform="translate({}, {})"><foreignObject width="{}" height="{}"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5;"><span class="nodeLabel"><p>{}</p></span></div></foreignObject></g></g>"#,
             esc(&d.namespaces[s].id),
-            js(r.x),
-            js(r.y),
-            js(r.w),
-            js(r.h),
+            esc(look),
+            if look == "handDrawn" {
+                // rough.js: a hachure fill in the background color, then the
+                // outline.
+                let (x1, y1) = (r.x + r.w, r.y + r.h);
+                format!(
+                    r#"<g><path d="M{x0} {y1} L{x1} {y0}" stroke="{}" stroke-width="3" fill="none" stroke-dasharray="0 0" style=""></path><path d="M{x0} {y0} L{x1} {y0} L{x1} {y1} L{x0} {y1} Z" stroke="{}" stroke-width="1.3" fill="none" stroke-dasharray="0 0" style=""></path></g>"#,
+                    esc(&theme.s("clusterBkg")),
+                    esc(&theme.s("clusterBorder")),
+                    x0 = js(r.x),
+                    y0 = js(r.y),
+                    x1 = js(x1),
+                    y1 = js(y1),
+                )
+            } else {
+                format!(
+                    r#"<rect style="" x="{}" y="{}" width="{}" height="{}"></rect>"#,
+                    js(r.x),
+                    js(r.y),
+                    js(r.w),
+                    js(r.h)
+                )
+            },
             js(r.x + (r.w - l.width) / 2.0),
             js(r.y),
             js(l.width),
@@ -982,7 +1762,11 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
     }
 
     // Link paths.
-    out.push_str(r#"</g><g class="edges edgePaths">"#);
+    out.push_str(if elk_layout {
+        r#"</g><g class="edges edgePaths">"#
+    } else {
+        r#"</g><g class="edgePaths">"#
+    });
     for (k, l) in links.iter().enumerate() {
         let Some(line) = geo.polylines[k].as_ref().filter(|p| p.len() >= 2) else {
             continue;
@@ -996,29 +1780,52 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
         if oe > 0.0 {
             pts[n - 1] = toward(pts[n - 1], pts[n - 2], oe);
         }
-        let len = rounded_length(&pts);
+        let d_path = rounded_path(&pts);
+        let len = path_length(&d_path);
         let dash = dash_array(len, l.pattern != "solid");
+        let points = base64(points_json(line).as_bytes());
+        if ctx.look == "handDrawn" {
+            // rough.js draws the path: its own stroke attributes first.
+            let _ = write!(
+                out,
+                r##"<path d="{}" stroke="#000" stroke-width="1" fill="none" id="{id}-{}" class="edge-thickness-normal edge-pattern-{} transition relation" style="{}""##,
+                d_path,
+                esc(&l.id),
+                l.pattern,
+                l.hd_style,
+            );
+        } else {
+            let style = if ctx.look == "neo" {
+                format!("stroke-dasharray: {dash}; stroke-dashoffset: 0;{}", l.style)
+            } else {
+                l.style.to_string()
+            };
+            let _ = write!(
+                out,
+                r#"<path d="{}" id="{id}-{}" class="edge-thickness-normal edge-pattern-{} relation" style="{style}""#,
+                d_path,
+                esc(&l.id),
+                l.pattern,
+            );
+        }
         let _ = write!(
             out,
-            r#"<path d="{}" id="{id}-{}" class="edge-thickness-normal edge-pattern-{} relation" style="stroke-dasharray: {dash}; stroke-dashoffset: 0;{}" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="neo""#,
-            rounded_path(&pts),
+            r#" data-edge="true" data-et="edge" data-id="{}" data-points="{points}" data-look="{}""#,
             esc(&l.id),
-            l.pattern,
-            l.style,
-            esc(&l.id),
-            base64(points_json(line).as_bytes())
+            esc(&ctx.look),
         );
+        let margin = if ctx.look == "neo" { "-margin" } else { "" };
         if let Some(m) = l.start {
             let _ = write!(
                 out,
-                r#" marker-start="url(#{id}_classDiagram-{}Start-margin)""#,
+                r#" marker-start="url(#{id}_classDiagram-{}Start{margin})""#,
                 marker(m)
             );
         }
         if let Some(m) = l.end {
             let _ = write!(
                 out,
-                r#" marker-end="url(#{id}_classDiagram-{}End-margin)""#,
+                r#" marker-end="url(#{id}_classDiagram-{}End{margin})""#,
                 marker(m)
             );
         }
@@ -1027,16 +1834,28 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
 
     // Link labels and cardinalities.
     out.push_str(r#"</g><g class="edgeLabels">"#);
+    // Per link: its label, then its cardinalities.
+    let mut parts: Vec<Vec<String>> = Vec::with_capacity(links.len());
     for (k, l) in links.iter().enumerate() {
+        let mut frags: Vec<String> = Vec::new();
         let Some(line) = geo.polylines[k].as_ref().filter(|p| p.len() >= 2) else {
             continue;
         };
-        if l.label.is_none() && l.start_label.is_none() && l.end_label.is_none() {
+        if elk_layout && l.label.is_none() && l.start_label.is_none() && l.end_label.is_none() {
             continue;
         }
         // Self loops get no label slot from the layout: the label then sits
         // beside the loop, at its middle.
-        let slot = geo.label_rects[k].map(|r| r.center()).or_else(|| {
+        // ELK's label box is the label rounded up; Mermaid centers the label
+        // on the box's top left corner plus its own half size.
+        let slot = geo.label_rects[k].map(|r| match &l.label {
+            Some(lb) => Point {
+                x: r.x + lb.width / 2.0,
+                y: r.y + lb.height / 2.0,
+            },
+            None => r.center(),
+        });
+        let slot = slot.or_else(|| {
             let lb = l.label.as_ref()?;
             let total: f64 = line.windows(2).map(|w| dist(w[0], w[1])).sum();
             let m = point_along(line, total / 2.0);
@@ -1046,9 +1865,27 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
             })
         });
         match (&l.label, slot) {
+            (Some(lb), Some(c)) if lb.svg.is_some() => {
+                let t = lb.svg.as_ref().expect("svg label");
+                let (x, y, w, h) = text_bbox(t);
+                frags.push(format!(
+                    r#"<g class="edgeLabel" transform="translate({}, {})"><g class="label" data-id="{}" transform="translate({}, {})"><g><rect class="background" style="" x="{}" y="{}" width="{}" height="{}"></rect><text y="-10.1" text-anchor="middle" style="">{}</text></g></g></g>"#,
+                    js(c.x),
+                    js(c.y),
+                    esc(&l.id),
+                    js(-(x + w / 2.0)),
+                    js(-(y + h / 2.0)),
+                    js(x - 2.0),
+                    js(y - 2.0),
+                    js(w + 4.0),
+                    js(h + 4.0),
+                    svg_text::tspans(t, true, "normal", None, None)
+                ));
+            }
             (Some(lb), Some(c)) => {
+                let mut frag = String::new();
                 let _ = write!(
-                    out,
+                    frag,
                     r#"<g class="edgeLabel" transform="translate({}, {})"><g class="label" data-id="{}" transform="translate({}, {})"><foreignObject width="{}" height="{}"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"><p>{}</p></span></div></foreignObject></g></g>"#,
                     js(c.x),
                     js(c.y),
@@ -1059,20 +1896,44 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
                     js(lb.height),
                     lb.html
                 );
+                frags.push(frag);
+            }
+            _ if !edge_html => {
+                // `createText` hands back the bare text of an empty label and
+                // leaves its background group behind, next to it.
+                frags.push(format!(
+                    r#"<g class="edgeLabel"><g class="label" data-id="{}" transform="translate(0, 0)"><text y="-10.1" text-anchor="middle"><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"></tspan></text></g></g><g><rect class="background" style="stroke: none"></rect></g>"#,
+                    esc(&l.id)
+                ));
             }
             _ => {
+                let mut frag = String::new();
                 let _ = write!(
-                    out,
+                    frag,
                     r#"<g class="edgeLabel"><g class="label" data-id="{}" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g>"#,
                     esc(&l.id)
                 );
+                frags.push(frag);
             }
         }
         for (t, at_start) in [(&l.start_label, true), (&l.end_label, false)] {
             let Some((t, chars)) = t else { continue };
             let p = terminal_position(line, at_start);
+            if let Some(st) = &t.svg {
+                let (x, y, w, h) = text_bbox(st);
+                frags.push(format!(
+                    r#"<g class="edgeTerminals" transform="translate({}, {})"><g class="inner" transform="translate({}, {})"><g><rect class="background" style="stroke: none"></rect><text y="-10.1" text-anchor="middle">{}</text></g></g></g>"#,
+                    js(p.x),
+                    js(p.y),
+                    js(-(x + w / 2.0)),
+                    js(-(y + h / 2.0)),
+                    svg_text::tspans(st, true, "normal", None, None)
+                ));
+                continue;
+            }
+            let mut frag = String::new();
             let _ = write!(
-                out,
+                frag,
                 r#"<g class="edgeTerminals" transform="translate({}, {})"><g class="inner" transform="translate({}, {})"><foreignObject width="{}" height="{}" style="width: {}px; height: {}px;"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5;"><span class="edgeLabel"><p>{}</p></span></div></foreignObject></g></g>"#,
                 js(p.x),
                 js(p.y),
@@ -1084,34 +1945,69 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
                 js(t.height),
                 t.html
             );
+            frags.push(frag);
+        }
+        parts.push(frags);
+    }
+    if elk_layout {
+        for frag in parts.iter().flatten() {
+            out.push_str(frag);
+        }
+    } else {
+        // dagre inserts the labels of all links concurrently: each link adds
+        // one element per await, so they interleave round by round.
+        let rounds = parts.iter().map(Vec::len).max().unwrap_or(0);
+        for r in 0..rounds {
+            for frags in &parts {
+                if let Some(frag) = frags.get(r) {
+                    out.push_str(frag);
+                }
+            }
         }
     }
 
     // Nodes.
     out.push_str(r#"</g><g class="nodes">"#);
     for (i, (c, b)) in d.classes.iter().zip(&boxes).enumerate() {
-        write_class(&mut out, &id, c, b, i, geo.node_rects[i].center());
+        let slots = palette(&theme, "borderColorArray").len();
+        let color = color_theme(&theme).then(|| i % slots);
+        write_class(&mut out, &id, c, b, color, &ctx, geo.node_rects[i].center());
     }
-    let note_style = "fill:#fff5ad !important;stroke:#FACC15 !important";
+    let note_style = format!(
+        "fill:{} !important;stroke:{} !important",
+        ctx.note_bkg, ctx.note_border
+    );
     let note_label_style = "text-align:left !important;white-space:nowrap !important";
+    let hand_drawn = look == "handDrawn";
     for (k, (n, l)) in d.notes.iter().zip(&note_labels).enumerate() {
         let r = geo.node_rects[nc + k];
         let c = r.center();
         let _ = write!(
             out,
-            r#"<g class="node undefined" id="{id}-{}" data-look="neo" transform="translate({}, {})"><g class="basic label-container outer-path">"#,
+            r#"<g class="{} undefined" id="{id}-{}" data-look="{}" transform="translate({}, {})"><g class="basic label-container outer-path">"#,
+            if hand_drawn { "rough-node" } else { "node" },
             esc(&n.id),
+            esc(look),
             js(c.x),
             js(c.y)
         );
         let paint = Paint {
-            fill: NOTE_BKG.into(),
-            stroke: NOTE_BORDER.into(),
+            fill: ctx.note_bkg.clone(),
+            stroke: ctx.note_border.clone(),
             width: "1.3".into(),
             dash: "0 0".into(),
-            style: note_style.into(),
+            style: note_style.clone(),
+            bare: true,
         };
-        rough_rect(&mut out, -r.w / 2.0, -r.h / 2.0, r.w, r.h, &paint);
+        rough_rect(
+            &mut out,
+            -r.w / 2.0,
+            -r.h / 2.0,
+            r.w,
+            r.h,
+            &paint,
+            ctx.look == "handDrawn",
+        );
         let _ = write!(
             out,
             r#"</g><g class="label noteLabel" style="{note_label_style}" transform="translate({}, {})"><rect></rect><foreignObject width="{}" height="{}"><div style="text-align: center; {}" xmlns="http://www.w3.org/1999/xhtml"><span style="{note_label_style}" class="nodeLabel markdown-node-label"><p>{}</p></span></div></foreignObject></g></g>"#,
@@ -1148,10 +2044,24 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
         );
     }
     out.push_str("</g></g></g>");
+    // `insertLookDefs`.
+    let flood = if theme.name.contains("dark") {
+        "#FFFFFF"
+    } else {
+        "#000000"
+    };
     let _ = write!(
         out,
-        r##"<defs><filter id="{id}-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><defs><filter id="{id}-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs>"##
+        r##"<defs><filter id="{id}-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="{flood}"></feDropShadow></filter></defs><defs><filter id="{id}-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="{flood}"></feDropShadow></filter></defs>"##
     );
+    if theme.get("useGradient").truthy() {
+        let _ = write!(
+            out,
+            r#"<linearGradient id="{id}-gradient" gradientUnits="objectBoundingBox" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="{}" stop-opacity="1"></stop><stop offset="100%" stop-color="{}" stop-opacity="1"></stop></linearGradient>"#,
+            esc(&theme.s("gradientStart")),
+            esc(&theme.s("gradientStop"))
+        );
+    }
     if let Some(t) = title {
         let _ = write!(
             out,

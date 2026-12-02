@@ -147,22 +147,34 @@ pub(crate) fn base64(data: &[u8]) -> String {
 
 /// Lays out the graph and routes its links.
 pub(crate) fn geometry(g: &Graph) -> Geometry {
-    geometry_impl(g, None, false)
+    geometry_impl(g, None, false, false)
 }
 
 /// [`geometry`], with `cluster_rank_sep` as the layer gap inside a cluster
 /// (see [`layout::layout_with`]).
 pub(crate) fn geometry_with(g: &Graph, cluster_rank_sep: Option<f64>) -> Geometry {
-    geometry_impl(g, cluster_rank_sep, false)
+    geometry_impl(g, cluster_rank_sep, false, false)
 }
 
 /// Like [`geometry`], with link labels sized as ELK sizes Mermaid's: their
 /// exact size along the ranks, the next whole pixel across them.
 pub(crate) fn geometry_exact_labels(g: &Graph) -> Geometry {
-    geometry_impl(g, None, true)
+    geometry_impl(g, None, true, false)
 }
 
-fn geometry_impl(g: &Graph, cluster_rank_sep: Option<f64>, exact_labels: bool) -> Geometry {
+/// Like [`geometry_exact_labels`], with each node also placed across its
+/// rank the way ELK's `placeNodesHorizontally` does: nodes thinner than
+/// their rank lean towards the side most of their links leave from.
+pub(crate) fn geometry_port_aligned(g: &Graph) -> Geometry {
+    geometry_impl(g, None, true, true)
+}
+
+fn geometry_impl(
+    g: &Graph,
+    cluster_rank_sep: Option<f64>,
+    exact_labels: bool,
+    align: bool,
+) -> Geometry {
     let sp = g.spacing;
     let dir = g.dir;
     let horizontal = dir.is_horizontal();
@@ -300,6 +312,37 @@ fn geometry_impl(g: &Graph, cluster_rank_sep: Option<f64>, exact_labels: bool) -
         .zip(&lnodes)
         .map(|(c, n)| Rect::around(*c, n.width, n.height))
         .collect();
+    let mut node_box = node_box;
+    if align {
+        // ELK aligns a node in its layer by the share of its ports with
+        // outgoing links: all outgoing leans on the next layer, all incoming
+        // on the previous one, none or balanced stays centered.
+        let mut ports = vec![(0usize, 0usize); node_box.len()];
+        for e in ledges.iter().filter(|e| !e.rank_only && e.from != e.to) {
+            let (a, b) = (lay.node_ranks[e.from], lay.node_ranks[e.to]);
+            if a == b {
+                continue;
+            }
+            let (out, inp) = if a < b {
+                (e.from, e.to)
+            } else {
+                (e.to, e.from)
+            };
+            ports[out].1 += 1;
+            ports[inp].0 += 1;
+        }
+        for (i, r) in node_box.iter_mut().enumerate() {
+            let (inp, out) = ports[i];
+            if inp + out == 0 {
+                continue;
+            }
+            let ratio = out as f64 / (inp + out) as f64;
+            let Some(&(top, bottom)) = lay.rank_bounds.get(lay.node_ranks[i]) else {
+                continue;
+            };
+            r.y = top + (bottom - top - r.h) * ratio;
+        }
+    }
     let mut cluster_box: Vec<Option<Rect>> = vec![None; g.clusters.len()];
     // Inner clusters first: a parent closes after its children.
     let mut order: Vec<usize> = (0..g.clusters.len()).collect();
@@ -452,7 +495,15 @@ fn geometry_impl(g: &Graph, cluster_rank_sep: Option<f64>, exact_labels: bool) -
         };
         let gap = usable / (k + 1.0);
         let step = |j: usize| {
-            if backwards {
+            if align {
+                // As Mermaid's ELK output measures: the ports' offsets from
+                // the far end, summed from the margin, taken off the width.
+                let mut from_end = PORT_MARGIN;
+                for _ in j..list.len() {
+                    from_end += gap;
+                }
+                r.w - from_end
+            } else if backwards {
                 let mut pos = r.w - PORT_MARGIN;
                 for _ in j..list.len() {
                     pos -= gap;
