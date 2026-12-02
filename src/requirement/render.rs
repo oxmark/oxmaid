@@ -1,486 +1,1496 @@
-use std::collections::BTreeMap;
-use std::fmt::Write;
+//! Requirement diagrams, drawn the way Mermaid 12.3's unified renderer does:
+//! `requirementRenderer.ts` hands `requirementDb.getData()` to
+//! `rendering-util/render.ts`, which inserts the markers, measures every
+//! `requirementBox` node and edge label, lays the graph out (ELK by default)
+//! and paints the edges; `setupViewPortForSVG` then sizes the SVG.
+//!
+//! The DOM follows Mermaid element by element and attribute by attribute.
+//! Node outlines are rough.js shapes (roughness 0 outside the hand-drawn
+//! look): their path data is drawn here without rough.js' random jitter.
 
 use crate::config::Value;
+use crate::doc;
+use crate::dom::{js_num, Dom, NodeId};
 use crate::elk::{self, End, GEdge, GNode, Geometry, Graph, Rect, Spacing};
-use crate::flowchart::neo::{parse_markdown, Seg};
 use crate::flowchart::Direction;
 use crate::layout::{self, LayoutConfig, LayoutEdge, LayoutNode, Point};
-use crate::purify;
-use crate::source::{decode_entity_markers, named_entity};
-use crate::svg::{esc, num, safe_css_value};
-use crate::text::{arial_width, layout_units, split_breaks, trebuchet_width, FontStyle};
+use crate::styles::{fill, stylesheet, user_styles, StyleOptions};
+use crate::text::{arial_width, layout_units, svg_text_height, svg_text_width, FontStyle, SvgFont};
+use crate::theme::{Theme, V};
 use crate::RenderOptions;
 
-use super::style::{number, Theme};
 use super::{NodeStyle, RelationshipType, Requirement};
 
-const NODE_PADDING: f64 = 20.0;
-const HEADING_GAP: f64 = 20.0;
+/// `requirementBox`: padding around the labels and gap below the name.
+const PADDING: f64 = 20.0;
+const GAP: f64 = 20.0;
+/// `setupViewPortForSVG` padding.
 const VIEW_PADDING: f64 = 8.0;
 
-struct Label {
-    lines: Vec<Vec<(String, FontStyle)>>,
-    size: f64,
-    line_height: f64,
-    width: f64,
-    height: f64,
+/// Mermaid's `requirement/styles.js`, without the color palette rules that
+/// `genColor` prepends.
+const STYLES: &str = r#"
+  marker {
+    fill: ${options.relationColor};
+    stroke: ${options.relationColor};
+  }
+
+  marker.cross {
+    stroke: ${options.lineColor};
+  }
+
+  svg {
+    font-family: ${options.fontFamily};
+    font-size: ${options.fontSize};
+  }
+
+  .reqBox {
+    fill: ${options.requirementBackground};
+    fill-opacity: 1.0;
+    stroke: ${options.requirementBorderColor};
+    stroke-width: ${options.requirementBorderSize};
+  }
+
+  .reqTitle, .reqLabel{
+    fill:  ${options.requirementTextColor};
+  }
+  .reqLabelBox {
+    fill: ${options.relationLabelBackground};
+    fill-opacity: 1.0;
+  }
+
+  .req-title-line {
+    stroke: ${options.requirementBorderColor};
+    stroke-width: ${options.requirementBorderSize};
+  }
+  .relationshipLine {
+    stroke: ${options.relationColor};
+    stroke-width: ${look === 'neo' ? options.strokeWidth : '1px'};
+  }
+  .relationshipLabel {
+    fill: ${options.relationLabelColor};
+  }
+    .edgeLabel {
+    background-color: ${options.edgeLabelBackground};
+  }
+  .edgeLabel .label rect {
+    fill: ${options.edgeLabelBackground};
+  }
+  .edgeLabel .label text {
+    fill: ${options.relationLabelColor};
+  }
+  .divider {
+    stroke: ${options.nodeBorder};
+    stroke-width: 1;
+  }
+  .label {
+    font-family: ${options.fontFamily};
+    color: ${options.nodeTextColor || options.textColor};
+  }
+  .label text,span {
+    fill: ${options.nodeTextColor || options.textColor};
+    color: ${options.nodeTextColor || options.textColor};
+  }
+  .labelBkg {
+    background-color: ${requirementEdgeLabelBackground ?? options.edgeLabelBackground};
+  }
+
+"#;
+
+/// One rule pair of `genColor`.
+const COLOR_RULES: &str = r#"
+
+    [data-look="${look}"][data-color-id="color-${i}"].node path {
+    stroke: ${borderColor};
+    ${fill}
+    }
+
+    [data-look="${look}"][data-color-id="color-${i}"].node  rect {
+    stroke: ${borderColor};
+    ${fill}
+     }
+    "#;
+
+fn palette(theme: &Theme, name: &str) -> Vec<String> {
+    match theme.get(name) {
+        V::Arr(items) => items.iter().map(V::to_js_string).collect(),
+        _ => Vec::new(),
+    }
 }
 
-impl Label {
-    fn new(raw: &str, size: f64, font: &str, bold: bool, markup: bool) -> Self {
-        let mut lines = vec![Vec::new()];
-        let text = if markup {
-            plain_label(raw)
+fn diagram_css(theme: &Theme, o: &StyleOptions, look: &str) -> String {
+    let border = palette(theme, "borderColorArray");
+    let bkg = palette(theme, "bkgColorArray");
+    let mut colors = String::new();
+    let color_theme = matches!(theme.name.as_str(), "redux-color" | "redux-dark-color");
+    if color_theme && !border.is_empty() {
+        let safe_look = if !look.is_empty()
+            && look
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        {
+            look
         } else {
-            raw.to_owned()
+            "classic"
         };
-        for seg in parse_markdown(&text) {
-            match seg {
-                Seg::Break => lines.push(Vec::new()),
-                Seg::Text(text, style) => lines.last_mut().expect("at least one line").push((
-                    text,
-                    if bold && style == FontStyle::Regular {
-                        FontStyle::Bold
-                    } else {
-                        style
-                    },
-                )),
-                Seg::Tag(_) => {}
+        for (i, border_color) in border.iter().enumerate() {
+            let fill_decl = if bkg.is_empty() {
+                String::new()
+            } else {
+                format!("fill: {};", bkg[i % bkg.len()])
+            };
+            colors.push_str(&crate::styles::fill_with(COLOR_RULES, &mut |e| match e {
+                "look" => safe_look.to_string(),
+                "i" => i.to_string(),
+                "borderColor" => border_color.clone(),
+                "fill" => fill_decl.clone(),
+                e => panic!("requirement color rule {e}"),
+            }));
+        }
+    }
+    let rules = fill(STYLES, o, &mut |e| match e {
+        "look === 'neo' ? options.strokeWidth : '1px'" => {
+            if look == "neo" {
+                theme.s("strokeWidth")
+            } else {
+                "1px".into()
             }
         }
-        let trebuchet = font.to_ascii_lowercase().contains("trebuchet ms");
-        let width = lines
+        "options.nodeTextColor || options.textColor" => {
+            let v = theme.get("nodeTextColor");
+            if v.truthy() {
+                v.to_js_string()
+            } else {
+                theme.s("textColor")
+            }
+        }
+        "requirementEdgeLabelBackground ?? options.edgeLabelBackground" => {
+            let v = theme.get("requirementEdgeLabelBackground");
+            if v.is_nullish() {
+                theme.s("edgeLabelBackground")
+            } else {
+                v.to_js_string()
+            }
+        }
+        e => panic!("requirement style {e}"),
+    });
+    format!("\n  {colors}{rules}")
+}
+
+// ---------------------------------------------------------------------------
+// Styles
+
+/// Mermaid's `styles2Map`: keys in first-seen order, last value wins.
+fn styles_map(styles: &[String]) -> Vec<(String, String)> {
+    let mut map: Vec<(String, String)> = Vec::new();
+    // Values that could load content or break out of the attribute are
+    // dropped.
+    let safe = |s: &&String| {
+        s.split(':')
+            .nth(1)
+            .map_or(true, |v| crate::svg::safe_css_value(v).is_some())
+    };
+    for style in styles.iter().filter(safe) {
+        let mut parts = style.split(':');
+        let key = parts.next().unwrap_or("").trim().to_string();
+        let value = parts.next().map(|v| v.trim().to_string());
+        let value = value.unwrap_or_else(|| "undefined".into());
+        match map.iter_mut().find(|(k, _)| *k == key) {
+            Some(slot) => slot.1 = value,
+            None => map.push((key, value)),
+        }
+    }
+    map
+}
+
+fn is_label_style(key: &str) -> bool {
+    matches!(
+        key,
+        "color"
+            | "font-size"
+            | "font-family"
+            | "font-weight"
+            | "font-style"
+            | "text-decoration"
+            | "text-align"
+            | "text-transform"
+            | "line-height"
+            | "letter-spacing"
+            | "word-spacing"
+            | "text-shadow"
+            | "text-overflow"
+            | "white-space"
+            | "word-wrap"
+            | "word-break"
+            | "overflow-wrap"
+            | "hyphens"
+    )
+}
+
+/// Mermaid's `styles2String`: label and node styles.
+fn styles_to_string(map: &[(String, String)]) -> (String, String) {
+    let mut label = Vec::new();
+    let mut node = Vec::new();
+    for (k, v) in map {
+        let decl = format!("{k}:{v} !important");
+        if is_label_style(k) {
+            label.push(decl);
+        } else {
+            node.push(decl);
+        }
+    }
+    (label.join(";"), node.join(";"))
+}
+
+/// An inline style as Chromium's CSS object model serializes it once set
+/// with `style="..."`: declarations parsed, the last of each property kept,
+/// normal ones before `!important` ones, hex colors as `rgb()`.
+fn cssom_declarations(style: &str) -> Vec<(String, String, bool)> {
+    let mut decls: Vec<(String, String, bool)> = Vec::new();
+    for raw in style.split(';') {
+        let Some((k, v)) = raw.split_once(':') else {
+            continue;
+        };
+        let k = k.trim().to_ascii_lowercase();
+        let mut v = v.trim().to_string();
+        if k.is_empty() || v.is_empty() {
+            continue;
+        }
+        let important = match v.to_ascii_lowercase().rfind("!important") {
+            Some(i) if v[i..].trim().len() == "!important".len() => {
+                v.truncate(i);
+                v = v.trim().to_string();
+                true
+            }
+            _ => false,
+        };
+        if v.is_empty() {
+            continue;
+        }
+        let v = if v.starts_with('#') {
+            crate::dom::normalize_color(&v).unwrap_or(v)
+        } else {
+            v
+        };
+        decls.push((k, v, important));
+    }
+    // Important declarations win over normal ones of the same property.
+    let mut out: Vec<(String, String, bool)> = Vec::new();
+    for important in [false, true] {
+        let mut kept: Vec<(String, String, bool)> = Vec::new();
+        for (i, d) in decls.iter().enumerate() {
+            if d.2 != important {
+                continue;
+            }
+            let later = decls[i + 1..]
+                .iter()
+                .any(|e| e.0 == d.0 && (e.2 == important || (!important && e.2)));
+            let overridden = !important && decls.iter().any(|e| e.0 == d.0 && e.2);
+            if !later && !overridden {
+                kept.push(d.clone());
+            }
+        }
+        out.extend(kept);
+    }
+    out
+}
+
+fn css_text(decls: &[(String, String, bool)]) -> String {
+    decls
+        .iter()
+        .map(|(k, v, imp)| {
+            if *imp {
+                format!("{k}: {v} !important;")
+            } else {
+                format!("{k}: {v};")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+// ---------------------------------------------------------------------------
+// Text
+
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Normal,
+    Strong,
+    Em,
+}
+
+/// Inline markdown runs of one line (the subset of `marked` the labels use).
+fn markdown_runs(text: &str) -> Vec<(String, Kind)> {
+    fn parse(s: &[char], kind: Kind, out: &mut Vec<(String, Kind)>) {
+        let mut buf = String::new();
+        let mut i = 0;
+        while i < s.len() {
+            let c = s[i];
+            if c == '\\' && i + 1 < s.len() && s[i + 1].is_ascii_punctuation() {
+                buf.push(s[i + 1]);
+                i += 2;
+                continue;
+            }
+            if c == '*' || c == '_' {
+                let double = i + 1 < s.len() && s[i + 1] == c;
+                let len = if double { 2 } else { 1 };
+                let left_ok = c == '*' || i == 0 || !(s[i - 1].is_alphanumeric());
+                let next = s.get(i + len).copied();
+                if left_ok && next.is_some_and(|n| !n.is_whitespace()) {
+                    // Find the closing delimiter.
+                    let mut j = i + len;
+                    let mut found = None;
+                    while j + len <= s.len() {
+                        if s[j] == c
+                            && (len == 1 || s.get(j + 1) == Some(&c))
+                            && (len == 2 || s.get(j + 1) != Some(&c))
+                            && j > i + len
+                            && !s[j - 1].is_whitespace()
+                            && (c == '*' || j + len >= s.len() || !s[j + len].is_alphanumeric())
+                        {
+                            found = Some(j);
+                            break;
+                        }
+                        j += 1;
+                    }
+                    if let Some(j) = found {
+                        if !buf.is_empty() {
+                            out.push((std::mem::take(&mut buf), kind));
+                        }
+                        let inner_kind = if double { Kind::Strong } else { Kind::Em };
+                        parse(&s[i + len..j], inner_kind, out);
+                        i = j + len;
+                        continue;
+                    }
+                }
+            }
+            buf.push(c);
+            i += 1;
+        }
+        if !buf.is_empty() {
+            out.push((buf, kind));
+        }
+    }
+    let chars: Vec<char> = text.trim().chars().collect();
+    let mut out = Vec::new();
+    parse(&chars, Kind::Normal, &mut out);
+    out
+}
+
+/// Decodes the HTML entities a label's text may carry, as `innerHTML` does.
+fn decode_html(s: &str) -> String {
+    let decoded = crate::source::decode_entity_markers(s);
+    let mut out = String::new();
+    let mut rest: &str = &decoded;
+    while let Some(i) = rest.find('&') {
+        out.push_str(&rest[..i]);
+        let tail = &rest[i + 1..];
+        let end = tail.find(';').filter(|&e| e <= 32);
+        let entity = end.map(|e| &tail[..e]);
+        let c = entity.and_then(|e| {
+            if let Some(num) = e.strip_prefix('#') {
+                let v = match num.strip_prefix(['x', 'X']) {
+                    Some(hex) => u32::from_str_radix(hex, 16).ok(),
+                    None => num.parse().ok(),
+                };
+                v.and_then(char::from_u32)
+            } else {
+                crate::source::named_entity(e)
+            }
+        });
+        match (c, end) {
+            (Some(c), Some(e)) => {
+                out.push(c);
+                rest = &tail[e + 1..];
+            }
+            _ => {
+                out.push('&');
+                rest = tail;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+fn escape_text(s: &str) -> String {
+    let mut out = String::new();
+    crate::dom::escape_text(s, &mut out);
+    out
+}
+
+/// A label's content: inline runs of decoded text.
+struct Content {
+    lines: Vec<Vec<(String, Kind)>>,
+}
+
+/// A label's text as Mermaid shows it: line breaks split, HTML sanitized like
+/// DOMPurify does and its tags dropped (bold and italic kept as markdown).
+fn clean_label(raw: &str) -> String {
+    let decoded = crate::source::decode_entity_markers(raw);
+    let split = crate::text::split_breaks(&decoded).join("\n");
+    let cleaned = crate::purify::sanitize(&split);
+    let mut text = String::new();
+    let mut rest = cleaned.as_str();
+    while let Some(i) = rest.find('<') {
+        text.push_str(&rest[..i]);
+        let tag = &rest[i + 1..];
+        match tag.split_once('>') {
+            Some((name, tail))
+                if name
+                    .trim_start_matches('/')
+                    .starts_with(|c: char| c.is_ascii_alphabetic()) =>
+            {
+                let name = name.split_whitespace().next().unwrap_or("");
+                match name {
+                    "i" | "/i" | "em" | "/em" => text.push('*'),
+                    "b" | "/b" | "strong" | "/strong" => text.push_str("**"),
+                    _ => {}
+                }
+                rest = tail;
+            }
+            _ => {
+                text.push('<');
+                rest = tag;
+            }
+        }
+    }
+    text.push_str(rest);
+    text
+}
+
+impl Content {
+    fn new(input: &str) -> Self {
+        let lines = clean_label(input)
+            .split('\n')
+            .map(|line| {
+                markdown_runs(line)
+                    .into_iter()
+                    .map(|(t, k)| (decode_html(&t), k))
+                    .collect()
+            })
+            .collect();
+        Self { lines }
+    }
+
+    fn line_count(&self) -> usize {
+        self.lines.len().max(1)
+    }
+
+    /// `markdownToHTML`, as the span's `innerHTML` serializes it.
+    fn html(&self) -> String {
+        if self.lines.iter().all(Vec::is_empty) {
+            return String::new();
+        }
+        let mut out = String::from("<p>");
+        for (i, line) in self.lines.iter().enumerate() {
+            if i > 0 {
+                out.push_str("<br/>");
+            }
+            for (text, kind) in line {
+                let t = escape_text(text);
+                match kind {
+                    Kind::Normal => out.push_str(&t),
+                    Kind::Strong => out.push_str(&format!("<strong>{t}</strong>")),
+                    Kind::Em => out.push_str(&format!("<em>{t}</em>")),
+                }
+            }
+        }
+        out.push_str("</p>");
+        out
+    }
+
+    /// `markdownToLines`: the words of each line.
+    fn words(&self) -> Vec<Vec<(String, Kind)>> {
+        self.lines
+            .iter()
+            .map(|line| {
+                let mut words = Vec::new();
+                for (text, kind) in line {
+                    for w in text.split(' ') {
+                        if !w.is_empty() {
+                            words.push((w.to_string(), *kind));
+                        }
+                    }
+                }
+                words
+            })
+            .collect()
+    }
+
+    fn width(&self, size: f64, bold: bool) -> f64 {
+        self.lines
             .iter()
             .map(|line| {
                 line.iter()
-                    .map(|(text, font_style)| {
-                        if trebuchet && *font_style == FontStyle::Regular {
-                            trebuchet_width(text, size)
-                        } else {
-                            arial_width(text, size, *font_style)
-                        }
+                    .map(|(t, k)| {
+                        let style = match k {
+                            Kind::Strong => FontStyle::Bold,
+                            Kind::Em if !bold => FontStyle::Italic,
+                            _ if bold => FontStyle::Bold,
+                            _ => FontStyle::Regular,
+                        };
+                        // Each inline box is laid out in whole layout units.
+                        layout_units(arial_width(t, size, style))
                     })
                     .sum::<f64>()
             })
-            .fold(0.0, f64::max);
-        let line_height = size * 1.5;
-        let height = lines.len() as f64 * line_height;
-        Self {
-            lines,
-            size,
-            line_height,
-            width: layout_units(width),
-            height,
-        }
+            .fold(0.0, f64::max)
     }
 
-    fn draw(&self, svg: &mut String, x: f64, y: f64, center: bool, color: &str, html: bool) {
-        if html {
-            let alignment = if center { "center" } else { "left" };
-            let _ = write!(
-                svg,
-                r#"<foreignObject x="{}" y="{}" width="{}" height="{}"><div xmlns="http://www.w3.org/1999/xhtml" style="line-height:1.5;text-align:{alignment};white-space:nowrap;color:{color};font-size:{}px"><span class="nodeLabel markdown-node-label">"#,
-                num(x),
-                num(y),
-                num(self.width.max(1.0)),
-                num(self.height),
-                num(self.size)
-            );
-            for (i, line) in self.lines.iter().enumerate() {
-                if i != 0 {
-                    svg.push_str("<br/>");
-                }
-                for (text, style) in line {
-                    match style {
-                        FontStyle::Regular => {
-                            let _ = write!(svg, "{}", esc(text));
-                        }
-                        FontStyle::Bold => {
-                            let _ = write!(svg, "<strong>{}</strong>", esc(text));
-                        }
-                        FontStyle::Italic => {
-                            let _ = write!(svg, "<em>{}</em>", esc(text));
-                        }
-                    }
-                }
-            }
-            svg.push_str("</span></div></foreignObject>");
-            return;
-        }
-        let (x, anchor) = if center {
-            (x + self.width / 2.0, "middle")
-        } else {
-            (x, "start")
+    fn svg_width(&self, size: f64, bold: bool) -> f64 {
+        self.words()
+            .iter()
+            .map(|words| svg_line_width(words, size, bold))
+            .fold(0.0, f64::max)
+    }
+}
+
+/// `getBBox().width` of an SVG text line: one tspan per word, each advanced
+/// in whole layout units, glyph ink included.
+fn svg_line_width(words: &[(String, Kind)], size: f64, bold: bool) -> f64 {
+    let (mut x, mut right) = (0.0_f64, 0.0_f64);
+    for (i, (w, kind)) in words.iter().cloned().enumerate() {
+        let chunk = if i == 0 { w } else { format!(" {w}") };
+        let style = match kind {
+            Kind::Strong => FontStyle::Bold,
+            _ if bold => FontStyle::Bold,
+            Kind::Em => FontStyle::Italic,
+            Kind::Normal => FontStyle::Regular,
         };
-        for (i, line) in self.lines.iter().enumerate() {
-            let _ = write!(
-                svg,
-                r#"<text x="{}" y="{}" fill="{color}" text-anchor="{anchor}" dominant-baseline="central" font-size="{}">"#,
-                num(x),
-                num(y + self.line_height * (i as f64 + 0.5)),
-                num(self.size)
-            );
-            for (text, style) in line {
-                let extra = match style {
-                    FontStyle::Regular => "",
-                    FontStyle::Bold => r#" font-weight="bold""#,
-                    FontStyle::Italic => r#" font-style="italic""#,
-                };
-                let _ = write!(svg, "<tspan{extra}>{}</tspan>", esc(text));
+        let ink = match style {
+            FontStyle::Regular => crate::text::arial_bbox_width(&chunk, size),
+            FontStyle::Bold | FontStyle::Italic => styled_bbox_width(&chunk, size, style),
+        };
+        right = right.max(x + ink);
+        x += layout_units(arial_width(&chunk, size, style));
+    }
+    right.max(x)
+}
+
+/// `crate::text::arial_bbox_width` for Arial Bold or Italic.
+fn styled_bbox_width(line: &str, size: f64, style: FontStyle) -> f64 {
+    use crate::font_metrics as m;
+    let (advances, kerning, extents) = match style {
+        FontStyle::Italic => (
+            &m::ITALIC_ADVANCE,
+            &m::ITALIC_KERN[..],
+            &super::ink::ITALIC_HEXTENT,
+        ),
+        _ => (
+            &m::BOLD_ADVANCE,
+            &m::BOLD_KERN[..],
+            &super::ink::BOLD_HEXTENT,
+        ),
+    };
+    let px = size / 2048.0;
+    let (mut units, mut left, mut right) = (0.0_f64, 0.0_f64, 0.0_f64);
+    let mut prev: Option<char> = None;
+    for c in line.chars() {
+        let code = c as u32;
+        if let Some(p) = prev {
+            if let (Ok(a), Ok(b)) = (u8::try_from(p as u32), u8::try_from(code)) {
+                if let Ok(i) = kerning.binary_search_by(|k| (k.0, k.1).cmp(&(a, b))) {
+                    units += f64::from(kerning[i].2);
+                }
             }
-            svg.push_str("</text>");
+        }
+        let i = code.checked_sub(m::FIRST).map(|i| i as usize);
+        let (advance, (x0, x1)) = match i.filter(|&i| i < advances.len()) {
+            Some(i) => (f64::from(advances[i]), extents[i]),
+            None if code >= 0x2E80 => (2048.0, (0, 0)),
+            None => (1139.0, (0, 0)),
+        };
+        if x0 != x1 {
+            let o = units * px;
+            left = left.min(o + (f64::from(x0) * px).floor());
+            right = right.max(o + (f64::from(x1) * px).ceil());
+        }
+        units += advance;
+        prev = Some(c);
+    }
+    layout_units(units * px).max(right) - left
+}
+
+/// The text box `getBBox` gives an SVG label line: its top and height.
+fn svg_text_box(size: f64, line: &str) -> (f64, f64) {
+    let line = if line.is_empty() { "\u{200b}" } else { line };
+    let h = svg_text_height(line, size, SvgFont::Arial);
+    // The baseline sits at 1em.
+    let ascent = (1854.0 * size / 2048.0).round();
+    (size - ascent, h)
+}
+
+/// Centred text (edge labels) measures a hair lower in Chromium.
+const CENTERED_TEXT_SHIFT: f64 = 1.0 / 1_048_576.0;
+
+struct Ctx<'a> {
+    theme: &'a Theme,
+    /// Font size of the diagram's text, from the theme.
+    size: f64,
+    /// `config.fontSize`, which `calculateTextWidth` measures with.
+    measure_size: f64,
+    html: bool,
+    edge_html: bool,
+    elk: bool,
+    look: &'a str,
+}
+
+/// Mermaid's `calculateTextWidth` with the configuration's font. The default
+/// `fontFamily` ends with a semicolon, which makes the inline style invalid:
+/// the text falls back to the page's serif font.
+fn calculate_text_width(text: &str, size: f64) -> f64 {
+    if text.is_empty() {
+        return 0.0;
+    }
+    let lines = crate::text::split_breaks(text);
+    let measure = |font: SvgFont| {
+        let (mut w, mut h, mut lh) = (0.0_f64, 0.0, 0.0_f64);
+        for line in &lines {
+            let line = if line.is_empty() { "\u{200b}" } else { line };
+            let lw = match font {
+                SvgFont::Arial => crate::text::arial_bbox_width(line, size),
+                SvgFont::Times => svg_text_width(line, size, font),
+            };
+            w = w.max(lw).round();
+            let ch = svg_text_height(line, size, font).round();
+            h += ch;
+            lh = lh.max(ch).round();
+        }
+        (w, h, lh)
+    };
+    let sans = measure(SvgFont::Arial);
+    let own = measure(SvgFont::Times);
+    if sans.1 > own.1 && sans.0 > own.0 && sans.2 > own.2 {
+        sans.0
+    } else {
+        own.0
+    }
+}
+
+/// A node label from `addText`.
+struct NodeLabel {
+    input: String,
+    content: Content,
+    style: String,
+    center: bool,
+    width: f64,
+    height: f64,
+    y_offset: f64,
+    /// What `getBBox` sees of the label, from its top: offset and height.
+    ink: (f64, f64),
+}
+
+fn label_font(style: &str, base: f64) -> (f64, bool) {
+    let decls = cssom_declarations(style);
+    let mut size = base;
+    let mut bold = false;
+    for (k, v, _) in &decls {
+        match k.as_str() {
+            "font-size" => {
+                if let Ok(n) = v.trim_end_matches("px").trim().parse::<f64>() {
+                    if n > 0.0 {
+                        size = n;
+                    }
+                }
+            }
+            "font-weight" => {
+                bold = v == "bold" || v == "bolder" || v.parse::<f64>().is_ok_and(|w| w >= 600.0)
+            }
+            _ => {}
+        }
+    }
+    (size, bold)
+}
+
+impl NodeLabel {
+    fn new(ctx: &Ctx, input: &str, y_offset: f64, style: &str, center: bool) -> Self {
+        let content = Content::new(input);
+        let (size, bold) = label_font(style, ctx.size);
+        let (width, height, ink) = if ctx.html {
+            let h = size * 1.5 * content.line_count() as f64;
+            (layout_units(content.width(size, bold)), h, (0.0, h))
+        } else {
+            let (top, h) = content_text_box(&content, size);
+            (content.svg_width(size, bold), h + 6.0, (top, h))
+        };
+        Self {
+            input: input.to_string(),
+            content,
+            style: style.to_string(),
+            center,
+            width,
+            height,
+            y_offset,
+            ink,
         }
     }
 }
 
-fn plain_label(raw: &str) -> String {
-    let decoded = decode_entity_markers(raw);
-    let split = split_breaks(&decoded).join("\n");
-    let cleaned = purify::sanitize(&split);
-    let mut text = String::new();
-    let mut rest = cleaned.as_str();
-    while !rest.is_empty() {
-        if let Some(tag) = rest.strip_prefix('<') {
-            if let Some((name, tail)) = tag.split_once('>') {
-                let name = name.trim();
-                if name
-                    .trim_start_matches('/')
-                    .starts_with(|c: char| c.is_ascii_alphabetic())
-                {
-                    // Keep formatting as structured SVG/HTML markup, never user-supplied attributes.
-                    match name {
-                        "i" | "/i" | "em" | "/em" => text.push('*'),
-                        "b" | "/b" | "strong" | "/strong" => text.push_str("**"),
-                        _ => {}
-                    }
-                    rest = tail;
-                    continue;
-                }
+/// Appends `<g class="label">` with a node label, at `transform`.
+fn draw_node_label(dom: &mut Dom, parent: NodeId, ctx: &Ctx, l: &NodeLabel, transform: String) {
+    let g = dom.append(parent, "g");
+    dom.attr(g, "class", "label")
+        .attr(g, "style", l.style.clone())
+        .attr(g, "transform", transform);
+    if ctx.html {
+        let fo = dom.append(g, "foreignObject");
+        dom.num(fo, "width", l.width).num(fo, "height", l.height);
+        let mut decls = cssom_declarations(&l.style);
+        let max = calculate_text_width(&l.input, ctx.measure_size) + 50.0;
+        for (k, v) in [
+            ("display", "table-cell".to_string()),
+            ("white-space", "nowrap".into()),
+            ("line-height", "1.5".into()),
+            ("max-width", format!("{}px", js_num(max))),
+            (
+                "text-align",
+                if l.center { "center" } else { "left" }.to_string(),
+            ),
+        ] {
+            match decls.iter_mut().find(|d| d.0 == k) {
+                Some(slot) if slot.2 => {}
+                Some(slot) => slot.1 = v,
+                None => decls.push((k.to_string(), v, false)),
             }
         }
-        if let Some(ent) = rest.strip_prefix('&') {
-            let len = ent
-                .bytes()
-                .take(16)
-                .take_while(u8::is_ascii_alphanumeric)
-                .count();
-            if ent.as_bytes().get(len) == Some(&b';') {
-                if let Some(c) = named_entity(&ent[..len]) {
-                    text.push(c);
-                    rest = &ent[len + 1..];
-                    continue;
-                }
-            }
+        let div = dom.append(fo, "div");
+        let css = css_text(&decls);
+        if l.style.is_empty() {
+            dom.attr(div, "xmlns", "http://www.w3.org/1999/xhtml")
+                .attr(div, "style", css);
+        } else {
+            dom.attr(div, "style", css)
+                .attr(div, "xmlns", "http://www.w3.org/1999/xhtml");
         }
-        let c = rest.chars().next().expect("nonempty label");
-        text.push(c);
-        rest = &rest[c.len_utf8()..];
+        let span = dom.append(div, "span");
+        if !l.style.is_empty() {
+            dom.attr(span, "style", l.style.clone());
+        }
+        dom.attr(span, "class", "nodeLabel markdown-node-label");
+        dom.append_raw(span, l.content.html());
+    } else {
+        let lg = dom.append(g, "g");
+        let rect = dom.append(lg, "rect");
+        dom.attr(rect, "class", "background")
+            .attr(rect, "style", "stroke: none");
+        let text = dom.append(lg, "text");
+        let text_style = node_text_style(&l.style);
+        dom.attr(text, "y", "-10.1").attr(text, "style", text_style);
+        svg_tspans(dom, text, &l.content, false, !l.center, &l.style);
     }
-    text
 }
+
+/// `createFormattedText`'s lines, then `requirementBox`'s restyling of the
+/// first one.
+fn svg_tspans(
+    dom: &mut Dom,
+    text: NodeId,
+    content: &Content,
+    middle: bool,
+    start: bool,
+    style: &str,
+) {
+    for (n, words) in content.words().iter().enumerate() {
+        let outer = dom.append(text, "tspan");
+        dom.attr(outer, "class", "text-outer-tspan row")
+            .attr(outer, "x", "0")
+            .attr(outer, "y", format!("{}em", js_num(n as f64 * 1.1 - 0.1)))
+            .attr(outer, "dy", "1.1em");
+        if middle {
+            dom.attr(outer, "text-anchor", "middle");
+        }
+        if start && n == 0 {
+            dom.attr(outer, "text-anchor", "start");
+        }
+        for (i, (w, kind)) in words.iter().enumerate() {
+            let t = dom.append(outer, "tspan");
+            dom.attr(
+                t,
+                "font-style",
+                if *kind == Kind::Em {
+                    "italic"
+                } else {
+                    "normal"
+                },
+            )
+            .attr(t, "class", "text-inner-tspan")
+            .attr(
+                t,
+                "font-weight",
+                if *kind == Kind::Strong {
+                    "bold"
+                } else {
+                    "normal"
+                },
+            );
+            if n == 0 && !style.is_empty() {
+                dom.attr(t, "style", style.to_string());
+            }
+            if n == 0 && start {
+                dom.attr(t, "text-anchor", "start");
+            }
+            dom.text(t, if i == 0 { w.clone() } else { format!(" {w}") });
+        }
+    }
+}
+
+/// The box `getBBox` gives a label's SVG text: top and height.
+fn content_text_box(content: &Content, size: f64) -> (f64, f64) {
+    let first: Vec<String> = content
+        .words()
+        .first()
+        .map(|w| w.iter().map(|w| w.0.clone()).collect())
+        .unwrap_or_default();
+    let (top, h) = svg_text_box(size, &first.join(" "));
+    (top, h + (content.line_count() - 1) as f64 * 1.1 * size)
+}
+
+/// `createText`'s style for an SVG node label's `<text>`.
+fn node_text_style(style: &str) -> String {
+    let mut s = style.to_string();
+    if s.contains("stroke:") {
+        s = s.replacen("stroke:", "lineColor:", 1);
+    }
+    let s = remove_decls(&s, "stroke:");
+    let s = remove_decls(&s, "stroke-width:");
+    let s = remove_decls(&s, "fill:");
+    s.replace("color:", "fill:")
+}
+
+/// `s.replace(/<prefix>[^;]+;?/g, '')`.
+fn remove_decls(s: &str, prefix: &str) -> String {
+    let mut out = String::new();
+    let mut rest = s;
+    while let Some(i) = rest.find(prefix) {
+        let after = &rest[i + prefix.len()..];
+        let len = after.find(';').unwrap_or(after.len());
+        if len == 0 {
+            out.push_str(&rest[..i + prefix.len()]);
+            rest = after;
+            continue;
+        }
+        out.push_str(&rest[..i]);
+        let skip = len + usize::from(after[len..].starts_with(';'));
+        rest = &after[skip..];
+    }
+    out.push_str(rest);
+    out
+}
+
+// ---------------------------------------------------------------------------
+// Nodes
 
 struct Node<'a> {
     name: &'a str,
     style: &'a NodeStyle,
-    labels: Vec<Label>,
-    color: &'a str,
-    fill: Option<&'a str>,
-    stroke: Option<&'a str>,
-    stroke_width: Option<&'a str>,
-    dash: Option<&'a str>,
-    dimensions: GNode,
+    labels: Vec<NodeLabel>,
+    type_height: f64,
+    name_height: f64,
+    accumulated: f64,
+    width: f64,
+    height: f64,
+    styles: Vec<(String, String)>,
+    node_styles: String,
 }
 
 impl<'a> Node<'a> {
-    fn new(
-        name: &'a str,
-        kind: &str,
-        body: Vec<String>,
-        style: &'a NodeStyle,
-        theme: &Theme<'a>,
-    ) -> Self {
-        let declarations: BTreeMap<_, _> = style
-            .declarations
-            .iter()
-            .filter_map(|raw| {
-                let (key, val) = raw.split_once(':')?;
-                Some((key.trim(), safe_css_value(val)?))
-            })
-            .collect();
-        let pick = |key| declarations.get(key).copied();
-        let bold = pick("font-weight").is_some_and(|weight| {
-            weight == "bold" || weight.parse::<u16>().is_ok_and(|value| value >= 600)
-        });
-        let size = pick("font-size")
-            .and_then(|size| size.trim_end_matches("px").parse::<f64>().ok())
-            .filter(|size| (1.0..=1000.0).contains(size))
-            .unwrap_or(theme.size);
-        let mut labels = Vec::with_capacity(body.len() + 2);
-        labels.push(Label::new(
-            &format!("<<{kind}>>"),
-            size,
-            theme.font,
-            bold,
-            false,
-        ));
-        labels.push(Label::new(name, size, theme.font, true, true));
-        labels.extend(
-            body.iter()
-                .map(|text| Label::new(text, size, theme.font, bold, true)),
+    fn new(ctx: &Ctx, name: &'a str, kind: &str, body: Vec<String>, style: &'a NodeStyle) -> Self {
+        let styles = styles_map(&style.declarations);
+        let (label_styles, node_styles) = styles_to_string(&styles);
+        let mut labels = Vec::new();
+        let add = |labels: &mut Vec<NodeLabel>, text: &str, y: f64, st: &str, center: bool| {
+            if text.is_empty() {
+                return 0.0;
+            }
+            let l = NodeLabel::new(ctx, text, y, st, center);
+            let h = l.height;
+            labels.push(l);
+            h
+        };
+        let type_height = add(
+            &mut labels,
+            &format!("&lt;&lt;{kind}&gt;&gt;"),
+            0.0,
+            &label_styles,
+            true,
         );
-        let w = labels.iter().map(|label| label.width).fold(0.0, f64::max) + NODE_PADDING;
-        let h = labels.iter().map(|label| label.height).sum::<f64>()
-            + NODE_PADDING
-            + if labels.len() > 2 { HEADING_GAP } else { 0.0 };
+        let mut acc = type_height;
+        let bold = format!("{label_styles}; font-weight: bold;");
+        let name_height = add(&mut labels, name, acc, &bold, true);
+        acc += name_height + GAP;
+        let center = !ctx.elk;
+        let n = body.len();
+        for (i, text) in body.iter().enumerate() {
+            let h = add(&mut labels, text, acc, &label_styles, center);
+            if i + 1 < n {
+                acc += h;
+            }
+        }
+        // `getBBox` of the labels: centred on x = 0, stacked from the first.
+        let width = labels.iter().map(|l| l.width).fold(0.0, f64::max);
+        let top = labels
+            .iter()
+            .map(|l| -l.height / 2.0 + l.y_offset + l.ink.0)
+            .fold(f64::INFINITY, f64::min);
+        let bottom = labels
+            .iter()
+            .map(|l| -l.height / 2.0 + l.y_offset + l.ink.0 + l.ink.1)
+            .fold(f64::NEG_INFINITY, f64::max);
+        let height = if labels.is_empty() { 0.0 } else { bottom - top };
         Self {
             name,
             style,
             labels,
-            color: pick("color").unwrap_or(theme.text),
-            fill: pick("fill"),
-            stroke: pick("stroke"),
-            stroke_width: pick("stroke-width"),
-            dash: pick("stroke-dasharray"),
-            dimensions: GNode {
-                w,
-                h,
-                cluster: None,
-            },
+            type_height,
+            name_height,
+            accumulated: acc,
+            width: width + PADDING,
+            height: height + PADDING,
+            styles,
+            node_styles,
         }
     }
 
-    fn draw(&self, svg: &mut String, rect: Rect, index: usize, context: &Context<'_>) {
-        let id = context.id;
-        let theme = context.theme;
-        let (base_fill, base_stroke, slot) = theme.colors(index);
-        let fill = self.fill.unwrap_or(base_fill);
-        let gradient = format!("url(#{id}-gradient)");
-        let stroke = if theme.gradient.is_some() && slot.is_none() {
-            &gradient
-        } else {
-            self.stroke.unwrap_or(base_stroke)
-        };
-        let base_width = if theme.look == "neo" {
-            theme.line_width
-        } else {
-            1.3
-        };
-        let formatted_width = num(base_width).to_string();
-        let stroke_width = self.stroke_width.unwrap_or(&formatted_width);
-        let classes = self.style.classes.join(" ");
-        let center = rect.center();
-        let group_class = if theme.look == "handDrawn" {
-            "rough-node"
-        } else {
-            "node"
-        };
-        let dom_name = esc(self.name);
-        let suffix = if context.names.get(self.name).copied() == Some(index) {
-            String::new()
-        } else {
-            format!("-{index}")
-        };
-        let _ = write!(
-            svg,
-            r#"<g class="{group_class} {}" id="{id}-{dom_name}{suffix}" data-look="{}" transform="translate({}, {})""#,
-            esc(&classes),
-            theme.look,
-            num(center.x),
-            num(center.y)
-        );
-        if let Some(slot) = slot {
-            let _ = write!(svg, r#" data-color-id="color-{slot}""#);
-        }
-        svg.push('>');
-        let x = -rect.w / 2.0;
-        let y = -rect.h / 2.0;
-        let dash = self.dash.unwrap_or("none");
-        let filter = if theme.look == "neo" && theme.redux {
-            format!(r#" filter="url(#{id}-drop-shadow)""#)
-        } else {
-            String::new()
-        };
-        svg.push_str(r#"<g class="basic label-container outer-path">"#);
-        if theme.look == "handDrawn" {
-            let hatch = format!("{id}-hatch-{index}");
-            let _ = write!(
-                svg,
-                r#"<defs><pattern id="{hatch}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-41)"><path d="M0,0L6,0.4" fill="none" stroke="{fill}" stroke-width="1.5"/></pattern></defs>"#
-            );
-            let _ = write!(
-                svg,
-                r#"<path d="M{},{} Q0,{} {},{} Q{},0 {},{} Q0,{} {},{} Q{},0 {},{}Z" fill="url(#{hatch})" stroke="{stroke}" stroke-width="{stroke_width}" stroke-dasharray="{dash}"/>"#,
-                num(x),
-                num(y),
-                num(y - 1.0),
-                num(-x),
-                num(y),
-                num(-x + 1.0),
-                num(-x),
-                num(-y),
-                num(-y + 0.7),
-                num(x),
-                num(-y),
-                num(x - 1.1),
-                num(x),
-                num(y)
-            );
-        } else {
-            let _ = write!(
-                svg,
-                r#"<rect x="{}" y="{}" width="{}" height="{}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}" stroke-dasharray="{dash}"{filter}/>"#,
-                num(x),
-                num(y),
-                num(rect.w),
-                num(rect.h)
-            );
-        }
-        svg.push_str("</g>");
-        let mut text_y = y + NODE_PADDING / 2.0;
-        for (i, label) in self.labels.iter().enumerate() {
-            if i == 2 {
-                let line_y = text_y + HEADING_GAP / 2.0;
-                let _ = write!(
-                    svg,
-                    r#"<path class="divider" d="M{},{}H{}" stroke="{}" stroke-width="{stroke_width}" fill="none"/>"#,
-                    num(x),
-                    num(line_y),
-                    num(-x),
-                    theme.border
-                );
-                text_y += HEADING_GAP;
+    fn get(&self, key: &str) -> Option<&str> {
+        self.styles
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v.as_str())
+    }
+}
+
+/// The `d` of a rough.js rectangle outline, without its jitter.
+fn rect_path(x: f64, y: f64, w: f64, h: f64) -> String {
+    format!(
+        "M{} {} L{} {} L{} {} L{} {} Z",
+        js_num(x),
+        js_num(y),
+        js_num(x + w),
+        js_num(y),
+        js_num(x + w),
+        js_num(y + h),
+        js_num(x),
+        js_num(y + h)
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_node(
+    dom: &mut Dom,
+    parent: NodeId,
+    ctx: &Ctx,
+    id: &str,
+    node: &Node,
+    index: usize,
+    center: Point,
+) {
+    let theme = ctx.theme;
+    let g = dom.append(parent, "g");
+    let hand = ctx.look == "handDrawn";
+    let classes = format!(
+        "{} {} ",
+        if hand { "rough-node" } else { "node" },
+        node.style.classes.join(" ")
+    );
+    dom.attr(g, "class", classes.trim_end().to_string()).attr(
+        g,
+        "id",
+        format!("{id}-{}", node.name),
+    );
+    let (w, h) = (node.width, node.height);
+    let (x, y) = (-w / 2.0, -h / 2.0);
+
+    // Outline.
+    let fill_color = node
+        .get("fill")
+        .filter(|v| !v.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| theme.s("mainBkg"));
+    let stroke_color = node
+        .get("stroke")
+        .filter(|v| !v.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| theme.s("nodeBorder"));
+    let stroke_width = node
+        .get("stroke-width")
+        .filter(|v| !v.is_empty())
+        .map(|v| v.replacen("px", "", 1))
+        .unwrap_or_else(|| "1.3".into());
+    let dash = match node.get("stroke-dasharray") {
+        None | Some("") => "0 0".to_string(),
+        Some(v) => {
+            let parts: Vec<f64> = v
+                .split_whitespace()
+                .map(|p| p.parse::<f64>().unwrap_or(0.0))
+                .collect();
+            match parts.len() {
+                1 => format!("{} {}", js_num(parts[0]), js_num(parts[0])),
+                _ => format!("{} {}", js_num(parts[0]), js_num(parts[1])),
             }
-            let align_center = i < 2 || !context.elk;
-            let label_x = if align_center {
-                -label.width / 2.0
-            } else {
-                x + NODE_PADDING / 2.0
-            };
-            svg.push_str(r#"<g class="label">"#);
-            label.draw(svg, label_x, text_y, align_center, self.color, context.html);
-            svg.push_str("</g>");
-            text_y += label.height;
         }
-        svg.push_str("</g>");
+    };
+    let border = palette(theme, "borderColorArray");
+    let paint_styles = !node.node_styles.is_empty()
+        && !hand
+        && (!theme.get("requirementEdgeLabelBackground").is_nullish() || !border.is_empty());
+    let outline = dom.append(g, "g");
+    let outline_d = rect_path(x, y, w, h);
+    let fill_path = dom.append(outline, "path");
+    dom.attr(fill_path, "d", outline_d.clone());
+    if hand {
+        dom.attr(fill_path, "stroke", fill_color.clone())
+            .attr(fill_path, "stroke-width", "1.5")
+            .attr(fill_path, "fill", "none")
+            .attr(fill_path, "stroke-dasharray", "0 0");
+    } else {
+        dom.attr(fill_path, "stroke", "none")
+            .attr(fill_path, "stroke-width", "0")
+            .attr(fill_path, "fill", fill_color.clone());
+    }
+    let mut painted = vec![fill_path];
+    let stroke_path = dom.append(outline, "path");
+    painted.push(stroke_path);
+    dom.attr(stroke_path, "d", outline_d)
+        .attr(stroke_path, "stroke", stroke_color.clone())
+        .attr(stroke_path, "stroke-width", stroke_width.clone())
+        .attr(stroke_path, "fill", "none")
+        .attr(stroke_path, "stroke-dasharray", dash.clone());
+    dom.attr(outline, "class", "basic label-container outer-path")
+        .attr(outline, "style", node.node_styles.clone());
+    if !border.is_empty() {
+        dom.attr(
+            g,
+            "data-color-id",
+            format!("color-{}", index % border.len()),
+        );
+    }
+
+    // Labels, moved now that the outline is centred.
+    for (i, l) in node.labels.iter().enumerate() {
+        let (tx, ty) = (-l.width / 2.0, -l.height / 2.0 + l.y_offset);
+        let new_y = ty - h / 2.0;
+        let new_x = if i < 2 { tx } else { x + PADDING / 2.0 };
+        draw_node_label(
+            dom,
+            g,
+            ctx,
+            l,
+            format!("translate({}, {})", js_num(new_x), js_num(new_y + PADDING)),
+        );
+    }
+
+    // Divider below the name.
+    if node.accumulated > node.type_height + node.name_height + GAP {
+        let line_y = y + node.type_height + node.name_height + GAP;
+        let divider = dom.append(g, "g");
+        if ctx.look == "neo" {
+            let d = format!(
+                "M{} {} L{} {} L{} {} L{} {} Z",
+                js_num(x),
+                js_num(line_y),
+                js_num(x + w),
+                js_num(line_y),
+                js_num(x + w),
+                js_num(line_y + 0.001),
+                js_num(x),
+                js_num(line_y + 0.001)
+            );
+            let f = dom.append(divider, "path");
+            dom.attr(f, "d", d.clone())
+                .attr(f, "stroke", "none")
+                .attr(f, "stroke-width", "0")
+                .attr(f, "fill", fill_color.clone())
+                .attr(f, "fill-rule", "evenodd");
+            let s = dom.append(divider, "path");
+            painted.extend([f, s]);
+            dom.attr(s, "d", d)
+                .attr(s, "stroke", stroke_color.clone())
+                .attr(s, "stroke-width", stroke_width.clone())
+                .attr(s, "fill", "none")
+                .attr(s, "stroke-dasharray", dash.clone());
+        } else {
+            let s = dom.append(divider, "path");
+            painted.push(s);
+            dom.attr(
+                s,
+                "d",
+                format!(
+                    "M{} {} L{} {}",
+                    js_num(x),
+                    js_num(line_y),
+                    js_num(x + w),
+                    js_num(line_y)
+                ),
+            )
+            .attr(s, "stroke", stroke_color.clone())
+            .attr(s, "stroke-width", stroke_width.clone())
+            .attr(s, "fill", "none")
+            .attr(s, "stroke-dasharray", dash.clone());
+        }
+        dom.attr(divider, "class", "divider");
+    }
+    if paint_styles {
+        for path in painted {
+            dom.attr(path, "style", node.node_styles.clone());
+        }
+    }
+    dom.attr(g, "data-look", ctx.look.to_string());
+    dom.attr(
+        g,
+        "transform",
+        format!("translate({}, {})", js_num(center.x), js_num(center.y)),
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Edge labels
+
+struct EdgeLabel {
+    content: Content,
+    width: f64,
+    height: f64,
+    /// SVG labels: the text's bounding box.
+    text_box: (f64, f64, f64, f64),
+}
+
+impl EdgeLabel {
+    fn new(ctx: &Ctx, input: &str) -> Self {
+        let content = Content::new(input);
+        let w = if ctx.edge_html {
+            layout_units(content.width(ctx.size, false))
+        } else {
+            content.svg_width(ctx.size, false)
+        };
+        if ctx.edge_html {
+            let height = ctx.size * 1.5 * content.line_count() as f64;
+            Self {
+                content,
+                width: w,
+                height,
+                text_box: (0.0, 0.0, w, 0.0),
+            }
+        } else {
+            let (top, h) = content_text_box(&content, ctx.size);
+            let (top, h) = (top + CENTERED_TEXT_SHIFT, h - CENTERED_TEXT_SHIFT);
+            Self {
+                content,
+                width: w + 4.0,
+                // The group's box, in single precision, loses one more step.
+                height: h + 4.0 - CENTERED_TEXT_SHIFT,
+                text_box: (-w / 2.0, top, w, h),
+            }
+        }
     }
 }
 
-struct Context<'a> {
-    id: &'a str,
-    theme: &'a Theme<'a>,
-    html: bool,
-    elk: bool,
-    names: BTreeMap<&'a str, usize>,
+fn draw_edge_label(dom: &mut Dom, parent: NodeId, ctx: &Ctx, l: &EdgeLabel, id: &str) -> NodeId {
+    let g = dom.append(parent, "g");
+    dom.attr(g, "class", "edgeLabel");
+    let label = dom.append(g, "g");
+    dom.attr(label, "class", "label")
+        .attr(label, "data-id", id.to_string());
+    if ctx.edge_html {
+        dom.attr(
+            label,
+            "transform",
+            format!(
+                "translate({}, {})",
+                js_num(-l.width / 2.0),
+                js_num(-l.height / 2.0)
+            ),
+        );
+        let fo = dom.append(label, "foreignObject");
+        dom.num(fo, "width", l.width).num(fo, "height", l.height);
+        let div = dom.append(fo, "div");
+        dom.attr(div, "xmlns", "http://www.w3.org/1999/xhtml")
+            .attr(div, "class", "labelBkg")
+            .attr(
+                div,
+                "style",
+                "display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;",
+            );
+        let span = dom.append(div, "span");
+        dom.attr(span, "class", "edgeLabel");
+        dom.append_raw(span, l.content.html());
+    } else {
+        let (bx, by, bw, bh) = l.text_box;
+        dom.attr(
+            label,
+            "transform",
+            format!(
+                "translate({}, {})",
+                js_num(-(bx + bw / 2.0)),
+                js_num(-(by + bh / 2.0))
+            ),
+        );
+        let lg = dom.append(label, "g");
+        let rect = dom.append(lg, "rect");
+        dom.attr(rect, "class", "background")
+            .attr(rect, "style", "")
+            .num(rect, "x", bx - 2.0)
+            .num(rect, "y", by - 2.0)
+            .num(rect, "width", bw + 4.0)
+            .num(rect, "height", bh + 4.0);
+        let text = dom.append(lg, "text");
+        dom.attr(text, "y", "-10.1")
+            .attr(text, "text-anchor", "middle")
+            .attr(text, "style", "");
+        svg_tspans(dom, text, &l.content, true, false, "");
+    }
+    g
 }
 
-/// Renders the requirement diagram to SVG.
+// ---------------------------------------------------------------------------
+// Edges
+
+/// Exact length of a quadratic Bézier curve.
+fn quad_length(a: Point, c: Point, b: Point) -> f64 {
+    let (ax, ay) = (a.x - 2.0 * c.x + b.x, a.y - 2.0 * c.y + b.y);
+    let (bx, by) = (2.0 * (c.x - a.x), 2.0 * (c.y - a.y));
+    let qa = 4.0 * (ax * ax + ay * ay);
+    let qb = 4.0 * (ax * bx + ay * by);
+    let qc = bx * bx + by * by;
+    if qa < 1e-12 {
+        return elk::dist(a, b);
+    }
+    let sabc = 2.0 * (qa + qb + qc).sqrt();
+    let a2 = qa.sqrt();
+    let a32 = 2.0 * qa * a2;
+    let c2 = 2.0 * qc.sqrt();
+    let ba = qb / a2;
+    let num = 2.0 * a2 + ba + sabc;
+    let den = ba + c2;
+    if den <= 0.0 || num <= 0.0 {
+        // Degenerate (collinear) control polygon.
+        return elk::dist(a, c) + elk::dist(c, b);
+    }
+    (a32 * sabc + a2 * qb * (sabc - c2) + (4.0 * qc * qa - qb * qb) * (num / den).ln())
+        / (4.0 * a32)
+}
+
+/// Length of `generateRoundedPath(points, 5)`.
+fn rounded_length(pts: &[Point]) -> f64 {
+    let mut len = 0.0;
+    let mut cur = match pts.first() {
+        Some(p) => *p,
+        None => return 0.0,
+    };
+    for i in 1..pts.len() {
+        let p = pts[i];
+        if i + 1 < pts.len() {
+            let (a, b) = (pts[i - 1], pts[i + 1]);
+            let (l1, l2) = (elk::dist(a, p), elk::dist(p, b));
+            if l1 >= 1e-5 && l2 >= 1e-5 {
+                let (nx1, ny1) = ((p.x - a.x) / l1, (p.y - a.y) / l1);
+                let (nx2, ny2) = ((b.x - p.x) / l2, (b.y - p.y) / l2);
+                let angle = (nx1 * nx2 + ny1 * ny2).clamp(-1.0, 1.0).acos();
+                if angle >= 1e-5 && (std::f64::consts::PI - angle).abs() >= 1e-5 {
+                    let cut = (5.0 / (angle / 2.0).sin()).min(l1 / 2.0).min(l2 / 2.0);
+                    let s = Point {
+                        x: p.x - nx1 * cut,
+                        y: p.y - ny1 * cut,
+                    };
+                    let e = Point {
+                        x: p.x + nx2 * cut,
+                        y: p.y + ny2 * cut,
+                    };
+                    len += elk::dist(cur, s) + quad_length(s, p, e);
+                    cur = e;
+                    continue;
+                }
+            }
+        }
+        len += elk::dist(cur, p);
+        cur = p;
+    }
+    len
+}
+
+/// `generateRoundedPath(points, 5)`.
+fn rounded_path(pts: &[Point]) -> String {
+    let mut d = String::new();
+    for (i, p) in pts.iter().enumerate() {
+        if i == 0 {
+            d.push_str(&format!("M{},{}", js_num(p.x), js_num(p.y)));
+            continue;
+        }
+        if i + 1 < pts.len() {
+            let (a, b) = (pts[i - 1], pts[i + 1]);
+            let (l1, l2) = (elk::dist(a, *p), elk::dist(*p, b));
+            if l1 >= 1e-5 && l2 >= 1e-5 {
+                let (nx1, ny1) = ((p.x - a.x) / l1, (p.y - a.y) / l1);
+                let (nx2, ny2) = ((b.x - p.x) / l2, (b.y - p.y) / l2);
+                let angle = (nx1 * nx2 + ny1 * ny2).clamp(-1.0, 1.0).acos();
+                if angle >= 1e-5 && (std::f64::consts::PI - angle).abs() >= 1e-5 {
+                    let cut = (5.0 / (angle / 2.0).sin()).min(l1 / 2.0).min(l2 / 2.0);
+                    d.push_str(&format!(
+                        "L{},{}Q{},{} {},{}",
+                        js_num(p.x - nx1 * cut),
+                        js_num(p.y - ny1 * cut),
+                        js_num(p.x),
+                        js_num(p.y),
+                        js_num(p.x + nx2 * cut),
+                        js_num(p.y + ny2 * cut)
+                    ));
+                    continue;
+                }
+            }
+        }
+        d.push_str(&format!("L{},{}", js_num(p.x), js_num(p.y)));
+    }
+    d
+}
+
+/// `getTotalLength()`: Chromium measures paths in single precision.
+fn total_length(len: f64) -> f64 {
+    f64::from(len as f32)
+}
+
+// ---------------------------------------------------------------------------
+
+/// Renders the requirement diagram to SVG, as Mermaid 12.3 does.
 pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
     let config = &diagram.config;
-    let theme = Theme::new(config);
-    let id = esc(&options.id_prefix);
-    let global = |key| config.raw.as_ref()?.get(key);
-    let state = |key: &str| config.lookup("state", key);
+    let raw = config.raw.as_ref();
+    let theme = Theme::resolve(config, "requirement");
+    let id = options.id_prefix.as_str();
+    let svg_id = format!("#{id}");
+    let look = config.look.clone().unwrap_or_else(|| "neo".into());
+    let look = look.as_str();
+    let style_options = StyleOptions {
+        theme: &theme,
+        look,
+        svg_id: &svg_id,
+    };
+    let css = stylesheet(
+        &style_options,
+        &diagram_css(&theme, &style_options, look),
+        &user_styles(config),
+    );
+    let global = |key: &str| raw.and_then(|r| r.get(key));
     let html = global("htmlLabels")
         .and_then(Value::as_bool)
+        .unwrap_or(true);
+    let edge_html = global("htmlLabels")
+        .and_then(Value::as_bool)
         .or_else(|| {
-            config
-                .lookup("flowchart", "htmlLabels")
+            raw.and_then(|r| r.path("flowchart.htmlLabels"))
                 .and_then(Value::as_bool)
         })
         .unwrap_or(true);
-    let elk = !matches!(
+    let elk_layout = !matches!(
         config.layout.as_deref(),
         Some("dagre" | "dagre-wrapper" | "dagre-d3")
     );
+    let size = font_size(&theme.get("fontSize")).unwrap_or(16.0);
+    let measure_size = global("fontSize")
+        .and_then(|v| match v {
+            Value::Num(n) => Some(*n),
+            Value::Str(s) => s.trim_end_matches("px").trim().parse().ok(),
+            _ => None,
+        })
+        .unwrap_or(16.0);
+    let ctx = Ctx {
+        theme: &theme,
+        size,
+        measure_size,
+        html,
+        edge_html,
+        elk: config.layout.as_deref().unwrap_or("elk") == "elk",
+        look,
+    };
+
+    // Nodes: requirements, then elements.
     let mut nodes = Vec::new();
     for node in &diagram.requirements {
         let mut body = Vec::with_capacity(4);
-        if let Some(value) = node.id.as_deref().filter(|v| !v.is_empty()) {
-            body.push(format!("ID: {value}"));
-        }
-        if let Some(value) = node.text.as_deref().filter(|v| !v.is_empty()) {
-            body.push(format!("Text: {value}"));
-        }
-        if let Some(risk) = node.risk {
-            body.push(format!("Risk: {}", risk.label()));
-        }
-        if let Some(method) = node.verification {
-            body.push(format!("Verification: {}", method.label()));
-        }
+        body.push(match node.id.as_deref().filter(|v| !v.is_empty()) {
+            Some(v) => format!("ID: {v}"),
+            None => String::new(),
+        });
+        body.push(match node.text.as_deref().filter(|v| !v.is_empty()) {
+            Some(v) => format!("Text: {v}"),
+            None => String::new(),
+        });
+        body.push(match node.risk {
+            Some(r) => format!("Risk: {}", r.label()),
+            None => String::new(),
+        });
+        body.push(match node.verification {
+            Some(m) => format!("Verification: {}", m.label()),
+            None => String::new(),
+        });
         nodes.push(Node::new(
+            &ctx,
             &node.name,
             node.kind.label(),
             body,
             &node.style,
-            &theme,
         ));
     }
     for node in &diagram.elements {
-        let mut body = Vec::with_capacity(2);
-        if let Some(value) = node.kind.as_deref().filter(|v| !v.is_empty()) {
-            body.push(format!("Type: {value}"));
-        }
-        if let Some(value) = node.doc_ref.as_deref().filter(|v| !v.is_empty()) {
-            body.push(format!("Doc Ref: {value}"));
-        }
-        nodes.push(Node::new(&node.name, "Element", body, &node.style, &theme));
+        let body = vec![
+            match node.kind.as_deref().filter(|v| !v.is_empty()) {
+                Some(v) => format!("Type: {v}"),
+                None => String::new(),
+            },
+            match node.doc_ref.as_deref().filter(|v| !v.is_empty()) {
+                Some(v) => format!("Doc Ref: {v}"),
+                None => String::new(),
+            },
+        ];
+        nodes.push(Node::new(&ctx, &node.name, "Element", body, &node.style));
     }
-    let mut names: BTreeMap<_, _> = BTreeMap::new();
-    for (i, node) in nodes.iter().enumerate() {
-        names.entry(node.name).or_insert(i);
+    let index_of = |name: &str| nodes.iter().position(|n| n.name == name);
+
+    // Edges.
+    struct EdgeData {
+        counter: usize,
+        from: usize,
+        to: usize,
+        kind: RelationshipType,
+        label: EdgeLabel,
     }
-    let context = Context {
-        id: &id,
-        theme: &theme,
-        html,
-        elk,
-        names,
-    };
-    let labels: Vec<Label> = diagram
-        .relationships
-        .iter()
-        .map(|edge| {
-            Label::new(
-                &format!("<<{}>>", edge.kind.label()),
-                theme.size,
-                theme.font,
-                false,
-                false,
-            )
-        })
-        .collect();
-    let dimensions: Vec<GNode> = nodes.iter().map(|node| node.dimensions).collect();
-    let edges: Vec<_> = diagram
+    let edges: Vec<EdgeData> = diagram
         .relationships
         .iter()
         .enumerate()
-        .filter_map(|(i, edge)| {
-            Some((
-                i,
-                GEdge {
-                    from: End::Node(*context.names.get(edge.source.as_str())?),
-                    to: End::Node(*context.names.get(edge.target.as_str())?),
-                    min_len: 1,
-                    label: Some((
-                        labels[i].width,
-                        if html {
-                            labels[i].height
-                        } else {
-                            (labels[i].height - 4.0).max(1.0)
-                        },
-                    )),
-                },
-            ))
+        .filter_map(|(counter, r)| {
+            Some(EdgeData {
+                counter,
+                from: index_of(&r.source)?,
+                to: index_of(&r.target)?,
+                kind: r.kind,
+                label: EdgeLabel::new(&ctx, &format!("&lt;&lt;{}&gt;&gt;", r.kind.label())),
+            })
         })
         .collect();
-    let layout_edges: Vec<GEdge> = edges.iter().map(|&(_, edge)| edge).collect();
-    let direction = diagram.direction;
-    let mut geometry = if elk {
-        elk::geometry(&Graph {
-            dir: direction,
-            nodes: &dimensions,
-            edges: &layout_edges,
+
+    // Layout.
+    let dims: Vec<GNode> = nodes
+        .iter()
+        .map(|n| GNode {
+            w: n.width,
+            h: n.height,
+            cluster: None,
+        })
+        .collect();
+    let gedges: Vec<GEdge> = edges
+        .iter()
+        .map(|e| GEdge {
+            from: End::Node(e.from),
+            to: End::Node(e.to),
+            min_len: 1,
+            label: Some((e.label.width, e.label.height)),
+        })
+        .collect();
+    let state = |key: &str| config.lookup("state", key);
+    let mut geometry = if elk_layout {
+        elk::geometry_exact_labels(&Graph {
+            dir: diagram.direction,
+            nodes: &dims,
+            edges: &gedges,
             clusters: &[],
             spacing: Spacing {
                 node: 40.0,
@@ -494,195 +1504,382 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
         })
     } else {
         dagre_geometry(
-            direction,
-            &dimensions,
-            &layout_edges,
+            diagram.direction,
+            &dims,
+            &gedges,
             number(state("nodeSpacing"), 50.0, 0.0),
             number(state("rankSpacing"), 50.0, 0.0),
         )
     };
-    for (j, &(_, edge)) in edges.iter().enumerate() {
+    for (j, e) in edges.iter().enumerate() {
         if geometry.label_rects[j].is_none() {
-            if let (Some((w, h)), Some(points)) = (edge.label, geometry.polylines[j].as_ref()) {
-                if let Some(&center) = points.get(points.len() / 2) {
-                    let rect = Rect::around(center, w, h);
-                    geometry.label_rects[j] = Some(rect);
-                    let (x0, y0, x1, y1) = geometry.bounds;
-                    geometry.bounds = (
-                        x0.min(rect.x),
-                        y0.min(rect.y),
-                        x1.max(rect.x + rect.w),
-                        y1.max(rect.y + rect.h),
-                    );
+            if let Some(points) = geometry.polylines[j].as_ref() {
+                if let Some(&c) = points.get(points.len() / 2) {
+                    geometry.label_rects[j] = Some(Rect::around(c, e.label.width, e.label.height));
                 }
             }
         }
     }
-    let (mut x0, mut y0, mut x1, y1) = geometry.bounds;
-    let title = diagram.title.as_deref().filter(|s| !s.is_empty());
-    let title_center = (x0 + x1) / 2.0;
-    let title_y = -number(state("titleTopMargin"), 25.0, 0.0);
-    if let Some(title) = title {
-        let title_label = Label::new(title, theme.size, theme.font, false, false);
-        x0 = x0.min(title_center - title_label.width / 2.0);
-        x1 = x1.max(title_center + title_label.width / 2.0);
-        y0 = y0.min(title_y - (theme.size * 0.92).round());
-    }
-    let width = num(x1 - x0 + 2.0 * VIEW_PADDING);
-    let height = num(y1 - y0 + 2.0 * VIEW_PADDING);
-    let mut svg = String::new();
-    let _ = write!(
-        svg,
-        r#"<svg id="{id}" xmlns="http://www.w3.org/2000/svg" class="requirementDiagram" viewBox="{} {} {width} {height}" role="graphics-document document" aria-roledescription="requirement" font-family="{}" font-size="{}""#,
-        num(x0 - VIEW_PADDING),
-        num(y0 - VIEW_PADDING),
-        esc(theme.font),
-        num(theme.size)
-    );
-    let use_max_width = state("useMaxWidth")
-        .or_else(|| config.lookup("requirement", "useMaxWidth"))
-        .and_then(Value::as_bool)
-        .unwrap_or(true);
-    if use_max_width {
-        let _ = write!(svg, r#" width="100%" style="max-width: {width}px;""#);
-    } else {
-        let _ = write!(svg, r#" width="{width}" height="{height}""#);
-    }
-    let acc_title = diagram.acc_title.as_deref().filter(|s| !s.is_empty());
-    let acc_descr = diagram.acc_descr.as_deref().filter(|s| !s.is_empty());
-    if acc_title.is_some() {
-        let _ = write!(svg, r#" aria-labelledby="chart-title-{id}""#);
-    }
-    if acc_descr.is_some() {
-        let _ = write!(svg, r#" aria-describedby="chart-desc-{id}""#);
-    }
-    svg.push('>');
-    if let Some(title) = acc_title {
-        let _ = write!(
-            svg,
-            r#"<title id="chart-title-{id}">{}</title>"#,
-            esc(&decode_entity_markers(title))
-        );
-    }
-    if let Some(description) = acc_descr {
-        let _ = write!(
-            svg,
-            r#"<desc id="chart-desc-{id}">{}</desc>"#,
-            esc(&decode_entity_markers(description))
-        );
-    }
-    let relation_width = if theme.look == "neo" {
-        theme.line_width
-    } else {
-        1.0
-    };
-    markers(&mut svg, &id, &theme, relation_width);
-    svg.push_str(r#"<g class="root"><g class="clusters"></g><g class="edges edgePaths">"#);
-    for (j, &(i, _)) in edges.iter().enumerate() {
-        let Some(points) = geometry.polylines[j].as_deref() else {
-            continue;
-        };
-        let edge = &diagram.relationships[i];
-        let contains = edge.kind == RelationshipType::Contains;
-        let dash = if contains {
-            ""
-        } else {
-            r#" stroke-dasharray="10,7""#
-        };
-        let pattern = if contains { "solid" } else { "dashed" };
-        let marker = if contains { "start" } else { "end" };
-        let symbol = if contains {
-            "containsStart"
-        } else {
-            "arrowEnd"
-        };
-        let _ = write!(
-            svg,
-            r#"<path d="{}" id="{id}-{}-{}-{i}" class="edge-thickness-normal edge-pattern-{pattern} relationshipLine" fill="none" stroke="{}" stroke-width="{}" data-edge="true" data-look="{}" marker-{marker}="url(#{id}_requirement-requirement_{symbol})"{dash}/>"#,
-            elk::rounded_path(points),
-            esc(&edge.source),
-            esc(&edge.target),
-            theme.relation,
-            num(relation_width),
-            theme.look
-        );
-    }
-    svg.push_str(r#"</g><g class="edgeLabels">"#);
-    for (j, &(i, _)) in edges.iter().enumerate() {
-        if let Some(rect) = geometry.label_rects[j] {
-            let center = rect.center();
-            let label = &labels[i];
-            let _ = write!(
-                svg,
-                r#"<g class="edgeLabel" transform="translate({}, {})"><g class="label"><rect x="{}" y="{}" width="{}" height="{}" fill="{}"/>"#,
-                num(center.x),
-                num(center.y),
-                num(-label.width / 2.0),
-                num(-label.height / 2.0),
-                num(label.width),
-                num(label.height),
-                theme.edge_background
-            );
-            label.draw(
-                &mut svg,
-                -label.width / 2.0,
-                -label.height / 2.0,
-                true,
-                theme.text,
-                html,
-            );
-            svg.push_str("</g></g>");
+
+    // Paint.
+    let mut dom = doc::root(id);
+    // `doc::root` creates the placeholder `<g>` right after the root.
+    let top: NodeId = 1;
+    let neo = look == "neo";
+    let stroke_width = theme.s("strokeWidth");
+    // Markers: `requirement_contains`, then `requirement_arrow`.
+    {
+        let defs = dom.append(top, "defs");
+        let m = dom.append(defs, "marker");
+        dom.attr(
+            m,
+            "id",
+            format!("{id}_requirement-requirement_containsStart"),
+        )
+        .attr(m, "refX", "0")
+        .attr(m, "refY", "10")
+        .attr(m, "markerWidth", "20")
+        .attr(m, "markerHeight", "20")
+        .attr(m, "orient", "auto");
+        if neo {
+            dom.attr(m, "markerUnits", "userSpaceOnUse");
+        }
+        let g = dom.append(m, "g");
+        let c = dom.append(g, "circle");
+        dom.attr(c, "cx", "10")
+            .attr(c, "cy", "10")
+            .attr(c, "r", "9")
+            .attr(c, "fill", "none");
+        let l1 = dom.append(g, "line");
+        dom.attr(l1, "x1", "1")
+            .attr(l1, "x2", "19")
+            .attr(l1, "y1", "10")
+            .attr(l1, "y2", "10");
+        let l2 = dom.append(g, "line");
+        dom.attr(l2, "y1", "1")
+            .attr(l2, "y2", "19")
+            .attr(l2, "x1", "10")
+            .attr(l2, "x2", "10");
+        if neo {
+            for n in [c, l1, l2] {
+                dom.attr(n, "stroke-width", stroke_width.clone());
+            }
+        }
+        let defs = dom.append(top, "defs");
+        let m = dom.append(defs, "marker");
+        dom.attr(m, "id", format!("{id}_requirement-requirement_arrowEnd"))
+            .attr(m, "refX", "20")
+            .attr(m, "refY", "10")
+            .attr(m, "markerWidth", "20")
+            .attr(m, "markerHeight", "20")
+            .attr(m, "orient", "auto");
+        if neo {
+            dom.attr(m, "markerUnits", "userSpaceOnUse")
+                .attr(m, "stroke-width", stroke_width.clone())
+                .attr(m, "viewBox", "0 0 25 20");
+        }
+        let p = dom.append(m, "path");
+        dom.attr(p, "d", "M0,0\n      L20,10\n      M20,10\n      L0,20");
+        if neo {
+            dom.attr(p, "stroke-linejoin", "miter");
         }
     }
-    svg.push_str(r#"</g><g class="nodes">"#);
-    for (i, (node, rect)) in nodes.iter().zip(geometry.node_rects).enumerate() {
-        node.draw(&mut svg, rect, i, &context);
+    let root = dom.append(top, "g");
+    dom.attr(root, "class", "root");
+    let clusters = dom.append(root, "g");
+    dom.attr(clusters, "class", "clusters");
+    let edge_paths = dom.append(root, "g");
+    dom.attr(
+        edge_paths,
+        "class",
+        if elk_layout {
+            "edges edgePaths"
+        } else {
+            "edgePaths"
+        },
+    );
+    let edge_labels = dom.append(root, "g");
+    dom.attr(edge_labels, "class", "edgeLabels");
+    let nodes_g = dom.append(root, "g");
+    dom.attr(nodes_g, "class", "nodes");
+
+    let mut bounds = Bounds::default();
+    let mut label_groups = Vec::new();
+    for e in &edges {
+        let edge_id = format!("{}-{}-{}", nodes[e.from].name, nodes[e.to].name, e.counter);
+        label_groups.push(draw_edge_label(
+            &mut dom,
+            edge_labels,
+            &ctx,
+            &e.label,
+            &edge_id,
+        ));
     }
-    svg.push_str("</g></g>");
-    if let Some(title) = title {
-        let _ = write!(
-            svg,
-            r#"<text class="requirementDiagramTitleText" text-anchor="middle" x="{}" y="{}" fill="{}">{}</text>"#,
-            num(title_center),
-            num(title_y),
-            theme.text,
-            esc(&decode_entity_markers(title))
+    for (i, node) in nodes.iter().enumerate() {
+        let rect = geometry.node_rects[i];
+        let c = rect.center();
+        bounds.add(c.x - node.width / 2.0, c.y - node.height / 2.0);
+        bounds.add(c.x + node.width / 2.0, c.y + node.height / 2.0);
+        draw_node(&mut dom, nodes_g, &ctx, id, node, i, c);
+    }
+    for (j, e) in edges.iter().enumerate() {
+        let edge_id = format!("{}-{}-{}", nodes[e.from].name, nodes[e.to].name, e.counter);
+        let Some(points) = geometry.polylines[j].clone() else {
+            continue;
+        };
+        for p in &points {
+            bounds.add(p.x, p.y);
+        }
+        let contains = e.kind == RelationshipType::Contains;
+        let styles = [
+            "fill:none",
+            if contains {
+                ""
+            } else {
+                "stroke-dasharray: 10,7"
+            },
+        ];
+        let path = dom.append(edge_paths, "path");
+        let class = format!(
+            "edge-thickness-normal edge-pattern-{}{} relationshipLine",
+            if contains { "solid" } else { "dashed" },
+            if look == "handDrawn" {
+                " transition"
+            } else {
+                ""
+            }
         );
+        let d = rounded_path(&points);
+        if look == "handDrawn" {
+            dom.attr(path, "d", d)
+                .attr(path, "stroke", "#000")
+                .attr(path, "stroke-width", "1")
+                .attr(path, "fill", "none")
+                .attr(path, "id", format!("{id}-{edge_id}"))
+                .attr(path, "class", class)
+                .attr(
+                    path,
+                    "style",
+                    styles.iter().fold(String::new(), |a, s| a + ";" + s),
+                );
+        } else {
+            let joined = styles.iter().fold(String::new(), |a, s| a + s + ";");
+            let mut style = format!(
+                "{joined};{}",
+                styles.iter().fold(String::new(), |a, s| a + ";" + s)
+            );
+            if neo {
+                let len = total_length(rounded_length(&points));
+                let dash = if contains {
+                    format!("0 0 {} 0", js_num(len))
+                } else {
+                    let pairs = (len / 4.0).floor().max(0.0) as usize;
+                    format!("0 0 {} 0", vec!["2 2"; pairs].join(" "))
+                };
+                style = format!("stroke-dasharray: {dash}; stroke-dashoffset: 0;{style}");
+            }
+            dom.attr(path, "d", d)
+                .attr(path, "id", format!("{id}-{edge_id}"))
+                .attr(path, "class", class)
+                .attr(path, "style", style);
+        }
+        dom.attr(path, "data-edge", "true")
+            .attr(path, "data-et", "edge")
+            .attr(path, "data-id", edge_id.clone())
+            .attr(
+                path,
+                "data-points",
+                elk::base64(elk::points_json(&points).as_bytes()),
+            )
+            .attr(path, "data-look", look.to_string());
+        if contains {
+            dom.attr(
+                path,
+                "marker-start",
+                format!("url(#{id}_requirement-requirement_containsStart)"),
+            );
+        } else {
+            dom.attr(
+                path,
+                "marker-end",
+                format!("url(#{id}_requirement-requirement_arrowEnd)"),
+            );
+        }
+        if let Some(rect) = geometry.label_rects[j] {
+            // ELK's label box is the label rounded up; Mermaid centres the
+            // label on the box's top left corner plus its own half size.
+            let c = Point {
+                x: rect.x + e.label.width / 2.0,
+                y: rect.y + e.label.height / 2.0,
+            };
+            bounds.add(c.x - e.label.width / 2.0, c.y - e.label.height / 2.0);
+            bounds.add(c.x + e.label.width / 2.0, c.y + e.label.height / 2.0);
+            dom.attr(
+                label_groups[j],
+                "transform",
+                format!("translate({}, {})", js_num(c.x), js_num(c.y)),
+            );
+        }
     }
-    svg.push_str("</svg>");
-    svg
+
+    // `insertLookDefs`.
+    let flood = if theme.name.contains("dark") {
+        "#FFFFFF"
+    } else {
+        "#000000"
+    };
+    for (fid, size, offset) in [
+        (format!("{id}-drop-shadow"), "130%", "4"),
+        (format!("{id}-drop-shadow-small"), "150%", "2"),
+    ] {
+        let defs = dom.append(Dom::ROOT, "defs");
+        let f = dom.append(defs, "filter");
+        dom.attr(f, "id", fid)
+            .attr(f, "height", size)
+            .attr(f, "width", size);
+        let s = dom.append(f, "feDropShadow");
+        dom.attr(s, "dx", offset)
+            .attr(s, "dy", offset)
+            .attr(s, "stdDeviation", "0")
+            .attr(s, "flood-opacity", "0.06")
+            .attr(s, "flood-color", flood);
+    }
+    if theme.get("useGradient").truthy() {
+        let g = dom.append(Dom::ROOT, "linearGradient");
+        dom.attr(g, "id", format!("{id}-gradient"))
+            .attr(g, "gradientUnits", "objectBoundingBox")
+            .attr(g, "x1", "0%")
+            .attr(g, "y1", "0%")
+            .attr(g, "x2", "100%")
+            .attr(g, "y2", "0%");
+        for (offset, color) in [("0%", "gradientStart"), ("100%", "gradientStop")] {
+            let s = dom.append(g, "stop");
+            dom.attr(s, "offset", offset)
+                .attr(s, "stop-color", theme.s(color))
+                .attr(s, "stop-opacity", "1");
+        }
+    }
+
+    // Title.
+    if let Some(title) = diagram.title.as_deref().filter(|t| !t.is_empty()) {
+        let margin = number(config.lookup("requirement", "titleTopMargin"), 25.0, 0.0);
+        let x = if bounds.empty() {
+            0.0
+        } else {
+            bounds.x0 + (bounds.x1 - bounds.x0) / 2.0
+        };
+        let text = dom.append(Dom::ROOT, "text");
+        let decoded = decode_html(title);
+        dom.text(text, decoded.clone())
+            .attr(text, "text-anchor", "middle")
+            .num(text, "x", x)
+            .num(text, "y", -margin)
+            .attr(text, "class", "requirementDiagramTitleText");
+        // Centred on its advance; the box also covers the glyphs' ink.
+        let w = crate::text::arial_bbox_width(&decoded, size);
+        let advance = layout_units(arial_width(&decoded, size, FontStyle::Regular));
+        let ascent = (1854.0 * size / 2048.0).round();
+        let descent = (434.0 * size / 2048.0).round();
+        bounds.add(x - advance / 2.0, -margin - ascent);
+        bounds.add(x - advance / 2.0 + w, -margin + descent);
+    }
+
+    // `setupViewPortForSVG`.
+    dom.attr(Dom::ROOT, "class", "requirementDiagram");
+    // `getBBox` works in single precision.
+    let f32r = |v: f64| f64::from(v as f32);
+    let (bx, by, bw, bh) = if bounds.empty() {
+        (0.0, 0.0, 0.0, 0.0)
+    } else {
+        let (x0, y0, x1, y1) = (
+            f32r(bounds.x0),
+            f32r(bounds.y0),
+            f32r(bounds.x1),
+            f32r(bounds.y1),
+        );
+        (x0, y0, f32r(x1 - x0), f32r(y1 - y0))
+    };
+    let width = bw + VIEW_PADDING * 2.0;
+    let height = bh + VIEW_PADDING * 2.0;
+    let use_max_width = config
+        .lookup("state", "useMaxWidth")
+        .and_then(Value::as_bool)
+        .unwrap_or(true);
+    doc::configure_size(&mut dom, js_num(height), js_num(width), use_max_width);
+    dom.attr(
+        Dom::ROOT,
+        "viewBox",
+        format!(
+            "{} {} {} {}",
+            js_num(bx - VIEW_PADDING),
+            js_num(by - VIEW_PADDING),
+            js_num(width),
+            js_num(height)
+        ),
+    );
+    doc::finish(
+        dom,
+        id,
+        "requirement",
+        diagram.acc_title.as_deref(),
+        diagram.acc_descr.as_deref(),
+        css,
+    )
 }
 
-fn markers(svg: &mut String, id: &str, theme: &Theme<'_>, stroke_width: f64) {
-    let relation = theme.relation;
-    let units = if theme.look == "neo" {
-        r#" markerUnits="userSpaceOnUse""#
-    } else {
-        ""
-    };
-    let width = num(stroke_width);
-    let _ = write!(
-        svg,
-        r#"<defs><marker id="{id}_requirement-requirement_containsStart" refX="0" refY="10" markerWidth="20" markerHeight="20" orient="auto"{units}><g stroke="{relation}" stroke-width="{width}" fill="none"><circle cx="10" cy="10" r="9"/><path d="M1,10H19M10,1V19"/></g></marker><marker id="{id}_requirement-requirement_arrowEnd" refX="20" refY="10" markerWidth="20" markerHeight="20" orient="auto"{units}><path d="M0,0L20,10L0,20" stroke="{relation}" stroke-width="{width}" fill="none"/></marker>"#
-    );
-    if let Some([start, stop]) = theme.gradient {
-        let _ = write!(
-            svg,
-            r#"<linearGradient id="{id}-gradient"><stop offset="0%" stop-color="{start}"/><stop offset="100%" stop-color="{stop}"/></linearGradient>"#
-        );
+/// `parseFontSize(...)[0]`.
+fn font_size(v: &V) -> Option<f64> {
+    match v {
+        V::Num(n) => Some(*n),
+        V::Str(s) => {
+            let digits: String = s
+                .trim()
+                .chars()
+                .take_while(|c| c.is_ascii_digit() || *c == '.')
+                .collect();
+            digits.parse().ok()
+        }
+        _ => None,
     }
-    if theme.look == "neo" && theme.redux {
-        let (color, opacity) = if theme.dark {
-            ("#fff", "0.2")
-        } else {
-            ("#000", "0.06")
-        };
-        let _ = write!(
-            svg,
-            r#"<filter id="{id}-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-color="{color}" flood-opacity="{opacity}"/></filter>"#
-        );
+}
+
+fn number(value: Option<&Value>, default: f64, min: f64) -> f64 {
+    value
+        .and_then(Value::as_f64)
+        .filter(|n| *n >= min && *n <= 1_000.0)
+        .unwrap_or(default)
+}
+
+#[derive(Default)]
+struct Bounds {
+    x0: f64,
+    y0: f64,
+    x1: f64,
+    y1: f64,
+    any: bool,
+}
+
+impl Bounds {
+    fn add(&mut self, x: f64, y: f64) {
+        if !self.any {
+            *self = Bounds {
+                x0: x,
+                y0: y,
+                x1: x,
+                y1: y,
+                any: true,
+            };
+            return;
+        }
+        self.x0 = self.x0.min(x);
+        self.y0 = self.y0.min(y);
+        self.x1 = self.x1.max(x);
+        self.y1 = self.y1.max(y);
     }
-    svg.push_str("</defs>");
+
+    fn empty(&self) -> bool {
+        !self.any
+    }
 }
 
 fn dagre_geometry(
