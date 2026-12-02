@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use super::{Node, Note, NoteSide, State, StateKind, Transition};
+use super::{Node, Note, NoteSide, State, StateKind, Step, Transition};
 use crate::config::DiagramConfig;
 use crate::flowchart::{ClassDef, Direction, StyleProp};
 use crate::{purify::sanitize, source::Prepared, Error, ErrorKind, Result};
@@ -561,6 +561,7 @@ impl Builder {
         self.divider += 1;
         let node = self.add_node(format!("divider-id-{}", self.divider), containing);
         self.chart.nodes[node].kind = StateKind::Concurrent;
+        self.chart.steps.push(Step::State(node));
         self.add_document(doc, Some(node));
     }
 
@@ -624,6 +625,7 @@ impl Builder {
                 offset,
             } => {
                 let i = self.state_endpoint(endpoint, containing, true);
+                self.chart.steps.push(Step::State(i));
                 let node = &mut self.chart.nodes[i];
                 node.dom_counter = self.counter;
                 node.descriptions
@@ -645,6 +647,11 @@ impl Builder {
                 let to = self.state_endpoint(to, containing, false);
                 self.chart.nodes[from].dom_counter = self.counter;
                 self.chart.nodes[to].dom_counter = self.counter;
+                self.chart.steps.push(Step::State(from));
+                self.chart.steps.push(Step::State(to));
+                self.chart
+                    .steps
+                    .push(Step::Transition(self.chart.transitions.len()));
                 self.chart.transitions.push(Transition {
                     from,
                     to,
@@ -687,6 +694,11 @@ impl Builder {
             Statement::Note(id, note) => {
                 let i = self.add_node(id, containing);
                 self.chart.nodes[i].dom_counter = self.counter;
+                self.chart.steps.push(Step::Note {
+                    node: i,
+                    note: self.chart.nodes[i].notes.len(),
+                    counter: self.counter,
+                });
                 self.counter += 1;
                 self.chart.nodes[i].notes.push(note);
             }
