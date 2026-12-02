@@ -320,7 +320,8 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
             }
             Seg::Tag(t) => html.push_str(t),
             Seg::Break => {
-                html.push_str("<br/>");
+                // As the browser serializes it.
+                html.push_str("<br>");
                 lines.push(Vec::new());
             }
         }
@@ -1200,10 +1201,17 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     out
 }
 
-fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) -> String {
-    let id = esc(&o.id_prefix);
-    let dir = fc.direction;
+/// The measured parts of a flowchart: node styles, labels and shapes, link
+/// labels and subgraph titles.
+pub(crate) struct Measured {
+    pub(crate) node_styles: Vec<(String, String)>,
+    pub(crate) node_labels: Vec<Label>,
+    pub(crate) shapes: Vec<Shape>,
+    pub(crate) edge_labels: Vec<Option<Label>>,
+    pub(crate) cluster_labels: Vec<Label>,
+}
 
+pub(crate) fn measure(fc: &Flowchart) -> Measured {
     // Nodes: label, outline and size.
     let node_styles: Vec<(String, String)> = fc
         .nodes
@@ -1250,6 +1258,383 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         .iter()
         .map(|s| build_label(&s.title, s.label_type, f64::INFINITY, 0.0))
         .collect();
+
+    Measured {
+        node_styles,
+        node_labels,
+        shapes,
+        edge_labels,
+        cluster_labels,
+    }
+}
+
+/// Where everything goes, by flowchart index.
+struct LaidOut {
+    node_centers: Vec<Point>,
+    cluster_rects: Vec<Option<Rect>>,
+    /// Top-left corner of each subgraph title.
+    cluster_labels_at: Vec<Option<Point>>,
+    /// Link label centers.
+    label_centers: Vec<Option<Point>>,
+    polylines: Vec<Option<Vec<Point>>>,
+    bounds: (f64, f64, f64, f64),
+}
+
+/// The layout of the crate's layered engine (`dagre` and `swimlane` layouts).
+fn old_geometry(
+    fc: &Flowchart,
+    graph: &Graph,
+    edge_labels: &[Option<Label>],
+    cluster_labels: &[Label],
+) -> LaidOut {
+    let swimlane = fc.config.layout.as_deref() == Some("swimlane");
+    let geo = if swimlane {
+        super::swimlane_legacy::geometry(graph, &fc.config)
+    } else {
+        elk::geometry(graph)
+    };
+    let Geometry {
+        node_rects,
+        cluster_rects,
+        label_rects,
+        mut polylines,
+        bounds: (mut x0, y0, mut x1, y1),
+    } = geo;
+    // Mermaid moves each link end from the node's box onto its outline,
+    // along the link's first segment.
+    if !swimlane {
+        for (k, e) in fc.edges.iter().enumerate() {
+            let Some(line) = polylines[k].as_mut() else {
+                continue;
+            };
+            let n = line.len();
+            if n < 2 {
+                continue;
+            }
+            if let EdgeEnd::Node(i) = e.from {
+                if let Some(p) = attach_point(fc.nodes[i].shape, &node_rects[i], line[0], line[1]) {
+                    line[0] = p;
+                }
+            }
+            if let EdgeEnd::Node(i) = e.to {
+                if let Some(p) =
+                    attach_point(fc.nodes[i].shape, &node_rects[i], line[n - 1], line[n - 2])
+                {
+                    line[n - 1] = p;
+                }
+            }
+        }
+    }
+    // A diamond is drawn half a pixel right of its box.
+    let diamond = |i: usize| fc.nodes[i].shape == NodeShape::Diamond;
+    let at_left = |v: f64| (v - x0).abs() < 1e-9;
+    let left_is_diamond = (0..fc.nodes.len())
+        .filter(|&i| at_left(node_rects[i].x))
+        .all(diamond)
+        && (0..fc.nodes.len()).any(|i| at_left(node_rects[i].x))
+        && cluster_rects.iter().flatten().all(|r| !at_left(r.x))
+        && polylines.iter().flatten().flatten().all(|p| !at_left(p.x));
+    if left_is_diamond {
+        x0 += 0.5;
+    }
+    for (i, r) in node_rects.iter().enumerate() {
+        if diamond(i) {
+            x1 = x1.max(r.x + r.w + 0.5);
+        }
+    }
+    let node_centers = node_rects.iter().map(Rect::center).collect();
+    let cluster_labels_at = cluster_rects
+        .iter()
+        .zip(cluster_labels)
+        .map(|(r, l)| {
+            r.map(|r| Point {
+                x: r.x + (r.w - l.width) / 2.0,
+                y: r.y,
+            })
+        })
+        .collect();
+    // ELK sizes the label box in whole pixels; Mermaid centers the real
+    // label in its top-left corner box.
+    let label_centers = label_rects
+        .iter()
+        .zip(edge_labels)
+        .map(|(r, l)| match (r, l) {
+            (Some(r), Some(l)) => Some(Point {
+                x: r.x + l.width / 2.0,
+                y: r.y + l.height / 2.0,
+            }),
+            _ => None,
+        })
+        .collect();
+    LaidOut {
+        node_centers,
+        cluster_rects,
+        cluster_labels_at,
+        label_centers,
+        polylines,
+        bounds: (x0, y0, x1, y1),
+    }
+}
+
+/// The layout of Mermaid's ELK integration.
+fn elk_geometry(
+    fc: &Flowchart,
+    pl: &super::elk_layout::Placement,
+    shapes: &[Shape],
+    edge_labels: &[Option<Label>],
+    cluster_labels: &[Label],
+    collapsed_sizes: &[Option<(f64, f64)>],
+) -> LaidOut {
+    let origin = Point { x: 0.0, y: 0.0 };
+    // `getSubGraphTitleMargins`.
+    let margin = |side: &str| {
+        fc.config
+            .raw
+            .as_ref()
+            .and_then(|r| r.path(&format!("flowchart.subGraphTitleMargin.{side}")))
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0)
+    };
+    let (title_top, title_total) = (margin("top"), margin("top") + margin("bottom"));
+    let node_centers: Vec<Point> = pl.nodes.iter().map(|c| c.unwrap_or(origin)).collect();
+    let node_rects: Vec<Rect> = node_centers
+        .iter()
+        .zip(shapes)
+        .map(|(c, s)| Rect::around(*c, f64::from(s.w as f32), f64::from(s.h as f32)))
+        .collect();
+    // `clusters.js` `rect`: the frame is at least as wide as the title.
+    let mut cluster_rects = vec![None; fc.subgraphs.len()];
+    let mut cluster_labels_at = vec![None; fc.subgraphs.len()];
+    for (s, c) in pl.clusters.iter().enumerate() {
+        let Some((c, w, h)) = *c else { continue };
+        let l = &cluster_labels[s];
+        let width = if w <= l.width + 8.0 { l.width + 8.0 } else { w };
+        cluster_rects[s] = Some(Rect {
+            x: c.x - width / 2.0,
+            y: c.y - h / 2.0,
+            w: width,
+            h,
+        });
+        cluster_labels_at[s] = Some(Point {
+            x: c.x - l.width / 2.0,
+            y: c.y - h / 2.0 + title_top,
+        });
+    }
+    let label_centers: Vec<Option<Point>> = pl
+        .labels
+        .iter()
+        .zip(edge_labels)
+        .map(|(c, l)| {
+            l.as_ref().and(*c).map(|c| Point {
+                x: c.x,
+                y: c.y + title_total / 2.0,
+            })
+        })
+        .collect();
+    // The SVG's bounding box.
+    let (mut x0, mut y0, mut x1, mut y1) = (
+        f64::INFINITY,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NEG_INFINITY,
+    );
+    let mut add = |ax: f64, ay: f64, bx: f64, by: f64| {
+        x0 = x0.min(ax);
+        y0 = y0.min(ay);
+        x1 = x1.max(bx);
+        y1 = y1.max(by);
+    };
+    for (i, r) in node_rects.iter().enumerate() {
+        if pl.nodes[i].is_none() {
+            continue;
+        }
+        let dx = if fc.nodes[i].shape == NodeShape::Diamond {
+            0.5
+        } else {
+            0.0
+        };
+        add(r.x + dx, r.y, r.x + r.w + dx, r.y + r.h);
+    }
+    for r in cluster_rects.iter().flatten() {
+        add(r.x, r.y, r.x + r.w, r.y + r.h);
+    }
+    for (c, size) in pl.collapsed.iter().zip(collapsed_sizes) {
+        if let (Some(c), Some((w, h))) = (c, size) {
+            add(c.x - w / 2.0, c.y - h / 2.0, c.x + w / 2.0, c.y + h / 2.0);
+        }
+    }
+    for (k, line) in pl.points.iter().enumerate() {
+        let Some(line) = line else { continue };
+        for p in drawn_points(&fc.edges[k], line) {
+            add(p.x, p.y, p.x, p.y);
+        }
+    }
+    for (c, l) in label_centers.iter().zip(edge_labels) {
+        if let (Some(c), Some(l)) = (c, l) {
+            if l.width > 0.0 || l.height > 0.0 {
+                add(
+                    c.x - l.width / 2.0,
+                    c.y - l.height / 2.0,
+                    c.x + l.width / 2.0,
+                    c.y + l.height / 2.0,
+                );
+            }
+        }
+    }
+    if x0 > x1 {
+        (x0, y0, x1, y1) = (0.0, 0.0, 0.0, 0.0);
+    }
+
+    LaidOut {
+        node_centers,
+        cluster_rects,
+        cluster_labels_at,
+        label_centers,
+        polylines: pl.points.clone(),
+        bounds: (x0, y0, x1, y1),
+    }
+}
+
+/// A link's points as drawn: pulled back from the point markers.
+fn drawn_points(e: &super::Edge, line: &[Point]) -> Vec<Point> {
+    let mut pts = line.to_vec();
+    let n = pts.len();
+    if n >= 2 {
+        if e.start == Arrow::Point {
+            pts[0] = pull(pts[0], pts[1], 4.0);
+        }
+        if e.end == Arrow::Point {
+            pts[n - 1] = pull(pts[n - 1], pts[n - 2], 4.0);
+        }
+    }
+    pts
+}
+
+/// `applyElkLineJumps`: the hops where ELK edges cross.
+fn apply_line_hops(
+    data: &crate::elk::mermaid::LayoutData,
+    fc: &Flowchart,
+    polylines: &[Option<Vec<Point>>],
+    paths: &mut [(usize, String, String, String, String)],
+) {
+    use crate::elk::mermaid::line_jump::{rewrite_dasharray_style, RenderedEdgePath};
+    let rendered: Vec<RenderedEdgePath> = paths
+        .iter()
+        .map(|(k, d, _, style, _)| RenderedEdgePath {
+            id: fc.edges[*k].id.clone(),
+            data_points: polylines[*k].as_ref().map(|line| {
+                line.iter()
+                    .map(|p| crate::elk::mermaid::P::new(p.x, p.y))
+                    .collect()
+            }),
+            d: d.clone(),
+            style: style.clone(),
+        })
+        .collect();
+    for rw in crate::elk::mermaid::line_hops::apply_elk_line_jumps(data, &rendered) {
+        let path = &mut paths[rw.path];
+        if let Some((s, e)) = rw.dasharray {
+            let len = f64::from(super::path_length::total_length(&rw.d));
+            path.3 = rewrite_dasharray_style(&path.3, len, s, e);
+        }
+        path.1 = rw.d;
+    }
+}
+
+/// `collapsedGroup.ts`: a subgraph drawn as one compact node.
+#[allow(clippy::too_many_arguments)]
+fn write_collapsed(
+    out: &mut String,
+    id: &str,
+    fc: &Flowchart,
+    s: usize,
+    label: &Label,
+    c: Point,
+    theme: &crate::theme::Theme,
+    declared: usize,
+) {
+    let sg = &fc.subgraphs[s];
+    let classes: String = sg.classes.iter().map(|c| format!(" {}", esc(c))).collect();
+    let color = if matches!(theme.name.as_str(), "redux-color" | "redux-dark-color") {
+        format!(r#" data-color-id="color-{}""#, declared % CLUSTER_COLORS)
+    } else {
+        String::new()
+    };
+    let (fill, stroke) = (theme.s("clusterBkg"), theme.s("clusterBorder"));
+    let (w, h) = (
+        (label.width + 16.0).max(80.0),
+        label.height + 8.0 + 20.0 + 16.0,
+    );
+    let (x, y) = (-w / 2.0, -h / 2.0);
+    let _ = write!(
+        out,
+        r#"<g class="node{classes}" id="{id}-{}"{color} data-look="neo" transform="translate({}, {})"><rect class="basic label-container collapsed-group" style="" rx="8" ry="8" x="{}" y="{}" width="{}" height="{}" fill="{}" stroke="{}"></rect>"#,
+        esc(&sg.id),
+        js(c.x),
+        js(c.y),
+        js(x),
+        js(y),
+        js(w),
+        js(h),
+        esc(&fill),
+        esc(&stroke)
+    );
+    let _ = write!(
+        out,
+        r#"<g class="label" style="" transform="translate({}, {})"><rect></rect><foreignObject width="{}" height="{}">{}</foreignObject></g>"#,
+        js(-label.width / 2.0),
+        js(-label.height / 2.0 - 14.0),
+        js(label.width),
+        js(label.height),
+        label_div(label, Some(NODE_WRAP), 0.0, "", "nodeLabel")
+    );
+    let sep = y + 8.0 + label.height + 8.0;
+    let _ = write!(
+        out,
+        r#"<line class="collapsed-separator" x1="{}" y1="{}" x2="{}" y2="{}" stroke="{}" stroke-dasharray="3, 3"></line>"#,
+        js(x + 8.0),
+        js(sep),
+        js(x + w - 8.0),
+        js(sep),
+        esc(&stroke)
+    );
+    for dx in [-10, 0, 10] {
+        let _ = write!(
+            out,
+            r#"<circle class="collapsed-indicator" cx="{dx}" cy="{}" r="2.5" fill="{}"></circle>"#,
+            js(sep + 10.0),
+            esc(&stroke)
+        );
+    }
+    out.push_str("</g>");
+}
+
+/// A length as the CSSOM serializes it: at most six significant digits.
+fn css_px(v: f64) -> String {
+    if v == 0.0 || !v.is_finite() {
+        return js(v).to_string();
+    }
+    let digits = 6 - (v.abs().log10().floor() as i32 + 1);
+    let s = format!("{:.*}", digits.max(0) as usize, v);
+    let s = if s.contains('.') {
+        s.trim_end_matches('0').trim_end_matches('.').to_string()
+    } else {
+        s
+    };
+    s
+}
+
+fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) -> String {
+    let id = esc(&o.id_prefix);
+    let dir = fc.direction;
+
+    let Measured {
+        node_styles,
+        node_labels,
+        shapes,
+        edge_labels,
+        cluster_labels,
+    } = measure(fc);
 
     // Layout and link routes.
     let gnodes: Vec<GNode> = shapes
@@ -1305,60 +1690,62 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         },
         extent: &extent,
     };
-    let geo = if swimlane {
-        super::swimlane_legacy::geometry(&graph, &fc.config)
+    // `@{ view: collapsed }` subgraphs: their titles and sizes
+    // (`collapsedGroup.ts`).
+    let collapse = super::elk_layout::Collapse::new(fc);
+    let collapsed_labels: Vec<Option<Label>> = fc
+        .subgraphs
+        .iter()
+        .enumerate()
+        .map(|(s, sg)| {
+            collapse
+                .is_node(s)
+                .then(|| build_label(&sg.title, sg.label_type, NODE_WRAP, 0.0))
+        })
+        .collect();
+    let collapsed_sizes: Vec<Option<(f64, f64)>> = collapsed_labels
+        .iter()
+        .map(|l| {
+            l.as_ref()
+                .map(|l| ((l.width + 16.0).max(80.0), l.height + 8.0 + 20.0 + 16.0))
+        })
+        .collect();
+    let placement = if swimlane {
+        None
     } else {
-        elk::geometry(&graph)
+        super::elk_layout::elk_algorithm(fc).and_then(|algorithm| {
+            let data = super::elk_layout::layout_data(
+                fc,
+                algorithm,
+                &shapes,
+                node_outlines(fc, &node_labels, &shapes),
+                &edge_labels,
+                &cluster_labels,
+                &collapsed_sizes,
+            );
+            super::elk_layout::place(data, fc)
+        })
     };
-    let Geometry {
-        node_rects,
+    let laid_out = if let Some(pl) = &placement {
+        elk_geometry(
+            fc,
+            pl,
+            &shapes,
+            &edge_labels,
+            &cluster_labels,
+            &collapsed_sizes,
+        )
+    } else {
+        old_geometry(fc, &graph, &edge_labels, &cluster_labels)
+    };
+    let LaidOut {
+        node_centers,
         cluster_rects,
-        label_rects,
-        mut polylines,
+        cluster_labels_at,
+        label_centers,
+        polylines,
         bounds: (mut x0, mut y0, mut x1, y1),
-    } = geo;
-    // Mermaid moves each link end from the node's box onto its outline,
-    // along the link's first segment.
-    if !swimlane {
-        for (k, e) in fc.edges.iter().enumerate() {
-            let Some(line) = polylines[k].as_mut() else {
-                continue;
-            };
-            let n = line.len();
-            if n < 2 {
-                continue;
-            }
-            if let EdgeEnd::Node(i) = e.from {
-                if let Some(p) = attach_point(fc.nodes[i].shape, &node_rects[i], line[0], line[1]) {
-                    line[0] = p;
-                }
-            }
-            if let EdgeEnd::Node(i) = e.to {
-                if let Some(p) =
-                    attach_point(fc.nodes[i].shape, &node_rects[i], line[n - 1], line[n - 2])
-                {
-                    line[n - 1] = p;
-                }
-            }
-        }
-    }
-    // A diamond is drawn half a pixel right of its box.
-    let diamond = |i: usize| fc.nodes[i].shape == NodeShape::Diamond;
-    let at_left = |v: f64| (v - x0).abs() < 1e-9;
-    let left_is_diamond = (0..fc.nodes.len())
-        .filter(|&i| at_left(node_rects[i].x))
-        .all(diamond)
-        && (0..fc.nodes.len()).any(|i| at_left(node_rects[i].x))
-        && cluster_rects.iter().flatten().all(|r| !at_left(r.x))
-        && polylines.iter().flatten().flatten().all(|p| !at_left(p.x));
-    if left_is_diamond {
-        x0 += 0.5;
-    }
-    for (i, r) in node_rects.iter().enumerate() {
-        if diamond(i) {
-            x1 = x1.max(r.x + r.w + 0.5);
-        }
-    }
+    } = laid_out;
     let depth = |s: usize| elk::depth(&gclusters, s);
     let title = fc.title.as_deref().filter(|t| !t.trim().is_empty());
     let title_x = (x0 + x1) / 2.0;
@@ -1378,8 +1765,23 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         .lookup("flowchart", "useMaxWidth")
         .and_then(|v| v.as_bool())
         .unwrap_or(true);
-    let (vx, vy) = (x0 - padding, y0 - padding);
-    let (vw, vh) = (x1 - x0 + 2.0 * padding, y1 - y0 + 2.0 * padding);
+    // `getBBox()` answers in single precision.
+    let size = |a: f64, b: f64| {
+        if placement.is_some() {
+            f64::from(b as f32 - a as f32)
+        } else {
+            b - a
+        }
+    };
+    let f = |v: f64| {
+        if placement.is_some() {
+            f64::from(v as f32)
+        } else {
+            v
+        }
+    };
+    let (vx, vy) = (f(x0) - padding, f(y0) - padding);
+    let (vw, vh) = (size(x0, x1) + 2.0 * padding, size(y0, y1) + 2.0 * padding);
     let role = if swimlane { "swimlane" } else { "flowchart-v2" };
 
     // SVG.
@@ -1426,6 +1828,9 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
     let mut draw: Vec<usize> = (0..fc.subgraphs.len()).collect();
     let declared = declaration_order(fc);
     draw.sort_by_key(|&s| (depth(s), std::cmp::Reverse(declared[s])));
+    if let Some(pl) = &placement {
+        draw = pl.cluster_order.clone();
+    }
     for s in draw {
         let Some(r) = cluster_rects[s] else { continue };
         let sg = &fc.subgraphs[s];
@@ -1496,9 +1901,14 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         }
         let _ = write!(
             out,
-            r#"<g class="cluster{classes}" id="{id}-{}" data-look="neo" data-color-id="color-{}"><rect style="{}" x="{}" y="{}" width="{}" height="{}"></rect>"#,
+            r#"<g class="cluster{classes}" id="{id}-{}" data-look="neo"{}><rect style="{}" x="{}" y="{}" width="{}" height="{}"></rect>"#,
             esc(&sg.id),
-            declared[s] % CLUSTER_COLORS,
+            // `stampColorSlot`: only the color themes carry a palette.
+            if matches!(theme.name.as_str(), "redux-color" | "redux-dark-color") {
+                format!(r#" data-color-id="color-{}""#, declared[s] % CLUSTER_COLORS)
+            } else {
+                String::new()
+            },
             esc(&style),
             js(r.x),
             js(r.y),
@@ -1507,17 +1917,39 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         );
         let _ = write!(
             out,
-            r#"<g class="cluster-label"{} transform="translate({}, {})"><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
-            if label_style.is_empty() {
-                String::new()
-            } else {
-                style_attr(&label_style)
-            },
-            js(r.x + (r.w - l.width) / 2.0),
-            js(r.y),
+            r#"<g class="cluster-label" transform="translate({}, {})"><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
+            js(cluster_labels_at[s].map_or(r.x, |p| p.x)),
+            js(cluster_labels_at[s].map_or(r.y, |p| p.y)),
             js(l.width),
             js(l.height),
-            label_div(l, None, 0.0, "", "nodeLabel")
+            {
+                // `clusters.js`: the label styles go on the span; a markdown
+                // title is laid out at the frame's width.
+                let width = placement
+                    .as_ref()
+                    .filter(|_| l.markdown)
+                    .and_then(|pl| pl.clusters[s])
+                    .map(|(_, w, _)| w);
+                let div = match width {
+                    Some(w) => label_div(l, Some(w), 0.0, "", "nodeLabel")
+                        .replacen(
+                            &format!("max-width: {}px;", js(w)),
+                            &format!("max-width: {}px;", css_px(w)),
+                            1,
+                        )
+                        .replacen("nodeLabel markdown-node-label", "nodeLabel", 1),
+                    None => label_div(l, None, 0.0, "", "nodeLabel"),
+                };
+                if label_style.is_empty() {
+                    div
+                } else {
+                    div.replacen(
+                        r#"<span class="nodeLabel">"#,
+                        &format!(r#"<span class="nodeLabel" style="{}">"#, esc(&label_style)),
+                        1,
+                    )
+                }
+            }
         );
     }
     out.push_str(r#"</g><g class="edges edgePaths">"#);
@@ -1537,6 +1969,8 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             .and_then(|value| value.as_bool())
             .is_some_and(|value| !value);
     let hop_gap = hops.and_then(|value| value.as_str()) == Some("gap");
+    // Each drawn path: `d`, the attributes up to `style`, `style`, the rest.
+    let mut paths: Vec<(usize, String, String, String, String)> = Vec::new();
     for (k, e) in fc.edges.iter().enumerate() {
         let Some(line) = &polylines[k] else { continue };
         if line.len() < 2 {
@@ -1550,7 +1984,11 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         if e.end == Arrow::Point {
             pts[n - 1] = pull(pts[n - 1], pts[n - 2], 4.0);
         }
-        let curve = e.curve.clone().or_else(|| default_curve.clone());
+        // ELK draws its routes `rounded`, and its straight fallback `linear`.
+        let curve = match &placement {
+            Some(pl) => pl.curves[k].clone(),
+            None => e.curve.clone().or_else(|| default_curve.clone()),
+        };
         let hopped = if draw_hops && curve.as_deref() != Some("basis") {
             super::swimlane_legacy::hopped_path(&pts, &polylines[..k], hop_gap)
         } else {
@@ -1618,11 +2056,12 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             let _ = write!(style, "stroke-dasharray: {dash}; stroke-dashoffset: 0;");
         }
         style.push_str(&super::link_path_style(fc, e));
-        let _ = write!(
-            out,
-            r#"<path d="{d}" id="{id}-{}" class="edge-thickness-{thickness} edge-pattern-{pattern}{link_class}{animation_class}" style="{}" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="neo""#,
+        let head = format!(
+            r#"id="{id}-{}" class="edge-thickness-{thickness} edge-pattern-{pattern}{link_class}{animation_class}""#,
             esc(&e.id),
-            esc(&style),
+        );
+        let mut tail = format!(
+            r#" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="neo""#,
             esc(&e.id),
             base64(points_json(line).as_bytes())
         );
@@ -1653,27 +2092,34 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
                         let svg = colored_marker(&id, m, &marker, c, arrow == Arrow::Point);
                         colored_markers.push((marker.clone(), svg));
                     }
-                    let _ = write!(out, r#" marker-{attr}="url(#{id}_flowchart-v2-{marker})""#);
+                    let _ = write!(tail, r#" marker-{attr}="url(#{id}_flowchart-v2-{marker})""#);
                 }
                 None => {
-                    let _ = write!(out, r#" marker-{attr}="url(#{id}_flowchart-v2-{m})""#);
+                    let _ = write!(tail, r#" marker-{attr}="url(#{id}_flowchart-v2-{m})""#);
                 }
             }
         }
-        out.push_str("></path>");
+        paths.push((k, d, head, style, tail));
+    }
+    if let Some(pl) = &placement {
+        apply_line_hops(&pl.data, fc, &polylines, &mut paths);
+    }
+    for (_, d, head, style, tail) in &paths {
+        let _ = write!(
+            out,
+            r#"<path d="{d}" {head} style="{}"{tail}></path>"#,
+            esc(style)
+        );
     }
     out.push_str(r#"</g><g class="edgeLabels">"#);
     for (k, e) in fc.edges.iter().enumerate() {
-        let (Some(l), Some(r)) = (&edge_labels[k], label_rects[k]) else {
+        let (Some(l), Some(c)) = (&edge_labels[k], label_centers[k]) else {
             continue;
         };
         if polylines[k].is_none() {
             continue;
         }
-        // ELK sizes the label box in whole pixels; Mermaid centers the real
-        // label in its top-left corner box.
-        let cx = r.x + l.width / 2.0;
-        let cy = r.y + l.height / 2.0;
+        let (cx, cy) = (c.x, c.y);
         let _ = write!(
             out,
             r#"<g class="edgeLabel" transform="translate({}, {})"><g class="label" data-id="{}" transform="translate({}, {})"><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
@@ -1684,11 +2130,27 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             js(-l.height / 2.0),
             js(l.width),
             js(l.height),
-            label_div(l, Some(EDGE_WRAP), 0.0, "labelBkg", "edgeLabel")
+            // Only node labels take the markdown class.
+            label_div(l, Some(EDGE_WRAP), 0.0, "labelBkg", "edgeLabel").replacen(
+                "edgeLabel markdown-node-label",
+                "edgeLabel",
+                1
+            )
         );
     }
     out.push_str(r#"</g><g class="nodes">"#);
+    if let Some(pl) = &placement {
+        for s in (0..fc.subgraphs.len()).rev() {
+            let (Some(c), Some(l)) = (pl.collapsed[s], &collapsed_labels[s]) else {
+                continue;
+            };
+            write_collapsed(&mut out, &id, fc, s, l, c, theme, declared[s]);
+        }
+    }
     for (i, n) in fc.nodes.iter().enumerate() {
+        if placement.as_ref().is_some_and(|pl| pl.nodes[i].is_none()) {
+            continue;
+        }
         write_node(
             &mut out,
             &id,
@@ -1696,7 +2158,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             &shapes[i],
             &node_labels[i],
             &node_styles[i].1,
-            node_rects[i].center(),
+            node_centers[i],
         );
     }
     out.push_str("</g></g>");
@@ -1704,9 +2166,15 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         out.push_str(svg);
     }
     out.push_str("</g>");
+    // `insertLookDefs`: the shadow is tinted against the background.
+    let flood = if theme.name.contains("dark") {
+        "#FFFFFF"
+    } else {
+        "#000000"
+    };
     let _ = write!(
         out,
-        r##"<defs><filter id="{id}-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><defs><filter id="{id}-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs>"##
+        r##"<defs><filter id="{id}-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="{flood}"></feDropShadow></filter></defs><defs><filter id="{id}-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="{flood}"></feDropShadow></filter></defs>"##
     );
     if let Some(t) = title {
         let _ = write!(
@@ -1749,17 +2217,39 @@ pub(crate) fn write_node(
     c: Point,
 ) {
     let classes: String = n.classes.iter().map(|c| format!(" {}", esc(c))).collect();
-    let linked = super::write_link_open(out, n);
-    let _ = write!(
-        out,
-        r#"<g class="node default{classes}" id="{id}-flowchart-{}-{}" data-look="neo" transform="translate({}, {})">"#,
-        esc(&n.id),
-        n.dom_index,
-        js(c.x),
-        js(c.y)
-    );
-    if let Some(t) = &n.tooltip {
-        let _ = write!(out, "<title>{}</title>", esc(t));
+    // `insertNode`: a linked node's shape goes in an `<a>`, which then takes
+    // the node's look and position; the tooltip is a `title` attribute.
+    let transform = format!("translate({}, {})", js(c.x), js(c.y));
+    let title = n
+        .tooltip
+        .as_ref()
+        .map(|t| format!(r#" title="{}""#, esc(t)))
+        .unwrap_or_default();
+    let linked = n.link.is_some();
+    if linked {
+        // DOMPurify drops `target` and the URLs it does not allow.
+        out.push_str("<a");
+        if let Some(url) = n
+            .link
+            .as_deref()
+            .and_then(super::format_url)
+            .filter(|u| crate::purify::uri_allowed(u))
+        {
+            let _ = write!(out, r#" xlink:href="{}""#, esc(&url));
+        }
+        let _ = write!(
+            out,
+            r#" data-look="neo" transform="{transform}"><g class="node default{classes}" id="{id}-flowchart-{}-{}"{title}>"#,
+            esc(&n.id),
+            n.dom_index,
+        );
+    } else {
+        let _ = write!(
+            out,
+            r#"<g class="node default{classes}" id="{id}-flowchart-{}-{}" data-look="neo"{title} transform="{transform}">"#,
+            esc(&n.id),
+            n.dom_index,
+        );
     }
     out.push_str(&shape.svg);
     if n.shape == NodeShape::Choice {
@@ -1788,6 +2278,50 @@ pub(crate) fn write_node(
     if linked {
         out.push_str("</a>");
     }
+}
+
+/// The ELK `LayoutData` of a flowchart, as [`render`] builds it.
+#[cfg(test)]
+pub(crate) fn elk_layout_data(fc: &Flowchart) -> Option<crate::elk::mermaid::LayoutData> {
+    let algorithm = super::elk_layout::elk_algorithm(fc)?;
+    let theme = crate::theme::Theme::resolve(&fc.config, "flowchart");
+    let previous = MONOSPACE.with(|m| m.replace(is_monospace(&theme.s("fontFamily"))));
+    let m = measure(fc);
+    let collapse = super::elk_layout::Collapse::new(fc);
+    let collapsed_sizes: Vec<Option<(f64, f64)>> = fc
+        .subgraphs
+        .iter()
+        .enumerate()
+        .map(|(s, sg)| {
+            collapse.is_node(s).then(|| {
+                let l = build_label(&sg.title, sg.label_type, NODE_WRAP, 0.0);
+                ((l.width + 16.0).max(80.0), l.height + 8.0 + 20.0 + 16.0)
+            })
+        })
+        .collect();
+    let data = super::elk_layout::layout_data(
+        fc,
+        algorithm,
+        &m.shapes,
+        node_outlines(fc, &m.node_labels, &m.shapes),
+        &m.edge_labels,
+        &m.cluster_labels,
+        &collapsed_sizes,
+    );
+    MONOSPACE.with(|m| m.set(previous));
+    Some(data)
+}
+
+fn node_outlines(
+    fc: &Flowchart,
+    labels: &[Label],
+    shapes: &[Shape],
+) -> Vec<crate::elk::mermaid::Outline> {
+    fc.nodes
+        .iter()
+        .enumerate()
+        .map(|(i, n)| super::elk_layout::outline(n.shape, &labels[i], &shapes[i]))
+        .collect()
 }
 
 #[cfg(test)]
@@ -1826,7 +2360,7 @@ mod tests {
         );
         assert_eq!(
             l.html,
-            r#"<b>bold</b> &lt;script&gt;x&lt;/script&gt;<br/><i class="fa fa-car"></i> Car"#
+            r#"<b>bold</b> &lt;script&gt;x&lt;/script&gt;<br><i class="fa fa-car"></i> Car"#
         );
         let l = build_label("**md** *it*", LabelType::Markdown, NODE_WRAP, 0.0);
         assert_eq!(l.html, "<strong>md</strong> <em>it</em>");

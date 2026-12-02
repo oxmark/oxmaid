@@ -66,7 +66,7 @@ fn size(j: &Json) -> Size {
 }
 
 /// The outline a node's recorded `intersect` calls follow.
-fn outline_from(o: &Json) -> Outline {
+pub(crate) fn outline_from(o: &Json) -> Outline {
     let calls = o.get("calls").map(Json::as_arr).unwrap_or(&[]);
     let Some(first) = calls.first() else {
         return Outline::None;
@@ -155,7 +155,7 @@ fn edge_from(j: &Json) -> Edge {
     }
 }
 
-fn data_from(layout: &Json) -> LayoutData {
+pub(crate) fn data_from(layout: &Json) -> LayoutData {
     let before = layout.get("before").unwrap();
     let outlines = layout.get("outlines");
     let cfg = before.get("config").and_then(|c| c.opt("elk"));
