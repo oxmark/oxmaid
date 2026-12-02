@@ -206,6 +206,32 @@ fn escape(s: &str, out: &mut String, quote: bool) {
     out.push_str(&s[start..]);
 }
 
+/// When the shortest spelling `s` of `v` lies exactly halfway between two
+/// spellings of the same length that both read back as `v`, V8 keeps the
+/// one ending in an even digit, where Rust rounds the half up.
+fn shortest_tie_even(v: f64, s: String) -> String {
+    let Some(dot) = s.find('.') else { return s };
+    let last = s.as_bytes()[s.len() - 1];
+    if last == b'0' || last % 2 == 0 {
+        return s;
+    }
+    let decimals = s.len() - dot - 1;
+    // The exact binary value, as a decimal expansion.
+    let exact = format!("{:.1$}", v.abs(), decimals + 40);
+    let tail = &exact[exact.find('.').unwrap() + 1 + decimals..];
+    if !tail.starts_with('5') || tail[1..].bytes().any(|b| b != b'0') {
+        return s;
+    }
+    let mut lower = s.clone();
+    lower.pop();
+    lower.push(char::from(last - 1));
+    if lower.parse::<f64>() == Ok(v) {
+        lower
+    } else {
+        s
+    }
+}
+
 /// Formats a number like JavaScript's `String(n)`.
 pub(crate) fn js_num(v: f64) -> String {
     if v.is_nan() {
@@ -219,7 +245,7 @@ pub(crate) fn js_num(v: f64) -> String {
     }
     let a = v.abs();
     if (1e-6..1e21).contains(&a) {
-        return crate::svg::Decimal(v).to_string();
+        return shortest_tie_even(v, crate::svg::Decimal(v).to_string());
     }
     // Exponent form: `1e-7`, `1.5e+21`.
     let s = format!("{v:e}");
