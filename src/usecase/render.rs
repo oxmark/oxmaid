@@ -2,7 +2,8 @@
 //! the unified renderer with the use case shapes
 //! (`rendering-elements/shapes/usecase*.ts`, `note.ts`, `squareRect.ts`),
 //! the `usecaseSystemBoundary` cluster, `insertEdge` in the `neo` look, and
-//! ELK's layout as the crate's `elk` module approximates it.
+//! the layout of Mermaid's ELK glue (`crate::elk::mermaid`) fed with the
+//! `LayoutData` of `usecaseDb.getData`, line hops included.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -10,8 +11,12 @@ use std::fmt::Write;
 use crate::config::Value;
 use crate::doc;
 use crate::dom::{escape_attr, escape_text, js_num, Dom};
-use crate::elk::{self, base64, points_json, End, GCluster, GEdge, GNode, Graph, Rect, Spacing};
+use crate::elk::mermaid::line_hops::apply_elk_line_jumps;
+use crate::elk::mermaid::line_jump::{rewrite_dasharray_style, RenderedEdgePath};
+use crate::elk::mermaid::{self, OptValue, Outline};
+use crate::elk::{base64, points_json, Rect};
 use crate::flowchart::neo::{parse_markdown, Seg};
+use crate::flowchart::Direction;
 use crate::layout::Point;
 use crate::text::{arial_width, layout_units, split_breaks, FontStyle};
 use crate::theme::Theme;
@@ -71,6 +76,21 @@ impl Font {
             bold: false,
             serif: false,
         }
+    }
+
+    /// The theme's `fontSize`, which the labels without a use case font of
+    /// their own (notes, JSON tables, boundary titles) inherit from the
+    /// diagram root. Its families all fall back to Arial in the oracle's
+    /// browser.
+    fn theme(theme: &Theme) -> Self {
+        let size = theme
+            .s("fontSize")
+            .trim_end_matches("px")
+            .parse::<f64>()
+            .ok()
+            .filter(|s| (1.0..=200.0).contains(s))
+            .unwrap_or(14.0);
+        Font::plain(size)
     }
 
     fn width(self, s: &str, style: FontStyle) -> f64 {
@@ -136,7 +156,18 @@ struct Lbl {
 fn measure(label: &Label, font: Font, wrap: f64, min_width: f64) -> Lbl {
     let line_height = font.size * 1.5;
     let segs = if label.markdown {
-        parse_markdown(&split_breaks(&label.text).join("\n"))
+        // A paragraph's continuation lines lose their indentation.
+        let text = split_breaks(&label.text)
+            .iter()
+            .map(|l| {
+                l.split('\n')
+                    .map(str::trim_start)
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        parse_markdown(&text)
     } else {
         let mut segs = Vec::new();
         for (i, line) in split_breaks(&label.text).into_iter().enumerate() {
@@ -258,7 +289,8 @@ fn foreign_object(l: &Lbl, wrap: f64, min_width: f64, div_class: &str, span_clas
     } else {
         format!(r#" class="{div_class}""#)
     };
-    let span = if l.markdown {
+    // `createText` marks markdown node labels only.
+    let span = if l.markdown && span_class == "nodeLabel" {
         format!("{span_class} markdown-node-label")
     } else {
         span_class.to_string()
@@ -956,8 +988,9 @@ fn apply_marker_offsets(points: &[Point], start: &str, end: &str) -> Vec<Point> 
     out
 }
 
-/// The length of a path made of `M`, `L` and `Q` commands, as Chromium's
-/// `getTotalLength` measures it in single precision.
+/// The length of a path made of `M`, `L`, `Q` and `A` commands, as
+/// Chromium's `getTotalLength` measures it in single precision (arcs are
+/// only drawn by line hops).
 fn path_length(d: &str) -> Option<f64> {
     let mut cmds: Vec<(char, Vec<f32>)> = Vec::new();
     let mut num = String::new();
@@ -971,7 +1004,7 @@ fn path_length(d: &str) -> Option<f64> {
     };
     for c in d.chars() {
         match c {
-            'M' | 'L' | 'Q' => {
+            'M' | 'L' | 'Q' | 'A' => {
                 flush(&mut num, &mut cmds)?;
                 cmds.push((c, Vec::new()));
             }
@@ -999,6 +1032,20 @@ fn path_length(d: &str) -> Option<f64> {
                 total = quad_len(total, [at, (*cx, *cy), (*x, *y)]);
                 at = (*x, *y);
             }
+            ('A', [rx, ry, angle, large, sweep, x, y]) => {
+                if at != (*x, *y) {
+                    total = arc_len(
+                        total,
+                        at,
+                        (*rx, *ry),
+                        *angle,
+                        *large != 0.0,
+                        *sweep != 0.0,
+                        (*x, *y),
+                    );
+                }
+                at = (*x, *y);
+            }
             _ => return None,
         }
     }
@@ -1012,6 +1059,100 @@ fn path_length(d: &str) -> Option<f64> {
 /// precision.
 fn quad_len(distance: f32, p: [(f32, f32); 3]) -> f32 {
     type P = (f32, f32);
+    let third = 1.0f32 / 3.0;
+    let blend = |a: P, b: P| ((a.0 + 2.0 * b.0) * third, (a.1 + 2.0 * b.1) * third);
+    cubic_len(distance, [p[0], blend(p[0], p[1]), blend(p[2], p[1]), p[2]])
+}
+
+/// Length of an elliptic arc as Blink measures it: the path normalizer
+/// splits it into cubics (`DecomposeArcToCubic`), measured as
+/// [`quad_len`] measures its cubic.
+fn arc_len(
+    mut distance: f32,
+    from: (f32, f32),
+    radii: (f32, f32),
+    angle: f32,
+    large: bool,
+    sweep: bool,
+    to: (f32, f32),
+) -> f32 {
+    // `AffineTransform` works in double precision, `MapPoint` returns floats.
+    let rotate = |p: (f64, f64), deg: f64| {
+        let (s, c) = deg.to_radians().sin_cos();
+        (c * p.0 - s * p.1, s * p.0 + c * p.1)
+    };
+    let mid = ((from.0 - to.0) * 0.5, (from.1 - to.1) * 0.5);
+    let (mut rx, mut ry) = (radii.0.abs(), radii.1.abs());
+    if rx == 0.0 || ry == 0.0 {
+        let (dx, dy) = (f64::from(to.0 - from.0), f64::from(to.1 - from.1));
+        return distance + (dx * dx + dy * dy).sqrt() as f32;
+    }
+    let tm = rotate((f64::from(mid.0), f64::from(mid.1)), -f64::from(angle));
+    let (tx, ty) = (tm.0 as f32, tm.1 as f32);
+    let radii_scale = tx * tx / (rx * rx) + ty * ty / (ry * ry);
+    if radii_scale > 1.0 {
+        rx *= radii_scale.sqrt();
+        ry *= radii_scale.sqrt();
+    }
+    let to_unit = |p: (f32, f32)| {
+        let r = rotate((f64::from(p.0), f64::from(p.1)), -f64::from(angle));
+        ((r.0 / f64::from(rx)) as f32, (r.1 / f64::from(ry)) as f32)
+    };
+    let p1 = to_unit(from);
+    let p2 = to_unit(to);
+    let mut delta = (p2.0 - p1.0, p2.1 - p1.1);
+    let d = delta.0 * delta.0 + delta.1 * delta.1;
+    let mut scale_factor = (1.0 / d - 0.25).max(0.0).sqrt();
+    if sweep == large {
+        scale_factor = -scale_factor;
+    }
+    delta = (delta.0 * scale_factor, delta.1 * scale_factor);
+    let center = ((p1.0 + p2.0) * 0.5 - delta.1, (p1.1 + p2.1) * 0.5 + delta.0);
+    let theta1 = (p1.1 - center.1).atan2(p1.0 - center.0);
+    let theta2 = (p2.1 - center.1).atan2(p2.0 - center.0);
+    let two_pi = std::f32::consts::PI * 2.0;
+    let mut theta_arc = theta2 - theta1;
+    if theta_arc < 0.0 && sweep {
+        theta_arc += two_pi;
+    } else if theta_arc > 0.0 && !sweep {
+        theta_arc -= two_pi;
+    }
+    let back = |p: (f32, f32)| {
+        let r = rotate(
+            (
+                f64::from(rx) * f64::from(p.0),
+                f64::from(ry) * f64::from(p.1),
+            ),
+            f64::from(angle),
+        );
+        (r.0 as f32, r.1 as f32)
+    };
+    let segments = (theta_arc / (std::f32::consts::FRAC_PI_2 + 0.001))
+        .abs()
+        .ceil() as i32;
+    let mut at = from;
+    for i in 0..segments {
+        let start = theta1 + i as f32 * theta_arc / segments as f32;
+        let end = theta1 + (i + 1) as f32 * theta_arc / segments as f32;
+        let t = (8.0 / 6.0f32) * (0.25 * (end - start)).tan();
+        if !t.is_finite() {
+            return distance;
+        }
+        let (ss, cs) = start.sin_cos();
+        let (se, ce) = end.sin_cos();
+        let c1 = (cs - t * ss + center.0, ss + t * cs + center.1);
+        let target = (ce + center.0, se + center.1);
+        let c2 = (target.0 + t * se, target.1 - t * ce);
+        let end_point = back(target);
+        distance = cubic_len(distance, [at, back(c1), back(c2), end_point]);
+        at = end_point;
+    }
+    distance
+}
+
+/// `PathTraversalState`'s length of a cubic.
+fn cubic_len(distance: f32, cubic: [(f32, f32); 4]) -> f32 {
+    type P = (f32, f32);
     fn d(a: P, b: P) -> f32 {
         let (dx, dy) = (f64::from(b.0 - a.0), f64::from(b.1 - a.1));
         (dx * dx + dy * dy).sqrt() as f32
@@ -1019,9 +1160,6 @@ fn quad_len(distance: f32, p: [(f32, f32); 3]) -> f32 {
     fn mid(a: P, b: P) -> P {
         ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0)
     }
-    let third = 1.0f32 / 3.0;
-    let blend = |a: P, b: P| ((a.0 + 2.0 * b.0) * third, (a.1 + 2.0 * b.1) * third);
-    let cubic = [p[0], blend(p[0], p[1]), blend(p[2], p[1]), p[2]];
     let scale: f64 = cubic
         .iter()
         .map(|&(x, y)| f64::from(x) * f64::from(x) + f64::from(y) * f64::from(y))
@@ -1051,47 +1189,6 @@ fn quad_len(distance: f32, p: [(f32, f32); 3]) -> f32 {
         stack.pop();
     }
     distance + total
-}
-
-/// `ensureStartMarkerSegmentLength` and `ensureEndMarkerSegmentLength`: a
-/// stub on the node's box shorter than twice the marker's pull-back is
-/// dropped, so that the marker does not flip.
-fn trim_marker_stubs(
-    points: &[Point],
-    from: &Rect,
-    to: &Rect,
-    start: &str,
-    end: &str,
-) -> Vec<Point> {
-    fn on_border(r: &Rect, p: &Point) -> bool {
-        let tol = 1.0;
-        let (cx, cy) = (r.x + r.w / 2.0, r.y + r.h / 2.0);
-        let (hw, hh) = (r.w / 2.0, r.h / 2.0);
-        let (left, right, top, bottom) = (cx - hw, cx + hw, cy - hh, cy + hh);
-        let within_y = p.y >= top - tol && p.y <= bottom + tol;
-        let within_x = p.x >= left - tol && p.x <= right + tol;
-        ((p.x - left).abs() <= tol && within_y)
-            || ((p.x - right).abs() <= tol && within_y)
-            || ((p.y - top).abs() <= tol && within_x)
-            || ((p.y - bottom).abs() <= tol && within_x)
-    }
-    let offset = |a: &str| marker_offset(a).max(marker_offset2(a));
-    let mut pts = points.to_vec();
-    let m = offset(end);
-    if m > 0.0 && pts.len() >= 3 {
-        let (e, entry) = (pts[pts.len() - 1], pts[pts.len() - 2]);
-        if (e.x - entry.x).hypot(e.y - entry.y) < m.max(4.0) * 2.0 && on_border(to, &entry) {
-            pts.remove(pts.len() - 2);
-        }
-    }
-    let m = offset(start);
-    if m > 0.0 && pts.len() >= 3 {
-        let (s, exit) = (pts[0], pts[1]);
-        if (exit.x - s.x).hypot(exit.y - s.y) < m.max(4.0) * 2.0 && on_border(from, &exit) {
-            pts.remove(1);
-        }
-    }
-    pts
 }
 
 /// `generateDashArray`.
@@ -1413,7 +1510,7 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
             NodeKind::Note { target } => {
                 let label = measure(
                     &nd.label,
-                    Font::plain(14.0),
+                    Font::theme(&theme),
                     ctx.wrap,
                     if nd.label.text.is_empty() {
                         0.0
@@ -1444,7 +1541,7 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
                 };
                 let title = measure(
                     &plain(&nd.id),
-                    Font::plain(14.0),
+                    Font::theme(&theme),
                     ctx.wrap,
                     if nd.id.is_empty() { 0.0 } else { ctx.min_width },
                 );
@@ -1452,8 +1549,8 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
                     .iter()
                     .map(|r| {
                         (
-                            measure(&plain(&r.key), Font::plain(14.0), ctx.wrap, 0.0),
-                            measure(&plain(&r.value), Font::plain(14.0), ctx.wrap, 0.0),
+                            measure(&plain(&r.key), Font::theme(&theme), ctx.wrap, 0.0),
+                            measure(&plain(&r.value), Font::theme(&theme), ctx.wrap, 0.0),
                         )
                     })
                     .collect();
@@ -1500,7 +1597,7 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
     let boundary_titles: Vec<Lbl> = model
         .boundaries
         .iter()
-        .map(|b| measure(&b.label, Font::plain(14.0), 200.0, 0.0))
+        .map(|b| measure(&b.label, Font::theme(&theme), 200.0, 0.0))
         .collect();
 
     // Edges: relationships, then note connectors.
@@ -1511,7 +1608,6 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
         kind: &'static str,
         start: &'static str,
         end: &'static str,
-        min_len: usize,
         animation: Option<Animation>,
         label: Option<(Label, Lbl)>,
         style: Option<&'a ElementStyle>,
@@ -1548,7 +1644,9 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
             ),
         };
         let label = label.map(|l| {
-            let m = measure(&l, Font::plain(10.0), 200.0, 0.0);
+            let mut m = measure(&l, Font::plain(10.0), 200.0, 0.0);
+            // `.labelBkg { padding: 0 2px }` is part of the measured box.
+            m.width += 4.0;
             (l, m)
         });
         links.push(Link {
@@ -1558,7 +1656,6 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
             kind,
             start,
             end,
-            min_len: r.min_len,
             animation: r.animation,
             label,
             style: Some(&r.style),
@@ -1574,7 +1671,6 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
                     kind: "note",
                     start: "none",
                     end: "none",
-                    min_len: 1,
                     animation: None,
                     label: None,
                     style: None,
@@ -1583,76 +1679,176 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
         }
     }
 
-    // Layout.
-    let gnodes: Vec<GNode> = items
-        .iter()
-        .map(|it| GNode {
-            w: it.drawn.w,
-            h: it.drawn.h,
-            cluster: it.cluster,
-        })
-        .collect();
-    let gclusters: Vec<GCluster> = boundary_titles
-        .iter()
-        .map(|t| GCluster {
-            parent: None,
-            title: (t.width + 16.0, t.height),
-        })
-        .collect();
-    let gedges: Vec<GEdge> = links
-        .iter()
-        .map(|l| GEdge {
-            from: End::Node(l.from),
-            to: End::Node(l.to),
-            min_len: l.min_len.clamp(1, 1),
-            label: l.label.as_ref().map(|(_, m)| (m.width, m.height)),
-        })
-        .collect();
-    let shapes: Vec<Shape> = items.iter().map(|it| it.shape).collect();
-    let extent = |i: usize, w: f64, h: f64, vertical: bool, offset: f64, _: bool| {
-        let (with, across) = if vertical {
-            (h / 2.0, w / 2.0)
-        } else {
-            (w / 2.0, h / 2.0)
+    // Layout: the `LayoutData` of `getData`, laid out by Mermaid's ELK glue.
+    let elk_opt = |key: &str| {
+        config
+            .raw
+            .as_ref()
+            .and_then(|r| r.path(&format!("elk.{key}")))
+    };
+    let elk_bool =
+        |key: &str, default: bool| elk_opt(key).and_then(Value::as_bool).unwrap_or(default);
+    let elk_str = |key: &str, default: Option<&str>| {
+        elk_opt(key)
+            .and_then(Value::as_str)
+            .or(default)
+            .map(str::to_string)
+    };
+    let mut data = mermaid::LayoutData {
+        direction: Some(
+            match model.direction {
+                Direction::TopBottom => "TB",
+                Direction::BottomTop => "BT",
+                Direction::LeftRight => "LR",
+                Direction::RightLeft => "RL",
+            }
+            .to_string(),
+        ),
+        elk: Some(mermaid::ElkConfig {
+            merge_edges: Some(elk_bool("mergeEdges", false)),
+            straighten_edges: Some(elk_bool("straightenEdges", true)),
+            line_hops: Some(match elk_opt("lineHops") {
+                Some(Value::Str(s)) => OptValue::Str(s.clone()),
+                Some(v) => OptValue::Bool(v.as_bool().unwrap_or(true)),
+                None => OptValue::Bool(true),
+            }),
+            preset: elk_str("preset", Some("default")),
+            node_placement_strategy: elk_str("nodePlacementStrategy", None),
+            node_placement_alignment: elk_str("nodePlacementAlignment", None),
+            cycle_breaking_strategy: elk_str("cycleBreakingStrategy", None),
+            layering_strategy: elk_str("layeringStrategy", None),
+            layering_layer_bound: Some(
+                elk_opt("layeringLayerBound")
+                    .and_then(Value::as_f64)
+                    .unwrap_or(4.0),
+            ),
+            force_node_model_order: Some(elk_bool("forceNodeModelOrder", false)),
+            consider_model_order: elk_str("considerModelOrder", Some("NODES_AND_EDGES")),
+            keep_entry_node_on_top: Some(elk_bool("keepEntryNodeOnTop", false)),
+            orient_feedback_edges: Some(elk_bool("orientFeedbackEdges", true)),
+        }),
+        flowchart_wrapping_width: Some(
+            config
+                .raw
+                .as_ref()
+                .and_then(|r| r.path("flowchart.wrappingWidth"))
+                .and_then(Value::as_f64)
+                .unwrap_or(120.0),
+        ),
+        algorithm: Some("elk.layered".to_string()),
+        ..mermaid::LayoutData::default()
+    };
+    for it in &items {
+        let (shape, padding, outline) = match it.shape {
+            Shape::Actor(v) => (
+                match v {
+                    "normal" => "usecaseActor",
+                    "hollow" => "usecaseActorHollow",
+                    "awesome" => "usecaseActorAwesome",
+                    _ => "usecaseActorIcon",
+                },
+                10.0,
+                Outline::Rect,
+            ),
+            Shape::Ellipse | Shape::Business => (
+                if it.shape == Shape::Ellipse {
+                    "usecaseEllipse"
+                } else {
+                    "usecaseBusiness"
+                },
+                20.0,
+                Outline::Ellipse {
+                    rx: it.drawn.w / 2.0,
+                    ry: it.drawn.h / 2.0,
+                },
+            ),
+            Shape::Rect => ("squareRect", 10.0, Outline::Rect),
+            Shape::Note => ("note", 10.0, Outline::Rect),
+            Shape::Json => ("usecaseJsonTable", 10.0, Outline::Rect),
         };
-        if matches!(shapes[i], Shape::Ellipse | Shape::Business) {
-            with * (1.0 - (offset / across).powi(2)).max(0.0).sqrt()
-        } else {
-            with
-        }
+        data.nodes.push(mermaid::Node {
+            id: it.node.id.clone(),
+            parent_id: it.cluster.map(|s| model.boundaries[s].id.clone()),
+            shape: Some(shape.to_string()),
+            label: Some(it.node.label.text.clone()),
+            padding: Some(padding),
+            wrapping_width: Some(ctx.wrap),
+            spread_ports: matches!(it.shape, Shape::Ellipse | Shape::Business),
+            outline,
+            width: Some(it.drawn.w),
+            height: Some(it.drawn.h),
+            ..mermaid::Node::default()
+        });
+    }
+    for (b, t) in model.boundaries.iter().zip(&boundary_titles) {
+        data.nodes.push(mermaid::Node {
+            id: b.id.clone(),
+            is_group: true,
+            shape: Some("usecaseSystemBoundary".to_string()),
+            label: Some(b.label.text.clone()),
+            padding: Some(20.0),
+            label_bbox: Some(mermaid::Size {
+                width: t.width,
+                height: t.height,
+            }),
+            wrapping_width: Some(ctx.wrap),
+            ..mermaid::Node::default()
+        });
+    }
+    for l in &links {
+        let label = l.label.as_ref();
+        data.edges.push(mermaid::Edge {
+            id: l.id.clone(),
+            start: Some(items[l.from].node.id.clone()),
+            end: Some(items[l.to].node.id.clone()),
+            label: Some(label.map(|(t, _)| t.text.clone()).unwrap_or_default()),
+            width: label.map(|(_, m)| m.width),
+            height: label.map(|(_, m)| m.height),
+            arrow_type_start: Some(l.start.to_string()),
+            arrow_type_end: Some(l.end.to_string()),
+            ..mermaid::Edge::default()
+        });
+    }
+    let laid_out = mermaid::layout(&mut data).is_ok();
+    let node_of = |id: &str| data.nodes.iter().find(|nd| nd.id == id);
+    let center = |nd: &mermaid::Node| Point {
+        x: nd.x.unwrap_or(0.0),
+        y: nd.y.unwrap_or(0.0),
     };
-    let geometry = elk::geometry(&Graph {
-        dir: model.direction,
-        nodes: &gnodes,
-        edges: &gedges,
-        clusters: &gclusters,
-        spacing: Spacing {
-            node: 40.0,
-            rank: 40.0,
-            edge: 20.0,
-            cluster_padding: 24.0,
-            title_gap: 5.0,
-            margin: 12.0,
-        },
-        extent: &extent,
-    });
-
-    let geometry = align_in_layers(geometry, model.direction, &gedges);
-    let geometry = ports_and_cuts(geometry, model.direction, &gedges, &|i| {
-        matches!(shapes[i], Shape::Ellipse | Shape::Business)
-    });
-    let geometry = if gclusters.is_empty() {
-        route_slots(geometry, model.direction, &gedges)
-    } else {
-        geometry
-    };
-
+    let node_centers: Vec<Point> = items
+        .iter()
+        .map(|it| {
+            node_of(&it.node.id)
+                .map(center)
+                .unwrap_or(Point { x: 0.0, y: 0.0 })
+        })
+        .collect();
+    let cluster_nodes: Vec<Option<&mermaid::Node>> = model
+        .boundaries
+        .iter()
+        .map(|b| node_of(&b.id).filter(|nd| laid_out && nd.x.is_some()))
+        .collect();
+    let edge_of = |id: &str| data.edges.iter().find(|e| e.id == id);
+    let polylines: Vec<Option<Vec<Point>>> = links
+        .iter()
+        .map(|l| {
+            let pts = edge_of(&l.id)?.points.as_ref()?;
+            Some(pts.iter().map(|p| Point { x: p.x, y: p.y }).collect())
+        })
+        .collect();
+    let label_centers: Vec<Option<Point>> = links
+        .iter()
+        .map(|l| {
+            let e = edge_of(&l.id)?;
+            Some(Point { x: e.x?, y: e.y? })
+        })
+        .collect();
     // Bounds of everything drawn (`getBBox` of the SVG).
     // Chromium computes it in single precision.
     let mut bounds: Option<(f32, f32, f32, f32)> = None;
     let mut grow = |r: Rect| {
         let (x0, y0) = (r.x as f32, r.y as f32);
-        let (x1, y1) = ((r.x + r.w) as f32, (r.y + r.h) as f32);
+        let (x1, y1) = (x0 + r.w as f32, y0 + r.h as f32);
         let b = bounds.get_or_insert((x0, y0, x1, y1));
         b.0 = b.0.min(x0);
         b.1 = b.1.min(y0);
@@ -1663,9 +1859,10 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
     // Clusters.
     let mut clusters_svg = String::new();
     for (s, b) in model.boundaries.iter().enumerate() {
-        let Some(r) = geometry.cluster_rects[s] else {
+        let Some(nd) = cluster_nodes[s] else {
             continue;
         };
+        let (nw, nh) = (nd.width.unwrap_or(0.0), nd.height.unwrap_or(0.0));
         let compiled = compile_styles(&b.style, defs);
         let (label_style, node_style) = styles2string(&compiled);
         let l = &boundary_titles[s];
@@ -1673,13 +1870,13 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
         let node_padding = 20.0;
         let label_pad = if b.package { 20.0 } else { node_padding };
         let tab_h = if b.package { l.height + 10.0 } else { 0.0 };
-        let cx = r.x + r.w / 2.0;
-        let cy = r.y + r.h / 2.0;
-        let width = r.w.max(l.width + label_pad);
+        let cx = nd.x.unwrap_or(0.0);
+        let cy = nd.y.unwrap_or(0.0);
+        let width = nw.max(l.width + label_pad);
         let height = if b.package {
-            r.h.max(tab_h + node_padding * 2.0)
+            nh.max(tab_h + node_padding * 2.0)
         } else {
-            r.h
+            nh
         };
         let x = cx - width / 2.0;
         let y = cy - height / 2.0;
@@ -1688,12 +1885,21 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
         } else {
             0.0
         };
+        // The body, then the tab.
         grow(Rect {
             x,
-            y,
+            y: y + tab_h,
             w: width,
-            h: height,
+            h: height - tab_h,
         });
+        if b.package {
+            grow(Rect {
+                x,
+                y,
+                w: tab_w,
+                h: tab_h,
+            });
+        }
         let mut classes = format!("default system-boundary system-boundary-{kind}");
         for c in &b.style.classes {
             classes.push(' ');
@@ -1767,19 +1973,20 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
         svg: MARKERS.replace("id=\"ID_", &format!("id=\"{id}_")),
         colored: Vec::new(),
     };
-    let mut edges_svg = String::new();
+    struct DrawnEdge {
+        id: String,
+        line: Vec<Point>,
+        d: String,
+        style: String,
+        head: String,
+        tail: String,
+    }
+    let mut drawn_edges: Vec<DrawnEdge> = Vec::new();
     let mut labels_svg = String::new();
     for (k, l) in links.iter().enumerate() {
-        let Some(line) = geometry.polylines[k].as_ref().filter(|p| p.len() >= 2) else {
+        let Some(line) = polylines[k].as_ref().filter(|p| p.len() >= 2) else {
             continue;
         };
-        let line = &trim_marker_stubs(
-            line,
-            &geometry.node_rects[l.from],
-            &geometry.node_rects[l.to],
-            l.start,
-            l.end,
-        );
         for p in line {
             grow(Rect {
                 x: p.x,
@@ -1859,24 +2066,25 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
             path_style = format!("stroke-dasharray: {dash}; stroke-dashoffset: 0;{path_style}");
         }
         let dom_id = format!("usecase-{}-{}", safe_id(id_raw), safe_id(&l.id));
-        let _ = write!(
-            edges_svg,
-            r#"<path d="{d}" id="{}" class="{}" style="{}" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="{look}""#,
+        let head = format!(
+            r#" id="{}" class="{}" style=""#,
             attr(&dom_id),
-            attr(&classes),
-            attr(&path_style),
+            attr(&classes)
+        );
+        let mut tail = format!(
+            r#"" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="{look}""#,
             attr(&l.id),
             base64(points_json(line).as_bytes())
         );
         let margin = !animated_edge && look == "neo";
         if let Some(m) = markers.reference(&id, l.start, true, margin, stroke_color.as_deref()) {
-            let _ = write!(edges_svg, r#" marker-start="url(#{m})""#);
+            let _ = write!(tail, r#" marker-start="url(#{m})""#);
         }
         if let Some(m) = markers.reference(&id, l.end, false, margin, stroke_color.as_deref()) {
-            let _ = write!(edges_svg, r#" marker-end="url(#{m})""#);
+            let _ = write!(tail, r#" marker-end="url(#{m})""#);
         }
         let _ = write!(
-            edges_svg,
+            tail,
             r#" data-usecase-id="{}" data-usecase-kind="{}""#,
             attr(&l.id),
             if l.kind == "note" {
@@ -1886,7 +2094,7 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
             }
         );
         if l.kind == "note" {
-            edges_svg.push_str(r#" aria-hidden="true""#);
+            tail.push_str(r#" aria-hidden="true""#);
         } else {
             let relation = match (&l.label, l.kind) {
                 (Some((label, _)), "association") => {
@@ -1901,7 +2109,7 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
                     .unwrap_or_default()
             };
             let _ = write!(
-                edges_svg,
+                tail,
                 r#" role="img" aria-label="{}""#,
                 attr(&format!(
                     "{relation} from {} to {}",
@@ -1910,11 +2118,18 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
                 ))
             );
         }
-        edges_svg.push_str("></path>");
+        tail.push_str("></path>");
+        drawn_edges.push(DrawnEdge {
+            id: l.id.clone(),
+            line: line.clone(),
+            d,
+            style: path_style,
+            head,
+            tail,
+        });
 
-        if let (Some((_, m)), Some(r)) = (&l.label, geometry.label_rects[k]) {
-            let cx = r.x + m.width / 2.0;
-            let cy = r.y + m.height / 2.0;
+        if let (Some((_, m)), Some(c)) = (&l.label, label_centers[k]) {
+            let (cx, cy) = (c.x, c.y);
             grow(Rect::around(Point { x: cx, y: cy }, m.width, m.height));
             let _ = write!(
                 labels_svg,
@@ -1929,12 +2144,52 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
         }
     }
 
+    // `applyElkLineJumps`, once everything is painted.
+    let rendered: Vec<RenderedEdgePath> = drawn_edges
+        .iter()
+        .map(|e| RenderedEdgePath {
+            id: e.id.clone(),
+            data_points: Some(e.line.iter().map(|p| mermaid::P::new(p.x, p.y)).collect()),
+            d: e.d.clone(),
+            style: e.style.clone(),
+        })
+        .collect();
+    if laid_out {
+        for hop in apply_elk_line_jumps(&data, &rendered) {
+            let e = &mut drawn_edges[hop.path];
+            if let Some((s, end)) = hop.dasharray {
+                if let Some(len) = path_length(&hop.d) {
+                    e.style = rewrite_dasharray_style(&e.style, len, s, end);
+                }
+            }
+            e.d = hop.d;
+        }
+    }
+    let mut edges_svg = String::new();
+    for e in &drawn_edges {
+        let _ = write!(
+            edges_svg,
+            r#"<path d="{}"{}{}{}"#,
+            e.d,
+            e.head,
+            attr(&e.style),
+            e.tail
+        );
+    }
+
     // Nodes.
     let mut nodes_svg = String::new();
     for (i, it) in items.iter().enumerate() {
-        let r = geometry.node_rects[i];
-        grow(r);
-        let c = r.center();
+        let c = node_centers[i];
+        // The shape is drawn around the group's origin: Chromium adds the
+        // translation to the local box, in single precision.
+        let (cx, cy) = (c.x as f32, c.y as f32);
+        let (hw, hh) = ((it.drawn.w / 2.0) as f32, (it.drawn.h / 2.0) as f32);
+        let b = bounds.get_or_insert((cx - hw, cy - hh, cx + hw, cy + hh));
+        b.0 = b.0.min(cx - hw);
+        b.1 = b.1.min(cy - hh);
+        b.2 = b.2.max(cx + hw);
+        b.3 = b.3.max(cy + hh);
         let nd = it.node;
         let class = format!("node {}", it.classes);
         let extra = match it.shape {
@@ -2064,84 +2319,6 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
     svg.replacen("<g></g>", &format!("<g>{body}</g>{tail}"), 1)
 }
 
-/// ELK's `placeNodesHorizontally`: within its layer, a node sits at the
-/// ratio of its outgoing ports to all its ports, from the side of the
-/// previous layer. The crate's layout centers nodes in their layer; this
-/// moves them, and the ends of their links with them.
-fn align_in_layers(
-    mut g: elk::Geometry,
-    dir: crate::flowchart::Direction,
-    edges: &[GEdge],
-) -> elk::Geometry {
-    use crate::flowchart::Direction;
-    let horizontal = dir.is_horizontal();
-    let sign = if matches!(dir, Direction::RightLeft | Direction::BottomTop) {
-        -1.0
-    } else {
-        1.0
-    };
-    let along = |r: &Rect| if horizontal { r.w } else { r.h };
-    let center = |r: &Rect| {
-        if horizontal {
-            r.x + r.w / 2.0
-        } else {
-            r.y + r.h / 2.0
-        }
-    };
-    let count = g.node_rects.len();
-    let (mut ins, mut outs) = (vec![0usize; count], vec![0usize; count]);
-    for e in edges {
-        if let (End::Node(a), End::Node(b)) = (e.from, e.to) {
-            if a == b {
-                continue;
-            }
-            // Links run from one layer to a later one.
-            let forward = (center(&g.node_rects[b]) - center(&g.node_rects[a])) * sign >= 0.0;
-            let (src, dst) = if forward { (a, b) } else { (b, a) };
-            outs[src] += 1;
-            ins[dst] += 1;
-        }
-    }
-    let mut delta = vec![0.0; count];
-    for i in 0..count {
-        let c = center(&g.node_rects[i]);
-        let layer = g
-            .node_rects
-            .iter()
-            .filter(|r| (center(r) - c).abs() < 1e-6)
-            .map(along)
-            .fold(0.0, f64::max);
-        let total = ins[i] + outs[i];
-        let ratio = if total == 0 {
-            0.5
-        } else {
-            outs[i] as f64 / total as f64
-        };
-        delta[i] = (layer - along(&g.node_rects[i])) * (ratio - 0.5) * sign;
-    }
-    for (i, r) in g.node_rects.iter_mut().enumerate() {
-        if horizontal {
-            r.x += delta[i];
-        } else {
-            r.y += delta[i];
-        }
-    }
-    for (e, line) in edges.iter().zip(g.polylines.iter_mut()) {
-        let (End::Node(a), End::Node(b), Some(line)) = (e.from, e.to, line.as_mut()) else {
-            continue;
-        };
-        let last = line.len() - 1;
-        for (k, d) in [(0, delta[a]), (last, delta[b])] {
-            if horizontal {
-                line[k].x += d;
-            } else {
-                line[k].y += d;
-            }
-        }
-    }
-    g
-}
-
 fn parse_float(s: &str) -> Option<f64> {
     let s = s.trim_start();
     let end = s
@@ -2165,421 +2342,4 @@ fn css_num(v: f64) -> String {
         s
     };
     s
-}
-
-/// ELK's orthogonal router between two layers: each link's vertical part
-/// gets a routing slot so that links cross as little as possible, and the
-/// layer gap widens by one edge spacing per extra slot
-/// (`OrthogonalRoutingGenerator`, `OrthogonalEdgeRouter`). Only gaps crossed
-/// by plain links between neighboring layers are rerouted.
-fn route_slots(
-    mut g: elk::Geometry,
-    dir: crate::flowchart::Direction,
-    edges: &[GEdge],
-) -> elk::Geometry {
-    use crate::flowchart::Direction;
-    const EDGE_NODE: f64 = 20.0;
-    const EDGE_EDGE: f64 = 20.0;
-    const NODE_NODE: f64 = 40.0;
-    const TOLERANCE: f64 = 1e-3;
-    let horizontal = match dir {
-        Direction::LeftRight => true,
-        Direction::TopBottom => false,
-        _ => return g,
-    };
-    let along = |p: &crate::layout::Point| if horizontal { p.x } else { p.y };
-    let across = |p: &crate::layout::Point| if horizontal { p.y } else { p.x };
-    let span = |r: &Rect| {
-        if horizontal {
-            (r.x, r.x + r.w)
-        } else {
-            (r.y, r.y + r.h)
-        }
-    };
-    // Layers: nodes whose extents overlap along the layout direction.
-    let mut order: Vec<usize> = (0..g.node_rects.len()).collect();
-    order.sort_by(|&a, &b| {
-        span(&g.node_rects[a])
-            .0
-            .total_cmp(&span(&g.node_rects[b]).0)
-    });
-    let mut layers: Vec<(f64, f64, Vec<usize>)> = Vec::new();
-    for i in order {
-        let (lo, hi) = span(&g.node_rects[i]);
-        match layers.last_mut() {
-            Some(l) if lo < l.1 - 1e-9 => {
-                l.1 = l.1.max(hi);
-                l.2.push(i);
-            }
-            _ => layers.push((lo, hi, vec![i])),
-        }
-    }
-    let layer_of =
-        |i: usize, layers: &[(f64, f64, Vec<usize>)]| layers.iter().position(|l| l.2.contains(&i));
-    let mut k = 0;
-    while k + 1 < layers.len() {
-        let (gap_lo, gap_hi) = (layers[k].1, layers[k + 1].0);
-        // Links crossing this gap, as (link, incoming coordinate, outgoing coordinate).
-        let mut segs: Vec<(usize, f64, f64)> = Vec::new();
-        let mut plain = !g.label_rects.iter().flatten().any(|r| {
-            let (lo, hi) = span(r);
-            hi > gap_lo + 1e-9 && lo < gap_hi - 1e-9
-        });
-        for (idx, (e, line)) in edges.iter().zip(&g.polylines).enumerate() {
-            if !plain {
-                break;
-            }
-            let Some(line) = line else { continue };
-            let lo = line.iter().map(along).fold(f64::INFINITY, f64::min);
-            let hi = line.iter().map(along).fold(f64::NEG_INFINITY, f64::max);
-            if !(lo < gap_lo + 1e-9 && hi > gap_hi - 1e-9) {
-                continue;
-            }
-            let (End::Node(a), End::Node(b)) = (e.from, e.to) else {
-                plain = false;
-                break;
-            };
-            let (la, lb) = (layer_of(a, &layers), layer_of(b, &layers));
-            let forward = la == Some(k) && lb == Some(k + 1);
-            let backward = la == Some(k + 1) && lb == Some(k);
-            let bends = line
-                .iter()
-                .filter(|p| along(p) > gap_lo + 1e-9 && along(p) < gap_hi - 1e-9)
-                .count();
-            if !(forward || backward) || !(bends == 0 || bends == 2) {
-                plain = false;
-                break;
-            }
-            let (first, last) = (&line[0], &line[line.len() - 1]);
-            let (inc, out) = if forward {
-                (across(first), across(last))
-            } else {
-                (across(last), across(first))
-            };
-            segs.push((idx, inc, out));
-        }
-        if !plain || segs.is_empty() {
-            k += 1;
-            continue;
-        }
-        // Dependencies: `a` before `b` (a left of b).
-        let n = segs.len();
-        let range = |s: &(usize, f64, f64)| (s.1.min(s.2), s.1.max(s.2));
-        let crossings = |pos: f64, (lo, hi): (f64, f64)| usize::from(pos > lo && pos < hi);
-        let conflicts = |p1: f64, p2: f64| {
-            if p1 > p2 - 0.2 * EDGE_EDGE && p1 < p2 + 0.2 * EDGE_EDGE {
-                None
-            } else {
-                Some(usize::from(
-                    p1 > p2 - 0.5 * EDGE_EDGE && p1 < p2 + 0.5 * EDGE_EDGE,
-                ))
-            }
-        };
-        let mut deps: Vec<(usize, usize)> = Vec::new();
-        for a in 0..n {
-            for b in a + 1..n {
-                let (s1, s2) = (segs[a], segs[b]);
-                if (s1.1 - s1.2).abs() < TOLERANCE || (s2.1 - s2.2).abs() < TOLERANCE {
-                    continue;
-                }
-                let (c1, c2) = (conflicts(s1.2, s2.1), conflicts(s2.2, s1.1));
-                if c1.is_none() || c2.is_none() {
-                    if c1.is_none() {
-                        deps.push((b, a));
-                    }
-                    if c2.is_none() {
-                        deps.push((a, b));
-                    }
-                    continue;
-                }
-                let x1 = crossings(s1.2, range(&s2)) + crossings(s2.1, range(&s1));
-                let x2 = crossings(s2.2, range(&s1)) + crossings(s1.1, range(&s2));
-                let v1 = c1.unwrap_or(0) + 16 * x1;
-                let v2 = c2.unwrap_or(0) + 16 * x2;
-                match v1.cmp(&v2) {
-                    std::cmp::Ordering::Less => deps.push((a, b)),
-                    std::cmp::Ordering::Greater => deps.push((b, a)),
-                    // Two-way dependencies need ELK's randomized cycle
-                    // breaking: leave such gaps as they are.
-                    std::cmp::Ordering::Equal if v1 > 0 => {
-                        plain = false;
-                    }
-                    std::cmp::Ordering::Equal => {}
-                }
-            }
-        }
-        if !plain {
-            k += 1;
-            continue;
-        }
-        // Topological numbering.
-        let mut slot = vec![0usize; n];
-        let mut indeg = vec![0usize; n];
-        for &(_, b) in &deps {
-            indeg[b] += 1;
-        }
-        let mut queue: Vec<usize> = (0..n).filter(|&i| indeg[i] == 0).collect();
-        let mut seen = 0;
-        while !queue.is_empty() {
-            let a = queue.remove(0);
-            seen += 1;
-            for &(x, b) in &deps {
-                if x == a {
-                    slot[b] = slot[b].max(slot[a] + 1);
-                    indeg[b] -= 1;
-                    if indeg[b] == 0 {
-                        queue.push(b);
-                    }
-                }
-            }
-        }
-        if seen < n {
-            k += 1;
-            continue;
-        }
-        let slots = slot.iter().max().map_or(0, |m| m + 1);
-        let increment = (EDGE_NODE + (slots as f64 - 1.0) * EDGE_EDGE + EDGE_NODE).max(NODE_NODE);
-        let shift = gap_lo + increment - gap_hi;
-        if shift < -1e-9 {
-            k += 1;
-            continue;
-        }
-        // Everything past the gap moves along.
-        if shift > 1e-9 {
-            let mv = |v: &mut f64| {
-                if *v >= gap_hi - 1e-9 {
-                    *v += shift;
-                }
-            };
-            for r in &mut g.node_rects {
-                if horizontal {
-                    mv(&mut r.x);
-                } else {
-                    mv(&mut r.y);
-                }
-            }
-            for r in g
-                .cluster_rects
-                .iter_mut()
-                .chain(g.label_rects.iter_mut())
-                .flatten()
-            {
-                if horizontal {
-                    mv(&mut r.x);
-                } else {
-                    mv(&mut r.y);
-                }
-            }
-            for p in g.polylines.iter_mut().flatten().flatten() {
-                if horizontal {
-                    mv(&mut p.x);
-                } else {
-                    mv(&mut p.y);
-                }
-            }
-            for l in &mut layers[k + 1..] {
-                l.0 += shift;
-                l.1 += shift;
-            }
-            if horizontal {
-                g.bounds.2 += shift;
-            } else {
-                g.bounds.3 += shift;
-            }
-        }
-        let start = gap_lo + EDGE_NODE;
-        for (j, s) in segs.iter().enumerate() {
-            let Some(line) = g.polylines[s.0].as_mut() else {
-                continue;
-            };
-            let v = start + slot[j] as f64 * EDGE_EDGE;
-            for p in line.iter_mut() {
-                let a = if horizontal { p.x } else { p.y };
-                if a > gap_lo + 1e-9 && a < gap_lo + increment - 1e-9 {
-                    if horizontal {
-                        p.x = v;
-                    } else {
-                        p.y = v;
-                    }
-                }
-            }
-        }
-        k += 1;
-    }
-    g
-}
-
-/// ELK spreads the ports of one node side evenly, keeping 10px from the
-/// corners; when they would sit closer than the port spacing it justifies
-/// them instead. Links then meet a round outline where it is, in Chromium's
-/// single precision.
-fn ports_and_cuts(
-    mut g: elk::Geometry,
-    dir: crate::flowchart::Direction,
-    edges: &[GEdge],
-    round: &dyn Fn(usize) -> bool,
-) -> elk::Geometry {
-    use crate::flowchart::Direction;
-    use crate::layout::Point;
-    const MARGIN: f64 = 10.0;
-    const PORT_PORT: f64 = 10.0;
-    let horizontal = match dir {
-        Direction::LeftRight | Direction::RightLeft => true,
-        Direction::TopBottom | Direction::BottomTop => false,
-    };
-    let along = move |p: &Point| if horizontal { p.x } else { p.y };
-    let across = move |p: &Point| if horizontal { p.y } else { p.x };
-    let set_along = move |p: &mut Point, v: f64| {
-        if horizontal {
-            p.x = v;
-        } else {
-            p.y = v;
-        }
-    };
-    let set_across = move |p: &mut Point, v: f64| {
-        if horizontal {
-            p.y = v;
-        } else {
-            p.x = v;
-        }
-    };
-    // (along start, along size, across start, across size, center along, center across)
-    let frame = |r: &Rect| {
-        if horizontal {
-            (r.x, r.w, r.y, r.h)
-        } else {
-            (r.y, r.h, r.x, r.w)
-        }
-    };
-    // Ends: (node, positive side) -> [(link, at start, across)]
-    type Ends = Vec<(usize, bool, f64)>;
-    let mut sides: Vec<((usize, bool), Ends)> = Vec::new();
-    for (k, (e, line)) in edges.iter().zip(g.polylines.iter_mut()).enumerate() {
-        let Some(line) = line else { continue };
-        if e.from == e.to || line.len() < 2 {
-            continue;
-        }
-        for (at_start, end) in [(true, e.from), (false, e.to)] {
-            let End::Node(i) = end else { continue };
-            let (a0, al, _, _) = frame(&g.node_rects[i]);
-            if at_start {
-                line.reverse();
-            }
-            // Drop a cut into the outline; put the end on the box.
-            while line.len() > 2 {
-                let v = along(&line[line.len() - 1]);
-                if v > a0 + 1e-6 && v < a0 + al - 1e-6 {
-                    line.pop();
-                } else {
-                    break;
-                }
-            }
-            let last = line.len() - 1;
-            let positive = along(&line[last - 1]) > a0 + al / 2.0;
-            set_along(&mut line[last], if positive { a0 + al } else { a0 });
-            let pos = across(&line[last]);
-            if at_start {
-                line.reverse();
-            }
-            match sides.iter_mut().find(|(key, _)| *key == (i, positive)) {
-                Some((_, list)) => list.push((k, at_start, pos)),
-                None => sides.push(((i, positive), vec![(k, at_start, pos)])),
-            }
-        }
-    }
-    for ((i, _), list) in &mut sides {
-        let count = list.len();
-        if count < 2 {
-            continue;
-        }
-        let (_, _, c0, cl) = frame(&g.node_rects[*i]);
-        let usable = (cl - 2.0 * MARGIN).max(0.0);
-        if usable / (count as f64 + 1.0) >= PORT_PORT {
-            continue;
-        }
-        list.sort_by(|a, b| a.2.total_cmp(&b.2).then(a.0.cmp(&b.0)));
-        let targets: Vec<f64> = (0..count)
-            .map(|j| c0 + MARGIN + usable * j as f64 / (count as f64 - 1.0))
-            .collect();
-        // A straight link cannot move one end alone.
-        let movable = list.iter().zip(&targets).all(|(&(k, _, pos), &t)| {
-            (pos - t).abs() < 1e-9 || g.polylines[k].as_ref().is_some_and(|l| l.len() > 2)
-        });
-        if !movable {
-            continue;
-        }
-        for (&(k, at_start, pos), &t) in list.iter().zip(&targets) {
-            let Some(line) = g.polylines[k].as_mut() else {
-                continue;
-            };
-            let n = line.len();
-            let (a, b) = if at_start { (0, 1) } else { (n - 1, n - 2) };
-            set_across(&mut line[a], t);
-            if (across(&line[b]) - pos).abs() < 1e-9 {
-                set_across(&mut line[b], t);
-            }
-        }
-    }
-    // Cuts into round outlines (`outlineAttachPoint`): a bisection along the
-    // link's own axis, from the centre line to the port.
-    for (e, line) in edges.iter().zip(g.polylines.iter_mut()) {
-        let Some(line) = line else { continue };
-        if e.from == e.to || line.len() < 2 {
-            continue;
-        }
-        for (at_start, end) in [(true, e.from), (false, e.to)] {
-            let End::Node(i) = end else { continue };
-            if !round(i) {
-                continue;
-            }
-            let r = g.node_rects[i];
-            let (cx, cy) = (r.x + r.w / 2.0, r.y + r.h / 2.0);
-            let (rx, ry) = (r.w / 2.0, r.h / 2.0);
-            let inside = |p: Point| {
-                let (px, py) = (cx - p.x, cy - p.y);
-                let det = (rx * rx * py * py + ry * ry * px * px).sqrt();
-                let mut dx = (rx * ry * px / det).abs();
-                if p.x < cx {
-                    dx = -dx;
-                }
-                let mut dy = (rx * ry * py / det).abs();
-                if p.y < cy {
-                    dy = -dy;
-                }
-                let probe = (p.x - cx).hypot(p.y - cy);
-                let outline = dx.hypot(dy);
-                probe <= outline + 1e-9
-            };
-            let port = if at_start {
-                line[0]
-            } else {
-                line[line.len() - 1]
-            };
-            let at = |t: f64| {
-                let mut q = port;
-                set_along(&mut q, t);
-                q
-            };
-            let mut inner = if horizontal { cx } else { cy };
-            let mut outer = along(&port);
-            if !inside(at(inner)) || inside(at(outer)) {
-                continue;
-            }
-            for _ in 0..20 {
-                let mid = (inner + outer) / 2.0;
-                if inside(at(mid)) {
-                    inner = mid;
-                } else {
-                    outer = mid;
-                }
-            }
-            let o = at(inner);
-            if at_start {
-                line.insert(0, o);
-            } else {
-                line.push(o);
-            }
-        }
-    }
-    g
 }
