@@ -84,7 +84,9 @@ fn parse_with_applies_limits() {
     let options = RenderOptions::default();
     assert!(oxmaid::parse_with(&chain(500), &options).is_ok());
     assert_eq!(
-        oxmaid::parse_with(&chain(501), &options).unwrap_err().kind(),
+        oxmaid::parse_with(&chain(501), &options)
+            .unwrap_err()
+            .kind(),
         ErrorKind::LimitExceeded
     );
 }
