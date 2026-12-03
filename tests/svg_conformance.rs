@@ -244,3 +244,67 @@ fn seeded_svgs_match_mermaid() {
         failures.join("\n\n")
     );
 }
+
+/// The conformance table of the README, from the statuses of the fixtures.
+/// Rewritten with `OXMAID_SVG_RESTATUS=1`.
+#[test]
+fn readme_table_is_current() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut files: Vec<_> = std::fs::read_dir(root.join("tests/fixtures/svg"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|e| e == "txt"))
+        .collect();
+    files.sort();
+    let mut table = String::from(
+        "| Diagram | Cases | Byte-identical | Known gaps | Random in Mermaid |\n| --- | ---: | ---: | ---: | ---: |\n",
+    );
+    let mut totals = [0; 4];
+    for path in files {
+        let text = std::fs::read_to_string(&path).unwrap();
+        let mut counts = [0; 4];
+        for data in text.lines().skip(1).step_by(2) {
+            counts[0] += 1;
+            match data.rsplit('\t').next().unwrap() {
+                "ok" => counts[1] += 1,
+                "gap" => counts[2] += 1,
+                _ => counts[3] += 1,
+            }
+        }
+        for (total, count) in totals.iter_mut().zip(counts) {
+            *total += count;
+        }
+        let name = path
+            .file_stem()
+            .unwrap()
+            .to_string_lossy()
+            .replace('_', " ");
+        table.push_str(&format!(
+            "| {name} | {} | {} | {} | {} |\n",
+            counts[0], counts[1], counts[2], counts[3]
+        ));
+    }
+    table.push_str(&format!(
+        "| **total** | **{}** | **{}** | **{}** | **{}** |\n",
+        totals[0], totals[1], totals[2], totals[3]
+    ));
+
+    let readme_path = root.join("README.md");
+    let readme = std::fs::read_to_string(&readme_path).unwrap();
+    let (start, end) = ("<!-- conformance:start -->\n", "<!-- conformance:end -->");
+    let from = readme.find(start).expect("conformance start marker") + start.len();
+    let to = readme.find(end).expect("conformance end marker");
+    if std::env::var_os("OXMAID_SVG_RESTATUS").is_some() {
+        std::fs::write(
+            &readme_path,
+            format!("{}{table}{}", &readme[..from], &readme[to..]),
+        )
+        .unwrap();
+    } else {
+        assert_eq!(
+            readme[from..to],
+            table,
+            "the README conformance table is stale: run with OXMAID_SVG_RESTATUS=1"
+        );
+    }
+}
