@@ -126,7 +126,7 @@ fn sin_cos_dd(x: f64) -> Option<(Dd, Dd)> {
 }
 
 /// `Math.sin`.
-pub(super) fn sin(x: f64) -> f64 {
+pub(crate) fn sin(x: f64) -> f64 {
     if x == 0.0 || !x.is_finite() {
         return x.sin();
     }
@@ -134,7 +134,7 @@ pub(super) fn sin(x: f64) -> f64 {
 }
 
 /// `Math.cos`.
-pub(super) fn cos(x: f64) -> f64 {
+pub(crate) fn cos(x: f64) -> f64 {
     if !x.is_finite() {
         return f64::NAN;
     }
@@ -151,7 +151,7 @@ fn refine_angle(t0: f64, x: f64, y: f64) -> Option<Dd> {
 }
 
 /// `Math.atan2`.
-pub(super) fn atan2(y: f64, x: f64) -> f64 {
+pub(crate) fn atan2(y: f64, x: f64) -> f64 {
     if x == 0.0 || y == 0.0 || !x.is_finite() || !y.is_finite() {
         return y.atan2(x);
     }
@@ -183,7 +183,7 @@ fn acos_upper(a: f64) -> Dd {
 }
 
 /// `Math.acos`.
-pub(super) fn acos(a: f64) -> f64 {
+pub(crate) fn acos(a: f64) -> f64 {
     if !(-1.0..=1.0).contains(&a) || a == 1.0 || a == -1.0 {
         return a.acos();
     }
@@ -201,7 +201,7 @@ pub(super) fn acos(a: f64) -> f64 {
 }
 
 /// `Math.hypot` of two numbers, as V8 computes it.
-pub(super) fn hypot(a: f64, b: f64) -> f64 {
+pub(crate) fn hypot(a: f64, b: f64) -> f64 {
     if a.is_infinite() || b.is_infinite() {
         return f64::INFINITY;
     }

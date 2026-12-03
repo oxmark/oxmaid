@@ -6,7 +6,7 @@
 //!
 //! The DOM follows Mermaid element by element and attribute by attribute.
 //! Node outlines are rough.js shapes (roughness 0 outside the hand-drawn
-//! look): their path data is drawn here without rough.js' random jitter.
+//! look), drawn with the port in `crate::rough`.
 
 use crate::config::Value;
 use crate::doc;
@@ -20,6 +20,7 @@ use crate::elk::mermaid::{Edge as ElkEdge, Node as ElkNode};
 use crate::elk::{self, End, GEdge, GNode, Geometry, Rect};
 use crate::flowchart::Direction;
 use crate::layout::{self, LayoutConfig, LayoutEdge, LayoutNode, Point};
+use crate::rough;
 use crate::styles::{fill, stylesheet, user_styles, StyleOptions};
 use crate::text::{arial_width, layout_units, svg_text_height, svg_text_width, FontStyle, SvgFont};
 use crate::theme::{Theme, V};
@@ -640,6 +641,8 @@ struct Ctx<'a> {
     edge_html: bool,
     elk: bool,
     look: &'a str,
+    /// `handDrawnSeed`, the seed of rough.js.
+    seed: i32,
 }
 
 /// Mermaid's `calculateTextWidth` with the configuration's font. The default
@@ -966,21 +969,6 @@ impl<'a> Node<'a> {
     }
 }
 
-/// The `d` of a rough.js rectangle outline, without its jitter.
-fn rect_path(x: f64, y: f64, w: f64, h: f64) -> String {
-    format!(
-        "M{} {} L{} {} L{} {} L{} {} Z",
-        js_num(x),
-        js_num(y),
-        js_num(x + w),
-        js_num(y),
-        js_num(x + w),
-        js_num(y + h),
-        js_num(x),
-        js_num(y + h)
-    )
-}
-
 #[allow(clippy::too_many_arguments)]
 fn draw_node(
     dom: &mut Dom,
@@ -1041,27 +1029,41 @@ fn draw_node(
         && !hand
         && (!theme.get("requirementEdgeLabelBackground").is_nullish() || !border.is_empty());
     let outline = dom.append(g, "g");
-    let outline_d = rect_path(x, y, w, h);
-    let fill_path = dom.append(outline, "path");
-    dom.attr(fill_path, "d", outline_d.clone());
-    if hand {
-        dom.attr(fill_path, "stroke", fill_color.clone())
-            .attr(fill_path, "stroke-width", "1.5")
-            .attr(fill_path, "fill", "none")
-            .attr(fill_path, "stroke-dasharray", "0 0");
+    // `rc.rectangle(x, y, w, h, userNodeOverrides(node, {}))`, with no
+    // roughness and a solid fill outside the hand-drawn look.
+    let rough_width = stroke_width.parse::<f64>().unwrap_or(1.3);
+    let mut options = if hand {
+        rough::Options::mermaid_node(rough_width, ctx.seed)
     } else {
-        dom.attr(fill_path, "stroke", "none")
-            .attr(fill_path, "stroke-width", "0")
-            .attr(fill_path, "fill", fill_color.clone());
+        rough::Options::mermaid_classic(rough_width, ctx.seed)
+    };
+    options.stroke = stroke_color != "none";
+    let shape = rough::rectangle(x, y, w, h, &options);
+    let mut painted = Vec::new();
+    for set in &shape.sets {
+        let path = dom.append(outline, "path");
+        painted.push(path);
+        dom.attr(path, "d", set.to_path());
+        match set.kind {
+            rough::SetKind::FillSketch => {
+                dom.attr(path, "stroke", fill_color.clone())
+                    .attr(path, "stroke-width", "1.5")
+                    .attr(path, "fill", "none")
+                    .attr(path, "stroke-dasharray", "0 0");
+            }
+            rough::SetKind::FillPath => {
+                dom.attr(path, "stroke", "none")
+                    .attr(path, "stroke-width", "0")
+                    .attr(path, "fill", fill_color.clone());
+            }
+            rough::SetKind::Path => {
+                dom.attr(path, "stroke", stroke_color.clone())
+                    .attr(path, "stroke-width", stroke_width.clone())
+                    .attr(path, "fill", "none")
+                    .attr(path, "stroke-dasharray", dash.clone());
+            }
+        }
     }
-    let mut painted = vec![fill_path];
-    let stroke_path = dom.append(outline, "path");
-    painted.push(stroke_path);
-    dom.attr(stroke_path, "d", outline_d)
-        .attr(stroke_path, "stroke", stroke_color.clone())
-        .attr(stroke_path, "stroke-width", stroke_width.clone())
-        .attr(stroke_path, "fill", "none")
-        .attr(stroke_path, "stroke-dasharray", dash.clone());
     dom.attr(outline, "class", "basic label-container outer-path")
         .attr(outline, "style", node.node_styles.clone());
     if !border.is_empty() {
@@ -1090,49 +1092,41 @@ fn draw_node(
     if node.accumulated > node.type_height + node.name_height + GAP {
         let line_y = y + node.type_height + node.name_height + GAP;
         let divider = dom.append(g, "g");
-        if ctx.look == "neo" {
-            let d = format!(
-                "M{} {} L{} {} L{} {} L{} {} Z",
-                js_num(x),
-                js_num(line_y),
-                js_num(x + w),
-                js_num(line_y),
-                js_num(x + w),
-                js_num(line_y + 0.001),
-                js_num(x),
-                js_num(line_y + 0.001)
-            );
-            let f = dom.append(divider, "path");
-            dom.attr(f, "d", d.clone())
-                .attr(f, "stroke", "none")
-                .attr(f, "stroke-width", "0")
-                .attr(f, "fill", fill_color.clone())
-                .attr(f, "fill-rule", "evenodd");
-            let s = dom.append(divider, "path");
-            painted.extend([f, s]);
-            dom.attr(s, "d", d)
-                .attr(s, "stroke", stroke_color.clone())
-                .attr(s, "stroke-width", stroke_width.clone())
-                .attr(s, "fill", "none")
-                .attr(s, "stroke-dasharray", dash.clone());
+        let shape = if ctx.look == "neo" {
+            let points = [
+                [x, line_y],
+                [x + w, line_y],
+                [x + w, line_y + 0.001],
+                [x, line_y + 0.001],
+            ];
+            rough::polygon(&points, &options)
         } else {
-            let s = dom.append(divider, "path");
-            painted.push(s);
-            dom.attr(
-                s,
-                "d",
-                format!(
-                    "M{} {} L{} {}",
-                    js_num(x),
-                    js_num(line_y),
-                    js_num(x + w),
-                    js_num(line_y)
-                ),
-            )
-            .attr(s, "stroke", stroke_color.clone())
-            .attr(s, "stroke-width", stroke_width.clone())
-            .attr(s, "fill", "none")
-            .attr(s, "stroke-dasharray", dash.clone());
+            rough::line(x, line_y, x + w, line_y, &options)
+        };
+        for set in &shape.sets {
+            let path = dom.append(divider, "path");
+            painted.push(path);
+            dom.attr(path, "d", set.to_path());
+            match set.kind {
+                rough::SetKind::FillSketch => {
+                    dom.attr(path, "stroke", fill_color.clone())
+                        .attr(path, "stroke-width", "1.5")
+                        .attr(path, "fill", "none")
+                        .attr(path, "stroke-dasharray", "0 0");
+                }
+                rough::SetKind::FillPath => {
+                    dom.attr(path, "stroke", "none")
+                        .attr(path, "stroke-width", "0")
+                        .attr(path, "fill", fill_color.clone())
+                        .attr(path, "fill-rule", "evenodd");
+                }
+                rough::SetKind::Path => {
+                    dom.attr(path, "stroke", stroke_color.clone())
+                        .attr(path, "stroke-width", stroke_width.clone())
+                        .attr(path, "fill", "none")
+                        .attr(path, "stroke-dasharray", dash.clone());
+                }
+            }
         }
         dom.attr(divider, "class", "divider");
     }
@@ -1614,6 +1608,7 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
         edge_html,
         elk: config.layout.as_deref().unwrap_or("elk") == "elk",
         look,
+        seed: config.hand_drawn_seed(),
     };
 
     // Nodes: requirements, then elements.

@@ -95,6 +95,18 @@ impl DiagramConfig {
             .or_else(|| raw.get(key))
     }
 
+    /// `handDrawnSeed`, as rough.js reads it (`Math.imul` makes it an int32).
+    /// 0, the default, means random.
+    pub(crate) fn hand_drawn_seed(&self) -> i32 {
+        let Some(v) = self.raw.as_ref().and_then(|r| r.get("handDrawnSeed")) else {
+            return 0;
+        };
+        match v.as_f64() {
+            Some(n) if n.is_finite() => (n.trunc().rem_euclid(4_294_967_296.0) as u32) as i32,
+            _ => 0,
+        }
+    }
+
     pub(crate) fn from_source(
         front_matter: Option<&str>,
         directives: &[&str],

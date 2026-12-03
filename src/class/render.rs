@@ -28,6 +28,7 @@ use crate::elk::{
 use crate::flowchart::neo::{parse_markdown, Seg};
 use crate::flowchart::Direction;
 use crate::layout::Point;
+use crate::rough;
 use crate::styles::{fill, fill_with, stylesheet, user_styles, StyleOptions};
 use crate::svg::{css_color, safe_css_value};
 use crate::text::{arial_width, layout_units, svg_text_height, svg_text_width, FontStyle, SvgFont};
@@ -300,11 +301,14 @@ struct Ctx {
     note_border: String,
     /// Dividers get `neo-line` in the neo look without gradients.
     neo_line: bool,
+    /// `handDrawnSeed`, the seed of rough.js.
+    seed: i32,
 }
 
 impl Ctx {
-    fn new(theme: &Theme, look: &str) -> Self {
+    fn new(theme: &Theme, look: &str, seed: i32) -> Self {
         Ctx {
+            seed,
             look: look.to_string(),
             main_bkg: theme.s("mainBkg"),
             node_border: theme.s("nodeBorder"),
@@ -668,25 +672,23 @@ fn class_css(d: &ClassDiagram, html: bool) -> String {
 // ---------------------------------------------------------------------------
 // Outlines
 
-/// A straight line as rough.js draws it with no roughness: two cubic
-/// strokes with control points along the line.
-fn rough_line(out: &mut String, a: Point, b: Point) {
-    for (k, t) in [0.25, 0.32].into_iter().enumerate() {
-        if k > 0 {
-            out.push(' ');
-        }
-        let _ = write!(
-            out,
-            "M{} {} C{} {}, {} {}, {} {}",
-            js(a.x),
-            js(a.y),
-            js(a.x + (b.x - a.x) * t),
-            js(a.y + (b.y - a.y) * t),
-            js(a.x + (b.x - a.x) * 2.0 * t),
-            js(a.y + (b.y - a.y) * 2.0 * t),
-            js(b.x),
-            js(b.y)
-        );
+/// The rough.js options of Mermaid's `userNodeOverrides(node, {})`, with no
+/// roughness and a solid fill outside the hand-drawn look.
+fn rough_options(hand_drawn: bool, stroke: &str, seed: i32) -> rough::Options {
+    let mut o = if hand_drawn {
+        rough::Options::mermaid_node(1.3, seed)
+    } else {
+        rough::Options::mermaid_classic(1.3, seed)
+    };
+    o.stroke = stroke != "none";
+    o
+}
+
+/// The `d` of `rc.line` (a single stroke set).
+fn rough_line(out: &mut String, a: Point, b: Point, options: &rough::Options) {
+    let shape = rough::line(a.x, a.y, b.x, b.y, options);
+    if let Some(set) = shape.sets.first() {
+        out.push_str(&set.to_path());
     }
 }
 
@@ -716,64 +718,54 @@ impl Paint {
     }
 }
 
-/// The background and the rough outline of a box centered on the origin.
-fn rough_rect(out: &mut String, x: f64, y: f64, w: f64, h: f64, p: &Paint, hand_drawn: bool) {
-    let (x1, y1) = (x + w, y + h);
-    if hand_drawn {
-        // A hachure fill: strokes in the fill color, unstyled.
-        let _ = write!(
-            out,
-            r#"<path d="M{} {} L{} {} M{} {} L{} {}" stroke="{}" stroke-width="1.5" fill="none" stroke-dasharray="0 0"></path><path d=""#,
-            js(x),
-            js(y1),
-            js(x1),
-            js(y),
-            js(x),
-            js(y),
-            js(x1),
-            js(y1),
-            esc(&p.fill),
-        );
-    } else {
-        let _ = write!(
-            out,
-            r#"<path d="M{} {} L{} {} L{} {} L{} {}" stroke="none" stroke-width="0" fill="{}" style="{}"></path><path d=""#,
-            js(x),
-            js(y),
-            js(x1),
-            js(y),
-            js(x1),
-            js(y1),
-            js(x),
-            js(y1),
-            esc(&p.fill),
-            esc(&p.style)
-        );
-    }
-    let corners = [
-        Point { x, y },
-        Point { x: x1, y },
-        Point { x: x1, y: y1 },
-        Point { x, y: y1 },
-    ];
-    for i in 0..4 {
-        if i > 0 {
-            out.push(' ');
+/// The background and the rough outline of a box (`rc.rectangle`).
+#[allow(clippy::too_many_arguments)]
+fn rough_rect(
+    out: &mut String,
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+    p: &Paint,
+    hand_drawn: bool,
+    seed: i32,
+) {
+    let shape = rough::rectangle(x, y, w, h, &rough_options(hand_drawn, &p.stroke, seed));
+    for set in &shape.sets {
+        let d = set.to_path();
+        match set.kind {
+            // A hachure fill: strokes in the fill color, unstyled.
+            rough::SetKind::FillSketch => {
+                let _ = write!(
+                    out,
+                    r#"<path d="{d}" stroke="{}" stroke-width="1.5" fill="none" stroke-dasharray="0 0"></path>"#,
+                    esc(&p.fill),
+                );
+            }
+            rough::SetKind::FillPath => {
+                let _ = write!(
+                    out,
+                    r#"<path d="{d}" stroke="none" stroke-width="0" fill="{}" style="{}"></path>"#,
+                    esc(&p.fill),
+                    esc(&p.style)
+                );
+            }
+            rough::SetKind::Path => {
+                let _ = write!(
+                    out,
+                    r#"<path d="{d}" stroke="{}" stroke-width="{}" fill="none" stroke-dasharray="{}""#,
+                    esc(&p.stroke),
+                    esc(&p.width),
+                    esc(&p.dash),
+                );
+                // A hand-drawn note keeps rough.js' bare outline.
+                if !(hand_drawn && p.bare) {
+                    let _ = write!(out, r#" style="{}""#, esc(&p.style));
+                }
+                out.push_str("></path>");
+            }
         }
-        rough_line(out, corners[i], corners[(i + 1) % 4]);
     }
-    let _ = write!(
-        out,
-        r#"" stroke="{}" stroke-width="{}" fill="none" stroke-dasharray="{}""#,
-        esc(&p.stroke),
-        esc(&p.width),
-        esc(&p.dash),
-    );
-    // A hand-drawn note keeps rough.js' bare outline.
-    if !(hand_drawn && p.bare) {
-        let _ = write!(out, r#" style="{}""#, esc(&p.style));
-    }
-    out.push_str("></path>");
 }
 
 // ---------------------------------------------------------------------------
@@ -1119,7 +1111,16 @@ fn write_class(
     }
     let paint = Paint::new(&props, &ctx.main_bkg, &ctx.node_border, styles.clone());
     out.push_str(r#"<g class="basic label-container outer-path">"#);
-    rough_rect(out, b.rx, b.ry, b.w, b.h, &paint, ctx.look == "handDrawn");
+    rough_rect(
+        out,
+        b.rx,
+        b.ry,
+        b.w,
+        b.h,
+        &paint,
+        ctx.look == "handDrawn",
+        ctx.seed,
+    );
     out.push_str("</g>");
     let group = |out: &mut String, class: &str, k: usize| {
         let _ = write!(
@@ -1171,6 +1172,7 @@ fn write_class(
                 x: b.rx + b.w,
                 y: y + 0.001,
             },
+            &rough_options(ctx.look == "handDrawn", &paint.stroke, ctx.seed),
         );
         let _ = write!(
             out,
@@ -1861,7 +1863,7 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
     let theme = Theme::resolve(&d.config, "class");
     let look = d.config.look.clone().unwrap_or_else(|| "neo".into());
     let look = look.as_str();
-    let ctx = Ctx::new(&theme, look);
+    let ctx = Ctx::new(&theme, look, d.config.hand_drawn_seed());
     let elk_layout = !matches!(
         d.config.layout.as_deref(),
         Some("dagre" | "dagre-wrapper" | "dagre-d3")
@@ -2519,6 +2521,7 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
             rh,
             &paint,
             ctx.look == "handDrawn",
+            ctx.seed,
         );
         let _ = write!(
             out,
