@@ -4,7 +4,6 @@ use crate::config::DiagramConfig;
 
 mod arcs;
 mod cose;
-mod libm32;
 mod parser;
 mod render;
 mod style;

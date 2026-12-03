@@ -40,6 +40,7 @@ mod jison;
 pub mod journey;
 pub mod kanban;
 pub mod layout;
+mod libm32;
 pub mod mindmap;
 mod options;
 pub mod packet;
