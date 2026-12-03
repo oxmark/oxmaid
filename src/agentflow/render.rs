@@ -263,7 +263,8 @@ pub(crate) fn render(agent: &Agentflow, options: &RenderOptions) -> String {
     }
     flowchart::finish_svg_header(&mut out, fc, &id);
     out.push_str("<style>");
-    out.push_str(&stylesheet(fc, &theme, options));
+    // Escaped like the browser serializes SVG `<style>` text.
+    crate::dom::escape_text(&stylesheet(fc, &theme, options), &mut out);
     out.push_str("</style><g>");
     out.push_str(
         &MARKERS
