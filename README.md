@@ -32,10 +32,58 @@ text wrapping, available themes and hand-drawn effects can differ from
 Mermaid's browser output. Icon rendering depends on built-in assets and the
 fonts available to the SVG viewer.
 
-The flowchart parser matches Mermaid's results on 440 reference cases. The
-sequence parser matches 270 cases, and 197 of 201 default sequence SVGs match
-byte for byte. The class parser matches 416 cases, and all boxes in the 204
-default class diagrams match Mermaid's sizes and inner layout.
+## Conformance
+
+Each diagram type is checked against the SVGs that Mermaid 12.3 renders in
+Chromium for its own end-to-end test corpus. A case is *byte-identical* when
+oxmaid writes the same SVG, byte for byte; a *known gap* is a case that still
+differs; a *random* case uses `Math.random` (hand-drawn looks without a
+seed, generated ids) and cannot be compared. The table is generated from
+the fixture statuses by `tests/svg_conformance.rs`, which fails when it is
+stale (`OXMAID_SVG_RESTATUS=1 cargo test --release --test svg_conformance`
+rewrites it).
+
+<!-- conformance:start -->
+| Diagram | Cases | Byte-identical | Known gaps | Random in Mermaid |
+| --- | ---: | ---: | ---: | ---: |
+| agentflow | 39 | 15 | 3 | 21 |
+| architecture | 20 | 10 | 0 | 10 |
+| block | 58 | 41 | 0 | 17 |
+| c4 | 32 | 32 | 0 | 0 |
+| class | 227 | 0 | 0 | 227 |
+| cynefin | 12 | 12 | 0 | 0 |
+| er | 206 | 69 | 11 | 126 |
+| event modeling | 6 | 6 | 0 | 0 |
+| flowchart | 400 | 128 | 154 | 118 |
+| gantt | 52 | 2 | 0 | 50 |
+| gitgraph | 135 | 72 | 1 | 62 |
+| info | 2 | 2 | 0 | 0 |
+| ishikawa | 13 | 12 | 0 | 1 |
+| journey | 18 | 18 | 0 | 0 |
+| kanban | 11 | 11 | 0 | 0 |
+| mindmap | 33 | 32 | 1 | 0 |
+| packet | 6 | 6 | 0 | 0 |
+| pie | 24 | 24 | 0 | 0 |
+| quadrant chart | 14 | 14 | 0 | 0 |
+| radar | 6 | 6 | 0 | 0 |
+| railroad | 9 | 9 | 0 | 0 |
+| requirement | 170 | 0 | 0 | 170 |
+| sankey | 18 | 18 | 0 | 0 |
+| sequence | 193 | 190 | 3 | 0 |
+| state | 145 | 89 | 1 | 55 |
+| swimlane | 50 | 19 | 13 | 18 |
+| timeline | 30 | 30 | 0 | 0 |
+| tree view | 15 | 15 | 0 | 0 |
+| treemap | 26 | 25 | 1 | 0 |
+| usecase | 28 | 17 | 1 | 10 |
+| venn | 21 | 14 | 7 | 0 |
+| wardley | 10 | 10 | 0 | 0 |
+| xychart | 48 | 47 | 1 | 0 |
+| **total** | **2077** | **995** | **197** | **885** |
+<!-- conformance:end -->
+
+The flowchart, sequence and class parsers are also checked against Mermaid's
+parse results (440, 270 and 416 cases).
 
 ## Usage
 
@@ -178,9 +226,10 @@ src/
   config.rs        front matter and `%%{init}%%` configuration
   dom.rs           minimal element tree serialized like the browser's
   elk.rs           ELK-style geometry shared by flowcharts and class diagrams
+  elk/             port of ELK Layered (and its rectpacking) from ELK Java
   jison.rs         LALR driver for Mermaid's compiled Jison tables
   purify.rs        the parts of DOMPurify that Mermaid's sanitizer relies on
-  layout.rs        layered (Sugiyama) layout, a stand-in for ELK and dagre
+  layout.rs        dagre-like layered layout for the classic look
   text.rs          text measurement
   font_metrics.rs  Arial advance widths and kerning
   font_metrics_svg.rs  SVG text metrics (Times New Roman, Arial) from Chromium
@@ -194,14 +243,11 @@ Layout and text measurement are shared.
   parser that follows the same syntax and reports precise positions; sequence
   and class diagrams port the Jison lexer rule by rule, and class diagrams
   run Mermaid's own compiled parse tables.
-- **Layout.** Mermaid 12 uses ELK (layered). `layout.rs` implements the same
-  family of algorithm: cycle breaking, ranking, dummy nodes for long edges and
-  edge labels, barycenter ordering, and, for the neo look, balanced
-  Brandes-Köpf placement that lines links up port to port, with ELK's spacing
-  and orthogonal routing. Links to a subgraph keep the whole subgraph past the
-  other end. Crossing minimization and cycle breaking differ from ELK, so node
-  order can differ on graphs with several valid layouts. A full ELK port may
-  follow. The classic look keeps a dagre-like placement.
+- **Layout.** Mermaid 12 uses ELK (layered). `src/elk/` ports ELK Layered
+  phase by phase from ELK Java (cycle breaking, layering, crossing
+  minimization, Brandes-Köpf placement, orthogonal routing, compound graphs),
+  checked step by step against ELK's own output. The classic look keeps a
+  dagre-like placement in `layout.rs`.
 - **Text.** Mermaid measures text in the browser. oxmaid uses Arial
   (Liberation Sans) advance widths and kerning, which is what Mermaid measures
   with on the default font stack.
@@ -212,14 +258,14 @@ Layout and text measurement are shared.
 
 ## Roadmap
 
-1. Flowchart parity: a full ELK port, the v12 `@{ shape }` shapes, subgraph
-   `direction`, the other themes.
+1. Close the known gaps in the conformance table, type by type, and the
+   hand-drawn look (rough.js with Mermaid's seeded random generator).
 2. Sequence diagram themes other than `redux-color`, and `themeCSS`.
 3. Class diagrams: SVG text labels (`htmlLabels: false`), the classic and
    hand-drawn looks.
 4. Improve native layout, styling and icon support across diagram types.
-5. Performance work: benchmarks against Mermaid, byte-level parsing,
-   faster crossing counts for large graphs.
+5. Performance work: byte-level parsing, faster crossing counts for large
+   graphs.
 
 Run `cargo bench --bench performance` for Oxmaid's performance suite. See
 [the performance report](docs/performance.md) for workloads, results, and
