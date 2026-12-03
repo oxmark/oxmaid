@@ -553,7 +553,7 @@ impl Scene<'_> {
             let x = mid_x + (dy / distance) * offset;
             let y = mid_y + (-dx / distance) * offset;
             let mut angle = (dy.atan2(dx) * 180.0) / std::f64::consts::PI;
-            if angle > 90.0 || angle < -90.0 {
+            if !(-90.0..=90.0).contains(&angle) {
                 angle += 180.0;
             }
             let text = self.dom.append(group, "text");

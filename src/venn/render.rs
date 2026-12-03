@@ -510,7 +510,7 @@ fn render_text_nodes(
         let start_x = cx - inner_width / 2.0;
         let start_y = cy - inner_height / 2.0 + label_offset;
         let cols = ((nodes.len() as f64).sqrt().ceil() as usize).max(1);
-        let rows = ((nodes.len() + cols - 1) / cols).max(1);
+        let rows = nodes.len().div_ceil(cols).max(1);
         let cell_width = inner_width / cols as f64;
         let cell_height = inner_height / rows as f64;
         for (i, node) in nodes.iter().enumerate() {

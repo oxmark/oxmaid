@@ -194,7 +194,7 @@ fn styles_map(styles: &[String]) -> Vec<(String, String)> {
     let safe = |s: &&String| {
         s.split(':')
             .nth(1)
-            .map_or(true, |v| crate::svg::safe_css_value(v).is_some())
+            .is_none_or(|v| crate::svg::safe_css_value(v).is_some())
     };
     for style in styles.iter().filter(safe) {
         let mut parts = style.split(':');

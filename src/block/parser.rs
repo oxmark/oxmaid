@@ -1137,7 +1137,7 @@ impl Db {
                 }
                 _ => {}
             }
-            if block.label.as_deref().map_or(true, str::is_empty) {
+            if block.label.as_deref().is_none_or(str::is_empty) {
                 block.label = Some(if kind == "composite" {
                     String::new()
                 } else {
