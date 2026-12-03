@@ -4,6 +4,8 @@
 //! splitting it in halves until its control polygon is as long as its chord,
 //! within a tolerance relative to the curve's size.
 
+use crate::browser_math::{BrowserMath, BrowserMath32};
+
 type P = (f32, f32);
 
 fn distance(a: P, b: P) -> f32 {
@@ -138,8 +140,8 @@ fn arc_to_cubics(cur: P, a: &[f32]) -> Option<Vec<[P; 4]>> {
     delta = (delta.0 * factor, delta.1 * factor);
     let mut center = (0.5 * (p1.0 + p2.0), 0.5 * (p1.1 + p2.1));
     center = (center.0 - delta.1, center.1 + delta.0);
-    let theta1 = (p1.1 - center.1).atan2(p1.0 - center.0);
-    let theta2 = (p2.1 - center.1).atan2(p2.0 - center.0);
+    let theta1 = (p1.1 - center.1).browser_atan2(p1.0 - center.0);
+    let theta2 = (p2.1 - center.1).browser_atan2(p2.0 - center.0);
     let mut theta_arc = theta2 - theta1;
     let two_pi = std::f32::consts::PI * 2.0;
     if theta_arc < 0.0 && sweep {
@@ -156,12 +158,12 @@ fn arc_to_cubics(cur: P, a: &[f32]) -> Option<Vec<[P; 4]>> {
     for i in 0..segments {
         let start = theta1 + i as f32 * theta_arc / segments as f32;
         let end = theta1 + (i + 1) as f32 * theta_arc / segments as f32;
-        let t = (8.0 / 6.0f32) * (0.25 * (end - start)).tan();
+        let t = (8.0 / 6.0f32) * (0.25 * (end - start)).browser_tan();
         if !t.is_finite() {
             return None;
         }
-        let (ss, cs) = (start.sin(), start.cos());
-        let (se, ce) = (end.sin(), end.cos());
+        let (ss, cs) = (start.browser_sin(), start.browser_cos());
+        let (se, ce) = (end.browser_sin(), end.browser_cos());
         let q1 = (cs - t * ss + center.0, ss + t * cs + center.1);
         let e = (ce + center.0, se + center.1);
         let q2 = (e.0 + t * se, e.1 - t * ce);
@@ -269,8 +271,8 @@ fn arc_to_cubics_unrotated(
     delta = (delta.0 * scale_factor, delta.1 * scale_factor);
     let mut center = ((p1.0 + p2.0) * 0.5, (p1.1 + p2.1) * 0.5);
     center = (center.0 - delta.1, center.1 + delta.0);
-    let theta1 = (p1.1 - center.1).atan2(p1.0 - center.0);
-    let theta2 = (p2.1 - center.1).atan2(p2.0 - center.0);
+    let theta1 = (p1.1 - center.1).browser_atan2(p1.0 - center.0);
+    let theta2 = (p2.1 - center.1).browser_atan2(p2.0 - center.0);
     let two_pi = std::f32::consts::PI * 2.0;
     let mut theta_arc = theta2 - theta1;
     if theta_arc < 0.0 && sweep {
@@ -286,11 +288,16 @@ fn arc_to_cubics_unrotated(
     for i in 0..segments {
         let start = theta1 + i as f32 * theta_arc / segments as f32;
         let end = theta1 + (i + 1) as f32 * theta_arc / segments as f32;
-        let t = (8.0 / 6.0f32) * (0.25 * (end - start)).tan();
+        let t = (8.0 / 6.0f32) * (0.25 * (end - start)).browser_tan();
         if !t.is_finite() {
             return out;
         }
-        let (ss, cs, se, ce) = (start.sin(), start.cos(), end.sin(), end.cos());
+        let (ss, cs, se, ce) = (
+            start.browser_sin(),
+            start.browser_cos(),
+            end.browser_sin(),
+            end.browser_cos(),
+        );
         let c1 = (cs - t * ss + center.0, ss + t * cs + center.1);
         let target = (ce + center.0, se + center.1);
         let c2 = (target.0 + t * se, target.1 - t * ce);

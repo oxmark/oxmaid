@@ -83,7 +83,7 @@ fn main() {
     let (millis, samples) = if quick { (3, 3) } else { (40, 9) };
     let target = Duration::from_millis(millis);
     let mut matched = false;
-    let selected = |name: &str| filter.as_ref().map_or(true, |f| name.contains(f));
+    let selected = |name: &str| filter.as_ref().is_none_or(|f| name.contains(f));
     println!("workload,input_bytes,iterations,median_ns,min_ns,max_ns");
 
     let basic = include_str!("../examples/diagrams/basic.mmd");

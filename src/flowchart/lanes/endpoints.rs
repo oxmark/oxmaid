@@ -38,7 +38,7 @@ fn point_inside(p: Pt, r: &Bounds, buffer: f64) -> bool {
 pub(super) fn dedupe_points(points: &[Pt], e: f64) -> Vec<Pt> {
     let mut out: Vec<Pt> = Vec::new();
     for &p in points {
-        if out.last().map_or(true, |&l| !same_point(l, p, e)) {
+        if out.last().is_none_or(|&l| !same_point(l, p, e)) {
             out.push(p);
         }
     }

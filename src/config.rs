@@ -436,13 +436,13 @@ fn yaml_block_scalar(lines: &[&str], i: &mut usize, parent: usize, header: &str)
                 if breaks == 1 {
                     value.push(' ');
                 } else {
-                    value.extend(std::iter::repeat('\n').take(breaks - 1));
+                    value.extend(std::iter::repeat_n('\n', breaks - 1));
                 }
             } else {
-                value.extend(std::iter::repeat('\n').take(breaks));
+                value.extend(std::iter::repeat_n('\n', breaks));
             }
         } else {
-            value.extend(std::iter::repeat('\n').take(index));
+            value.extend(std::iter::repeat_n('\n', index));
         }
         value.push_str(text);
         previous = Some((index, more_indented));
@@ -457,7 +457,7 @@ fn yaml_block_scalar(lines: &[&str], i: &mut usize, parent: usize, header: &str)
     } else {
         usize::from(!header.contains('-') && previous.is_some() && breaks > 0)
     };
-    value.extend(std::iter::repeat('\n').take(keep));
+    value.extend(std::iter::repeat_n('\n', keep));
     value
 }
 
@@ -575,7 +575,7 @@ impl JsonParser {
                         s[i] == ':'
                             && (!yaml
                                 || s.get(i + 1)
-                                    .map_or(true, |n| n.is_whitespace() || "{}[],".contains(*n)))
+                                    .is_none_or(|n| n.is_whitespace() || "{}[],".contains(*n)))
                     };
                     while self.i < self.s.len()
                         && !is_separator(&self.s, self.i)

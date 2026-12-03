@@ -2,6 +2,7 @@
 //! `flowDb.getData()` and `flowRenderer-v3-unified.ts` hand
 //! `rendering-util/render.ts`, laid out with [`crate::elk::mermaid::layout`].
 
+use crate::browser_math::BrowserMath;
 use std::collections::HashMap;
 
 use super::neo::{Label, Shape, NODE_WRAP};
@@ -72,7 +73,7 @@ fn circle_points(cx: f64, cy: f64, r: f64, n: usize, start: f64, end: f64) -> Ve
     (0..n)
         .map(|i| {
             let a = a0 + i as f64 * step;
-            P::new(-(cx + r * a.cos()), -(cy + r * a.sin()))
+            P::new(-(cx + r * a.browser_cos()), -(cy + r * a.browser_sin()))
         })
         .collect()
 }

@@ -1,6 +1,9 @@
 //! Bounds of the cylinder paths, as Chromium's `getBBox()` computes them:
 //! Skia turns each SVG arc into conics (`SkPath::arcTo`) and
-//! `computeTightBounds` evaluates their extrema, all in `float`.
+//! `computeTightBounds` evaluates their extrema, all in `float`. The
+//! trigonometry is glibc's (see `crate::libm32`), not the platform's.
+
+use crate::libm32::{atan2f, cosf, sinf, tanf};
 
 /// A path in `f32`, with its conic segments.
 pub(super) struct Path {
@@ -77,8 +80,8 @@ impl Path {
         c = (c.0 - ddy, c.1 + ddx);
         let v0 = (u0.0 - c.0, u0.1 - c.1);
         let v1 = (u1.0 - c.0, u1.1 - c.1);
-        let theta1 = v0.1.atan2(v0.0);
-        let theta2 = v1.1.atan2(v1.0);
+        let theta1 = atan2f(v0.1, v0.0);
+        let theta2 = atan2f(v1.1, v1.0);
         let mut arc = theta2 - theta1;
         let pi = std::f32::consts::PI;
         if arc < 0.0 && sweep {
@@ -92,11 +95,11 @@ impl Path {
         }
         let segments = (arc / (2.0 * pi / 3.0)).abs().ceil() as i32;
         let width = arc / segments as f32;
-        let t = (0.5 * width).tan();
+        let t = tanf(0.5 * width);
         if !t.is_finite() {
             return;
         }
-        let w = (0.5 + width.cos() * 0.5).sqrt();
+        let w = (0.5 + cosf(width) * 0.5).sqrt();
         let integral = |v: f32| v == v.floor();
         let expect_integers = (pi / 2.0 - width.abs()).abs() <= NEARLY_ZERO
             && integral(rx)
@@ -106,7 +109,7 @@ impl Path {
         let mut start = theta1;
         for i in 0..segments {
             let end = start + width;
-            let (sin, cos) = (snap(end.sin()), snap(end.cos()));
+            let (sin, cos) = (snap(sinf(end)), snap(cosf(end)));
             let p1 = (cos + c.0, sin + c.1);
             let p0 = (p1.0 + t * sin, p1.1 - t * cos);
             let mut m0 = (p0.0 * rx, p0.1 * ry);

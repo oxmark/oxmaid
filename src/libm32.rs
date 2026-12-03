@@ -1,7 +1,8 @@
 //! glibc 2.39's single-precision `sinf`, `cosf`, `tanf` and `atan2f`, which
-//! Chromium's Skia calls when it builds the conic arcs of cloud and bang
-//! shapes. The platform libm cannot be used: glibc 2.41 replaced these with
-//! correctly rounded versions that differ in the last bit, and the arcs (and
+//! Chromium's Skia calls when it builds conic arcs (mindmap cloud and bang
+//! shapes, C4 cylinders). The platform libm cannot be used: glibc 2.41
+//! replaced these with correctly rounded versions that differ in the last
+//! bit, macOS and Windows have their own, and the arcs (and
 //! so the SVG) follow those bits. On x86-64, glibc 2.39 picks the `-mfma`
 //! build of `sinf`/`cosf`, so every `a + b * c` there is a fused multiply-add
 //! (`mul_add` is exact on every platform). `tanf` and `atan2f` are plain
@@ -144,15 +145,15 @@ fn sin_or_cos(y: f32, cos: bool) -> f32 {
     sinf_poly(r * s, r * r, p, n ^ odd)
 }
 
-pub(super) fn sinf(x: f32) -> f32 {
+pub(crate) fn sinf(x: f32) -> f32 {
     sin_or_cos(x, false)
 }
 
-pub(super) fn cosf(x: f32) -> f32 {
+pub(crate) fn cosf(x: f32) -> f32 {
     sin_or_cos(x, true)
 }
 
-pub(super) fn tanf(x: f32) -> f32 {
+pub(crate) fn tanf(x: f32) -> f32 {
     let ix = x.to_bits() & 0x7fff_ffff;
     if ix <= 0x3f49_0fda {
         return kernel_tanf(x, 0.0, 1);
@@ -303,7 +304,7 @@ fn atanf(x: f32) -> f32 {
     }
 }
 
-pub(super) fn atan2f(y: f32, x: f32) -> f32 {
+pub(crate) fn atan2f(y: f32, x: f32) -> f32 {
     let pi_o_4 = f32::from_bits(0x3f49_0fdb);
     let pi_o_2 = f32::from_bits(0x3fc9_0fdb);
     let pi = f32::from_bits(0x4049_0fdb);

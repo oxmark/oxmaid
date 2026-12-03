@@ -55,12 +55,12 @@ pub(crate) fn process(a: &mut Arena, g: GraphId) {
             start_pos,
         );
 
-        let is_left_layer_external = left_layer_nodes.as_ref().map_or(true, |ns| {
-            ns.iter().all(|&n| is_external_west_or_east_port(a, n))
-        });
-        let is_right_layer_external = right_layer_nodes.as_ref().map_or(true, |ns| {
-            ns.iter().all(|&n| is_external_west_or_east_port(a, n))
-        });
+        let is_left_layer_external = left_layer_nodes
+            .as_ref()
+            .is_none_or(|ns| ns.iter().all(|&n| is_external_west_or_east_port(a, n)));
+        let is_right_layer_external = right_layer_nodes
+            .as_ref()
+            .is_none_or(|ns| ns.iter().all(|&n| is_external_west_or_east_port(a, n)));
 
         if slots_count > 0 {
             let mut routing_width = (slots_count - 1) as f64 * edge_edge_spacing;

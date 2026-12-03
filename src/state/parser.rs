@@ -265,7 +265,7 @@ impl Parser<'_> {
             } else {
                 // Inline composite bodies can end after a state or transition.
                 let label = description_start(text);
-                let brace = find_unquoted(text, '}').filter(|b| label.map_or(true, |d| *b < d));
+                let brace = find_unquoted(text, '}').filter(|b| label.is_none_or(|d| *b < d));
                 let statement = if let Some(brace) = brace {
                     self.pos = offset + text[..brace].chars().count();
                     text[..brace].trim_end()

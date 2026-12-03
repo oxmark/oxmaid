@@ -10,6 +10,7 @@ use super::neo::{
     style_attr, write_node, Label, Shape, CLUSTER_COLORS, NODE_WRAP,
 };
 use super::{Arrow, Direction, Flowchart, LabelType, NodeShape, Stroke};
+use crate::browser_math::{BrowserMath, BrowserMath64};
 use crate::dom::js_num as js;
 use crate::elk::base64;
 use crate::layout::Point;
@@ -1075,14 +1076,17 @@ fn offset_markers(points: &[Pt], start: Arrow, end: Arrow) -> Vec<Pt> {
     }
     let o = marker_offset(start);
     if o != 0.0 {
-        let angle = (points[1].y - points[0].y).atan2(points[1].x - points[0].x);
-        out[0] = pt(points[0].x + o * angle.cos(), points[0].y + o * angle.sin());
+        let angle = (points[1].y - points[0].y).browser_atan2(points[1].x - points[0].x);
+        out[0] = pt(
+            points[0].x + o * angle.browser_cos(),
+            points[0].y + o * angle.browser_sin(),
+        );
     }
     let o = marker_offset(end);
     if o != 0.0 {
         let (a, b) = (points[n - 2], points[n - 1]);
-        let angle = (b.y - a.y).atan2(b.x - a.x);
-        out[n - 1] = pt(b.x - o * angle.cos(), b.y - o * angle.sin());
+        let angle = (b.y - a.y).browser_atan2(b.x - a.x);
+        out[n - 1] = pt(b.x - o * angle.browser_cos(), b.y - o * angle.browser_sin());
     }
     out
 }
@@ -1113,12 +1117,12 @@ fn rounded_pieces(points: &[Pt], radius: f64) -> Vec<Piece> {
         }
         let (nx1, ny1, nx2, ny2) = (dx1 / len1, dy1 / len1, dx2 / len2, dy2 / len2);
         let dot = (nx1 * nx2 + ny1 * ny2).clamp(-1.0, 1.0);
-        let angle = dot.acos();
+        let angle = dot.browser_acos();
         if angle < 1e-5 || (std::f64::consts::PI - angle).abs() < 1e-5 {
             out.push(Piece::Line(cur));
             continue;
         }
-        let cut = (radius / (angle / 2.0).sin())
+        let cut = (radius / (angle / 2.0).browser_sin())
             .min(len1 / 2.0)
             .min(len2 / 2.0);
         out.push(Piece::Line(pt(cur.x - nx1 * cut, cur.y - ny1 * cut)));

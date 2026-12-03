@@ -177,7 +177,7 @@ impl Parser<'_> {
         let postfix = self.src.text.get(self.pos + keyword.len()..)?;
         let (&first, rest) = postfix.split_first()?;
         let stop = |c| matches!(c, '#' | '\n' | ';') || section && c == ':';
-        if !self.starts(keyword) || !js_space(first) || rest.first().copied().map_or(true, stop) {
+        if !self.starts(keyword) || !js_space(first) || rest.first().copied().is_none_or(stop) {
             return None;
         }
         self.pos += keyword.len() + 1;

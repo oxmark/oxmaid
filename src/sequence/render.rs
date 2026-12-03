@@ -3517,7 +3517,7 @@ impl<'a> R<'a> {
             let mut max_h: f64 = 0.0;
             self.b.bump(bm * 2.0);
             for &ai in &keys {
-                if self.actors[ai].stopy.map_or(true, |s| s == 0.0) {
+                if self.actors[ai].stopy.is_none_or(|s| s == 0.0) {
                     self.actors[ai].stopy = Some(self.b.vertical_pos);
                 }
                 let h = self.draw_actor(ai, true);

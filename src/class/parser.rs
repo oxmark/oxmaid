@@ -33,7 +33,7 @@ pub fn parse(src: &str) -> Result<ClassDiagram> {
                 .flatten()
                 .find(|v| !matches!(v, Value::Null))
         })
-        .map_or(true, evaluate);
+        .is_none_or(evaluate);
     let prepared = Prepared::new(src);
     let mut g = Parser {
         lexer: Lexer {

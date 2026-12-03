@@ -129,7 +129,7 @@ impl Parser<'_> {
     fn keyword(&mut self, text: &str) -> bool {
         let start = self.pos;
         if self.take(text) {
-            if self.peek().map_or(true, char::is_whitespace) || self.starts_comment() {
+            if self.peek().is_none_or(char::is_whitespace) || self.starts_comment() {
                 return true;
             }
             self.pos = start;

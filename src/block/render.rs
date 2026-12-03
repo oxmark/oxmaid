@@ -4,6 +4,7 @@
 //! Chromium's `getBBox` (single precision) for every measurement Mermaid
 //! reads back from the DOM.
 
+use crate::browser_math::{BrowserMath, BrowserMath64};
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write;
 
@@ -144,7 +145,7 @@ fn round3(v: f64) -> f64 {
 
 fn base64(data: &[u8]) -> String {
     const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity((data.len() + 2) / 3 * 4);
+    let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
     for chunk in data.chunks(3) {
         let b = [
             chunk[0],
@@ -1179,7 +1180,7 @@ fn draw_node(ctx: &mut Ctx, dom: &mut Dom, parent: NodeId, spec: &mut Spec) -> D
             let (g, _, bw, bh) = label_helper(ctx, dom, parent, spec, &classes, &label_styles);
             let h = bh + py;
             const ARC: usize = 50;
-            let inscribed = h * (std::f64::consts::PI / (2.0 * (ARC as f64 - 1.0))).cos();
+            let inscribed = h * (std::f64::consts::PI / (2.0 * (ARC as f64 - 1.0))).browser_cos();
             let cap = (0.0f64.max(inscribed.powi(2) - bh.powi(2))).sqrt();
             let w = (bw + h / 4.0 + px)
                 .max(1.5 * h + (h - inscribed))
@@ -1323,7 +1324,7 @@ fn circle_points(cx: f64, cy: f64, r: f64, n: usize, start: f64, end: f64) -> Ve
     (0..n)
         .map(|i| {
             let a = s + i as f64 * step;
-            (-(cx + r * a.cos()), -(cy + r * a.sin()))
+            (-(cx + r * a.browser_cos()), -(cy + r * a.browser_sin()))
         })
         .collect()
 }
@@ -1933,7 +1934,7 @@ fn offset_points(points: &[(f64, f64)], edge: &Edge) -> Vec<(f64, f64)> {
     let angle = |a: (f64, f64), b: (f64, f64)| {
         let dx = b.0 - a.0;
         let dy = b.1 - a.1;
-        ((dy / dx).atan(), dx, dy)
+        ((dy / dx).browser_atan(), dx, dy)
     };
     let mut out = Vec::with_capacity(n);
     for (i, &d) in points.iter().enumerate() {
@@ -1945,14 +1946,14 @@ fn offset_points(points: &[(f64, f64)], edge: &Edge) -> Vec<(f64, f64)> {
             } else {
                 (0.0, 0.0, 0.0)
             };
-            ox = start_h.unwrap_or(0.0) * a.cos() * if dx >= 0.0 { 1.0 } else { -1.0 };
+            ox = start_h.unwrap_or(0.0) * a.browser_cos() * if dx >= 0.0 { 1.0 } else { -1.0 };
         } else if i == n - 1 && end_h.is_some() {
             let (a, dx, _) = if n > 1 {
                 angle(points[n - 1], points[n - 2])
             } else {
                 (0.0, 0.0, 0.0)
             };
-            ox = end_h.unwrap_or(0.0) * a.cos() * if dx >= 0.0 { 1.0 } else { -1.0 };
+            ox = end_h.unwrap_or(0.0) * a.browser_cos() * if dx >= 0.0 { 1.0 } else { -1.0 };
         }
         let to_end = (d.0 - last.0).abs();
         let y_end = (d.1 - last.1).abs();
@@ -1980,14 +1981,15 @@ fn offset_points(points: &[(f64, f64)], edge: &Edge) -> Vec<(f64, f64)> {
             } else {
                 (0.0, 0.0, 0.0)
             };
-            oy = start_h.unwrap_or(0.0) * a.sin().abs() * if dy >= 0.0 { 1.0 } else { -1.0 };
+            oy =
+                start_h.unwrap_or(0.0) * a.browser_sin().abs() * if dy >= 0.0 { 1.0 } else { -1.0 };
         } else if i == n - 1 && end_h.is_some() {
             let (a, _, dy) = if n > 1 {
                 angle(points[n - 1], points[n - 2])
             } else {
                 (0.0, 0.0, 0.0)
             };
-            oy = end_h.unwrap_or(0.0) * a.sin().abs() * if dy >= 0.0 { 1.0 } else { -1.0 };
+            oy = end_h.unwrap_or(0.0) * a.browser_sin().abs() * if dy >= 0.0 { 1.0 } else { -1.0 };
         }
         let ty_end = (d.1 - last.1).abs();
         let x_end = (d.0 - last.0).abs();

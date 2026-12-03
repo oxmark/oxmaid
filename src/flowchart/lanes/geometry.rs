@@ -64,7 +64,7 @@ pub(super) fn count_bends(points: &[Pt], e: f64) -> usize {
 pub(super) fn dedupe(points: &[Pt], e: f64) -> Vec<Pt> {
     let mut out: Vec<Pt> = Vec::new();
     for &p in points {
-        if out.last().map_or(true, |&l| !same_point(l, p, e)) {
+        if out.last().is_none_or(|&l| !same_point(l, p, e)) {
             out.push(p);
         }
     }

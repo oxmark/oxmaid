@@ -262,7 +262,7 @@ impl Parser<'_> {
             if c == '\\' && self.dialect != Dialect::Abnf {
                 if self
                     .peek()
-                    .map_or(true, |c| matches!(c, '\n' | '\u{2028}' | '\u{2029}'))
+                    .is_none_or(|c| matches!(c, '\n' | '\u{2028}' | '\u{2029}'))
                 {
                     break;
                 }

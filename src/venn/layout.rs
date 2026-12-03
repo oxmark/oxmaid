@@ -7,7 +7,7 @@
 //! JavaScript objects keyed by set id iterate their integer-like keys first;
 //! [`Solution`] keeps that order.
 
-use super::jsmath::{acos, atan2, cos, sin};
+use crate::jsmath::{acos, atan2, cos, sin};
 use std::cmp::Ordering;
 use std::f64::consts::PI;
 
@@ -211,7 +211,7 @@ pub(super) fn intersection_area(circles: &[Circle]) -> (f64, Vec<Arc>) {
                     if width > circle.radius * 2.0 {
                         width = circle.radius * 2.0;
                     }
-                    if arc.map_or(true, |arc| arc.width > width) {
+                    if arc.is_none_or(|arc| arc.width > width) {
                         arc = Some(Arc {
                             circle,
                             width,

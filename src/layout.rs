@@ -826,7 +826,7 @@ fn brandes_koepf(
                     } else {
                         marked.contains(&(v, u))
                     };
-                    if !conflict && r.map_or(true, |r| r < pos(u)) {
+                    if !conflict && r.is_none_or(|r| r < pos(u)) {
                         align[u] = v;
                         root[v] = root[u];
                         align[v] = root[v];

@@ -500,7 +500,7 @@ fn merge_and_place_dec(
     let mut collected_area = 0.0;
 
     while let Some(b) = box_queue.pop_front() {
-        if box_to_beat.map_or(true, |btb| gs.area(g, btb) / 2.0 < gs.area(g, b)) {
+        if box_to_beat.is_none_or(|btb| gs.area(g, btb) / 2.0 < gs.area(g, b)) {
             box_to_beat = Some(b);
             to_be_placed.push(b);
         } else {

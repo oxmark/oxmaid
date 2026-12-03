@@ -1,6 +1,7 @@
 //! XY chart rendering, after Mermaid 12.3's `xychartRenderer.ts` and its
 //! `chartBuilder` (orchestrator, axes, plots, title and legend).
 
+use crate::browser_math::BrowserMath;
 use std::f64::consts::PI;
 
 use super::{Domain, Orientation, PlotKind, Position, XYChart};
@@ -436,8 +437,10 @@ impl<'a> Axis<'a> {
             self.outer_padding = (w / 2.0).min(max_padding);
             let mut required = h;
             if self.position == AxisPosition::Bottom && self.rotation != 0.0 {
-                required =
-                    required.max((self.rotation.sin() * w).abs() + (self.rotation.cos() * h).abs());
+                required = required.max(
+                    (self.rotation.browser_sin() * w).abs()
+                        + (self.rotation.browser_cos() * h).abs(),
+                );
             }
             required += c.label_padding * 2.0;
             if required <= available {
@@ -515,7 +518,7 @@ impl<'a> Axis<'a> {
             return 0.0;
         }
         let (w, h) = self.label_dimension();
-        (self.rotation.sin() * if height { h } else { w }) / 2.0
+        (self.rotation.browser_sin() * if height { h } else { w }) / 2.0
     }
 
     fn line(&self, path: String) -> PathElem {

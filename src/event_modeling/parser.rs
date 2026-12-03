@@ -32,11 +32,7 @@ pub fn parse(src: &str) -> Result<EventModeling> {
     let byte = raw_offset(&src, header.number, header.offset);
     parser.pos = byte;
     if parser.word() != Some("eventmodeling")
-        || !parser
-            .rest()
-            .chars()
-            .next()
-            .map_or(true, char::is_whitespace)
+        || !parser.rest().chars().next().is_none_or(char::is_whitespace)
             && !parser.rest().starts_with("%%")
     {
         return Err(parser.error_at(byte, "expected an eventmodeling diagram header"));
@@ -284,7 +280,7 @@ impl<'a> Parser<'a> {
         let mut n = body.len() - opening.len();
         for line in opening.split_inclusive('\n') {
             if let Some(suffix) = line.strip_prefix('}') {
-                if suffix.chars().next().map_or(true, char::is_whitespace) {
+                if suffix.chars().next().is_none_or(char::is_whitespace) {
                     self.pos += n + 1;
                     return Ok(Data {
                         format,

@@ -1483,7 +1483,7 @@ fn straighten_front(pts: &[P]) -> Option<(Vec<P>, StraightenedRun)> {
     } else {
         (p2.x - p1.x).abs()
     };
-    if jog < JOG_EPS || jog > TERMINAL_JOG_MAX {
+    if !(JOG_EPS..=TERMINAL_JOG_MAX).contains(&jog) {
         return None;
     }
     let forward = if axis == Axis::H {
@@ -1578,7 +1578,7 @@ pub(crate) fn project_label_onto_straightened_run(label: P, runs: &[Straightened
         let dx = old_point.x - label.x;
         let dy = old_point.y - label.y;
         let dist_sq = dx * dx + dy * dy;
-        if best.map_or(true, |(d, _)| dist_sq < d) {
+        if best.is_none_or(|(d, _)| dist_sq < d) {
             best = Some((dist_sq, point_at_param(run.new.0, run.new.1, t)));
         }
     }

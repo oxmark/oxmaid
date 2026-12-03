@@ -5,6 +5,7 @@
 //! the `<style>` element Mermaid inserted before drawing: a Wardley map has
 //! no stylesheet, only presentation attributes.
 
+use crate::browser_math::BrowserMath;
 use std::collections::{HashMap, HashSet};
 
 use crate::dom::{js_num, Dom, NodeId};
@@ -552,8 +553,8 @@ impl Scene<'_> {
             let offset = 8.0;
             let x = mid_x + (dy / distance) * offset;
             let y = mid_y + (-dx / distance) * offset;
-            let mut angle = (dy.atan2(dx) * 180.0) / std::f64::consts::PI;
-            if angle > 90.0 || angle < -90.0 {
+            let mut angle = (dy.browser_atan2(dx) * 180.0) / std::f64::consts::PI;
+            if !(-90.0..=90.0).contains(&angle) {
                 angle += 180.0;
             }
             let text = self.dom.append(group, "text");
@@ -675,8 +676,8 @@ impl Scene<'_> {
         }
         if market {
             let triangle = radius * 1.2;
-            let cos = triangle * (std::f64::consts::PI / 6.0).cos();
-            let sin = triangle * (std::f64::consts::PI / 6.0).sin();
+            let cos = triangle * (std::f64::consts::PI / 6.0).browser_cos();
+            let sin = triangle * (std::f64::consts::PI / 6.0).browser_sin();
             let top = Point {
                 x: p.x,
                 y: p.y - triangle,

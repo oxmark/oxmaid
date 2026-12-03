@@ -2,6 +2,7 @@
 //! drawn with the unified shapes (`c4ShapeAdapter.ts`) and laid out on the
 //! legacy grid, boundaries and relationships are drawn as before.
 
+use crate::browser_math::{BrowserMath, BrowserMath64};
 use std::collections::BTreeMap;
 
 use super::label::{c4_label, f32r, text_height, text_width, tspans, Label, Rect32};
@@ -945,7 +946,8 @@ fn build_shape(
                 js_num(body_center - l.bbox.h / 2.0 - l.bbox.y)
             );
             // The outline the intersection follows.
-            let phi = (((body_top - cy) / head).min(1.0).asin() * 180.0) / std::f64::consts::PI;
+            let phi =
+                (((body_top - cy) / head).min(1.0).browser_asin() * 180.0) / std::f64::consts::PI;
             let mut pts = circle_points(0.0, -cy, head, 24, 180.0 + phi, -phi);
             let bx = -(-w / 2.0 + body_radius);
             pts.extend(circle_points(
@@ -1010,7 +1012,7 @@ fn circle_points(cx: f64, cy: f64, r: f64, n: usize, start: f64, end: f64) -> Ve
     (0..n)
         .map(|i| {
             let a = s + i as f64 * step;
-            (-(cx + r * a.cos()), -(cy + r * a.sin()))
+            (-(cx + r * a.browser_cos()), -(cy + r * a.browser_sin()))
         })
         .collect()
 }

@@ -352,7 +352,7 @@ impl Pre {
                         // case 1: edge connects to a direct child
                         let tgt = a.target(out_edge);
                         self.connect_child(a, graph, external_port, out_edge, dummy_port, tgt);
-                    } else if parent_node.map_or(true, |p| is_descendant(a, target_node, p)) {
+                    } else if parent_node.is_none_or(|p| is_descendant(a, target_node, p)) {
                         // case 2: edge connects two direct children
                         self.connect_siblings(
                             a,
@@ -387,7 +387,7 @@ impl Pre {
                         // case 1: edge comes from a direct child
                         let src = a.source(in_edge);
                         self.connect_child(a, graph, external_port, in_edge, src, dummy_port);
-                    } else if parent_node.map_or(true, |p| is_descendant(a, source_node, p)) {
+                    } else if parent_node.is_none_or(|p| is_descendant(a, source_node, p)) {
                         // case 2: handled by the output ports above
                         continue;
                     } else {
