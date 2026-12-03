@@ -43,6 +43,18 @@ pub struct RenderOptions {
     /// Prefix of SVG `id`s; change it when several diagrams share a page.
     pub id_prefix: String,
     pub theme: Theme,
+    /// Largest accepted source, in UTF-16 code units, not counting front
+    /// matter, directives and comments (Mermaid: `maxTextSize`, 50,000).
+    /// [`render_with`](crate::render_with) fails with
+    /// [`ErrorKind::LimitExceeded`](crate::ErrorKind::LimitExceeded) above it.
+    pub max_text_size: usize,
+    /// Largest accepted number of edges (Mermaid: `maxEdges`, 500).
+    ///
+    /// Mermaid checks it for flowcharts and agentflows only. Oxmaid also
+    /// applies it to the relations of class, state, ER, requirement, use
+    /// case, block, architecture and C4 diagrams, whose layout cost grows the
+    /// same way: rendering untrusted diagrams stays bounded.
+    pub max_edges: usize,
 }
 
 impl Default for RenderOptions {
@@ -55,6 +67,8 @@ impl Default for RenderOptions {
             padding: 8.0,
             id_prefix: "oxmaid".into(),
             theme: Theme::default(),
+            max_text_size: 50_000,
+            max_edges: 500,
         }
     }
 }

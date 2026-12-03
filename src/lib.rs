@@ -188,7 +188,45 @@ impl Diagram {
         }
     }
 
+    /// The number of edges [`RenderOptions::max_edges`] counts.
+    pub fn edge_count(&self) -> usize {
+        match self {
+            Diagram::Flowchart(d) => d.edges.len(),
+            Diagram::Agentflow(d) => d.graph.edges.len(),
+            Diagram::Class(d) => d.relations.len(),
+            Diagram::State(d) => d.transitions.len(),
+            Diagram::Er(d) => d.relationships.len(),
+            Diagram::Requirement(d) => d.relationships.len(),
+            Diagram::UseCase(d) => d.relationships.len(),
+            Diagram::Block(d) => d.edges.len(),
+            Diagram::Architecture(d) => d.edges.len(),
+            Diagram::C4(d) => d.relationships.len(),
+            _ => 0,
+        }
+    }
+
+    /// Checks [`RenderOptions::max_edges`]. [`render_with`] calls it; call it
+    /// before [`Self::to_svg`] when rendering a parsed untrusted diagram.
+    pub fn check_limits(&self, options: &RenderOptions) -> Result<()> {
+        let edges = self.edge_count();
+        if edges > options.max_edges {
+            return Err(Error::new(
+                ErrorKind::LimitExceeded,
+                0,
+                0,
+                format!(
+                    "Edge limit exceeded. {edges} edges found, but the limit is {}.",
+                    options.max_edges
+                ),
+            ));
+        }
+        Ok(())
+    }
+
     /// Renders the diagram to SVG.
+    ///
+    /// It does not check [`RenderOptions::max_edges`]: see
+    /// [`Self::check_limits`].
     pub fn to_svg(&self, options: &RenderOptions) -> String {
         match self {
             Diagram::Flowchart(f) => flowchart::render(f, options),
@@ -337,7 +375,7 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     }
 }
 
-/// Parses a Mermaid source.
+/// Parses a Mermaid source, without the size limits of [`parse_with`].
 pub fn parse(src: &str) -> Result<Diagram> {
     match detect(src)? {
         DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
@@ -383,6 +421,53 @@ pub fn render(src: &str) -> Result<String> {
 }
 
 /// Parses and renders a Mermaid source to SVG.
+///
+/// Fails with [`ErrorKind::LimitExceeded`] when the source or its number of
+/// edges exceeds [`RenderOptions::max_text_size`] or
+/// [`RenderOptions::max_edges`], like Mermaid.
 pub fn render_with(src: &str, options: &RenderOptions) -> Result<String> {
-    Ok(parse(src)?.to_svg(options))
+    Ok(parse_with(src, options)?.to_svg(options))
+}
+
+/// Parses a Mermaid source and checks it against
+/// [`RenderOptions::max_text_size`] and [`RenderOptions::max_edges`]: the
+/// [`Diagram`] it returns is safe to pass to [`Diagram::to_svg`] with the
+/// same options. Use it instead of [`parse`] for untrusted sources.
+pub fn parse_with(src: &str, options: &RenderOptions) -> Result<Diagram> {
+    check_text_size(src, options.max_text_size)?;
+    let diagram = parse(src)?;
+    diagram.check_limits(options)?;
+    Ok(diagram)
+}
+
+/// Mermaid's `maxTextSize` check, on the source without front matter,
+/// directives and `%%` comments, in UTF-16 code units like JavaScript.
+fn check_text_size(src: &str, max: usize) -> Result<()> {
+    // Cheap exit: a UTF-16 length never exceeds the UTF-8 one.
+    if src.len() <= max {
+        return Ok(());
+    }
+    let mut lines = src.lines().peekable();
+    // Front matter: `---` up to the next `---` line.
+    if lines.peek().is_some_and(|l| l.trim_end() == "---") {
+        lines.next();
+        for l in lines.by_ref() {
+            if l.trim_end() == "---" {
+                break;
+            }
+        }
+    }
+    let size: usize = lines
+        .filter(|l| !l.trim_start().starts_with("%%"))
+        .map(|l| l.encode_utf16().count() + 1)
+        .sum();
+    if size > max {
+        return Err(Error::new(
+            ErrorKind::LimitExceeded,
+            0,
+            0,
+            format!("Maximum text size in diagram exceeded ({size} > {max})"),
+        ));
+    }
+    Ok(())
 }
