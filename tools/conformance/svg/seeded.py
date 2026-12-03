@@ -8,7 +8,8 @@
 # - `ok`: oxmaid must render the same bytes;
 # - `masked`: oxmaid must match everything but the path data;
 # - `gap`: a known difference, still to be closed;
-# - `random`: Mermaid still differs between two seeded runs.
+# - `random`: Mermaid still differs between two seeded runs, or the output
+#   depends on the date (gantt).
 #
 # Existing statuses are kept for unchanged cases.
 # usage: python3 svg/seeded.py oracle.json oracle2.json ../../tests/fixtures/svg-seeded
@@ -57,11 +58,14 @@ if sys.argv[1] == '--inputs':
 
 a, b, out_dir = json.load(open(sys.argv[1])), json.load(open(sys.argv[2])), sys.argv[3]
 os.makedirs(out_dir, exist_ok=True)
+# Gantt charts draw today's date, so their output changes from day to day.
+TIME_DEPENDENT = {'gantt'}
 by_type = collections.defaultdict(list)
 for x, y in zip(a, b):
     if 'svg' not in x:
         continue
-    by_type[x['type']].append((x, 'random' if x['svg'] != y.get('svg') else None))
+    random = x['svg'] != y.get('svg') or x['type'] in TIME_DEPENDENT
+    by_type[x['type']].append((x, 'random' if random else None))
 for t, cases in sorted(by_type.items()):
     path = os.path.join(out_dir, t + '.txt')
     old = {}
