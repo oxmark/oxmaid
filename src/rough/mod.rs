@@ -291,6 +291,28 @@ impl Drawable {
     }
 }
 
+/// Mermaid's `rc.path(createPathFromPoints(points), options)` in the classic
+/// look (roughness 0, solid fill): the `d` of the fill and of the outline.
+pub(crate) fn classic_polygon_path(points: &[(f64, f64)], seed: i32) -> (String, String) {
+    use std::fmt::Write;
+    let mut d = String::new();
+    for (i, p) in points.iter().enumerate() {
+        let _ = write!(
+            d,
+            "{}{},{} ",
+            if i == 0 { 'M' } else { 'L' },
+            crate::dom::js_num(p.0),
+            crate::dom::js_num(p.1)
+        );
+    }
+    d.push('Z');
+    let shape = path(&d, &Options::mermaid_classic(1.3, seed));
+    (
+        shape.d(SetKind::FillPath).unwrap_or_default(),
+        shape.d(SetKind::Path).unwrap_or_default(),
+    )
+}
+
 // ---------------------------------------------------------------------------
 // Generator (RoughGenerator)
 

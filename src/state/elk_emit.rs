@@ -6,8 +6,8 @@ use std::fmt::Write;
 
 use super::elk_layout::{EdgeItem, EdgeLabel, Item, Laid};
 use super::emit::{
-    attr, emit_with, html_text, js_num_pair, label_html, node_label, points_attr, rough_fill,
-    rough_outline, state_node, Ctx,
+    attr, emit_with, html_text, js_num_pair, label_html, node_label, points_attr, rough_rect,
+    state_node, Ctx,
 };
 use super::geometry::{NodeText, Text};
 use super::{State, StateKind};
@@ -554,16 +554,16 @@ fn note(out: &mut String, ctx: &Ctx, dom: &str, text: &Text, c: Point, w: f64, h
     let id = ctx.id;
     let look = ctx.look;
     let (x, y) = (-w / 2.0, -h / 2.0);
-    let corners = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)];
+    let (fill_d, outline_d) = rough_rect(ctx, x, y, w, h);
     let _ = write!(
         out,
         r#"<g class="node statediagram-note" id="{id}-{}" data-look="{look}" transform="translate({}, {})"><g class="basic label-container outer-path"><path d="{}" stroke="none" stroke-width="0" fill="{}" style=""></path><path d="{}" stroke="{}" stroke-width="1.3" fill="none" stroke-dasharray="0 0" style=""></path></g>"#,
         attr(dom),
         js_num(c.x),
         js_num(c.y),
-        rough_fill(&corners, false),
+        fill_d,
         ctx.theme.s("noteBkgColor"),
-        rough_outline(&corners),
+        outline_d,
         ctx.theme.s("noteBorderColor"),
     );
     out.push_str(

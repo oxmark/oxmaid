@@ -7,11 +7,11 @@
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write;
 
-use super::rough::{self, Random};
 use super::{Block, Edge, Node};
 use crate::config::Value;
 use crate::doc;
 use crate::dom::{js_num, Dom, NodeId};
+use crate::rough;
 use crate::styles::{fill, stylesheet, user_styles, StyleOptions};
 use crate::text::{arial_width, layout_units, FontStyle};
 use crate::theme::{Theme, V};
@@ -483,7 +483,8 @@ struct Ctx<'a> {
     padding: f64,
     svg_id: String,
     classes: HashMap<&'a str, &'a [String]>,
-    rnd: Random,
+    /// `handDrawnSeed`.
+    seed: i32,
 }
 
 impl Ctx<'_> {
@@ -897,7 +898,7 @@ fn rough_polygon(
             format!("{} {}", js_num(a), js_num(b))
         }
     };
-    let (fill_d, stroke_d) = rough::polygon_paths(points, &mut ctx.rnd);
+    let (fill_d, stroke_d) = rough::classic_polygon_path(points, ctx.seed);
     let rg = dom.prepend(g, "g");
     let style = if !node_styles.is_empty() {
         Some(node_styles.to_string())
@@ -2396,7 +2397,7 @@ pub fn render(diagram: &Block, options: &RenderOptions) -> String {
             .iter()
             .map(|c| (c.id.as_str(), c.styles.as_slice()))
             .collect(),
-        rnd: Random::new(diagram.nodes.len() as u64 + 1),
+        seed: config.hand_drawn_seed(),
     };
 
     let mut dom = doc::root(&id);
