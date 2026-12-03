@@ -78,6 +78,38 @@ CARGO_PROFILE_BENCH_LTO=thin CARGO_PROFILE_BENCH_CODEGEN_UNITS=1 \
   RUSTFLAGS='-C target-cpu=apple-m5' cargo bench --bench performance
 ```
 
+## Comparison with Mermaid
+
+`examples/timing.rs` times `oxmaid::render` and
+`tools/conformance/bench-mermaid.js` times `mermaid.render` (Mermaid 12.3.0)
+in headless Chromium through Playwright, on the same files. Both report the
+best of 20 renders after 3 warm-up renders. Mermaid's numbers leave out the
+browser start and script loading, which a command-line tool such as
+mermaid-cli pays on top, typically about a second per process.
+
+```sh
+cargo run --release --example timing -- examples/diagrams/*.mmd
+(cd tools/conformance && npm install && node bench-mermaid.js ../../examples/diagrams/*.mmd)
+```
+
+Linux x86_64 cloud container (4 vCPU Xeon @ 2.30 GHz), Rust 1.97.0,
+Playwright Chromium, measured on 2026-12-03:
+
+| Diagram | oxmaid | Mermaid in Chromium | Ratio |
+| --- | ---: | ---: | ---: |
+| `basic.mmd` (flowchart) | 1.04 ms | 39.6 ms | 38× |
+| `class.mmd` | 1.20 ms | 74.3 ms | 62× |
+| `links.mmd` (flowchart) | 1.37 ms | 57.2 ms | 42× |
+| `nested.mmd` (flowchart) | 1.18 ms | 41.1 ms | 35× |
+| `sequence.mmd` | 0.79 ms | 18.1 ms | 23× |
+| `shapes.mmd` (flowchart) | 1.17 ms | 57.5 ms | 49× |
+| `subgraphs.mmd` (flowchart) | 1.29 ms | 44.8 ms | 35× |
+
+Mermaid measures text and lays out through the browser's DOM; oxmaid does
+both natively, which is where most of the difference comes from. The output
+is not identical for every file (see the conformance fixtures), so this
+compares the cost of producing a diagram, not byte-identical work.
+
 ## Correctness
 
 The Mermaid parser and SVG conformance suites pass. A separate differential run compared the resolved branch against `4c00d51` on 2,107 cases from the checked-in fixtures and generated edge cases, including 620 class-diagram cases. Detection, parsed models, diagnostics, and SVG bytes agreed across all cases, including 1,849 successful renders.

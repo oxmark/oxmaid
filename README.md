@@ -223,7 +223,9 @@ Layout and text measurement are shared.
 
 Run `cargo bench --bench performance` for Oxmaid's performance suite. See
 [the performance report](docs/performance.md) for workloads, results, and
-instructions to compare revisions.
+instructions to compare revisions. On the example diagrams, oxmaid renders 23
+to 62 times faster than Mermaid 12.3 in Chromium, not counting the browser
+start ([comparison](docs/performance.md#comparison-with-mermaid)).
 
 ## Contributing
 
