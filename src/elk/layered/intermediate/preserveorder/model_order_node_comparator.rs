@@ -2,10 +2,9 @@
 //! order and by the nodes of the previous layer they connect to. It remembers
 //! its decisions transitively, so results depend on the comparison order.
 
-use std::collections::{HashMap, HashSet};
-
 use super::cm_group_model_order_calculator::calculate_model_order_or_group_model_order as calc;
-use super::model_order_port_comparator::{update_associations, ModelOrderPortComparator};
+use super::model_order_port_comparator::ModelOrderPortComparator;
+use super::TransitiveOrder;
 use crate::elk::layered::graph::{Arena, GraphId, NodeId, PortId};
 use crate::elk::layered::options::{
     GroupOrderStrategy, LongEdgeOrderingStrategy, NodeType, OrderingStrategy,
@@ -18,8 +17,7 @@ pub(crate) struct ModelOrderNodeComparator {
     graph: GraphId,
     ordering_strategy: OrderingStrategy,
     group_order_strategy: GroupOrderStrategy,
-    bigger_than: HashMap<NodeId, HashSet<NodeId>>,
-    smaller_than: HashMap<NodeId, HashSet<NodeId>>,
+    order: TransitiveOrder<NodeId>,
     long_edge_node_order: LongEdgeOrderingStrategy,
     before_ports: bool,
 }
@@ -49,8 +47,7 @@ impl ModelOrderNodeComparator {
             graph,
             ordering_strategy,
             group_order_strategy,
-            bigger_than: HashMap::new(),
-            smaller_than: HashMap::new(),
+            order: TransitiveOrder::new(),
             long_edge_node_order: long_edge_ordering_strategy,
             before_ports,
         }
@@ -76,34 +73,13 @@ impl ModelOrderNodeComparator {
 
     /// `compare(n1, n2)`.
     pub fn compare(&mut self, a: &Arena, n1: NodeId, n2: NodeId) -> i32 {
-        match self.bigger_than.get(&n1) {
-            None => {
-                self.bigger_than.insert(n1, HashSet::new());
-            }
-            Some(s) if s.contains(&n2) => return 1,
-            _ => {}
+        let i1 = self.order.slot(n1);
+        let i2 = self.order.slot(n2);
+        if self.order.is_bigger(i1, i2) || self.order.is_bigger(i2, i1) {
+            return if self.order.is_bigger(i1, i2) { 1 } else { -1 };
         }
-        match self.bigger_than.get(&n2) {
-            None => {
-                self.bigger_than.insert(n2, HashSet::new());
-            }
-            Some(s) if s.contains(&n1) => return -1,
-            _ => {}
-        }
-        match self.smaller_than.get(&n1) {
-            None => {
-                self.smaller_than.insert(n1, HashSet::new());
-            }
-            Some(s) if s.contains(&n2) => return -1,
-            _ => {}
-        }
-        match self.smaller_than.get(&n2) {
-            None => {
-                self.smaller_than.insert(n2, HashSet::new());
-            }
-            // Java checks biggerThan here.
-            Some(_) if self.bigger_than[&n2].contains(&n1) => return 1,
-            _ => {}
+        if self.order.is_smaller(i1, i2) {
+            return -1;
         }
 
         if self.ordering_strategy == OrderingStrategy::PreferEdges
@@ -214,12 +190,7 @@ impl ModelOrderNodeComparator {
     }
 
     fn update(&mut self, bigger: NodeId, smaller: NodeId) {
-        update_associations(
-            &mut self.bigger_than,
-            &mut self.smaller_than,
-            bigger,
-            smaller,
-        );
+        self.order.update(bigger, smaller);
     }
 
     fn first_incoming_source_port(a: &Arena, n: NodeId) -> PortId {
@@ -358,8 +329,7 @@ impl ModelOrderNodeComparator {
 
     /// `clearTransitiveOrdering`.
     pub fn clear_transitive_ordering(&mut self) {
-        self.bigger_than = HashMap::new();
-        self.smaller_than = HashMap::new();
+        self.order.clear();
     }
 
     /// The group order strategy given at construction.

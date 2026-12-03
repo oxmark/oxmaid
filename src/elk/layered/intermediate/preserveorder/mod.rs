@@ -4,6 +4,141 @@ pub(crate) mod cm_group_model_order_calculator;
 pub(crate) mod model_order_node_comparator;
 pub(crate) mod model_order_port_comparator;
 
+use std::collections::HashMap;
+use std::hash::Hash;
+
+/// The `biggerThan` / `smallerThan` maps of ELK's model order comparators,
+/// stored as dense bit sets.
+///
+/// Java keeps a `HashMap<K, HashSet<K>>` per direction and only queries the
+/// sets for membership, so their iteration order never matters. Dense bit
+/// sets make the transitive updates word-wide unions instead of hash
+/// insertions, which dominated the layout of dense graphs.
+pub(crate) struct TransitiveOrder<K> {
+    index: HashMap<K, usize>,
+    /// `bigger[i]`: the keys known to be smaller than key `i`.
+    bigger: Vec<Vec<u64>>,
+    /// `smaller[i]`: the keys known to be bigger than key `i`.
+    smaller: Vec<Vec<u64>>,
+    /// Scratch rows reused by [`Self::update`].
+    snapshot: Vec<u64>,
+    live: Vec<u64>,
+}
+
+impl<K: Copy + Eq + Hash> TransitiveOrder<K> {
+    pub(crate) fn new() -> Self {
+        TransitiveOrder {
+            index: HashMap::new(),
+            bigger: Vec::new(),
+            smaller: Vec::new(),
+            snapshot: Vec::new(),
+            live: Vec::new(),
+        }
+    }
+
+    /// Registers `k` (Java's lazy `put(k, new HashSet())`) and returns its slot.
+    pub(crate) fn slot(&mut self, k: K) -> usize {
+        let next = self.index.len();
+        let i = *self.index.entry(k).or_insert(next);
+        if i == next {
+            self.bigger.push(Vec::new());
+            self.smaller.push(Vec::new());
+        }
+        i
+    }
+
+    /// `biggerThan.get(a).contains(b)`.
+    pub(crate) fn is_bigger(&self, a: usize, b: usize) -> bool {
+        has(&self.bigger[a], b)
+    }
+
+    /// `smallerThan.get(a).contains(b)`.
+    pub(crate) fn is_smaller(&self, a: usize, b: usize) -> bool {
+        has(&self.smaller[a], b)
+    }
+
+    /// `updateBiggerAndSmallerAssociations(bigger, smaller)`.
+    pub(crate) fn update(&mut self, bigger: K, smaller: K) {
+        let b = self.slot(bigger);
+        let s = self.slot(smaller);
+        set(&mut self.bigger[b], s);
+        set(&mut self.smaller[s], b);
+        // Java iterates a snapshot of `biggerThan[smaller]` and reads
+        // `smallerThan[bigger]` live in `addAll`: that set only changes when
+        // the loop reaches `bigger` itself, which the scratch copy mirrors.
+        let mut snapshot = std::mem::take(&mut self.snapshot);
+        let mut live = std::mem::take(&mut self.live);
+        copy(&mut snapshot, &self.bigger[s]);
+        copy(&mut live, &self.smaller[b]);
+        for very_small in members(&snapshot) {
+            set(&mut self.bigger[b], very_small);
+            if very_small == b {
+                set(&mut live, b);
+            }
+            let row = &mut self.smaller[very_small];
+            set(row, b);
+            union(row, &live);
+        }
+        copy(&mut snapshot, &self.smaller[b]);
+        copy(&mut live, &self.bigger[s]);
+        for very_big in members(&snapshot) {
+            set(&mut self.smaller[s], very_big);
+            if very_big == s {
+                set(&mut live, s);
+            }
+            let row = &mut self.bigger[very_big];
+            set(row, s);
+            union(row, &live);
+        }
+        self.snapshot = snapshot;
+        self.live = live;
+    }
+
+    /// `clearTransitiveOrdering`.
+    pub(crate) fn clear(&mut self) {
+        *self = Self::new();
+    }
+}
+
+fn has(row: &[u64], i: usize) -> bool {
+    row.get(i / 64).is_some_and(|w| w & (1 << (i % 64)) != 0)
+}
+
+fn set(row: &mut Vec<u64>, i: usize) {
+    let w = i / 64;
+    if row.len() <= w {
+        row.resize(w + 1, 0);
+    }
+    row[w] |= 1 << (i % 64);
+}
+
+fn copy(dst: &mut Vec<u64>, src: &[u64]) {
+    dst.clear();
+    dst.extend_from_slice(src);
+}
+
+fn union(row: &mut Vec<u64>, other: &[u64]) {
+    if row.len() < other.len() {
+        row.resize(other.len(), 0);
+    }
+    for (a, b) in row.iter_mut().zip(other) {
+        *a |= b;
+    }
+}
+
+fn members(row: &[u64]) -> impl Iterator<Item = usize> + '_ {
+    row.iter().enumerate().flat_map(|(w, &bits)| {
+        let mut bits = bits;
+        std::iter::from_fn(move || {
+            (bits != 0).then(|| {
+                let i = bits.trailing_zeros() as usize;
+                bits &= bits - 1;
+                w * 64 + i
+            })
+        })
+    })
+}
+
 /// `Collections.sort(list, comparator)` for comparators whose result can
 /// depend on the comparison order: GWT's merge sort ([`gwt_sort`]), or in
 /// tests with `ELK_JDKSORT` set, the JDK's ([`jdk_sort`]) to match the Java
