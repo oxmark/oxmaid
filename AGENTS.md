@@ -14,11 +14,12 @@ Run these commands from the repository root. CI uses stable Rust and runs the fo
 - `cargo fmt --check` verifies formatting. Run `cargo fmt` to apply it.
 - `cargo clippy --all-targets -- -D warnings` lints every target and treats warnings as errors.
 - `cargo test` runs the Rust test suite.
+- `cargo +nightly fuzz run render -O fuzz/corpus/render fuzz/seeds/render -- -timeout=10 -max_len=4096` fuzzes `oxmaid::render` (install with `cargo install cargo-fuzz`). A weekly workflow runs it too; a slow input is a bug, like a crash.
 - `cargo run --example render -- examples/diagrams/basic.mmd > basic.svg` renders a sample flowchart.
 
 ## Coding Style
 
-Use Rust 2021 and keep changes compatible with the declared minimum Rust version, 1.70. Follow rustfmt’s four-space indentation, use `snake_case` for modules and functions, and use `PascalCase` for types. Regenerate `src/class/tables.rs` with `tools/jison/gen.py` when updating the upstream parser tables.
+Use Rust 2021 and keep changes compatible with the declared minimum Rust version, 1.82 (checked in CI). Follow rustfmt’s four-space indentation, use `snake_case` for modules and functions, and use `PascalCase` for types. Regenerate `src/class/tables.rs` with `tools/jison/gen.py` when updating the upstream parser tables.
 
 ## Testing
 

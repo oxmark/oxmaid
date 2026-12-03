@@ -1,6 +1,5 @@
 //! Mermaid Venn diagrams.
 
-pub(crate) mod jsmath;
 mod layout;
 mod parser;
 mod render;

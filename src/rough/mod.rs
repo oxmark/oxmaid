@@ -23,7 +23,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::dom::js_num;
-use crate::venn::jsmath;
+use crate::jsmath;
 
 pub(crate) use path::points_on_path;
 

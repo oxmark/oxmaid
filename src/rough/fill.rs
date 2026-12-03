@@ -4,7 +4,7 @@
 use std::cmp::Ordering;
 
 use super::{double_line, offset_opt, FillStyle, Op, OpSet, Options, Point, SetKind};
-use crate::venn::jsmath;
+use crate::jsmath;
 
 /// `Math.round`.
 fn js_round(x: f64) -> f64 {

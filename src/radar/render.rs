@@ -1,6 +1,7 @@
 //! Radar chart rendering, after Mermaid 12.3's radar `renderer.ts` and
 //! `styles.ts`.
 
+use crate::browser_math::BrowserMath;
 use std::f64::consts::PI;
 
 use super::{Graticule, Radar};
@@ -198,7 +199,7 @@ pub fn render(chart: &Radar, options: &RenderOptions) -> String {
                 let points: Vec<String> = (0..chart.axes.len())
                     .map(|j| {
                         let angle = 2.0 * j as f64 * PI / n - PI / 2.0;
-                        point(r * angle.cos(), r * angle.sin())
+                        point(r * angle.browser_cos(), r * angle.browser_sin())
                     })
                     .collect();
                 let p = dom.append(g, "polygon");
@@ -212,7 +213,7 @@ pub fn render(chart: &Radar, options: &RenderOptions) -> String {
     // drawAxes
     for (i, axis) in chart.axes.iter().enumerate() {
         let angle = 2.0 * i as f64 * PI / n - PI / 2.0;
-        let (cos, sin) = (angle.cos(), angle.sin());
+        let (cos, sin) = (angle.browser_cos(), angle.browser_sin());
         let line = dom.append(g, "line");
         dom.attr(line, "x1", "0")
             .attr(line, "y1", "0")
@@ -264,7 +265,7 @@ pub fn render(chart: &Radar, options: &RenderOptions) -> String {
                 let angle = 2.0 * PI * i as f64 / n - PI / 2.0;
                 let clipped = entry.max(min).min(max);
                 let r = radius * (clipped - min) / (max - min);
-                (r * angle.cos(), r * angle.sin())
+                (r * angle.browser_cos(), r * angle.browser_sin())
             })
             .collect();
         let class = format!("radarCurve-{index}");

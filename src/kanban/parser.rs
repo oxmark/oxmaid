@@ -64,7 +64,7 @@ pub fn parse(src: &str) -> Result<Kanban> {
                     metadata = true;
                     metadata_end(&statement[index + 2..]).is_some()
                 }
-                None => shape(&statement).map_or(true, |(_, label)| label_end(label).is_some()),
+                None => shape(&statement).is_none_or(|(_, label)| label_end(label).is_some()),
             };
             if complete {
                 break;
@@ -81,7 +81,7 @@ pub fn parse(src: &str) -> Result<Kanban> {
             })?;
             statement.push('\n');
             if metadata {
-                statement.extend(std::iter::repeat(' ').take(next.offset));
+                statement.extend(std::iter::repeat_n(' ', next.offset));
             }
             statement.push_str(next.text);
         }

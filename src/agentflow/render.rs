@@ -4,6 +4,7 @@
 //! `LayoutData` of Agentflow's `getData()` run through Mermaid's ELK glue
 //! (`crate::elk::mermaid`), drawn as `rendering-util/render.ts` paints it.
 
+use crate::browser_math::{BrowserMath, BrowserMath64};
 use std::fmt::Write;
 
 use super::{Agentflow, NodeKind};
@@ -263,7 +264,8 @@ pub(crate) fn render(agent: &Agentflow, options: &RenderOptions) -> String {
     }
     flowchart::finish_svg_header(&mut out, fc, &id);
     out.push_str("<style>");
-    out.push_str(&stylesheet(fc, &theme, options));
+    // Escaped like the browser serializes SVG `<style>` text.
+    crate::dom::escape_text(&stylesheet(fc, &theme, options), &mut out);
     out.push_str("</style><g>");
     out.push_str(
         &MARKERS
@@ -946,7 +948,7 @@ fn refdoc_points(bw: f64, bh: f64) -> Vec<(f64, f64)> {
     for i in 0..=50 {
         let t = f64::from(i) / 50.0;
         let x = x1 + t * delta;
-        pts.push((x, fh / 2.0 + wave * (frequency * (x - x1)).sin()));
+        pts.push((x, fh / 2.0 + wave * (frequency * (x - x1)).browser_sin()));
     }
     pts.extend([
         (x2, -fh / 2.0),
@@ -1041,9 +1043,11 @@ fn rounded_path(pts: &[Point]) -> String {
             if l1 >= 1e-5 && l2 >= 1e-5 {
                 let (nx1, ny1) = (dx1 / l1, dy1 / l1);
                 let (nx2, ny2) = (dx2 / l2, dy2 / l2);
-                let angle = (nx1 * nx2 + ny1 * ny2).clamp(-1.0, 1.0).acos();
+                let angle = (nx1 * nx2 + ny1 * ny2).clamp(-1.0, 1.0).browser_acos();
                 if angle >= 1e-5 && (std::f64::consts::PI - angle).abs() >= 1e-5 {
-                    let cut = (5.0 / (angle / 2.0).sin()).min(l1 / 2.0).min(l2 / 2.0);
+                    let cut = (5.0 / (angle / 2.0).browser_sin())
+                        .min(l1 / 2.0)
+                        .min(l2 / 2.0);
                     let _ = write!(
                         d,
                         "L{},{}Q{},{} {},{}",

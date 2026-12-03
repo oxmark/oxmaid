@@ -10,6 +10,7 @@
 //! ports spread along node sides and rounded corners, as ELK draws them.
 
 use super::{Arrow, EdgeEnd, Flowchart, LabelType, Node, NodeShape, Stroke};
+use crate::browser_math::BrowserMath;
 use crate::elk::{
     self, base64, basis_path, dist, js, points_json, pull, rounded_length, rounded_path, End,
     GCluster, GEdge, GNode, Geometry, Graph, Rect, Spacing,
@@ -667,7 +668,7 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
         }
         NodeShape::Stadium => {
             let h = lh + 24.0;
-            let inscribed = h * (std::f64::consts::PI / 98.0).cos();
+            let inscribed = h * (std::f64::consts::PI / 98.0).browser_cos();
             let cap = (inscribed * inscribed - lh * lh).max(0.0).sqrt();
             let w = (lw + h / 4.0 + 40.0)
                 .max(1.5 * h + (h - inscribed))
@@ -1814,11 +1815,15 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         look: fc.config.look.as_deref().unwrap_or("neo"),
         svg_id: &svg_id,
     };
-    out.push_str(&crate::styles::stylesheet(
+    // The browser serializes the text of an SVG `<style>` escaped, which also
+    // keeps `</style>` in a configured font or `themeCSS` from closing it.
+    // (`class_css` escapes its own output.)
+    let css = crate::styles::stylesheet(
         &style_options,
         &super::styles::diagram_styles(&style_options),
         &crate::styles::user_styles(&fc.config),
-    ));
+    );
+    crate::dom::escape_text(&css, &mut out);
     out.push_str(&class_css(fc, &id));
     out.push_str("</style><g>");
     out.push_str(&MARKERS.replace("id=\"ID_", &format!("id=\"{id}_")));

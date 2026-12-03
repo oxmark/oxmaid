@@ -12,6 +12,11 @@ pub enum ErrorKind {
     UnsupportedDiagram,
     /// Syntax error in a supported diagram.
     Syntax,
+    /// The diagram exceeds [`RenderOptions::max_text_size`] or
+    /// [`RenderOptions::max_edges`](crate::RenderOptions::max_edges).
+    ///
+    /// [`RenderOptions::max_text_size`]: crate::RenderOptions::max_text_size
+    LimitExceeded,
 }
 
 /// Parse error with a position (line and column start at 1, 0 means unknown).

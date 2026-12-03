@@ -1,3 +1,4 @@
+use crate::browser_math::BrowserMath;
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 use std::fmt::Write;
 
@@ -291,7 +292,7 @@ fn text_width(text: &str, size: f64) -> f64 {
 
 fn position(r: f64, theta: f64) -> (f64, f64) {
     let angle = theta - FRAC_PI_2;
-    (r * angle.cos(), r * angle.sin())
+    (r * angle.browser_cos(), r * angle.browser_sin())
 }
 
 fn arc(start: f64, end: f64, hole: f64) -> String {

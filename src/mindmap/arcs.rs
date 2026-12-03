@@ -4,8 +4,8 @@
 //! each arc into conics (`SkPath::arcTo`) and `computeTightBounds` finds the
 //! conics' extremes, all in `f32`.
 
-use super::libm32::{atan2f, cosf, sinf, tanf};
 use super::render::BBox;
+use crate::libm32::{atan2f, cosf, sinf, tanf};
 
 /// Blink's `GenericParseNumber` for `float`: digits accumulated one by one,
 /// not correctly rounded.

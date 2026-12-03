@@ -2,9 +2,8 @@
 //! of their edges and the order of the nodes they connect to. It remembers
 //! its decisions transitively, so results depend on the comparison order.
 
-use std::collections::{HashMap, HashSet};
-
 use super::cm_group_model_order_calculator::calculate_model_order_or_group_model_order as calc;
+use super::TransitiveOrder;
 use crate::elk::layered::graph::{Arena, GraphId, NodeId, PortId};
 use crate::elk::layered::options::{NodeType, OrderingStrategy, PortSide};
 use crate::elk::layered::props::{LongEdgeTargetNode, MaxModelOrderNodes, ModelOrder};
@@ -18,8 +17,7 @@ pub(crate) struct ModelOrderPortComparator {
     previous_layer: Vec<NodeId>,
     graph: GraphId,
     strategy: OrderingStrategy,
-    bigger_than: HashMap<PortId, HashSet<PortId>>,
-    smaller_than: HashMap<PortId, HashSet<PortId>>,
+    order: TransitiveOrder<PortId>,
 }
 
 impl ModelOrderPortComparator {
@@ -37,41 +35,19 @@ impl ModelOrderPortComparator {
             previous_layer,
             graph,
             strategy,
-            bigger_than: HashMap::new(),
-            smaller_than: HashMap::new(),
+            order: TransitiveOrder::new(),
         }
     }
 
     /// `compare(p1, p2)`.
     pub fn compare(&mut self, a: &Arena, p1: PortId, p2: PortId) -> i32 {
-        match self.bigger_than.get(&p1) {
-            None => {
-                self.bigger_than.insert(p1, HashSet::new());
-            }
-            Some(s) if s.contains(&p2) => return 1,
-            _ => {}
+        let i1 = self.order.slot(p1);
+        let i2 = self.order.slot(p2);
+        if self.order.is_bigger(i1, i2) || self.order.is_bigger(i2, i1) {
+            return if self.order.is_bigger(i1, i2) { 1 } else { -1 };
         }
-        match self.bigger_than.get(&p2) {
-            None => {
-                self.bigger_than.insert(p2, HashSet::new());
-            }
-            Some(s) if s.contains(&p1) => return -1,
-            _ => {}
-        }
-        match self.smaller_than.get(&p1) {
-            None => {
-                self.smaller_than.insert(p1, HashSet::new());
-            }
-            Some(s) if s.contains(&p2) => return -1,
-            _ => {}
-        }
-        match self.smaller_than.get(&p2) {
-            None => {
-                self.smaller_than.insert(p2, HashSet::new());
-            }
-            // Java checks biggerThan here.
-            Some(_) if self.bigger_than[&p2].contains(&p1) => return 1,
-            _ => {}
+        if self.order.is_smaller(i1, i2) {
+            return -1;
         }
 
         let (s1, s2) = (a[p1].side, a[p2].side);
@@ -275,46 +251,12 @@ impl ModelOrderPortComparator {
         } else {
             (bigger_ori, smaller_ori)
         };
-        update_associations(
-            &mut self.bigger_than,
-            &mut self.smaller_than,
-            bigger,
-            smaller,
-        );
+        self.order.update(bigger, smaller);
     }
 
     /// `clearTransitiveOrdering`.
     pub fn clear_transitive_ordering(&mut self) {
-        self.bigger_than = HashMap::new();
-        self.smaller_than = HashMap::new();
-    }
-}
-
-/// The shared body of `updateBiggerAndSmallerAssociations` (sets are only
-/// queried for membership, so their iteration order does not matter).
-pub(crate) fn update_associations<K: Copy + Eq + std::hash::Hash>(
-    bigger_than: &mut HashMap<K, HashSet<K>>,
-    smaller_than: &mut HashMap<K, HashSet<K>>,
-    bigger: K,
-    smaller: K,
-) {
-    bigger_than.get_mut(&bigger).unwrap().insert(smaller);
-    smaller_than.get_mut(&smaller).unwrap().insert(bigger);
-    // Java iterates the live set `biggerThan[smaller]`, which the loop does not change
-    // (unless bigger == smaller); `biggerPortSmallerThan` is read live in `addAll`.
-    for very_small in bigger_than[&smaller].clone() {
-        bigger_than.get_mut(&bigger).unwrap().insert(very_small);
-        let bst: Vec<K> = smaller_than[&bigger].iter().copied().collect();
-        let s = smaller_than.get_mut(&very_small).unwrap();
-        s.insert(bigger);
-        s.extend(bst);
-    }
-    for very_big in smaller_than[&bigger].clone() {
-        smaller_than.get_mut(&smaller).unwrap().insert(very_big);
-        let sbt: Vec<K> = bigger_than[&smaller].iter().copied().collect();
-        let s = bigger_than.get_mut(&very_big).unwrap();
-        s.insert(smaller);
-        s.extend(sbt);
+        self.order.clear();
     }
 }
 

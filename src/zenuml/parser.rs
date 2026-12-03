@@ -48,7 +48,7 @@ pub fn parse(src: &str) -> Result<ZenUml> {
     let mut prepared = rest.to_string();
     let mut previous = header.number;
     for line in &source.lines[1..] {
-        prepared.extend(std::iter::repeat('\n').take(line.number - previous));
+        prepared.extend(std::iter::repeat_n('\n', line.number - previous));
         prepared.push_str(line.text);
         previous = line.number;
     }

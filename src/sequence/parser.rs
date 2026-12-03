@@ -1405,7 +1405,7 @@ impl Db {
         }
         let mut description = description;
         if let Some(alias) = doc.as_ref().and_then(|d| d.get("alias")).and_then(scalar) {
-            if !alias.is_empty() && description.as_ref().map_or(true, |d| d.text == id) {
+            if !alias.is_empty() && description.as_ref().is_none_or(|d| d.text == id) {
                 description = Some(Msg {
                     text: alias,
                     wrap: description.and_then(|d| d.wrap),

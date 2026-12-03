@@ -2,6 +2,7 @@
 //! data (`rendering-util/layout-algorithms/common`: clusters, then edges,
 //! edge labels and nodes in data order, then `applyElkLineJumps`).
 
+use crate::browser_math::{BrowserMath, BrowserMath64};
 use std::fmt::Write;
 
 use super::elk_layout::{EdgeItem, EdgeLabel, Item, Laid};
@@ -64,15 +65,15 @@ fn apply_marker_offsets(points: &[P], start: Option<&str>, end: Option<&str>) ->
     };
     if n >= 2 {
         if let Some(o) = offset(start) {
-            let angle = (points[1].y - points[0].y).atan2(points[1].x - points[0].x);
-            out[0].x = points[0].x + o * angle.cos();
-            out[0].y = points[0].y + o * angle.sin();
+            let angle = (points[1].y - points[0].y).browser_atan2(points[1].x - points[0].x);
+            out[0].x = points[0].x + o * angle.browser_cos();
+            out[0].y = points[0].y + o * angle.browser_sin();
         }
         if let Some(o) = offset(end) {
             let (p1, p2) = (points[n - 1], points[n - 2]);
-            let angle = (p1.y - p2.y).atan2(p1.x - p2.x);
-            out[n - 1].x = p1.x - o * angle.cos();
-            out[n - 1].y = p1.y - o * angle.sin();
+            let angle = (p1.y - p2.y).browser_atan2(p1.x - p2.x);
+            out[n - 1].x = p1.x - o * angle.browser_cos();
+            out[n - 1].y = p1.y - o * angle.browser_sin();
         }
     }
     out
@@ -105,12 +106,12 @@ fn rounded_path(points: &[P], radius: f64) -> String {
             let (nx1, ny1) = (dx1 / len1, dy1 / len1);
             let (nx2, ny2) = (dx2 / len2, dy2 / len2);
             let dot = (nx1 * nx2 + ny1 * ny2).clamp(-1.0, 1.0);
-            let angle = dot.acos();
+            let angle = dot.browser_acos();
             if angle < eps || (std::f64::consts::PI - angle).abs() < eps {
                 let _ = write!(path, "L{}", js_num_pair(c.x, c.y));
                 continue;
             }
-            let cut = (radius / (angle / 2.0).sin())
+            let cut = (radius / (angle / 2.0).browser_sin())
                 .min(len1 / 2.0)
                 .min(len2 / 2.0);
             let (sx, sy) = (c.x - nx1 * cut, c.y - ny1 * cut);
@@ -168,7 +169,7 @@ fn offset_points(points: &[(f64, f64)], start: Option<&str>, end: Option<&str>) 
     let angle = |a: (f64, f64), b: (f64, f64)| {
         let dx = b.0 - a.0;
         let dy = b.1 - a.1;
-        ((dy / dx).atan(), dx, dy)
+        ((dy / dx).browser_atan(), dx, dy)
     };
     let mut out = Vec::with_capacity(n);
     for (i, &d) in points.iter().enumerate() {
@@ -180,14 +181,14 @@ fn offset_points(points: &[(f64, f64)], start: Option<&str>, end: Option<&str>) 
             } else {
                 (0.0, 0.0, 0.0)
             };
-            ox = start_h.unwrap_or(0.0) * a.cos() * if dx >= 0.0 { 1.0 } else { -1.0 };
+            ox = start_h.unwrap_or(0.0) * a.browser_cos() * if dx >= 0.0 { 1.0 } else { -1.0 };
         } else if i == n - 1 && end_h.is_some() {
             let (a, dx, _) = if n > 1 {
                 angle(points[n - 1], points[n - 2])
             } else {
                 (0.0, 0.0, 0.0)
             };
-            ox = end_h.unwrap_or(0.0) * a.cos() * if dx >= 0.0 { 1.0 } else { -1.0 };
+            ox = end_h.unwrap_or(0.0) * a.browser_cos() * if dx >= 0.0 { 1.0 } else { -1.0 };
         }
         let to_end = (d.0 - last.0).abs();
         let y_end = (d.1 - last.1).abs();
@@ -215,14 +216,15 @@ fn offset_points(points: &[(f64, f64)], start: Option<&str>, end: Option<&str>) 
             } else {
                 (0.0, 0.0, 0.0)
             };
-            oy = start_h.unwrap_or(0.0) * a.sin().abs() * if dy >= 0.0 { 1.0 } else { -1.0 };
+            oy =
+                start_h.unwrap_or(0.0) * a.browser_sin().abs() * if dy >= 0.0 { 1.0 } else { -1.0 };
         } else if i == n - 1 && end_h.is_some() {
             let (a, _, dy) = if n > 1 {
                 angle(points[n - 1], points[n - 2])
             } else {
                 (0.0, 0.0, 0.0)
             };
-            oy = end_h.unwrap_or(0.0) * a.sin().abs() * if dy >= 0.0 { 1.0 } else { -1.0 };
+            oy = end_h.unwrap_or(0.0) * a.browser_sin().abs() * if dy >= 0.0 { 1.0 } else { -1.0 };
         }
         let ty_end = (d.1 - last.1).abs();
         let x_end = (d.0 - last.0).abs();

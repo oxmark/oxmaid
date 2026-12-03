@@ -8,6 +8,7 @@
 //! Node outlines are rough.js shapes (roughness 0 outside the hand-drawn
 //! look), drawn with the port in `crate::rough`.
 
+use crate::browser_math::{BrowserMath, BrowserMath32, BrowserMath64};
 use crate::config::Value;
 use crate::doc;
 use crate::dom::{js_num, Dom, NodeId};
@@ -195,7 +196,7 @@ fn styles_map(styles: &[String]) -> Vec<(String, String)> {
     let safe = |s: &&String| {
         s.split(':')
             .nth(1)
-            .map_or(true, |v| crate::svg::safe_css_value(v).is_some())
+            .is_none_or(|v| crate::svg::safe_css_value(v).is_some())
     };
     for style in styles.iter().filter(safe) {
         let mut parts = style.split(':');
@@ -1258,9 +1259,11 @@ fn rounded_path(pts: &[Point]) -> String {
             if l1 >= 1e-5 && l2 >= 1e-5 {
                 let (nx1, ny1) = ((p.x - a.x) / l1, (p.y - a.y) / l1);
                 let (nx2, ny2) = ((b.x - p.x) / l2, (b.y - p.y) / l2);
-                let angle = (nx1 * nx2 + ny1 * ny2).clamp(-1.0, 1.0).acos();
+                let angle = (nx1 * nx2 + ny1 * ny2).clamp(-1.0, 1.0).browser_acos();
                 if angle >= 1e-5 && (std::f64::consts::PI - angle).abs() >= 1e-5 {
-                    let cut = (5.0 / (angle / 2.0).sin()).min(l1 / 2.0).min(l2 / 2.0);
+                    let cut = (5.0 / (angle / 2.0).browser_sin())
+                        .min(l1 / 2.0)
+                        .min(l2 / 2.0);
                     d.push_str(&format!(
                         "L{},{}Q{},{} {},{}",
                         js_num(p.x - nx1 * cut),
@@ -1532,8 +1535,8 @@ fn arc_to_cubics(
     }
     delta = (delta.0 * scale, delta.1 * scale);
     let center = ((q1.0 + q2.0) * 0.5 - delta.1, (q1.1 + q2.1) * 0.5 + delta.0);
-    let theta1 = (q1.1 - center.1).atan2(q1.0 - center.0);
-    let theta2 = (q2.1 - center.1).atan2(q2.0 - center.0);
+    let theta1 = (q1.1 - center.1).browser_atan2(q1.0 - center.0);
+    let theta2 = (q2.1 - center.1).browser_atan2(q2.0 - center.0);
     let mut theta_arc = theta2 - theta1;
     let two_pi = std::f32::consts::PI * 2.0;
     if theta_arc < 0.0 && sweep {
@@ -1548,8 +1551,13 @@ fn arc_to_cubics(
     for i in 0..segments {
         let start = theta1 + i as f32 * theta_arc / segments as f32;
         let end = theta1 + (i + 1) as f32 * theta_arc / segments as f32;
-        let t = (8.0 / 6.0f32) * (0.25 * (end - start)).tan();
-        let (ss, cs, se, ce) = (start.sin(), start.cos(), end.sin(), end.cos());
+        let t = (8.0 / 6.0f32) * (0.25 * (end - start)).browser_tan();
+        let (ss, cs, se, ce) = (
+            start.browser_sin(),
+            start.browser_cos(),
+            end.browser_sin(),
+            end.browser_cos(),
+        );
         let c1 = (cs - t * ss + center.0, ss + t * cs + center.1);
         let target = (ce + center.0, se + center.1);
         let c2 = (target.0 + t * se, target.1 - t * ce);

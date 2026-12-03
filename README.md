@@ -50,6 +50,13 @@ flowchart LR
 
 - `oxmaid::render(src)` / `oxmaid::render_with(src, &RenderOptions)` return an SVG string.
 - `oxmaid::parse(src)` returns a typed `Diagram` for tools that need the model.
+  `oxmaid::parse_with(src, &RenderOptions)` also applies the size limits below.
+- Like Mermaid, rendering refuses sources above `RenderOptions::max_text_size`
+  (50,000 UTF-16 units without front matter and comments) and diagrams with
+  more than `RenderOptions::max_edges` edges (500), with
+  `ErrorKind::LimitExceeded`. Oxmaid applies the edge limit to every
+  graph-like diagram, not only flowcharts, so untrusted input cannot make
+  layout run for minutes. Raise the limits for trusted input.
 - `oxmaid::detect(src)` returns the diagram kind from the header.
 - Errors carry a kind, a line and a column (`Error::kind()`, `line()`, `column()`, `message()`).
 - Set `RenderOptions::id_prefix` when several diagrams share one HTML page.

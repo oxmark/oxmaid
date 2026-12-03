@@ -5,6 +5,7 @@
 
 use super::geometry::{hypot, P};
 use super::line_with_offset::marker_offsets;
+use crate::browser_math::{BrowserMath, BrowserMath64};
 
 const ROUNDED_CORNER_RADIUS: f64 = 5.0;
 const CORNER_EPSILON: f64 = 1e-5;
@@ -51,6 +52,65 @@ pub(crate) struct Crossing {
 struct Segment {
     a: P,
     b: P,
+}
+
+/// An axis-aligned box, widened slightly so that rounding in
+/// [`segment_intersection`] can never find a crossing it rejects.
+#[derive(Clone, Copy)]
+struct BBox {
+    min_x: f64,
+    min_y: f64,
+    max_x: f64,
+    max_y: f64,
+}
+
+impl BBox {
+    const EMPTY: BBox = BBox {
+        min_x: f64::INFINITY,
+        min_y: f64::INFINITY,
+        max_x: f64::NEG_INFINITY,
+        max_y: f64::NEG_INFINITY,
+    };
+
+    fn of(points: &[P]) -> BBox {
+        let mut b = BBox::EMPTY;
+        for p in points {
+            b.min_x = b.min_x.min(p.x);
+            b.min_y = b.min_y.min(p.y);
+            b.max_x = b.max_x.max(p.x);
+            b.max_y = b.max_y.max(p.y);
+        }
+        let margin = 1e-6
+            * (1.0
+                + b.max_x
+                    .abs()
+                    .max(b.max_y.abs())
+                    .max(b.min_x.abs())
+                    .max(b.min_y.abs()));
+        b.min_x -= margin;
+        b.min_y -= margin;
+        b.max_x += margin;
+        b.max_y += margin;
+        b
+    }
+
+    fn union(boxes: &[BBox]) -> BBox {
+        boxes.iter().fold(BBox::EMPTY, |a, b| BBox {
+            min_x: a.min_x.min(b.min_x),
+            min_y: a.min_y.min(b.min_y),
+            max_x: a.max_x.max(b.max_x),
+            max_y: a.max_y.max(b.max_y),
+        })
+    }
+
+    /// False only when the boxes are certainly apart. NaN coordinates
+    /// compare false and keep the pair.
+    fn overlaps(&self, o: &BBox) -> bool {
+        !(self.max_x < o.min_x
+            || o.max_x < self.min_x
+            || self.max_y < o.min_y
+            || o.max_y < self.min_y)
+    }
 }
 
 fn build_segment_list(points: &[P]) -> Vec<Segment> {
@@ -120,13 +180,34 @@ fn crossing_sits_in_rounded_corner(edge: &EdgeGeom, seg_index: usize, t: f64) ->
 /// `findEdgeIntersections`.
 pub(crate) fn find_edge_intersections(edges: &[EdgeGeom]) -> Vec<Crossing> {
     let mut crossings = Vec::new();
+    // Mermaid tests every pair of segments. Bounding boxes skip the pairs
+    // that cannot cross (a crossing lies strictly inside both segments),
+    // without changing which crossings are found or their order.
+    let segments: Vec<Vec<Segment>> = edges
+        .iter()
+        .map(|e| build_segment_list(&e.points))
+        .collect();
+    let seg_boxes: Vec<Vec<BBox>> = segments
+        .iter()
+        .map(|segs| segs.iter().map(|s| BBox::of(&[s.a, s.b])).collect())
+        .collect();
+    let edge_boxes: Vec<BBox> = seg_boxes.iter().map(|b| BBox::union(b)).collect();
     for i in 0..edges.len() {
         let edge_a = &edges[i];
-        let segments_a = build_segment_list(&edge_a.points);
-        for edge_b in &edges[i + 1..] {
-            let segments_b = build_segment_list(&edge_b.points);
+        let segments_a = &segments[i];
+        for (j, edge_b) in edges.iter().enumerate().skip(i + 1) {
+            if !edge_boxes[i].overlaps(&edge_boxes[j]) {
+                continue;
+            }
+            let segments_b = &segments[j];
             for (si, seg_a) in segments_a.iter().enumerate() {
+                if !seg_boxes[i][si].overlaps(&edge_boxes[j]) {
+                    continue;
+                }
                 for (sj, seg_b) in segments_b.iter().enumerate() {
+                    if !seg_boxes[i][si].overlaps(&seg_boxes[j][sj]) {
+                        continue;
+                    }
                     let Some((point, t_a, t_b)) =
                         segment_intersection(seg_a.a, seg_a.b, seg_b.a, seg_b.b)
                     else {
@@ -211,16 +292,16 @@ fn apply_marker_offsets(points: &[P], edge: &EdgeGeom) -> Vec<P> {
     let off = |t: &Option<String>| t.as_deref().and_then(marker_offsets).filter(|o| *o != 0.0);
     if let Some(start_off) = off(&edge.arrow_type_start) {
         let (a, b) = (points[0], points[1]);
-        let ang = (b.y - a.y).atan2(b.x - a.x);
-        out[0].x = a.x + start_off * ang.cos();
-        out[0].y = a.y + start_off * ang.sin();
+        let ang = (b.y - a.y).browser_atan2(b.x - a.x);
+        out[0].x = a.x + start_off * ang.browser_cos();
+        out[0].y = a.y + start_off * ang.browser_sin();
     }
     if let Some(end_off) = off(&edge.arrow_type_end) {
         let n = points.len();
         let (a, b) = (points[n - 2], points[n - 1]);
-        let ang = (b.y - a.y).atan2(b.x - a.x);
-        out[n - 1].x = b.x - end_off * ang.cos();
-        out[n - 1].y = b.y - end_off * ang.sin();
+        let ang = (b.y - a.y).browser_atan2(b.x - a.x);
+        out[n - 1].x = b.x - end_off * ang.browser_cos();
+        out[n - 1].y = b.y - end_off * ang.browser_sin();
     }
     out
 }
@@ -270,11 +351,11 @@ fn compute_rounded_corner(prev: P, curr: P, next: P, radius: f64) -> Option<Roun
     let (nx2, ny2) = (dx2 / len2, dy2 / len2);
     let dot = nx1 * nx2 + ny1 * ny2;
     let clamped = dot.clamp(-1.0, 1.0);
-    let angle = clamped.acos();
+    let angle = clamped.browser_acos();
     if angle < CORNER_EPSILON || (std::f64::consts::PI - angle).abs() < CORNER_EPSILON {
         return None;
     }
-    let cut_len = (radius / (angle / 2.0).sin())
+    let cut_len = (radius / (angle / 2.0).browser_sin())
         .min(len1 / 2.0)
         .min(len2 / 2.0);
     Some(RoundedCorner {
@@ -426,10 +507,14 @@ fn plain_path(points: &[P]) -> String {
 
 fn jumps_by_edge(crossings: &[Crossing]) -> Vec<(&str, Vec<&Crossing>)> {
     let mut by_edge: Vec<(&str, Vec<&Crossing>)> = Vec::new();
+    let mut index: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
     for c in crossings {
-        match by_edge.iter_mut().find(|(id, _)| *id == c.jump_edge_id) {
-            Some((_, list)) => list.push(c),
-            None => by_edge.push((&c.jump_edge_id, vec![c])),
+        match index.get(c.jump_edge_id.as_str()) {
+            Some(&i) => by_edge[i].1.push(c),
+            None => {
+                index.insert(&c.jump_edge_id, by_edge.len());
+                by_edge.push((&c.jump_edge_id, vec![c]));
+            }
         }
     }
     by_edge
@@ -518,7 +603,11 @@ pub(crate) fn apply_line_jumps_to_svg(
     if !config.enabled {
         return out;
     }
-    let path_by_data_id = |id: &str| paths.iter().position(|p| p.id == id);
+    let mut path_index: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+    for (i, p) in paths.iter().enumerate() {
+        path_index.entry(p.id.as_str()).or_insert(i);
+    }
+    let path_by_data_id = |id: &str| path_index.get(id).copied();
     let mut rendered: Vec<(usize, EdgeGeom)> = Vec::new();
     for e in edges {
         let Some(path) = path_by_data_id(&e.id) else {
@@ -543,14 +632,22 @@ pub(crate) fn apply_line_jumps_to_svg(
         return out;
     }
     let by_edge = jumps_by_edge(&crossings);
+    let mut jumps_index: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+    for (i, (id, _)) in by_edge.iter().enumerate() {
+        jumps_index.entry(*id).or_insert(i);
+    }
+    let mut last_meta: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+    for (i, e) in edges.iter().enumerate() {
+        last_meta.insert(e.id.as_str(), i);
+    }
     for (path, edge) in &rendered {
-        let Some((_, jumps)) = by_edge.iter().find(|(id, _)| *id == edge.id) else {
+        let Some((_, jumps)) = jumps_index.get(edge.id.as_str()).map(|&i| &by_edge[i]) else {
             continue;
         };
         if jumps.is_empty() {
             continue;
         }
-        let meta = edges.iter().rev().find(|e| e.id == edge.id);
+        let meta = last_meta.get(edge.id.as_str()).map(|&i| &edges[i]);
         let curve_hint = meta.and_then(|m| m.curve.as_deref());
         if curve_hint.is_some() && !curve_supports_line_hops(curve_hint) {
             continue;

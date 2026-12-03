@@ -1,0 +1,92 @@
+//! Mermaid's `maxTextSize` and `maxEdges` guards.
+
+use oxmaid::{ErrorKind, RenderOptions};
+
+fn chain(edges: usize) -> String {
+    let mut src = String::from("flowchart TD\n");
+    for i in 0..edges {
+        src.push_str(&format!("  n{i} --> n{}\n", i + 1));
+    }
+    src
+}
+
+#[test]
+fn flowchart_with_max_edges_renders() {
+    assert!(oxmaid::render(&chain(500)).is_ok());
+}
+
+#[test]
+fn flowchart_over_max_edges_fails() {
+    let err = oxmaid::render(&chain(501)).unwrap_err();
+    assert_eq!(err.kind(), ErrorKind::LimitExceeded);
+    assert!(err
+        .message()
+        .starts_with("Edge limit exceeded. 501 edges found"));
+}
+
+#[test]
+fn max_edges_is_configurable() {
+    let options = RenderOptions {
+        max_edges: 600,
+        ..RenderOptions::default()
+    };
+    assert!(oxmaid::render_with(&chain(501), &options).is_ok());
+}
+
+#[test]
+fn class_relations_count_as_edges() {
+    let mut src = String::from("classDiagram\n");
+    for i in 0..501 {
+        src.push_str(&format!("  C{i} --> C{}\n", i + 1));
+    }
+    let err = oxmaid::render(&src).unwrap_err();
+    assert_eq!(err.kind(), ErrorKind::LimitExceeded);
+}
+
+#[test]
+fn text_over_max_size_fails() {
+    let src = format!("flowchart TD\n  A[{}] --> B\n", "x".repeat(50_000));
+    let err = oxmaid::render(&src).unwrap_err();
+    assert_eq!(err.kind(), ErrorKind::LimitExceeded);
+}
+
+#[test]
+fn comments_and_front_matter_do_not_count() {
+    let comment = format!("%% {}\n", "c".repeat(60_000));
+    let src = format!(
+        "---\ntitle: {}\n---\nflowchart TD\n{comment}  A --> B\n",
+        "t".repeat(60_000)
+    );
+    assert!(oxmaid::render(&src).is_ok());
+}
+
+#[test]
+fn text_size_counts_utf16_units() {
+    // 20,000 astral characters: 80,000 UTF-8 bytes, 40,000 UTF-16 units.
+    let src = format!("flowchart TD\n  A[\"{}\"] --> B\n", "😀".repeat(20_000));
+    assert!(oxmaid::render(&src).is_ok());
+    let src = format!("flowchart TD\n  A[\"{}\"] --> B\n", "😀".repeat(25_001));
+    assert_eq!(
+        oxmaid::render(&src).unwrap_err().kind(),
+        ErrorKind::LimitExceeded
+    );
+}
+
+#[test]
+fn parse_does_not_apply_limits() {
+    let diagram = oxmaid::parse(&chain(501)).unwrap();
+    assert_eq!(diagram.edge_count(), 501);
+    assert!(diagram.check_limits(&RenderOptions::default()).is_err());
+}
+
+#[test]
+fn parse_with_applies_limits() {
+    let options = RenderOptions::default();
+    assert!(oxmaid::parse_with(&chain(500), &options).is_ok());
+    assert_eq!(
+        oxmaid::parse_with(&chain(501), &options)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::LimitExceeded
+    );
+}

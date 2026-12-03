@@ -1,7 +1,8 @@
-//! The `Math` functions of Chromium's V8, so that the venn.js layout lands
-//! on the same last bits as in the browser Mermaid runs in.
+//! The `Math` functions of Chromium's V8, so that layouts computed in
+//! JavaScript (venn.js, pie arcs, C4 person outlines) land on the same last
+//! bits as in the browser Mermaid runs in, on every platform.
 //!
-//! Chromium's `Math.sin`, `cos`, `atan2` and `acos` are correctly
+//! Chromium's `Math.sin`, `cos`, `tan`, `atan2`, `asin` and `acos` are correctly
 //! rounded, while the platform libm (and fdlibm, which Node still uses) can
 //! be one ulp off; the layout's optimizers amplify such a difference into a
 //! different printed coordinate. Each function here starts from the libm
@@ -77,6 +78,7 @@ const PIO2: [f64; 3] = [
     6.123_233_995_736_766e-17,
     -1.497_384_904_859_169_8e-33,
 ];
+const PIO2_DD: Dd = Dd(PIO2[0], PIO2[1]);
 const PI_DD: Dd = Dd(PI, 1.224_646_799_147_353_2e-16);
 
 /// `(sin x, cos x)` in double-double, for |x| < 2^30.
@@ -141,6 +143,20 @@ pub(crate) fn cos(x: f64) -> f64 {
     sin_cos_dd(x).map_or_else(|| x.cos(), |(_, c)| c.round())
 }
 
+/// `Math.tan`: `sin / cos` in double-double, rounded once.
+pub(crate) fn tan(x: f64) -> f64 {
+    if x == 0.0 || !x.is_finite() {
+        return x.tan();
+    }
+    match sin_cos_dd(x) {
+        Some((s, c)) => {
+            let q = s.0 / c.0;
+            two_sum(q, s.sub(c.mul_f(q)).0 / c.0).round()
+        }
+        None => x.tan(),
+    }
+}
+
 /// The angle `t0 + atan((y cos t0 - x sin t0) / (x cos t0 + y sin t0))`:
 /// one Newton step from `t0` towards the angle of the vector `(x, y)`.
 fn refine_angle(t0: f64, x: f64, y: f64) -> Option<Dd> {
@@ -196,6 +212,23 @@ pub(crate) fn acos(a: f64) -> f64 {
     let t0 = a.acos();
     match sin_cos_dd(t0) {
         Some((s, c)) => two_sum(t0, c.sub(Dd(a, 0.0)).0 / s.0).round(),
+        None => t0,
+    }
+}
+
+/// `Math.asin`: one Newton step on `sin t = a` from the libm value.
+pub(crate) fn asin(a: f64) -> f64 {
+    if !(-1.0..=1.0).contains(&a) || a == 0.0 || a.abs() >= 0.5 {
+        if a.abs() >= 0.5 && a.abs() < 1.0 {
+            // asin a = π/2 - acos a, with acos refined in double-double.
+            let t = PIO2_DD.sub(acos_upper(a.abs()));
+            return if a < 0.0 { -t.round() } else { t.round() };
+        }
+        return a.asin();
+    }
+    let t0 = a.asin();
+    match sin_cos_dd(t0) {
+        Some((s, c)) => two_sum(t0, -(s.sub(Dd(a, 0.0)).0 / c.0)).round(),
         None => t0,
     }
 }

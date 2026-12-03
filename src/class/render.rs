@@ -12,6 +12,7 @@
 //! Mermaid draws the outlines with rough.js, whose control points are
 //! random; this renderer uses fixed ones, which draw the same straight lines.
 
+use crate::browser_math::{BrowserMath, BrowserMath64};
 use std::fmt::Write;
 
 use super::{Class, ClassDiagram, Member, RelationKind};
@@ -1247,10 +1248,10 @@ fn terminal_position(pts: &[Point], at_start: bool) -> Point {
     let center = point_along(&pts, 35.0);
     let d = 15.0;
     let p0 = pts[0];
-    let a = (p0.y - center.y).atan2(p0.x - center.x);
+    let a = (p0.y - center.y).browser_atan2(p0.x - center.x);
     Point {
-        x: a.sin() * d + (p0.x + center.x) / 2.0,
-        y: -a.cos() * d + (p0.y + center.y) / 2.0,
+        x: a.browser_sin() * d + (p0.x + center.x) / 2.0,
+        y: -a.browser_cos() * d + (p0.y + center.y) / 2.0,
     }
 }
 
@@ -1433,9 +1434,11 @@ fn rounded_path(pts: &[Point]) -> String {
             if l1 >= 1e-5 && l2 >= 1e-5 {
                 let (nx1, ny1) = ((p.x - a.x) / l1, (p.y - a.y) / l1);
                 let (nx2, ny2) = ((b.x - p.x) / l2, (b.y - p.y) / l2);
-                let angle = (nx1 * nx2 + ny1 * ny2).clamp(-1.0, 1.0).acos();
+                let angle = (nx1 * nx2 + ny1 * ny2).clamp(-1.0, 1.0).browser_acos();
                 if angle >= 1e-5 && (std::f64::consts::PI - angle).abs() >= 1e-5 {
-                    let cut = (5.0 / (angle / 2.0).sin()).min(l1 / 2.0).min(l2 / 2.0);
+                    let cut = (5.0 / (angle / 2.0).browser_sin())
+                        .min(l1 / 2.0)
+                        .min(l2 / 2.0);
                     d.push_str(&format!(
                         "L{},{}Q{},{} {},{}",
                         js(p.x - nx1 * cut),

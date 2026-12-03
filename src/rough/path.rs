@@ -2,6 +2,7 @@
 //! rough.js reads SVG path data with.
 
 use super::Point;
+use crate::jsmath;
 
 /// A normalized path segment: only `M`, `L`, `C` and `Z` remain.
 #[derive(Clone, Copy, Debug)]
@@ -415,11 +416,11 @@ fn rotate(x: f64, y: f64, a: f64) -> (f64, f64) {
 }
 
 fn jcos(x: f64) -> f64 {
-    crate::venn::jsmath::cos(x)
+    crate::jsmath::cos(x)
 }
 
 fn jsin(x: f64) -> f64 {
-    crate::venn::jsmath::sin(x)
+    crate::jsmath::sin(x)
 }
 
 /// `parseFloat(v.toFixed(9))`.
@@ -460,8 +461,8 @@ fn arc_to_cubic_curves(
     let cx = k * r1 * y / r2 + (x1 + x2) / 2.0;
     let cy = k * -r2 * x / r1 + (y1 + y2) / 2.0;
     let pi = std::f64::consts::PI;
-    let mut f1 = to_fixed_9((y1 - cy) / r2).asin();
-    let mut f2 = to_fixed_9((y2 - cy) / r2).asin();
+    let mut f1 = jsmath::asin(to_fixed_9((y1 - cy) / r2));
+    let mut f2 = jsmath::asin(to_fixed_9((y2 - cy) / r2));
     if x1 < cx {
         f1 = pi - f1;
     }
@@ -527,7 +528,7 @@ fn arc_segment(
     let s1 = jsin(f1);
     let c2 = jcos(f2);
     let s2 = jsin(f2);
-    let t = (df / 4.0).tan();
+    let t = jsmath::tan(df / 4.0);
     let hx = 4.0 / 3.0 * r1 * t;
     let hy = 4.0 / 3.0 * r2 * t;
     let m1 = [x1, y1];

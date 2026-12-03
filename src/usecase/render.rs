@@ -5,6 +5,7 @@
 //! the layout of Mermaid's ELK glue (`crate::elk::mermaid`) fed with the
 //! `LayoutData` of `usecaseDb.getData`, line hops included.
 
+use crate::browser_math::{BrowserMath, BrowserMath32, BrowserMath64};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
@@ -602,8 +603,8 @@ fn business_marker(center_y: f64, radius: f64) -> String {
     let ratio: f64 = 0.6;
     let center_offset = radius * ratio;
     let half_chord = radius * (1.0 - ratio.powi(2)).sqrt();
-    let dx = angle.cos();
-    let dy = -angle.sin();
+    let dx = angle.browser_cos();
+    let dy = -angle.browser_sin();
     let cx = center_offset * -dy;
     let my = center_y + center_offset * dx;
     let (ddx, ddy) = (half_chord * dx, half_chord * dy);
@@ -926,12 +927,14 @@ fn rounded_path(points: &[Point]) -> String {
             let (nx1, ny1) = (dx1 / len1, dy1 / len1);
             let (nx2, ny2) = (dx2 / len2, dy2 / len2);
             let dot = (nx1 * nx2 + ny1 * ny2).clamp(-1.0, 1.0);
-            let angle = dot.acos();
+            let angle = dot.browser_acos();
             if angle < 1e-5 || (std::f64::consts::PI - angle).abs() < 1e-5 {
                 let _ = write!(path, "L{},{}", n(p.x), n(p.y));
                 continue;
             }
-            let cut = (5.0 / (angle / 2.0).sin()).min(len1 / 2.0).min(len2 / 2.0);
+            let cut = (5.0 / (angle / 2.0).browser_sin())
+                .min(len1 / 2.0)
+                .min(len2 / 2.0);
             let _ = write!(
                 path,
                 "L{},{}Q{},{} {},{}",
@@ -976,16 +979,16 @@ fn apply_marker_offsets(points: &[Point], start: &str, end: &str) -> Vec<Point> 
     if len >= 2 {
         let o = marker_offset(start);
         if o != 0.0 {
-            let angle = (points[1].y - points[0].y).atan2(points[1].x - points[0].x);
-            out[0].x = points[0].x + o * angle.cos();
-            out[0].y = points[0].y + o * angle.sin();
+            let angle = (points[1].y - points[0].y).browser_atan2(points[1].x - points[0].x);
+            out[0].x = points[0].x + o * angle.browser_cos();
+            out[0].y = points[0].y + o * angle.browser_sin();
         }
         let o = marker_offset(end);
         if o != 0.0 {
             let (p1, p2) = (points[len - 1], points[len - 2]);
-            let angle = (p1.y - p2.y).atan2(p1.x - p2.x);
-            out[len - 1].x = p1.x - o * angle.cos();
-            out[len - 1].y = p1.y - o * angle.sin();
+            let angle = (p1.y - p2.y).browser_atan2(p1.x - p2.x);
+            out[len - 1].x = p1.x - o * angle.browser_cos();
+            out[len - 1].y = p1.y - o * angle.browser_sin();
         }
     }
     out
@@ -1111,8 +1114,8 @@ fn arc_len(
     }
     delta = (delta.0 * scale_factor, delta.1 * scale_factor);
     let center = ((p1.0 + p2.0) * 0.5 - delta.1, (p1.1 + p2.1) * 0.5 + delta.0);
-    let theta1 = (p1.1 - center.1).atan2(p1.0 - center.0);
-    let theta2 = (p2.1 - center.1).atan2(p2.0 - center.0);
+    let theta1 = (p1.1 - center.1).browser_atan2(p1.0 - center.0);
+    let theta2 = (p2.1 - center.1).browser_atan2(p2.0 - center.0);
     let two_pi = std::f32::consts::PI * 2.0;
     let mut theta_arc = theta2 - theta1;
     if theta_arc < 0.0 && sweep {
@@ -1137,7 +1140,7 @@ fn arc_len(
     for i in 0..segments {
         let start = theta1 + i as f32 * theta_arc / segments as f32;
         let end = theta1 + (i + 1) as f32 * theta_arc / segments as f32;
-        let t = (8.0 / 6.0f32) * (0.25 * (end - start)).tan();
+        let t = (8.0 / 6.0f32) * (0.25 * (end - start)).browser_tan();
         if !t.is_finite() {
             return distance;
         }

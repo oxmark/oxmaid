@@ -72,7 +72,7 @@ pub fn parse(src: &str) -> Result<Agentflow> {
             statement.clear();
         } else {
             statement.push('\n');
-            statement.extend(std::iter::repeat(' ').take(line.offset));
+            statement.extend(std::iter::repeat_n(' ', line.offset));
         }
     }
     if !scan.is_top() {
