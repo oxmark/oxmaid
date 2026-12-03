@@ -2,6 +2,7 @@
 //! `styles.js`: the same elements, attributes and arithmetic, with the
 //! browser's `getBBox` reproduced in single precision like Chromium.
 
+use crate::browser_math::BrowserMath;
 use std::collections::HashMap;
 
 use super::{Commit, CommitType, Direction, GitGraph};
@@ -126,7 +127,7 @@ impl Affine {
     fn rotate(self, angle: f64, cx: f64, cy: f64) -> Self {
         // `SinCosDegrees`: both are exactly `cos(45deg)` at odd multiples of 45.
         let (s, co) = if angle % 90.0 != 0.0 && angle % 45.0 == 0.0 {
-            let v = std::f64::consts::FRAC_PI_4.cos();
+            let v = std::f64::consts::FRAC_PI_4.browser_cos();
             let q = (angle / 45.0).rem_euclid(8.0) as i32;
             match q {
                 1 => (v, v),

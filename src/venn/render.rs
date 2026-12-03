@@ -467,7 +467,7 @@ fn render_text_nodes(
             .iter()
             .fold(f64::INFINITY, |m, c| js_min(m, c.radius));
         let inner_raw = circles.iter().fold(f64::INFINITY, |m, c| {
-            js_min(m, c.radius - super::jsmath::hypot(cx - c.x, cy - c.y))
+            js_min(m, c.radius - crate::jsmath::hypot(cx - c.x, cy - c.y))
         });
         let mut inner = if inner_raw.is_finite() {
             js_max(0.0, inner_raw)

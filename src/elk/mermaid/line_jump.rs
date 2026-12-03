@@ -5,6 +5,7 @@
 
 use super::geometry::{hypot, P};
 use super::line_with_offset::marker_offsets;
+use crate::browser_math::{BrowserMath, BrowserMath64};
 
 const ROUNDED_CORNER_RADIUS: f64 = 5.0;
 const CORNER_EPSILON: f64 = 1e-5;
@@ -211,16 +212,16 @@ fn apply_marker_offsets(points: &[P], edge: &EdgeGeom) -> Vec<P> {
     let off = |t: &Option<String>| t.as_deref().and_then(marker_offsets).filter(|o| *o != 0.0);
     if let Some(start_off) = off(&edge.arrow_type_start) {
         let (a, b) = (points[0], points[1]);
-        let ang = (b.y - a.y).atan2(b.x - a.x);
-        out[0].x = a.x + start_off * ang.cos();
-        out[0].y = a.y + start_off * ang.sin();
+        let ang = (b.y - a.y).browser_atan2(b.x - a.x);
+        out[0].x = a.x + start_off * ang.browser_cos();
+        out[0].y = a.y + start_off * ang.browser_sin();
     }
     if let Some(end_off) = off(&edge.arrow_type_end) {
         let n = points.len();
         let (a, b) = (points[n - 2], points[n - 1]);
-        let ang = (b.y - a.y).atan2(b.x - a.x);
-        out[n - 1].x = b.x - end_off * ang.cos();
-        out[n - 1].y = b.y - end_off * ang.sin();
+        let ang = (b.y - a.y).browser_atan2(b.x - a.x);
+        out[n - 1].x = b.x - end_off * ang.browser_cos();
+        out[n - 1].y = b.y - end_off * ang.browser_sin();
     }
     out
 }
@@ -270,11 +271,11 @@ fn compute_rounded_corner(prev: P, curr: P, next: P, radius: f64) -> Option<Roun
     let (nx2, ny2) = (dx2 / len2, dy2 / len2);
     let dot = nx1 * nx2 + ny1 * ny2;
     let clamped = dot.clamp(-1.0, 1.0);
-    let angle = clamped.acos();
+    let angle = clamped.browser_acos();
     if angle < CORNER_EPSILON || (std::f64::consts::PI - angle).abs() < CORNER_EPSILON {
         return None;
     }
-    let cut_len = (radius / (angle / 2.0).sin())
+    let cut_len = (radius / (angle / 2.0).browser_sin())
         .min(len1 / 2.0)
         .min(len2 / 2.0);
     Some(RoundedCorner {

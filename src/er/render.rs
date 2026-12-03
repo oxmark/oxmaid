@@ -1,3 +1,4 @@
+use crate::browser_math::{BrowserMath, BrowserMath32};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
@@ -1052,8 +1053,8 @@ fn arc_to_cubics(from: (f32, f32), arc: &[f32]) -> Vec<[(f32, f32); 4]> {
     }
     delta = (delta.0 * scale_factor, delta.1 * scale_factor);
     let center = ((p1.0 + p2.0) * 0.5 - delta.1, (p1.1 + p2.1) * 0.5 + delta.0);
-    let theta1 = (p1.1 - center.1).atan2(p1.0 - center.0);
-    let theta2 = (p2.1 - center.1).atan2(p2.0 - center.0);
+    let theta1 = (p1.1 - center.1).browser_atan2(p1.0 - center.0);
+    let theta2 = (p2.1 - center.1).browser_atan2(p2.0 - center.0);
     let mut theta_arc = theta2 - theta1;
     let two_pi = 2.0 * std::f32::consts::PI;
     if theta_arc < 0.0 && sweep {
@@ -1079,12 +1080,12 @@ fn arc_to_cubics(from: (f32, f32), arc: &[f32]) -> Vec<[(f32, f32); 4]> {
     for i in 0..segments {
         let start_theta = theta1 + i as f32 * theta_arc / segments as f32;
         let end_theta = theta1 + (i + 1) as f32 * theta_arc / segments as f32;
-        let t = (8.0 / 6.0f32) * (0.25 * (end_theta - start_theta)).tan();
+        let t = (8.0 / 6.0f32) * (0.25 * (end_theta - start_theta)).browser_tan();
         if !t.is_finite() {
             break;
         }
-        let (ss, cs) = (start_theta.sin(), start_theta.cos());
-        let (se, ce) = (end_theta.sin(), end_theta.cos());
+        let (ss, cs) = (start_theta.browser_sin(), start_theta.browser_cos());
+        let (se, ce) = (end_theta.browser_sin(), end_theta.browser_cos());
         let c1 = (cs - t * ss + center.0, ss + t * cs + center.1);
         let target = (ce + center.0, se + center.1);
         let c2 = (target.0 + t * se, target.1 - t * ce);

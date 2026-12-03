@@ -16,6 +16,7 @@
 pub mod agentflow;
 pub mod architecture;
 pub mod block;
+mod browser_math;
 pub mod c4;
 pub mod class;
 mod color;
@@ -38,6 +39,7 @@ pub mod info;
 pub mod ishikawa;
 mod jison;
 pub mod journey;
+mod jsmath;
 pub mod kanban;
 pub mod layout;
 mod libm32;

@@ -7,7 +7,7 @@
 //! JavaScript objects keyed by set id iterate their integer-like keys first;
 //! [`Solution`] keeps that order.
 
-use super::jsmath::{acos, atan2, cos, sin};
+use crate::jsmath::{acos, atan2, cos, sin};
 use std::cmp::Ordering;
 use std::f64::consts::PI;
 
