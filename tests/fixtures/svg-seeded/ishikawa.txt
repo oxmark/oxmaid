@@ -1,0 +1,2 @@
+>>> ---\ndescription: >-\n  Same simple two-branch ishikawa fixture as the baseline PR diagram (effect\n  Blurry Photo, causes Process/Out of focus and User/Shaky hands), rendered\n  with `look: handDrawn` to verify the hand-drawn sketch style applies\n  correctly to fishbone diagrams.\nconfig:\n  look: handDrawn\n---\n%%{init: {"handDrawnSeed": 1}}%%\nishikawa-beta\n  Blurry Photo\n  Process\n      Out of focus\n  User\n      Shaky hands\n
+36e83c04c859acb0	31697	0a56a992f6fb4191	gap
