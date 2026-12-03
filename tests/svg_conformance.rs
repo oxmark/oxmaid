@@ -135,3 +135,108 @@ fn svgs_match_mermaid() {
         failures.join("\n\n")
     );
 }
+
+/// Empties every ` d="..."` attribute, like `tools/conformance/svg/seeded.py`.
+fn mask_paths(svg: &str) -> String {
+    let mut out = String::with_capacity(svg.len());
+    let mut rest = svg;
+    while let Some(i) = rest.find(" d=\"") {
+        out.push_str(&rest[..i + 4]);
+        rest = &rest[i + 4..];
+        let end = rest.find('"').unwrap_or(rest.len());
+        rest = &rest[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// The cases whose Mermaid output is random, rendered again by Mermaid with
+/// `handDrawnSeed: 1` (see `tools/conformance/svg/seeded.py`): rough.js is
+/// then deterministic, so oxmaid can be checked against them. A `masked`
+/// case must match everything but the path data, an `ok` case every byte.
+#[test]
+fn seeded_svgs_match_mermaid() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/svg-seeded");
+    let restatus = std::env::var_os("OXMAID_SVG_RESTATUS").is_some();
+    let options = RenderOptions {
+        id_prefix: "d".into(),
+        ..RenderOptions::default()
+    };
+    let mut files: Vec<_> = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|e| e == "txt"))
+        .collect();
+    files.sort();
+    let mut failures = Vec::new();
+    let mut summary = Vec::new();
+    for path in files {
+        let name = path.file_stem().unwrap().to_string_lossy().to_string();
+        let text = std::fs::read_to_string(&path).unwrap();
+        let lines: Vec<&str> = text.lines().collect();
+        let mut rewritten = Vec::with_capacity(lines.len());
+        let (mut identical, mut masked, mut total) = (0, 0, 0);
+        for (n, pair) in lines.chunks(2).enumerate() {
+            let [head, data] = pair else {
+                panic!("{name}: odd line count")
+            };
+            let src = unesc(head.strip_prefix(">>> ").expect("case header"));
+            let fields: Vec<&str> = data.split('\t').collect();
+            let [hash, len, masked_hash, status] = fields[..] else {
+                panic!("{name} case {n}: bad data line")
+            };
+            let len: usize = len.parse().unwrap();
+            total += 1;
+            let svg = match std::panic::catch_unwind(|| oxmaid::render_with(&src, &options)) {
+                Ok(Ok(svg)) => svg,
+                _ => {
+                    if status != "gap" {
+                        failures.push(format!("{name} case {n}: does not render"));
+                    }
+                    rewritten.push(format!("{head}\n{data}"));
+                    continue;
+                }
+            };
+            let same = format!("{:016x}", fnv1a64(svg.as_bytes())) == hash && svg.len() == len;
+            let same_masked =
+                same || format!("{:016x}", fnv1a64(mask_paths(&svg).as_bytes())) == masked_hash;
+            identical += usize::from(same);
+            masked += usize::from(same_masked);
+            let new_status = match (status, same, same_masked) {
+                ("random", _, _) => "random",
+                (_, true, _) => "ok",
+                (_, _, true) => "masked",
+                _ => "gap",
+            };
+            let rank = |s: &str| match s {
+                "ok" => 2,
+                "masked" => 1,
+                _ => 0,
+            };
+            if !restatus && status != "random" {
+                if rank(new_status) < rank(status) {
+                    failures.push(format!(
+                        "{name} case {n} regressed from {status} to {new_status}:\n{}",
+                        src.lines().take(12).collect::<Vec<_>>().join("\n")
+                    ));
+                } else if rank(new_status) > rank(status) {
+                    failures.push(format!(
+                        "{name} case {n} is now {new_status}: run with OXMAID_SVG_RESTATUS=1"
+                    ));
+                }
+            }
+            rewritten.push(format!("{head}\n{hash}\t{len}\t{masked_hash}\t{new_status}"));
+        }
+        summary.push(format!("{name}: {identical} identical, {masked} masked of {total}"));
+        if restatus {
+            std::fs::write(&path, rewritten.join("\n") + "\n").unwrap();
+        }
+    }
+    eprintln!("seeded SVGs per type: {}", summary.join(", "));
+    assert!(
+        failures.is_empty(),
+        "{} failures:\n\n{}",
+        failures.len(),
+        failures.join("\n\n")
+    );
+}
