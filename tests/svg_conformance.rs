@@ -225,9 +225,13 @@ fn seeded_svgs_match_mermaid() {
                     ));
                 }
             }
-            rewritten.push(format!("{head}\n{hash}\t{len}\t{masked_hash}\t{new_status}"));
+            rewritten.push(format!(
+                "{head}\n{hash}\t{len}\t{masked_hash}\t{new_status}"
+            ));
         }
-        summary.push(format!("{name}: {identical} identical, {masked} masked of {total}"));
+        summary.push(format!(
+            "{name}: {identical} identical, {masked} masked of {total}"
+        ));
         if restatus {
             std::fs::write(&path, rewritten.join("\n") + "\n").unwrap();
         }
