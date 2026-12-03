@@ -1814,11 +1814,15 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         look: fc.config.look.as_deref().unwrap_or("neo"),
         svg_id: &svg_id,
     };
-    out.push_str(&crate::styles::stylesheet(
+    // The browser serializes the text of an SVG `<style>` escaped, which also
+    // keeps `</style>` in a configured font or `themeCSS` from closing it.
+    // (`class_css` escapes its own output.)
+    let css = crate::styles::stylesheet(
         &style_options,
         &super::styles::diagram_styles(&style_options),
         &crate::styles::user_styles(&fc.config),
-    ));
+    );
+    crate::dom::escape_text(&css, &mut out);
     out.push_str(&class_css(fc, &id));
     out.push_str("</style><g>");
     out.push_str(&MARKERS.replace("id=\"ID_", &format!("id=\"{id}_")));

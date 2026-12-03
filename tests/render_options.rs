@@ -61,3 +61,22 @@ fn all_renderers_use_the_configured_prefix_on_the_root() {
             .contains(r#"id="diagram-42""#));
     }
 }
+
+/// A configured font or `themeCSS` can hold `</style>`: like the browser,
+/// the SVG keeps it escaped inside the `<style>` element.
+#[test]
+fn style_text_is_escaped() {
+    for header in ["flowchart LR", "agentflow-beta", "classDiagram"] {
+        let body = if header == "classDiagram" {
+            "  A <|-- B"
+        } else {
+            "  A --> B"
+        };
+        let src = format!(
+            "%%{{init: {{\"themeCSS\": \".a{{fill:red}} </style><script>alert(1)</script>\", \"fontFamily\": \"</style><script>\"}}}}%%\n{header}\n{body}\n"
+        );
+        let svg = oxmaid::render(&src).unwrap();
+        assert!(!svg.contains("<script"), "{header}: {svg}");
+        assert_eq!(svg.matches("</style>").count(), 1, "{header}");
+    }
+}
