@@ -19,6 +19,7 @@ use crate::elk::{base64, points_json, Rect};
 use crate::flowchart::neo::{parse_markdown, Seg};
 use crate::flowchart::Direction;
 use crate::layout::Point;
+use crate::rough;
 use crate::text::{arial_width, layout_units, split_breaks, FontStyle};
 use crate::theme::Theme;
 use crate::RenderOptions;
@@ -497,6 +498,8 @@ struct Ctx<'a> {
     wrap: f64,
     min_width: f64,
     look: &'a str,
+    /// `handDrawnSeed`, the seed of rough.js.
+    seed: i32,
 }
 
 fn label_group(class: &str, style: &str, transform: &str, fo: &str) -> String {
@@ -717,48 +720,47 @@ fn draw_rect(ctx: &Ctx, label: &Lbl, styles: &(String, String)) -> Drawn {
     Drawn { w, h, body }
 }
 
-/// A rough.js rectangle drawn with `roughness: 0`: a filled outline and two
-/// strokes per side. Rough.js bows each stroke at random points along the
-/// side, so Mermaid's own output changes between runs; these are fixed.
-fn rough_rect(x: f64, y: f64, w: f64, h: f64, fill: &str, stroke: &str, style: &str) -> String {
-    let (x1, y1) = (x + w, y + h);
-    let side = |ax: f64, ay: f64, bx: f64, by: f64| {
-        let mut s = String::new();
-        for (t1, t2) in [(0.3, 0.6), (0.4, 0.7)] {
-            let _ = write!(
-                s,
-                "M{} {} C{} {}, {} {}, {} {} ",
-                n(ax),
-                n(ay),
-                n(ax + (bx - ax) * t1),
-                n(ay + (by - ay) * t1),
-                n(ax + (bx - ax) * t2),
-                n(ay + (by - ay) * t2),
-                n(bx),
-                n(by)
-            );
-        }
-        s
+/// `rc.rectangle` with Mermaid's node options: no roughness and a solid
+/// fill outside the hand-drawn look.
+#[allow(clippy::too_many_arguments)]
+fn rough_rect(
+    ctx: &Ctx,
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+    fill: &str,
+    stroke: &str,
+    style: &str,
+) -> String {
+    let mut options = if ctx.look == "handDrawn" {
+        rough::Options::mermaid_node(1.3, ctx.seed)
+    } else {
+        rough::Options::mermaid_classic(1.3, ctx.seed)
     };
-    let mut d = String::new();
-    d.push_str(&side(x, y, x1, y));
-    d.push_str(&side(x1, y, x1, y1));
-    d.push_str(&side(x1, y1, x, y1));
-    d.push_str(&side(x, y1, x, y));
-    format!(
-        r#"<path d="M{} {} L{} {} L{} {} L{} {}" stroke="none" stroke-width="0" fill="{fill}" style="{}"></path><path d="{}" stroke="{stroke}" stroke-width="1.3" fill="none" stroke-dasharray="0 0" style="{}"></path>"#,
-        n(x),
-        n(y),
-        n(x1),
-        n(y),
-        n(x1),
-        n(y1),
-        n(x),
-        n(y1),
-        attr(style),
-        d.trim_end(),
-        attr(style)
-    )
+    options.stroke = stroke != "none";
+    let mut out = String::new();
+    for set in &rough::rectangle(x, y, w, h, &options).sets {
+        let d = set.to_path();
+        let _ = match set.kind {
+            rough::SetKind::FillSketch => write!(
+                out,
+                r#"<path d="{d}" stroke="{fill}" stroke-width="1.5" fill="none" stroke-dasharray="0 0" style="{}"></path>"#,
+                attr(style)
+            ),
+            rough::SetKind::FillPath => write!(
+                out,
+                r#"<path d="{d}" stroke="none" stroke-width="0" fill="{fill}" style="{}"></path>"#,
+                attr(style)
+            ),
+            rough::SetKind::Path => write!(
+                out,
+                r#"<path d="{d}" stroke="{stroke}" stroke-width="1.3" fill="none" stroke-dasharray="0 0" style="{}"></path>"#,
+                attr(style)
+            ),
+        };
+    }
+    out
 }
 
 fn draw_note(ctx: &Ctx, theme: &Theme, label: &Lbl, styles: &(String, String)) -> Drawn {
@@ -769,6 +771,7 @@ fn draw_note(ctx: &Ctx, theme: &Theme, label: &Lbl, styles: &(String, String)) -
     let mut body = format!(
         r#"<g class="basic label-container outer-path">{}</g>"#,
         rough_rect(
+            ctx,
             -w / 2.0,
             -h / 2.0,
             w,
@@ -1358,6 +1361,7 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
         wrap: number("wrappingWidth", 120.0),
         min_width: number("minNodeWidth", 120.0),
         look,
+        seed: config.hand_drawn_seed(),
     };
     let palette = style::palette(&theme);
     let defs = &model.class_defs;

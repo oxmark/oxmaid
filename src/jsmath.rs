@@ -2,7 +2,7 @@
 //! JavaScript (venn.js, pie arcs, C4 person outlines) land on the same last
 //! bits as in the browser Mermaid runs in, on every platform.
 //!
-//! Chromium's `Math.sin`, `cos`, `atan2`, `asin` and `acos` are correctly
+//! Chromium's `Math.sin`, `cos`, `tan`, `atan2`, `asin` and `acos` are correctly
 //! rounded, while the platform libm (and fdlibm, which Node still uses) can
 //! be one ulp off; the layout's optimizers amplify such a difference into a
 //! different printed coordinate. Each function here starts from the libm
@@ -141,6 +141,20 @@ pub(crate) fn cos(x: f64) -> f64 {
         return f64::NAN;
     }
     sin_cos_dd(x).map_or_else(|| x.cos(), |(_, c)| c.round())
+}
+
+/// `Math.tan`: `sin / cos` in double-double, rounded once.
+pub(crate) fn tan(x: f64) -> f64 {
+    if x == 0.0 || !x.is_finite() {
+        return x.tan();
+    }
+    match sin_cos_dd(x) {
+        Some((s, c)) => {
+            let q = s.0 / c.0;
+            two_sum(q, s.sub(c.mul_f(q)).0 / c.0).round()
+        }
+        None => x.tan(),
+    }
 }
 
 /// The angle `t0 + atan((y cos t0 - x sin t0) / (x cos t0 + y sin t0))`:

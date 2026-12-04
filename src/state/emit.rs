@@ -11,6 +11,7 @@ use crate::doc;
 use crate::dom::{escape_attr, escape_text, js_num, Dom};
 use crate::elk::{self, Rect};
 use crate::layout::Point;
+use crate::rough;
 use crate::source::decode_entity_markers;
 use crate::styles::{fill, stylesheet, user_styles, StyleOptions};
 use crate::svg::{css_color, safe_css_value};
@@ -539,6 +540,8 @@ pub(super) struct Ctx<'a> {
     pub look: &'a str,
     pub id: &'a str,
     pub class_defs: &'a [crate::flowchart::ClassDef],
+    /// `handDrawnSeed`.
+    pub seed: i32,
 }
 
 /// Writes the diagram; `drawing` is in layout coordinates.
@@ -757,6 +760,7 @@ pub(super) fn emit_with(
         look,
         id,
         class_defs: &chart.class_defs,
+        seed: chart.config.hand_drawn_seed(),
     };
 
     let mut dom = doc::root(id);
@@ -936,56 +940,17 @@ fn note_text(text: &NodeText, j: usize) -> &Text {
     &text.notes[j]
 }
 
-/// A point as roughjs writes it: `x y`.
-fn rough_point(p: (f64, f64)) -> String {
-    format!("{} {}", js_num(p.0), js_num(p.1))
+/// The fill and outline `d` of a classic-look rough.js shape
+/// (roughness 0, solid fill), drawn with the diagram's `handDrawnSeed`.
+fn rough_ds(shape: &rough::Drawable) -> (String, String) {
+    let d = |kind| shape.d(kind).unwrap_or_default();
+    (d(rough::SetKind::FillPath), d(rough::SetKind::Path))
 }
 
-/// The fill path roughjs draws for a closed polygon with roughness 0:
-/// straight sides, or (`curved`, a `path` shape) a curve along each side.
-/// The curve control points are random in Mermaid; these are fixed.
-pub(super) fn rough_fill(points: &[(f64, f64)], curved: bool) -> String {
-    let mut d = format!("M{}", rough_point(points[0]));
-    for (i, &b) in points.iter().enumerate().skip(1) {
-        if curved {
-            let a = points[i - 1];
-            let _ = write!(d, " C{}", rough_curve(a, b, 0.25, 0.5));
-        } else {
-            let _ = write!(d, " L{}", rough_point(b));
-        }
-    }
-    if curved {
-        let (a, b) = (points[points.len() - 1], points[0]);
-        let _ = write!(d, " C{}", rough_curve(a, b, 0.25, 0.5));
-    }
-    d
-}
-
-fn rough_curve(a: (f64, f64), b: (f64, f64), t1: f64, t2: f64) -> String {
-    let at = |t: f64| (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
-    format!(
-        "{}, {}, {}",
-        rough_point(at(t1)),
-        rough_point(at(t2)),
-        rough_point(b)
-    )
-}
-
-/// The outline roughjs strokes for a closed polygon with roughness 0: each
-/// side drawn twice as a curve.
-pub(super) fn rough_outline(points: &[(f64, f64)]) -> String {
-    let mut parts = Vec::new();
-    for i in 0..points.len() {
-        let (a, b) = (points[i], points[(i + 1) % points.len()]);
-        for (t1, t2) in [(0.25, 0.5), (0.3, 0.6)] {
-            parts.push(format!(
-                "M{} C{}",
-                rough_point(a),
-                rough_curve(a, b, t1, t2)
-            ));
-        }
-    }
-    parts.join(" ")
+/// `rc.rectangle(x, y, w, h)` in the classic look: (fill, outline).
+pub(super) fn rough_rect(ctx: &Ctx, x: f64, y: f64, w: f64, h: f64) -> (String, String) {
+    let options = rough::Options::mermaid_classic(1.3, ctx.seed);
+    rough_ds(&rough::rectangle(x, y, w, h, &options))
 }
 
 pub(super) fn shadow_small(ctx: &Ctx) -> String {
@@ -1092,34 +1057,29 @@ pub(super) fn state_node(
         }
         StateKind::Fork | StateKind::Join => {
             // roughjs's rectangle (roughness 0): a fill and a stroke path.
-            let (x, y) = (-rect.w / 2.0, -rect.h / 2.0);
-            let corners = [
-                (x, y),
-                (x + rect.w, y),
-                (x + rect.w, y + rect.h),
-                (x, y + rect.h),
-            ];
+            let (fill_d, outline_d) = rough_rect(ctx, -rect.w / 2.0, -rect.h / 2.0, rect.w, rect.h);
             let line = ctx.theme.s("lineColor");
             let _ = write!(
                 out,
                 r#"<g class="node {} statediagram-state" id="{}" data-look="{look}" transform="{transform}"><g><path d="{}" stroke="none" stroke-width="0" fill="{line}" style=""></path><path d="{}" stroke="{line}" stroke-width="1.3" fill="none" stroke-dasharray="0 0" style=""></path></g></g>"#,
                 node.classes.join(" "),
                 dom_id(id, node, ""),
-                rough_fill(&corners, false),
-                rough_outline(&corners),
+                fill_d,
+                outline_d,
             );
         }
         StateKind::Choice => {
             let s = rect.w / 2.0;
-            let corners = [(0.0, s), (s, 0.0), (0.0, -s), (-s, 0.0)];
+            let (fill_d, outline_d) =
+                rough::classic_polygon_path(&[(0.0, s), (s, 0.0), (0.0, -s), (-s, 0.0)], ctx.seed);
             let _ = write!(
                 out,
                 r#"<g class="node {} statediagram-state" id="{}" data-look="{look}" transform="{transform}"><g><path d="{}" stroke="none" stroke-width="0" fill="{}" style=""></path><path d="{}" stroke="{}" stroke-width="1.3" fill="none" stroke-dasharray="0 0" style=""></path></g></g>"#,
                 node.classes.join(" "),
                 dom_id(id, node, ""),
-                rough_fill(&corners, true),
+                fill_d,
                 ctx.theme.s("mainBkg"),
-                rough_outline(&corners),
+                outline_d,
                 ctx.theme.s("nodeBorder"),
             );
         }

@@ -7,7 +7,6 @@
 
 mod parser;
 mod render;
-mod rough;
 mod tables;
 
 pub use parser::parse;
