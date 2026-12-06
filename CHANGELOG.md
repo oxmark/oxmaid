@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.3.0](https://github.com/oxmark/oxmaid/compare/v0.2.0...v0.3.0) (2026-12-04)
+
+
+### Features
+
+* enforce Mermaid's maxTextSize and maxEdges limits ([#45](https://github.com/oxmark/oxmaid/issues/45)) ([3c7f96e](https://github.com/oxmark/oxmaid/commit/3c7f96eebddbb7f3c44e822f6cf725ac89f321dc))
+* port rough.js and draw class and requirement outlines with it ([#51](https://github.com/oxmark/oxmaid/issues/51)) ([97f8b6f](https://github.com/oxmark/oxmaid/commit/97f8b6f7faa9be8c4dddd9816f328729ba0b57da))
+
+
+### Bug Fixes
+
+* escape configured CSS inside flowchart and agentflow styles ([#46](https://github.com/oxmark/oxmaid/issues/46)) ([c25ac35](https://github.com/oxmark/oxmaid/commit/c25ac355e0c24e6e2fa1351712fc1839e1c13c19))
+
+
+### Performance Improvements
+
+* **elk:** speed up model order sorting and line jumps on dense graphs ([#44](https://github.com/oxmark/oxmaid/issues/44)) ([6b04d44](https://github.com/oxmark/oxmaid/commit/6b04d447e50260327dd9d5eee1ae48b13ad671e0))
+
 ## [0.2.0](https://github.com/oxmark/oxmaid/compare/v0.1.0...v0.2.0) (2026-12-02)
 
 
