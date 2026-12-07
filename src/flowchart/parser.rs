@@ -55,7 +55,7 @@ fn parse_graph(src: &str, agentflow: bool) -> Result<Flowchart> {
     }
     p.chart.title = p.chart.config.title.clone();
     let mut header = false;
-    for_each_chunk(&source.lines, swimlane || agentflow, agentflow, |chunk| {
+    for_each_chunk(&source.lines, true, agentflow, |chunk| {
         if header && p.accessibility(chunk)? {
             return Ok(());
         }
