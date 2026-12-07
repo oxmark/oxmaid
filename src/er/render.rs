@@ -1335,7 +1335,7 @@ fn write_entity_box(
             js_num(label.width),
             js_num(label.height)
         );
-        let max = (arial_width(raw, 16.0, FontStyle::Regular)).round() + 100.0;
+        let max = calculate_text_width(raw, 16.0) + 100.0;
         let _ = write!(
             out,
             r#"<div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: {}px; text-align: start;"><span class="nodeLabel">{}</span></div></foreignObject></g>"#,
