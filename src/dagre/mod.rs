@@ -9,6 +9,7 @@
 pub(crate) mod graph;
 pub(crate) mod jsmap;
 mod layout;
+pub(crate) mod mermaid;
 mod order;
 mod position;
 mod rank;

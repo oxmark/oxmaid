@@ -39,6 +39,8 @@ pub(crate) struct Placement {
     pub curves: Vec<Option<String>>,
     /// The laid out data, for the line hops.
     pub data: LayoutData,
+    /// dagre layouts: the drawn routes, by flowchart edge.
+    pub dagre: Option<Vec<Option<crate::dagre::mermaid::DagreEdge>>>,
 }
 
 fn dir_name(d: Direction) -> &'static str {
@@ -478,6 +480,128 @@ pub(crate) fn place(mut data: LayoutData, fc: &Flowchart) -> Option<Placement> {
         points,
         curves,
         data,
+        dagre: None,
+    })
+}
+
+/// Lays the flowchart out with Mermaid's dagre renderer.
+pub(crate) fn place_dagre(mut data: LayoutData, fc: &Flowchart) -> Option<Placement> {
+    for (d, e) in data.edges.iter_mut().zip(
+        fc.edges
+            .iter()
+            .filter(|e| Collapse::new(fc).edge(fc, e).is_some()),
+    ) {
+        d.render.minlen = Some(e.length as f64);
+    }
+    let num = |key: &str| {
+        fc.config
+            .raw
+            .as_ref()
+            .and_then(|r| r.path(key))
+            .and_then(|v| v.as_f64())
+    };
+    let spacing = |top: &str, flow: &str, default: f64| {
+        num(top)
+            .filter(|&v| v != 0.0)
+            .or_else(|| num(flow).filter(|&v| v != 0.0))
+            .unwrap_or(default)
+    };
+    let opts = crate::dagre::mermaid::DagreOptions {
+        nodesep: spacing("nodeSpacing", "flowchart.nodeSpacing", 50.0),
+        ranksep: spacing("rankSpacing", "flowchart.rankSpacing", 50.0),
+        title_total: num("flowchart.subGraphTitleMargin.top").unwrap_or(0.0)
+            + num("flowchart.subGraphTitleMargin.bottom").unwrap_or(0.0),
+    };
+    let mut counter = 0;
+    let laid = crate::dagre::mermaid::layout(&mut data, opts, &mut counter).ok()?;
+    let p = |x: Option<f64>, y: Option<f64>| Some(Point { x: x?, y: y? });
+    let by_id: HashMap<&str, usize> = data
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(i, n)| (n.id.as_str(), i))
+        .collect();
+    let nodes = fc
+        .nodes
+        .iter()
+        .map(|n| {
+            let d = &data.nodes[*by_id.get(n.id.as_str())?];
+            if d.is_group {
+                return None;
+            }
+            p(d.x, d.y)
+        })
+        .collect();
+    let sg_index: HashMap<&str, usize> = fc
+        .subgraphs
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (s.id.as_str(), i))
+        .collect();
+    let mut clusters = vec![None; fc.subgraphs.len()];
+    let collapsed = vec![None; fc.subgraphs.len()];
+    let mut cluster_order = Vec::new();
+    for &i in &laid.paint_order {
+        let d = &data.nodes[i];
+        let Some(&s) = sg_index.get(d.id.as_str()) else {
+            continue;
+        };
+        if !d.is_group {
+            return None;
+        }
+        if let (Some(c), Some(w), Some(h)) = (p(d.x, d.y), d.width, d.height) {
+            clusters[s] = Some((c, w, h));
+            cluster_order.push(s);
+        }
+    }
+    let default_curve = fc
+        .default_curve
+        .clone()
+        .or_else(|| {
+            fc.config
+                .lookup("flowchart", "curve")
+                .and_then(|v| v.as_str())
+                .map(str::to_string)
+        })
+        .unwrap_or_else(|| "basis".into());
+    let mut labels = Vec::new();
+    let mut points = Vec::new();
+    let mut curves = Vec::new();
+    let mut dagre = Vec::new();
+    let collapse = Collapse::new(fc);
+    let mut k = 0;
+    for e in &fc.edges {
+        if collapse.edge(fc, e).is_none() {
+            labels.push(None);
+            points.push(None);
+            curves.push(None);
+            dagre.push(None);
+            continue;
+        }
+        let d = laid.edges.get(k).cloned().flatten();
+        k += 1;
+        labels.push(d.as_ref().and_then(|d| d.label));
+        points.push(d.as_ref().map(|d| {
+            d.data_points
+                .iter()
+                .map(|q| Point { x: q.x, y: q.y })
+                .collect()
+        }));
+        curves.push(Some(
+            e.curve.clone().unwrap_or_else(|| default_curve.clone()),
+        ));
+        dagre.push(d);
+    }
+    Some(Placement {
+        nodes,
+        clusters,
+        collapsed,
+        cluster_order,
+        labels,
+        points,
+        curves,
+        data,
+        dagre: Some(dagre),
     })
 }
 

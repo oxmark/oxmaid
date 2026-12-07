@@ -6,11 +6,7 @@ use super::graph::{EdgeObj, Graph};
 use super::jsmap::{Id, JsMap};
 use super::{jmax, jmin, lmax, lmin};
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub(crate) struct Point {
-    pub x: f64,
-    pub y: f64,
-}
+pub(crate) use crate::layout::Point;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Dummy {
