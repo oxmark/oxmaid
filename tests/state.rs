@@ -144,8 +144,8 @@ fn attaches_inline_and_multiline_notes() {
     let svg = render(src).unwrap();
     assert_eq!(svg.matches("transition note-edge\"").count(), 2);
     assert!(svg.contains("<p>attached note</p>"));
-    assert!(svg.contains("<p>First note line</p>"));
-    assert!(svg.contains("<p>Second line</p>"));
+    // Like Mermaid's markdown labels: one paragraph, lines split by `<br>`.
+    assert!(svg.contains("<p>First note line<br>Second line</p>"));
 }
 
 #[test]

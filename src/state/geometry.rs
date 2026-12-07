@@ -24,6 +24,9 @@ pub(super) struct Text {
     pub lines: Vec<String>,
     /// The source paragraphs, before wrapping at the label width.
     pub paragraphs: Vec<String>,
+    /// The source lines as markdown labels write them: spaces kept, empty
+    /// lines included.
+    pub raw_lines: Vec<String>,
     pub width: f64,
     pub height: f64,
 }

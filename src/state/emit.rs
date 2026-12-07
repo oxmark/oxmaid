@@ -980,11 +980,6 @@ fn styled_label(
     label_style: &str,
 ) -> String {
     let wrapped = text.lines.len() > text.paragraphs.len();
-    let lines = if wrapped {
-        &text.paragraphs
-    } else {
-        &text.lines
-    };
     let style = if wrapped {
         format!("display: table; white-space: break-spaces; line-height: 1.5; max-width: {}px; text-align: center; width: {}px;", js_num(wrap), js_num(wrap))
     } else if width <= min_width && min_width > 0.0 {
@@ -1020,8 +1015,18 @@ fn styled_label(
         js_num(-height / 2.0),
         js_num(width),
         js_num(height),
-        label_html(lines)
+        markdown_html(&text.raw_lines)
     )
+}
+
+/// A markdown label: Mermaid's `markdownToHTML` keeps the lines of one
+/// paragraph in a single `<p>`, separated by `<br>`.
+fn markdown_html(lines: &[String]) -> String {
+    if lines.is_empty() {
+        return String::new();
+    }
+    let lines: Vec<String> = lines.iter().map(|l| html_text(l)).collect();
+    format!("<p>{}</p>", lines.join("<br>"))
 }
 
 pub(super) fn state_node(
