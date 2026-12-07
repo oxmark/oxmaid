@@ -193,6 +193,7 @@ fn text_box_with(
 ) -> Text {
     let mut lines: Vec<String> = Vec::new();
     let mut paragraphs: Vec<String> = Vec::new();
+    let mut raw_lines: Vec<String> = Vec::new();
     if !text.is_empty() {
         let clean = literal_markup(text);
         let decoded = decode_entity_markers(&clean);
@@ -200,6 +201,7 @@ fn text_box_with(
             .into_iter()
             .flat_map(|p| p.split('\n'))
         {
+            raw_lines.push(paragraph.trim().to_owned());
             let words: Vec<&str> = paragraph.split_whitespace().collect();
             if break_spaces && words.is_empty() {
                 continue;
@@ -233,6 +235,7 @@ fn text_box_with(
         height: lines.len() as f64 * line_height,
         lines,
         paragraphs,
+        raw_lines,
     }
 }
 
