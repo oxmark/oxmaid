@@ -201,16 +201,19 @@ fn run_case(input: &Json, output: &Json) -> Result<(), String> {
 
 #[test]
 fn recorded_layouts() {
-    let paths = std::env::var("DAGRE_CASES").unwrap_or_else(|_| {
-        concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/tests/fixtures/dagre/random.json"
-        )
-        .to_string()
-    });
+    // `DAGRE_CASES` lists files like `PATH` does (`:` or `;` on Windows).
+    let paths: Vec<std::path::PathBuf> = match std::env::var_os("DAGRE_CASES") {
+        Some(v) => std::env::split_paths(&v).collect(),
+        None => vec![std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests")
+            .join("fixtures")
+            .join("dagre")
+            .join("random.json")],
+    };
     let (mut ok, mut bad) = (0, 0);
-    for path in paths.split(':') {
-        let src = std::fs::read_to_string(path).unwrap();
+    for file in &paths {
+        let src = std::fs::read_to_string(file).unwrap();
+        let path = file.display();
         let root = Json::parse(&src).unwrap();
         let mut calls = Vec::new();
         for (i, item) in root.as_arr().iter().enumerate() {
