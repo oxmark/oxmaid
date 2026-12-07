@@ -41,6 +41,8 @@ pub(crate) struct Placement {
     pub data: LayoutData,
     /// dagre layouts: the drawn routes, by flowchart edge.
     pub dagre: Option<Vec<Option<crate::dagre::mermaid::DagreEdge>>>,
+    /// dagre layouts: the flowchart edges in paint order.
+    pub edge_order: Option<Vec<usize>>,
 }
 
 fn dir_name(d: Direction) -> &'static str {
@@ -481,6 +483,7 @@ pub(crate) fn place(mut data: LayoutData, fc: &Flowchart) -> Option<Placement> {
         curves,
         data,
         dagre: None,
+        edge_order: None,
     })
 }
 
@@ -570,6 +573,13 @@ pub(crate) fn place_dagre(mut data: LayoutData, fc: &Flowchart) -> Option<Placem
     let mut dagre = Vec::new();
     let collapse = Collapse::new(fc);
     let mut k = 0;
+    let mut fc_index = Vec::new();
+    for (i, e) in fc.edges.iter().enumerate() {
+        if collapse.edge(fc, e).is_some() {
+            fc_index.push(i);
+        }
+    }
+    let edge_order = laid.edge_order.iter().map(|&k| fc_index[k]).collect();
     for e in &fc.edges {
         if collapse.edge(fc, e).is_none() {
             labels.push(None);
@@ -602,6 +612,7 @@ pub(crate) fn place_dagre(mut data: LayoutData, fc: &Flowchart) -> Option<Placem
         curves,
         data,
         dagre: Some(dagre),
+        edge_order: Some(edge_order),
     })
 }
 

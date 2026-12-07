@@ -1912,6 +1912,10 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         bounds: (mut x0, mut y0, mut x1, y1),
     } = laid_out;
     let dagre = placement.as_ref().and_then(|pl| pl.dagre.as_ref());
+    let edge_order: Vec<usize> = placement
+        .as_ref()
+        .and_then(|pl| pl.edge_order.clone())
+        .unwrap_or_else(|| (0..fc.edges.len()).collect());
     let depth = |s: usize| elk::depth(&gclusters, s);
     let title = fc.title.as_deref().filter(|t| !t.trim().is_empty());
     let title_x = (x0 + x1) / 2.0;
@@ -2145,7 +2149,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
     let hop_gap = hops.and_then(|value| value.as_str()) == Some("gap");
     // Each drawn path: `d`, the attributes up to `style`, `style`, the rest.
     let mut paths: Vec<(usize, String, String, String, String)> = Vec::new();
-    for (k, e) in fc.edges.iter().enumerate() {
+    for (k, e) in edge_order.iter().map(|&k| (k, &fc.edges[k])) {
         let Some(line) = &polylines[k] else { continue };
         if line.len() < 2 {
             continue;
@@ -2224,7 +2228,9 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             }
         }
         // Mermaid measures the drawn path with `getTotalLength()`.
-        let len = if len > 0.0 {
+        let len = if len > 0.0 && dg.is_some() {
+            f64::from(super::path_length::chromium_length(&d))
+        } else if len > 0.0 {
             f64::from(super::path_length::total_length(&d))
         } else {
             len
@@ -2320,7 +2326,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         );
     }
     out.push_str(r#"</g><g class="edgeLabels">"#);
-    for (k, e) in fc.edges.iter().enumerate() {
+    for (k, e) in edge_order.iter().map(|&k| (k, &fc.edges[k])) {
         if dagre.is_some() && polylines[k].is_some() && edge_labels[k].is_none() {
             // The dagre renderer inserts every link's label, empty or not.
             let _ = write!(

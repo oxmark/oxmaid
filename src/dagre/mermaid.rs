@@ -10,7 +10,7 @@ use super::layout::{
     layout as dagre_layout, EdgeAttrs, EdgeResult, GraphAttrs, InputEdge, InputNode, Point,
 };
 use crate::elk::mermaid::geometry::{outside_node, RectLike, P};
-use crate::elk::mermaid::intersect::Bounds;
+use crate::elk::mermaid::intersect::{Bounds, Outline};
 use crate::elk::mermaid::LayoutData;
 
 /// The spacing and margins the dagre glue reads from the config.
@@ -395,6 +395,9 @@ pub(crate) struct DagreLayout {
     pub edges: Vec<Option<DagreEdge>>,
     /// `sortNodesByHierarchy`, as `data.nodes` indices.
     pub paint_order: Vec<usize>,
+    /// The edges in dagre's graph order (paint order), as `data.edges`
+    /// indices.
+    pub edge_order: Vec<usize>,
 }
 
 /// `sortNodesByHierarchy`.
@@ -516,11 +519,23 @@ pub(crate) fn layout(
             })
             .collect();
         // `insertEdge`: clip at the end nodes' outlines.
-        let tail = bounds(data, &e.v);
-        let head = bounds(data, &e.w);
+        // `normalizeDagreEdge` keeps the edge's own ends (clusters included).
+        let start = data.edges[k].start.clone().unwrap_or_else(|| e.v.to_string());
+        let end = data.edges[k].end.clone().unwrap_or_else(|| e.w.to_string());
+        let tail = bounds(data, &start);
+        let head = bounds(data, &end);
         let mut points = original.clone();
+        // Clusters get `intersectRect` from `insertCluster`.
+        let outline_of = |i: usize| -> Outline {
+            let n = &data.nodes[i];
+            if n.is_group && !n.outline.is_some() {
+                Outline::Rect
+            } else {
+                n.outline.clone()
+            }
+        };
         if let (Some((ti, tb)), Some((hi, hb))) = (tail, head) {
-            let (to, ho) = (&data.nodes[ti].outline, &data.nodes[hi].outline);
+            let (to, ho) = (&outline_of(ti), &outline_of(hi));
             if to.is_some() && ho.is_some() && points.len() >= 2 {
                 let mut inner: Vec<Point> = points[1..points.len() - 1].to_vec();
                 let first = inner.first().copied();
@@ -577,9 +592,11 @@ pub(crate) fn layout(
         .iter()
         .filter_map(|v| g.n(v).idx)
         .collect();
+    let edge_order = g.edge_iter().filter_map(|(_, e)| e.idx).collect();
     Ok(DagreLayout {
         edges: out,
         paint_order,
+        edge_order,
     })
 }
 
