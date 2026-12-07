@@ -257,20 +257,40 @@ fn readme_table_is_current() {
         .collect();
     files.sort();
     let mut table = String::from(
-        "| Diagram | Cases | Byte-identical | Known gaps | Random in Mermaid |\n| --- | ---: | ---: | ---: | ---: |\n",
+        "| Diagram | Cases | Byte-identical | With seed | Known gaps | Random in Mermaid |\n| --- | ---: | ---: | ---: | ---: | ---: |\n",
     );
-    let mut totals = [0; 4];
+    let mut totals = [0; 5];
     for path in files {
         let text = std::fs::read_to_string(&path).unwrap();
-        let mut counts = [0; 4];
+        // The seeded fixture holds the random cases of this type, in order.
+        let seeded_path = root
+            .join("tests/fixtures/svg-seeded")
+            .join(path.file_name().unwrap());
+        let seeded = std::fs::read_to_string(&seeded_path).unwrap_or_default();
+        let mut seeded_statuses = seeded
+            .lines()
+            .skip(1)
+            .step_by(2)
+            .map(|data| data.rsplit('\t').next().unwrap());
+        // cases, identical, identical with the seed, gaps, random
+        let mut counts = [0; 5];
         for data in text.lines().skip(1).step_by(2) {
             counts[0] += 1;
             match data.rsplit('\t').next().unwrap() {
                 "ok" => counts[1] += 1,
-                "gap" => counts[2] += 1,
-                _ => counts[3] += 1,
+                "gap" => counts[3] += 1,
+                _ => match seeded_statuses.next() {
+                    Some("ok") => counts[2] += 1,
+                    Some("random") | None => counts[4] += 1,
+                    Some(_) => counts[3] += 1,
+                },
             }
         }
+        assert!(
+            seeded_statuses.next().is_none(),
+            "{}: more seeded cases than random ones",
+            seeded_path.display()
+        );
         for (total, count) in totals.iter_mut().zip(counts) {
             *total += count;
         }
@@ -280,13 +300,13 @@ fn readme_table_is_current() {
             .to_string_lossy()
             .replace('_', " ");
         table.push_str(&format!(
-            "| {name} | {} | {} | {} | {} |\n",
-            counts[0], counts[1], counts[2], counts[3]
+            "| {name} | {} | {} | {} | {} | {} |\n",
+            counts[0], counts[1], counts[2], counts[3], counts[4]
         ));
     }
     table.push_str(&format!(
-        "| **total** | **{}** | **{}** | **{}** | **{}** |\n",
-        totals[0], totals[1], totals[2], totals[3]
+        "| **total** | **{}** | **{}** | **{}** | **{}** | **{}** |\n",
+        totals[0], totals[1], totals[2], totals[3], totals[4]
     ));
 
     let readme_path = root.join("README.md");
