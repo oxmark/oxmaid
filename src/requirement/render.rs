@@ -902,6 +902,8 @@ struct Node<'a> {
     height: f64,
     styles: Vec<(String, String)>,
     node_styles: String,
+    /// [`Node::hand_drawn_bbox`], once measured.
+    hd_bbox: Option<(f64, f64, f64, f64)>,
 }
 
 impl<'a> Node<'a> {
@@ -959,7 +961,14 @@ impl<'a> Node<'a> {
             height: height + PADDING,
             styles,
             node_styles,
+            hd_bbox: None,
         }
+    }
+
+    /// The size Mermaid lays the node out with.
+    fn layout_size(&self) -> (f64, f64) {
+        self.hd_bbox
+            .map_or((self.width, self.height), |b| (b.2, b.3))
     }
 
     fn get(&self, key: &str) -> Option<&str> {
@@ -967,6 +976,40 @@ impl<'a> Node<'a> {
             .iter()
             .find(|(k, _)| k == key)
             .map(|(_, v)| v.as_str())
+    }
+
+    /// The rough.js options of the outline: `userNodeOverrides(node, {})`,
+    /// with no roughness and a solid fill outside the hand-drawn look.
+    fn rough_options(&self, ctx: &Ctx) -> rough::Options {
+        let stroke_color = self
+            .get("stroke")
+            .filter(|v| !v.is_empty())
+            .map(str::to_string)
+            .unwrap_or_else(|| ctx.theme.s("nodeBorder"));
+        let rough_width = self
+            .get("stroke-width")
+            .filter(|v| !v.is_empty())
+            .map(|v| v.replacen("px", "", 1))
+            .and_then(|v| v.parse::<f64>().ok())
+            .unwrap_or(1.3);
+        let mut options = if ctx.look == "handDrawn" {
+            rough::Options::mermaid_node(rough_width, ctx.seed)
+        } else {
+            rough::Options::mermaid_classic(rough_width, ctx.seed)
+        };
+        options.stroke = stroke_color != "none";
+        options
+    }
+
+    /// `getBBox` of the outline (`updateNodeBounds(node, rect)`), relative
+    /// to the node's center, in the hand-drawn look, where rough.js strokes
+    /// overflow the nominal box.
+    fn hand_drawn_bbox(&self, ctx: &Ctx) -> Option<(f64, f64, f64, f64)> {
+        if ctx.look != "handDrawn" {
+            return None;
+        }
+        let (w, h) = (self.width, self.height);
+        rough::rectangle(-w / 2.0, -h / 2.0, w, h, &self.rough_options(ctx)).bbox()
     }
 }
 
@@ -1032,13 +1075,7 @@ fn draw_node(
     let outline = dom.append(g, "g");
     // `rc.rectangle(x, y, w, h, userNodeOverrides(node, {}))`, with no
     // roughness and a solid fill outside the hand-drawn look.
-    let rough_width = stroke_width.parse::<f64>().unwrap_or(1.3);
-    let mut options = if hand {
-        rough::Options::mermaid_node(rough_width, ctx.seed)
-    } else {
-        rough::Options::mermaid_classic(rough_width, ctx.seed)
-    };
-    options.stroke = stroke_color != "none";
+    let options = node.rough_options(ctx);
     let shape = rough::rectangle(x, y, w, h, &options);
     let mut painted = Vec::new();
     for set in &shape.sets {
@@ -1332,8 +1369,8 @@ fn layout_data(diagram: &Requirement, nodes: &[Node], edges: &[EdgeData]) -> Lay
                 id: n.name.to_string(),
                 shape: Some("requirementBox".into()),
                 outline: Outline::Rect,
-                width: Some(n.width),
-                height: Some(n.height),
+                width: Some(n.layout_size().0),
+                height: Some(n.layout_size().1),
                 ..ElkNode::default()
             })
             .collect(),
@@ -1660,6 +1697,9 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
         ];
         nodes.push(Node::new(&ctx, &node.name, "Element", body, &node.style));
     }
+    for node in &mut nodes {
+        node.hd_bbox = node.hand_drawn_bbox(&ctx);
+    }
     let index_of = |name: &str| nodes.iter().position(|n| n.name == name);
 
     // Edges.
@@ -1836,8 +1876,20 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
     }
     for (i, node) in nodes.iter().enumerate() {
         let c = placed.centers[i];
-        bounds.add(c.x - node.width / 2.0, c.y - node.height / 2.0);
-        bounds.add(c.x + node.width / 2.0, c.y + node.height / 2.0);
+        match node.hd_bbox {
+            // The outline's box, offset by the translation in single
+            // precision.
+            Some((bx, by, bw, bh)) => {
+                let x0 = f64::from(c.x as f32 + bx as f32);
+                let y0 = f64::from(c.y as f32 + by as f32);
+                bounds.add(x0, y0);
+                bounds.add(x0 + bw, y0 + bh);
+            }
+            None => {
+                bounds.add(c.x - node.width / 2.0, c.y - node.height / 2.0);
+                bounds.add(c.x + node.width / 2.0, c.y + node.height / 2.0);
+            }
+        }
         draw_node(&mut dom, nodes_g, &ctx, id, node, i, c);
     }
     let mut rendered = Vec::new();

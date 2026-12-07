@@ -70,7 +70,7 @@ rewrites it).
 | quadrant chart | 14 | 14 | 0 | 0 | 0 |
 | radar | 6 | 6 | 0 | 0 | 0 |
 | railroad | 9 | 9 | 0 | 0 | 0 |
-| requirement | 170 | 0 | 146 | 24 | 0 |
+| requirement | 170 | 0 | 149 | 21 | 0 |
 | sankey | 18 | 18 | 0 | 0 | 0 |
 | sequence | 193 | 190 | 0 | 3 | 0 |
 | state | 145 | 89 | 23 | 4 | 29 |
@@ -82,7 +82,7 @@ rewrites it).
 | venn | 21 | 14 | 0 | 7 | 0 |
 | wardley | 10 | 10 | 0 | 0 | 0 |
 | xychart | 48 | 47 | 0 | 1 | 0 |
-| **total** | **2077** | **1048** | **365** | **502** | **162** |
+| **total** | **2077** | **1048** | **368** | **499** | **162** |
 <!-- conformance:end -->
 
 The flowchart, sequence and class parsers are also checked against Mermaid's
