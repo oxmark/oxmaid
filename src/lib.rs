@@ -24,6 +24,7 @@ pub mod config;
 mod config_keys;
 mod css;
 pub mod cynefin;
+mod dagre;
 mod doc;
 mod dom;
 mod elk;

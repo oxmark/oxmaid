@@ -1446,6 +1446,9 @@ fn elk_geometry(
         x1 = x1.max(bx);
         y1 = y1.max(by);
     };
+    // dagre: the offset of the `<g class="root">` holding each item.
+    let shifts = pl.dagre_root.as_ref().map(|(_, s)| s);
+    let zero = Point { x: 0.0, y: 0.0 };
     for (i, r) in node_rects.iter().enumerate() {
         if pl.nodes[i].is_none() {
             continue;
@@ -1455,10 +1458,18 @@ fn elk_geometry(
         } else {
             0.0
         };
-        add(r.x + dx, r.y, r.x + r.w + dx, r.y + r.h);
+        let o = shifts.map_or(zero, |s| s.nodes[i]);
+        add(
+            r.x + dx + o.x,
+            r.y + o.y,
+            r.x + r.w + dx + o.x,
+            r.y + r.h + o.y,
+        );
     }
-    for r in cluster_rects.iter().flatten() {
-        add(r.x, r.y, r.x + r.w, r.y + r.h);
+    for (s, r) in cluster_rects.iter().enumerate() {
+        let Some(r) = r else { continue };
+        let o = shifts.map_or(zero, |sh| sh.clusters[s]);
+        add(r.x + o.x, r.y + o.y, r.x + r.w + o.x, r.y + r.h + o.y);
     }
     for (c, size) in pl.collapsed.iter().zip(collapsed_sizes) {
         if let (Some(c), Some((w, h))) = (c, size) {
@@ -1467,18 +1478,20 @@ fn elk_geometry(
     }
     for (k, line) in pl.points.iter().enumerate() {
         let Some(line) = line else { continue };
+        let o = shifts.map_or(zero, |s| s.edges[k]);
         for p in drawn_points(&fc.edges[k], line) {
-            add(p.x, p.y, p.x, p.y);
+            add(p.x + o.x, p.y + o.y, p.x + o.x, p.y + o.y);
         }
     }
-    for (c, l) in label_centers.iter().zip(edge_labels) {
+    for (k, (c, l)) in label_centers.iter().zip(edge_labels).enumerate() {
         if let (Some(c), Some(l)) = (c, l) {
             if l.width > 0.0 || l.height > 0.0 {
+                let o = shifts.map_or(zero, |s| s.edges[k]);
                 add(
-                    c.x - l.width / 2.0,
-                    c.y - l.height / 2.0,
-                    c.x + l.width / 2.0,
-                    c.y + l.height / 2.0,
+                    c.x - l.width / 2.0 + o.x,
+                    c.y - l.height / 2.0 + o.y,
+                    c.x + l.width / 2.0 + o.x,
+                    c.y + l.height / 2.0 + o.y,
                 );
             }
         }
@@ -1495,6 +1508,158 @@ fn elk_geometry(
         polylines: pl.points.clone(),
         bounds: (x0, y0, x1, y1),
     }
+}
+
+/// d3's `line().curve(curveBasis)` (path numbers rounded to 3 digits).
+fn d3_basis(points: &[Point]) -> String {
+    let r = |v: f64| {
+        let k = v * 1000.0;
+        let f = k.floor();
+        js((if k - f >= 0.5 { f + 1.0 } else { f }) / 1000.0).to_string()
+    };
+    let mut d = String::new();
+    let (mut x0, mut y0, mut x1, mut y1) = (f64::NAN, f64::NAN, f64::NAN, f64::NAN);
+    let mut state = 0;
+    let curve = |d: &mut String, x0: f64, y0: f64, x1: f64, y1: f64, x: f64, y: f64| {
+        let _ = write!(
+            d,
+            "C{},{},{},{},{},{}",
+            r((2.0 * x0 + x1) / 3.0),
+            r((2.0 * y0 + y1) / 3.0),
+            r((x0 + 2.0 * x1) / 3.0),
+            r((y0 + 2.0 * y1) / 3.0),
+            r((x0 + 4.0 * x1 + x) / 6.0),
+            r((y0 + 4.0 * y1 + y) / 6.0)
+        );
+    };
+    for p in points {
+        let (x, y) = (p.x, p.y);
+        match state {
+            0 => {
+                state = 1;
+                let _ = write!(d, "M{},{}", r(x), r(y));
+            }
+            1 => state = 2,
+            2 => {
+                state = 3;
+                let _ = write!(
+                    d,
+                    "L{},{}",
+                    r((5.0 * x0 + x1) / 6.0),
+                    r((5.0 * y0 + y1) / 6.0)
+                );
+                curve(&mut d, x0, y0, x1, y1, x, y);
+            }
+            _ => curve(&mut d, x0, y0, x1, y1, x, y),
+        }
+        x0 = x1;
+        x1 = x;
+        y0 = y1;
+        y1 = y;
+    }
+    match state {
+        3 => {
+            curve(&mut d, x0, y0, x1, y1, x1, y1);
+            let _ = write!(d, "L{},{}", r(x1), r(y1));
+        }
+        2 => {
+            let _ = write!(d, "L{},{}", r(x1), r(y1));
+        }
+        _ => {}
+    }
+    d
+}
+
+/// `utils.isLabelCoordinateInPath`.
+fn label_coordinate_in_path(p: Point, d: &str) -> bool {
+    use crate::dagre::mermaid::js_round;
+    let mut sanitized = String::with_capacity(d.len());
+    let b = d.as_bytes();
+    let mut i = 0;
+    while i < b.len() {
+        if b[i].is_ascii_digit() {
+            let start = i;
+            while i < b.len() && b[i].is_ascii_digit() {
+                i += 1;
+            }
+            if i + 1 < b.len() && b[i] == b'.' && b[i + 1].is_ascii_digit() {
+                i += 1;
+                while i < b.len() && b[i].is_ascii_digit() {
+                    i += 1;
+                }
+                let v: f64 = d[start..i].parse().unwrap_or(0.0);
+                sanitized.push_str(&js(js_round(v)).to_string());
+            } else {
+                sanitized.push_str(&d[start..i]);
+            }
+        } else {
+            sanitized.push(b[i] as char);
+            i += 1;
+        }
+    }
+    sanitized.contains(&js(js_round(p.x)).to_string())
+        || sanitized.contains(&js(js_round(p.y)).to_string())
+}
+
+/// `fixCorners`.
+fn fix_corners(points: &[Point]) -> Vec<Point> {
+    let mut corners = Vec::new();
+    for i in 1..points.len().saturating_sub(1) {
+        let (prev, cur, next) = (points[i - 1], points[i], points[i + 1]);
+        if (prev.x == cur.x
+            && cur.y == next.y
+            && (cur.x - next.x).abs() > 5.0
+            && (cur.y - prev.y).abs() > 5.0)
+            || (prev.y == cur.y
+                && cur.x == next.x
+                && (cur.x - prev.x).abs() > 5.0
+                && (cur.y - next.y).abs() > 5.0)
+        {
+            corners.push(i);
+        }
+    }
+    let adjacent = |a: Point, b: Point, dist: f64| {
+        let xd = b.x - a.x;
+        let yd = b.y - a.y;
+        let len = (xd * xd + yd * yd).sqrt();
+        let ratio = dist / len;
+        Point {
+            x: b.x - ratio * xd,
+            y: b.y - ratio * yd,
+        }
+    };
+    let mut out = Vec::new();
+    for i in 0..points.len() {
+        if !corners.contains(&i) {
+            out.push(points[i]);
+            continue;
+        }
+        let (prev, next, corner) = (points[i - 1], points[i + 1], points[i]);
+        let np = adjacent(prev, corner, 5.0);
+        let nn = adjacent(next, corner, 5.0);
+        let xd = nn.x - np.x;
+        let yd = nn.y - np.y;
+        out.push(np);
+        let a = 2.0f64.sqrt() * 2.0;
+        let mut nc = corner;
+        if (next.x - prev.x).abs() > 10.0 && (next.y - prev.y).abs() >= 10.0 {
+            let r = 5.0;
+            nc = if corner.x == np.x {
+                Point {
+                    x: if xd < 0.0 { np.x - r + a } else { np.x + r - a },
+                    y: if yd < 0.0 { np.y - a } else { np.y + a },
+                }
+            } else {
+                Point {
+                    x: if xd < 0.0 { np.x - a } else { np.x + a },
+                    y: if yd < 0.0 { np.y - r + a } else { np.y + r - a },
+                }
+            };
+        }
+        out.push(nc);
+        out.push(nn);
+    }
+    out
 }
 
 /// A link's points as drawn: pulled back from the point markers.
@@ -1714,6 +1879,17 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         .collect();
     let placement = if swimlane {
         None
+    } else if fc.config.layout.as_deref() == Some("dagre") {
+        let data = super::elk_layout::layout_data(
+            fc,
+            "dagre",
+            &shapes,
+            node_outlines(fc, &node_labels, &shapes),
+            &edge_labels,
+            &cluster_labels,
+            &collapsed_sizes,
+        );
+        super::elk_layout::place_dagre(data, fc)
     } else {
         super::elk_layout::elk_algorithm(fc).and_then(|algorithm| {
             let data = super::elk_layout::layout_data(
@@ -1744,10 +1920,15 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         node_centers,
         cluster_rects,
         cluster_labels_at,
-        label_centers,
+        mut label_centers,
         polylines,
         bounds: (mut x0, mut y0, mut x1, y1),
     } = laid_out;
+    let dagre = placement.as_ref().and_then(|pl| pl.dagre.as_ref());
+    let edge_order: Vec<usize> = placement
+        .as_ref()
+        .and_then(|pl| pl.edge_order.clone())
+        .unwrap_or_else(|| (0..fc.edges.len()).collect());
     let depth = |s: usize| elk::depth(&gclusters, s);
     let title = fc.title.as_deref().filter(|t| !t.trim().is_empty());
     let title_x = (x0 + x1) / 2.0;
@@ -1828,7 +2009,8 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
     out.push_str(&class_css(fc, &id));
     out.push_str("</style><g>");
     out.push_str(&MARKERS.replace("id=\"ID_", &format!("id=\"{id}_")));
-    out.push_str(r#"<g class="root"><g class="clusters">"#);
+    // Each part's SVG, by index; emitted flat or as dagre's root tree.
+    let mut cluster_svg = vec![String::new(); fc.subgraphs.len()];
 
     // Clusters: outer ones first, later declarations first among equals.
     let mut draw: Vec<usize> = (0..fc.subgraphs.len()).collect();
@@ -1837,7 +2019,8 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
     if let Some(pl) = &placement {
         draw = pl.cluster_order.clone();
     }
-    for s in draw {
+    for &s in &draw {
+        let out = &mut cluster_svg[s];
         let Some(r) = cluster_rects[s] else { continue };
         let sg = &fc.subgraphs[s];
         let props: Vec<(String, String)> = class_props(fc, &sg.classes)
@@ -1958,7 +2141,6 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             }
         );
     }
-    out.push_str(r#"</g><g class="edges edgePaths">"#);
     let mut colored_markers: Vec<(String, String)> = Vec::new();
 
     let default_curve = fc.default_curve.clone().or_else(|| {
@@ -1977,12 +2159,27 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
     let hop_gap = hops.and_then(|value| value.as_str()) == Some("gap");
     // Each drawn path: `d`, the attributes up to `style`, `style`, the rest.
     let mut paths: Vec<(usize, String, String, String, String)> = Vec::new();
-    for (k, e) in fc.edges.iter().enumerate() {
+    for (k, e) in edge_order.iter().map(|&k| (k, &fc.edges[k])) {
         let Some(line) = &polylines[k] else { continue };
         if line.len() < 2 {
             continue;
         }
-        let mut pts = line.clone();
+        let dg = dagre.and_then(|d| d[k].as_ref());
+        let mut pts = match dg {
+            // `insertEdge`: `fixCorners` unless the curve is `rounded`.
+            Some(dg)
+                if placement
+                    .as_ref()
+                    .is_some_and(|pl| pl.curves[k].as_deref() == Some("rounded")) =>
+            {
+                dg.points.clone()
+            }
+            Some(dg) => fix_corners(&dg.points),
+            None => line.clone(),
+        };
+        if pts.len() < 2 {
+            continue;
+        }
         let n = pts.len();
         if e.start == Arrow::Point {
             pts[0] = pull(pts[0], pts[1], 4.0);
@@ -2004,6 +2201,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             (d, rounded_length(&pts))
         } else {
             match curve.as_deref() {
+                Some("basis") if dg.is_some() => (d3_basis(&pts), rounded_length(&pts)),
                 Some("basis") => (basis_path(&pts), rounded_length(&pts)),
                 Some("linear") => {
                     let mut d = String::new();
@@ -2021,8 +2219,28 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
                 _ => (rounded_path(&pts), rounded_length(&pts)),
             }
         };
+        // `resolveEdgeLabelPosition`: a route clipped at a cluster, or whose
+        // middle point the path misses, moves the label along.
+        if let (Some(dg), Some(c)) = (dg, label_centers[k]) {
+            let mid = dg.points.get(dg.points.len() / 2).copied();
+            let changed = dg.changed || mid.is_some_and(|p| !label_coordinate_in_path(p, &d));
+            if changed {
+                use crate::dagre::mermaid::calc_label_position;
+                if let (Some(u), Some(o)) = (
+                    calc_label_position(&dg.points),
+                    calc_label_position(&dg.original),
+                ) {
+                    label_centers[k] = Some(Point {
+                        x: c.x + (u.x - o.x),
+                        y: c.y + (u.y - o.y),
+                    });
+                }
+            }
+        }
         // Mermaid measures the drawn path with `getTotalLength()`.
-        let len = if len > 0.0 {
+        let len = if len > 0.0 && dg.is_some() {
+            f64::from(super::path_length::chromium_length(&d))
+        } else if len > 0.0 {
             f64::from(super::path_length::total_length(&d))
         } else {
             len
@@ -2110,15 +2328,27 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
     if let Some(pl) = &placement {
         apply_line_hops(&pl.data, fc, &polylines, &mut paths);
     }
-    for (_, d, head, style, tail) in &paths {
+    let mut path_svg = vec![String::new(); fc.edges.len()];
+    let path_order: Vec<usize> = paths.iter().map(|p| p.0).collect();
+    for (k, d, head, style, tail) in &paths {
         let _ = write!(
-            out,
+            path_svg[*k],
             r#"<path d="{d}" {head} style="{}"{tail}></path>"#,
             esc(style)
         );
     }
-    out.push_str(r#"</g><g class="edgeLabels">"#);
-    for (k, e) in fc.edges.iter().enumerate() {
+    let mut label_svg = vec![String::new(); fc.edges.len()];
+    for (k, e) in edge_order.iter().map(|&k| (k, &fc.edges[k])) {
+        let out = &mut label_svg[k];
+        if dagre.is_some() && polylines[k].is_some() && edge_labels[k].is_none() {
+            // The dagre renderer inserts every link's label, empty or not.
+            let _ = write!(
+                out,
+                r#"<g class="edgeLabel"><g class="label" data-id="{}" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g>"#,
+                esc(&e.id)
+            );
+            continue;
+        }
         let (Some(l), Some(c)) = (&edge_labels[k], label_centers[k]) else {
             continue;
         };
@@ -2144,21 +2374,13 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             )
         );
     }
-    out.push_str(r#"</g><g class="nodes">"#);
-    if let Some(pl) = &placement {
-        for s in (0..fc.subgraphs.len()).rev() {
-            let (Some(c), Some(l)) = (pl.collapsed[s], &collapsed_labels[s]) else {
-                continue;
-            };
-            write_collapsed(&mut out, &id, fc, s, l, c, theme, declared[s]);
-        }
-    }
+    let mut node_svg = vec![String::new(); fc.nodes.len()];
     for (i, n) in fc.nodes.iter().enumerate() {
         if placement.as_ref().is_some_and(|pl| pl.nodes[i].is_none()) {
             continue;
         }
         write_node(
-            &mut out,
+            &mut node_svg[i],
             &id,
             n,
             &shapes[i],
@@ -2167,7 +2389,50 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             node_centers[i],
         );
     }
-    out.push_str("</g></g>");
+    let parts = Parts {
+        clusters: &cluster_svg,
+        paths: &path_svg,
+        labels: &label_svg,
+        nodes: &node_svg,
+    };
+    match placement.as_ref().and_then(|pl| pl.dagre_root.as_ref()) {
+        Some((root, _)) => {
+            out.push_str(r#"<g class="root">"#);
+            parts.emit_root(&mut out, root);
+            out.push_str("</g>");
+        }
+        None => {
+            out.push_str(r#"<g class="root"><g class="clusters">"#);
+            for &s in &draw {
+                out.push_str(&cluster_svg[s]);
+            }
+            out.push_str(if dagre.is_some() {
+                r#"</g><g class="edgePaths">"#
+            } else {
+                r#"</g><g class="edges edgePaths">"#
+            });
+            for &k in &path_order {
+                out.push_str(&path_svg[k]);
+            }
+            out.push_str(r#"</g><g class="edgeLabels">"#);
+            for &k in &edge_order {
+                out.push_str(&label_svg[k]);
+            }
+            out.push_str(r#"</g><g class="nodes">"#);
+            if let Some(pl) = &placement {
+                for s in (0..fc.subgraphs.len()).rev() {
+                    let (Some(c), Some(l)) = (pl.collapsed[s], &collapsed_labels[s]) else {
+                        continue;
+                    };
+                    write_collapsed(&mut out, &id, fc, s, l, c, theme, declared[s]);
+                }
+            }
+            for n in &node_svg {
+                out.push_str(n);
+            }
+            out.push_str("</g></g>");
+        }
+    }
     for (_, svg) in &colored_markers {
         out.push_str(svg);
     }
@@ -2192,6 +2457,50 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
     }
     out.push_str("</svg>");
     out
+}
+
+/// The SVG of each cluster, link path, link label and node.
+struct Parts<'a> {
+    clusters: &'a [String],
+    paths: &'a [String],
+    labels: &'a [String],
+    nodes: &'a [String],
+}
+
+impl Parts<'_> {
+    /// The groups of one dagre `<g class="root">`, nested roots included.
+    fn emit_root(&self, out: &mut String, root: &crate::dagre::mermaid::DagreRoot) {
+        use crate::dagre::mermaid::DagreItem;
+        out.push_str(r#"<g class="clusters">"#);
+        for &s in &root.clusters {
+            out.push_str(&self.clusters[s]);
+        }
+        out.push_str(r#"</g><g class="edgePaths">"#);
+        for &k in &root.edges {
+            out.push_str(&self.paths[k]);
+        }
+        out.push_str(r#"</g><g class="edgeLabels">"#);
+        for &k in &root.edges {
+            out.push_str(&self.labels[k]);
+        }
+        out.push_str(r#"</g><g class="nodes">"#);
+        for item in &root.items {
+            match item {
+                DagreItem::Node(i) => out.push_str(&self.nodes[*i]),
+                DagreItem::Root(r) => {
+                    let _ = write!(
+                        out,
+                        r#"<g class="root" transform="translate({}, {})">"#,
+                        js(r.translate.0),
+                        js(r.translate.1)
+                    );
+                    self.emit_root(out, r);
+                    out.push_str("</g>");
+                }
+            }
+        }
+        out.push_str("</g>");
+    }
 }
 
 /// Subgraph indices in the order their `subgraph` lines appear. Subgraphs

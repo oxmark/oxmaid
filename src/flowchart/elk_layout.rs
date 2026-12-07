@@ -7,6 +7,7 @@ use std::collections::HashMap;
 
 use super::neo::{Label, Shape, NODE_WRAP};
 use super::{Arrow, Direction, Flowchart, NodeShape, Stroke};
+use crate::dagre::mermaid::{DagreItem, DagreRoot};
 use crate::elk::mermaid::{self, intersect, ElkConfig, LayoutData, OptValue, Outline, Size, P};
 use crate::layout::Point;
 
@@ -39,6 +40,21 @@ pub(crate) struct Placement {
     pub curves: Vec<Option<String>>,
     /// The laid out data, for the line hops.
     pub data: LayoutData,
+    /// dagre layouts: the drawn routes, by flowchart edge.
+    pub dagre: Option<Vec<Option<crate::dagre::mermaid::DagreEdge>>>,
+    /// dagre layouts: the flowchart edges in paint order.
+    pub edge_order: Option<Vec<usize>>,
+    /// dagre layouts: the `<g class="root">` tree (flowchart indices), and
+    /// the offsets of the roots holding each item.
+    pub dagre_root: Option<(DagreRoot, Shifts)>,
+}
+
+/// The translation of the root holding each node, subgraph and edge.
+#[derive(Clone, Debug)]
+pub(crate) struct Shifts {
+    pub nodes: Vec<Point>,
+    pub clusters: Vec<Point>,
+    pub edges: Vec<Point>,
 }
 
 fn dir_name(d: Direction) -> &'static str {
@@ -478,6 +494,224 @@ pub(crate) fn place(mut data: LayoutData, fc: &Flowchart) -> Option<Placement> {
         points,
         curves,
         data,
+        dagre: None,
+        edge_order: None,
+        dagre_root: None,
+    })
+}
+
+/// Lays the flowchart out with Mermaid's dagre renderer.
+pub(crate) fn place_dagre(mut data: LayoutData, fc: &Flowchart) -> Option<Placement> {
+    for (d, e) in data.edges.iter_mut().zip(
+        fc.edges
+            .iter()
+            .filter(|e| Collapse::new(fc).edge(fc, e).is_some()),
+    ) {
+        d.render.minlen = Some(e.length as f64);
+    }
+    let num = |key: &str| {
+        fc.config
+            .raw
+            .as_ref()
+            .and_then(|r| r.path(key))
+            .and_then(|v| v.as_f64())
+    };
+    let spacing = |top: &str, flow: &str, default: f64| {
+        num(top)
+            .filter(|&v| v != 0.0)
+            .or_else(|| num(flow).filter(|&v| v != 0.0))
+            .unwrap_or(default)
+    };
+    let opts = crate::dagre::mermaid::DagreOptions {
+        nodesep: spacing("nodeSpacing", "flowchart.nodeSpacing", 50.0),
+        ranksep: spacing("rankSpacing", "flowchart.rankSpacing", 50.0),
+        title_total: num("flowchart.subGraphTitleMargin.top").unwrap_or(0.0)
+            + num("flowchart.subGraphTitleMargin.bottom").unwrap_or(0.0),
+    };
+    let mut counter = 0;
+    let laid = crate::dagre::mermaid::layout(&mut data, opts, &mut counter).ok()?;
+    let p = |x: Option<f64>, y: Option<f64>| Some(Point { x: x?, y: y? });
+    let by_id: HashMap<&str, usize> = data
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(i, n)| (n.id.as_str(), i))
+        .collect();
+    let nodes = fc
+        .nodes
+        .iter()
+        .map(|n| {
+            let d = &data.nodes[*by_id.get(n.id.as_str())?];
+            if d.is_group {
+                return None;
+            }
+            p(d.x, d.y)
+        })
+        .collect();
+    let sg_index: HashMap<&str, usize> = fc
+        .subgraphs
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (s.id.as_str(), i))
+        .collect();
+    let mut clusters = vec![None; fc.subgraphs.len()];
+    let collapsed = vec![None; fc.subgraphs.len()];
+    let mut cluster_order = Vec::new();
+    // Every cluster drawn, in any root.
+    fn all_clusters(r: &DagreRoot, out: &mut Vec<usize>) {
+        out.extend(&r.clusters);
+        for item in &r.items {
+            if let DagreItem::Root(r) = item {
+                all_clusters(r, out);
+            }
+        }
+    }
+    let mut painted = Vec::new();
+    all_clusters(&laid.root, &mut painted);
+    for &i in &painted {
+        let d = &data.nodes[i];
+        let Some(&s) = sg_index.get(d.id.as_str()) else {
+            continue;
+        };
+        if !d.is_group {
+            return None;
+        }
+        if let (Some(c), Some(w), Some(h)) = (p(d.x, d.y), d.width, d.height) {
+            clusters[s] = Some((c, w, h));
+            cluster_order.push(s);
+        }
+    }
+    let default_curve = fc
+        .default_curve
+        .clone()
+        .or_else(|| {
+            fc.config
+                .lookup("flowchart", "curve")
+                .and_then(|v| v.as_str())
+                .map(str::to_string)
+        })
+        .unwrap_or_else(|| "basis".into());
+    let mut labels = Vec::new();
+    let mut points = Vec::new();
+    let mut curves = Vec::new();
+    let mut dagre = Vec::new();
+    let collapse = Collapse::new(fc);
+    let mut k = 0;
+    let mut fc_index = Vec::new();
+    for (i, e) in fc.edges.iter().enumerate() {
+        if collapse.edge(fc, e).is_some() {
+            fc_index.push(i);
+        }
+    }
+    let edge_order = laid
+        .root
+        .paint_order()
+        .iter()
+        .map(|&k| fc_index[k])
+        .collect();
+    // The roots by flowchart index, and how far each item moved.
+    let node_index: HashMap<&str, usize> = fc
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(i, n)| (n.id.as_str(), i))
+        .collect();
+    let mut shifts = Shifts {
+        nodes: vec![Point { x: 0.0, y: 0.0 }; fc.nodes.len()],
+        clusters: vec![Point { x: 0.0, y: 0.0 }; fc.subgraphs.len()],
+        edges: vec![Point { x: 0.0, y: 0.0 }; fc.edges.len()],
+    };
+    fn map_root(
+        r: &DagreRoot,
+        at: Point,
+        data: &LayoutData,
+        nodes: &HashMap<&str, usize>,
+        sgs: &HashMap<&str, usize>,
+        fc_index: &[usize],
+        shifts: &mut Shifts,
+    ) -> DagreRoot {
+        let clusters: Vec<usize> = r
+            .clusters
+            .iter()
+            .filter_map(|&i| sgs.get(data.nodes[i].id.as_str()).copied())
+            .collect();
+        for &s in &clusters {
+            shifts.clusters[s] = at;
+        }
+        let edges: Vec<usize> = r.edges.iter().map(|&k| fc_index[k]).collect();
+        for &k in &edges {
+            shifts.edges[k] = at;
+        }
+        let items = r
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                DagreItem::Node(i) => {
+                    let n = *nodes.get(data.nodes[*i].id.as_str())?;
+                    shifts.nodes[n] = at;
+                    Some(DagreItem::Node(n))
+                }
+                DagreItem::Root(inner) => {
+                    let p = Point {
+                        x: at.x + inner.translate.0,
+                        y: at.y + inner.translate.1,
+                    };
+                    Some(DagreItem::Root(Box::new(map_root(
+                        inner, p, data, nodes, sgs, fc_index, shifts,
+                    ))))
+                }
+            })
+            .collect();
+        DagreRoot {
+            translate: r.translate,
+            clusters,
+            edges,
+            items,
+        }
+    }
+    let root = map_root(
+        &laid.root,
+        Point { x: 0.0, y: 0.0 },
+        &data,
+        &node_index,
+        &sg_index,
+        &fc_index,
+        &mut shifts,
+    );
+    for e in &fc.edges {
+        if collapse.edge(fc, e).is_none() {
+            labels.push(None);
+            points.push(None);
+            curves.push(None);
+            dagre.push(None);
+            continue;
+        }
+        let d = laid.edges.get(k).cloned().flatten();
+        k += 1;
+        labels.push(d.as_ref().and_then(|d| d.label));
+        points.push(d.as_ref().map(|d| {
+            d.data_points
+                .iter()
+                .map(|q| Point { x: q.x, y: q.y })
+                .collect()
+        }));
+        curves.push(Some(
+            e.curve.clone().unwrap_or_else(|| default_curve.clone()),
+        ));
+        dagre.push(d);
+    }
+    Some(Placement {
+        nodes,
+        clusters,
+        collapsed,
+        cluster_order,
+        labels,
+        points,
+        curves,
+        data,
+        dagre: Some(dagre),
+        edge_order: Some(edge_order),
+        dagre_root: Some((root, shifts)),
     })
 }
 
