@@ -313,7 +313,8 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
     for seg in &segs {
         match seg {
             Seg::Text(t, style) => {
-                html.push_str(&esc(t));
+                // Text nodes, serialized as HTML: quotes stay as they are.
+                crate::dom::escape_text(t, &mut html);
                 lines
                     .last_mut()
                     .expect("at least one line")

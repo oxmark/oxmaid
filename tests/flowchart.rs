@@ -333,3 +333,17 @@ fn sample_diagrams_render() {
         oxmaid::render(&src).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     }
 }
+
+#[test]
+fn link_on_a_continuation_line() {
+    // Mermaid's link tokens start with `\s*`, newlines included.
+    let f = chart("flowchart TB\n  a{{\"x\"}}\n  --> b\n  b\n  -- text --> c");
+    assert_eq!(f.edges.len(), 2);
+    assert_eq!(f.nodes.len(), 3);
+}
+
+#[test]
+fn quotes_stay_raw_in_html_labels() {
+    let svg = oxmaid::render("flowchart TB\n  a[\"it's #quot;x#quot;\"]").unwrap();
+    assert!(svg.contains("<p>it's \"x\"</p>"), "{svg}");
+}
