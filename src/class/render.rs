@@ -732,6 +732,11 @@ fn rough_rect(
     seed: i32,
 ) {
     let shape = rough::rectangle(x, y, w, h, &rough_options(hand_drawn, &p.stroke, seed));
+    write_rough_sets(out, &shape, p, hand_drawn);
+}
+
+/// The sets of a rough.js box, as Mermaid inserts them.
+fn write_rough_sets(out: &mut String, shape: &rough::Drawable, p: &Paint, hand_drawn: bool) {
     for set in &shape.sets {
         let d = set.to_path();
         match set.kind {
@@ -766,6 +771,53 @@ fn rough_rect(
                 out.push_str("></path>");
             }
         }
+    }
+}
+
+/// A class box in the hand-drawn look: its rough outline and dividers, and
+/// the box `getBBox` gives the node, which Mermaid lays out with.
+struct HdBox {
+    rect: rough::Drawable,
+    dividers: Vec<rough::Drawable>,
+    /// `(x, y, width, height)`, relative to the node's center.
+    bbox: (f64, f64, f64, f64),
+}
+
+fn hd_box(c: &Class, b: &ClassBox, ctx: &Ctx) -> HdBox {
+    let props = class_styles(c);
+    let stroke = prop(&props, "stroke").unwrap_or(&ctx.node_border);
+    let options = rough_options(true, stroke, ctx.seed);
+    let rect = rough::rectangle(b.rx, b.ry, b.w, b.h, &options);
+    let r = rect.bbox().unwrap_or((b.rx, b.ry, b.w, b.h));
+    // The dividers span the outline's measured box.
+    let dividers: Vec<rough::Drawable> = b
+        .dividers
+        .iter()
+        .map(|&y| rough::line(r.0, y, r.0 + r.2, y + 0.001, &options))
+        .collect();
+    // The node group: the outline's group, the text groups, then each
+    // divider's.
+    let mut bbox = rough::RectF::from_f64(r);
+    for (g, t) in b.group_boxes.iter().zip(b.groups) {
+        if let Some(g) = g {
+            let (dx, dy) = (t.0 as f32, t.1 as f32);
+            bbox = bbox.union(rough::RectF::from_bounds(
+                g.x0 as f32 + dx,
+                g.y0 as f32 + dy,
+                g.x1 as f32 + dx,
+                g.y1 as f32 + dy,
+            ));
+        }
+    }
+    for d in &dividers {
+        if let Some(b) = d.bbox() {
+            bbox = bbox.union(rough::RectF::from_f64(b));
+        }
+    }
+    HdBox {
+        rect,
+        dividers,
+        bbox: bbox.to_f64(),
     }
 }
 
@@ -828,6 +880,8 @@ struct ClassBox {
     ry: f64,
     /// Group translations: annotation, name, members, methods.
     groups: [(f64, f64); 4],
+    /// `getBBox` of each group, in its own coordinates.
+    group_boxes: [Option<Box32>; 4],
     dividers: Vec<f64>,
 }
 
@@ -1001,6 +1055,7 @@ fn class_box(c: &Class, hide_empty: bool, html: bool) -> ClassBox {
         rx,
         ry,
         groups,
+        group_boxes: [annotation_box, Some(name_box), members_box, methods_box],
         dividers,
     }
 }
@@ -1053,6 +1108,7 @@ fn write_class(
     id: &str,
     c: &Class,
     b: &ClassBox,
+    hd: Option<&HdBox>,
     color: Option<usize>,
     ctx: &Ctx,
     center: Point,
@@ -1112,16 +1168,19 @@ fn write_class(
     }
     let paint = Paint::new(&props, &ctx.main_bkg, &ctx.node_border, styles.clone());
     out.push_str(r#"<g class="basic label-container outer-path">"#);
-    rough_rect(
-        out,
-        b.rx,
-        b.ry,
-        b.w,
-        b.h,
-        &paint,
-        ctx.look == "handDrawn",
-        ctx.seed,
-    );
+    match hd {
+        Some(hd) => write_rough_sets(out, &hd.rect, &paint, true),
+        None => rough_rect(
+            out,
+            b.rx,
+            b.ry,
+            b.w,
+            b.h,
+            &paint,
+            ctx.look == "handDrawn",
+            ctx.seed,
+        ),
+    }
     out.push_str("</g>");
     let group = |out: &mut String, class: &str, k: usize| {
         let _ = write!(
@@ -1159,22 +1218,29 @@ fn write_class(
         }
         out.push_str("</g>");
     }
-    for &y in &b.dividers {
+    for (k, &y) in b.dividers.iter().enumerate() {
         let _ = write!(
             out,
             r#"<g class="divider{}" style="{}"><path d=""#,
             if ctx.neo_line { " neo-line" } else { "" },
             esc(&styles)
         );
-        rough_line(
-            out,
-            Point { x: b.rx, y },
-            Point {
-                x: b.rx + b.w,
-                y: y + 0.001,
-            },
-            &rough_options(ctx.look == "handDrawn", &paint.stroke, ctx.seed),
-        );
+        match hd {
+            Some(hd) => {
+                if let Some(d) = hd.dividers[k].sets.first() {
+                    out.push_str(&d.to_path());
+                }
+            }
+            None => rough_line(
+                out,
+                Point { x: b.rx, y },
+                Point {
+                    x: b.rx + b.w,
+                    y: y + 0.001,
+                },
+                &rough_options(ctx.look == "handDrawn", &paint.stroke, ctx.seed),
+            ),
+        }
         let _ = write!(
             out,
             r#"" stroke="{}" stroke-width="{}" fill="none" stroke-dasharray="{}" style="{}"></path></g>"#,
@@ -1473,6 +1539,9 @@ struct ElkNode {
     /// Measured size (leaves).
     w: f64,
     h: f64,
+    /// Center of the measured box, relative to the node's position: not 0
+    /// for hand-drawn outlines, which overflow their nominal box unevenly.
+    shift: (f64, f64),
 }
 
 /// A namespace frame as `insertCluster`'s `rect` draws it.
@@ -1681,7 +1750,15 @@ fn elk_place(
                 });
             // The node as `getBBox` measured it.
             let (w, h) = (f32r(n.w), f32r(n.h));
-            take_in(&mut bounds, c.x - w / 2.0, c.y - h / 2.0, w, h);
+            if n.shift == (0.0, 0.0) {
+                take_in(&mut bounds, c.x - w / 2.0, c.y - h / 2.0, w, h);
+            } else {
+                // The outline's box, offset by the node's translation in
+                // single precision.
+                let x = f64::from(c.x as f32 + (n.shift.0 - n.w / 2.0) as f32);
+                let y = f64::from(c.y as f32 + (n.shift.1 - n.h / 2.0) as f32);
+                take_in(&mut bounds, x, y, w, h);
+            }
             (c, n.w, n.h)
         })
         .collect();
@@ -1945,11 +2022,19 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
         .iter()
         .map(|i| text_label(&i.label, FontStyle::Regular))
         .collect();
+    // The hand-drawn look sizes a class by its rough outline (`getBBox`).
+    let hd_boxes: Vec<Option<HdBox>> = d
+        .classes
+        .iter()
+        .zip(&boxes)
+        .map(|(c, b)| (look == "handDrawn").then(|| hd_box(c, b, &ctx)))
+        .collect();
     let mut gnodes: Vec<GNode> = Vec::with_capacity(nc + nn + d.interfaces.len());
-    for (c, b) in d.classes.iter().zip(&boxes) {
+    for ((c, b), hd) in d.classes.iter().zip(&boxes).zip(&hd_boxes) {
+        let (w, h) = hd.as_ref().map_or((b.w, b.h), |hd| (hd.bbox.2, hd.bbox.3));
         gnodes.push(GNode {
-            w: b.w,
-            h: b.h,
+            w,
+            h,
             cluster: ns_index(&c.parent),
         });
     }
@@ -2099,10 +2184,11 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
                 padding: Some(class_padding.unwrap_or(16.0)),
                 w: 0.0,
                 h: 0.0,
+                shift: (0.0, 0.0),
             });
         }
         let ns_id = |k: Option<usize>| k.map(|k| d.namespaces[k].id.clone());
-        for (c, g) in d.classes.iter().zip(&gnodes) {
+        for (k, (c, g)) in d.classes.iter().zip(&gnodes).enumerate() {
             nodes.push(ElkNode {
                 id: c.id.clone(),
                 parent: ns_id(ns_index(&c.parent)),
@@ -2112,6 +2198,9 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
                 padding: None,
                 w: g.w,
                 h: g.h,
+                shift: hd_boxes[k].as_ref().map_or((0.0, 0.0), |hd| {
+                    (hd.bbox.0 + hd.bbox.2 / 2.0, hd.bbox.1 + hd.bbox.3 / 2.0)
+                }),
             });
         }
         for (n, g) in d.notes.iter().zip(&gnodes[nc..]) {
@@ -2124,6 +2213,7 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
                 padding: Some(class_padding.unwrap_or(6.0)),
                 w: g.w,
                 h: g.h,
+                shift: (0.0, 0.0),
             });
         }
         for (i, g) in d.interfaces.iter().zip(&gnodes[nc + nn..]) {
@@ -2136,6 +2226,7 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
                 padding: None,
                 w: g.w,
                 h: g.h,
+                shift: (0.0, 0.0),
             });
         }
         let node_ids: Vec<&str> = d
@@ -2489,7 +2580,16 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
     for (i, (c, b)) in d.classes.iter().zip(&boxes).enumerate() {
         let slots = palette(&theme, "borderColorArray").len();
         let color = color_theme(&theme).then(|| i % slots);
-        write_class(&mut out, &id, c, b, color, &ctx, placed.nodes[i].0);
+        write_class(
+            &mut out,
+            &id,
+            c,
+            b,
+            hd_boxes[i].as_ref(),
+            color,
+            &ctx,
+            placed.nodes[i].0,
+        );
     }
     let note_style = format!(
         "fill:{} !important;stroke:{} !important",

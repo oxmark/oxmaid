@@ -282,6 +282,23 @@ pub(crate) struct Drawable {
 }
 
 impl Drawable {
+    /// The box `getBBox` gives the shape's `<g>`: the union of the tight
+    /// bounds of its paths (curve extrema included), as `(x, y, width,
+    /// height)` in single precision, like Chromium's geometry.
+    pub(crate) fn bbox(&self) -> Option<(f64, f64, f64, f64)> {
+        let mut b: Option<RectF> = None;
+        for set in &self.sets {
+            if let Some((x0, y0, x1, y1)) = set_bounds(set) {
+                let r = RectF::from_bounds(x0, y0, x1, y1);
+                b = Some(match b {
+                    None => r,
+                    Some(b) => b.union(r),
+                });
+            }
+        }
+        b.map(RectF::to_f64)
+    }
+
     /// The `d` of the first set of the given kind.
     pub(crate) fn d(&self, kind: SetKind) -> Option<String> {
         self.sets
@@ -289,6 +306,159 @@ impl Drawable {
             .find(|s| s.kind == kind)
             .map(OpSet::to_path)
     }
+}
+
+/// Chromium's `gfx::RectF`: a box in single precision.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct RectF {
+    pub(crate) x: f32,
+    pub(crate) y: f32,
+    pub(crate) w: f32,
+    pub(crate) h: f32,
+}
+
+impl RectF {
+    pub(crate) fn from_f64((x, y, w, h): (f64, f64, f64, f64)) -> Self {
+        RectF {
+            x: x as f32,
+            y: y as f32,
+            w: w as f32,
+            h: h as f32,
+        }
+    }
+
+    pub(crate) fn to_f64(self) -> (f64, f64, f64, f64) {
+        (
+            f64::from(self.x),
+            f64::from(self.y),
+            f64::from(self.w),
+            f64::from(self.h),
+        )
+    }
+
+    /// `UnionEvenIfEmpty`.
+    pub(crate) fn union(self, o: RectF) -> RectF {
+        RectF::from_bounds(
+            self.x.min(o.x),
+            self.y.min(o.y),
+            (self.x + self.w).max(o.x + o.w),
+            (self.y + self.h).max(o.y + o.h),
+        )
+    }
+
+    /// `SetByBounds` (also how Skia's bounds become a `RectF`), which widens
+    /// a size by an ulp when rounding would leave the far edge short.
+    pub(crate) fn from_bounds(left: f32, top: f32, right: f32, bottom: f32) -> RectF {
+        let size = |min: f32, max: f32| {
+            let mut s = max - min;
+            if min + s < max {
+                s = f32::from_bits(s.to_bits() + 1);
+            }
+            s
+        };
+        RectF {
+            x: left,
+            y: top,
+            w: size(left, right),
+            h: size(top, bottom),
+        }
+    }
+}
+
+/// Skia's `computeTightBounds` of one operation set, in single precision.
+fn set_bounds(set: &OpSet) -> Option<(f32, f32, f32, f32)> {
+    let mut b: Option<(f32, f32, f32, f32)> = None;
+    let mut add = |x: f32, y: f32| {
+        b = Some(match b {
+            None => (x, y, x, y),
+            Some((a, c, e, f)) => (a.min(x), c.min(y), e.max(x), f.max(y)),
+        });
+    };
+    let mut cur = (0.0_f32, 0.0_f32);
+    for op in &set.ops {
+        match *op {
+            Op::Move(x, y) | Op::LineTo(x, y) => {
+                cur = (x as f32, y as f32);
+                add(cur.0, cur.1);
+            }
+            Op::Curve(c) => {
+                let p = [
+                    cur,
+                    (c[0] as f32, c[1] as f32),
+                    (c[2] as f32, c[3] as f32),
+                    (c[4] as f32, c[5] as f32),
+                ];
+                add(p[3].0, p[3].1);
+                for t in cubic_extrema(p.map(|q| q.0))
+                    .into_iter()
+                    .chain(cubic_extrema(p.map(|q| q.1)))
+                {
+                    // `SkCubicCoeff::eval`, in single precision.
+                    let eval = |v: [f32; 4]| {
+                        let a = v[3] + 3.0 * (v[1] - v[2]) - v[0];
+                        let b = 3.0 * (v[2] - 2.0 * v[1] + v[0]);
+                        let c = 3.0 * (v[1] - v[0]);
+                        ((a * t + b) * t + c) * t + v[0]
+                    };
+                    add(eval(p.map(|q| q.0)), eval(p.map(|q| q.1)));
+                }
+                cur = p[3];
+            }
+        }
+    }
+    b
+}
+
+/// Skia's `SkFindCubicExtrema`: the parameters in (0, 1) where one
+/// coordinate of a cubic has a zero derivative.
+fn cubic_extrema(v: [f32; 4]) -> Vec<f32> {
+    let a = v[3] - v[0] + 3.0 * (v[1] - v[2]);
+    let b = 2.0 * (v[0] - v[1] - v[1] + v[2]);
+    let c = v[1] - v[0];
+    unit_quad_roots(a, b, c)
+}
+
+/// Skia's `SkFindUnitQuadRoots`.
+fn unit_quad_roots(a: f32, b: f32, c: f32) -> Vec<f32> {
+    let unit_divide = |mut numer: f32, mut denom: f32| -> Option<f32> {
+        if numer < 0.0 {
+            numer = -numer;
+            denom = -denom;
+        }
+        if denom == 0.0 || numer == 0.0 || numer >= denom {
+            return None;
+        }
+        let r = numer / denom;
+        (r != 0.0 && !r.is_nan()).then_some(r)
+    };
+    if a == 0.0 {
+        return unit_divide(-c, b).into_iter().collect();
+    }
+    let dr = f64::from(b) * f64::from(b) - 4.0 * f64::from(a) * f64::from(c);
+    if dr < 0.0 {
+        return Vec::new();
+    }
+    let r = dr.sqrt() as f32;
+    if !r.is_finite() {
+        return Vec::new();
+    }
+    let q = if b < 0.0 {
+        -(b - r) / 2.0
+    } else {
+        -(b + r) / 2.0
+    };
+    let mut roots: Vec<f32> = unit_divide(q, a)
+        .into_iter()
+        .chain(unit_divide(c, q))
+        .collect();
+    if roots.len() == 2 {
+        if roots[0] > roots[1] {
+            roots.swap(0, 1);
+        } else if roots[0] == roots[1] {
+            roots.pop();
+        }
+    }
+    roots
 }
 
 /// Mermaid's `rc.path(createPathFromPoints(points), options)` in the classic
