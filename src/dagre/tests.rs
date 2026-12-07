@@ -11,10 +11,13 @@
 use super::*;
 use crate::elk::json::Json;
 
+/// A laid out node: center and size.
+type Out = (f64, f64, Option<(f64, f64)>);
+
 #[derive(Clone)]
 struct N {
     size: Option<(Option<f64>, Option<f64>)>,
-    out: Option<(f64, f64, Option<(f64, f64)>)>,
+    out: Option<Out>,
 }
 
 impl InputNode for N {

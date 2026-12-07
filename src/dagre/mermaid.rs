@@ -30,6 +30,24 @@ struct GN {
     x: f64,
     y: f64,
     out_size: Option<(f64, f64)>,
+    /// `clusterNode`: a cluster rendered recursively.
+    cluster_node: bool,
+    sub: Option<Box<Sub>>,
+}
+
+/// The graph of a cluster node (`node.graph`).
+#[derive(Clone)]
+struct Sub {
+    g: MGraph,
+    rankdir: String,
+}
+
+impl std::fmt::Debug for Sub {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Sub")
+            .field("rankdir", &self.rankdir)
+            .finish()
+    }
 }
 
 impl InputNode for GN {
@@ -390,16 +408,6 @@ pub(crate) struct DagreEdge {
     pub label: Option<Point>,
 }
 
-/// The routes, by `data.edges` index, and the paint order of the nodes.
-pub(crate) struct DagreLayout {
-    pub edges: Vec<Option<DagreEdge>>,
-    /// `sortNodesByHierarchy`, as `data.nodes` indices.
-    pub paint_order: Vec<usize>,
-    /// The edges in dagre's graph order (paint order), as `data.edges`
-    /// indices.
-    pub edge_order: Vec<usize>,
-}
-
 /// `sortNodesByHierarchy`.
 fn sort_nodes_by_hierarchy(g: &MGraph) -> Vec<Id> {
     fn sorter(g: &MGraph, nodes: Vec<Id>) -> Vec<Id> {
@@ -412,8 +420,391 @@ fn sort_nodes_by_hierarchy(g: &MGraph) -> Vec<Id> {
     sorter(g, g.children(None))
 }
 
-/// Lays `data` out the way Mermaid's dagre renderer does, when no cluster
-/// needs a recursive render. Writes node centers and sizes into `data`.
+/// One `<g class="root">`: a graph Mermaid lays out and paints on its own
+/// (the diagram, or a cluster with no external links).
+#[derive(Clone, Debug, Default)]
+pub(crate) struct DagreRoot {
+    /// `positionNode` of the cluster node (nested roots only).
+    pub translate: (f64, f64),
+    /// Clusters in paint order, as `data.nodes` indices.
+    pub clusters: Vec<usize>,
+    /// Edges in paint order, as `data.edges` indices.
+    pub edges: Vec<usize>,
+    /// The `nodes` group, in insertion order.
+    pub items: Vec<DagreItem>,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) enum DagreItem {
+    /// A node, as a `data.nodes` index.
+    Node(usize),
+    /// A cluster rendered recursively.
+    Root(Box<DagreRoot>),
+}
+
+/// The routes, by `data.edges` index, and the SVG structure.
+pub(crate) struct DagreLayout {
+    pub edges: Vec<Option<DagreEdge>>,
+    pub root: DagreRoot,
+}
+
+impl DagreRoot {
+    /// The edges of every root, inner roots first (Mermaid paints them
+    /// while it measures the outer graph).
+    pub fn paint_order(&self) -> Vec<usize> {
+        let mut out = Vec::new();
+        for item in &self.items {
+            if let DagreItem::Root(r) = item {
+                out.extend(r.paint_order());
+            }
+        }
+        out.extend(&self.edges);
+        out
+    }
+}
+
+/// `copy` of `mermaid-graphlib.js`.
+fn copy(cluster: &Id, g: &mut MGraph, ng: &mut MGraph, root: &Id, db: &Db) {
+    let mut nodes = g.children(Some(cluster));
+    if cluster != root {
+        nodes.push(cluster.clone());
+    }
+    for node in nodes {
+        if g.child_count(&node) > 0 {
+            copy(&node, g, ng, root, db);
+            continue;
+        }
+        let data = g.node(&node).cloned().unwrap_or_default();
+        ng.set_node(&node, data);
+        let parent = g.parent(&node);
+        if parent.as_ref() != Some(root) {
+            ng.set_parent(&node, parent.as_ref());
+        }
+        if cluster != root && node != *cluster {
+            ng.set_parent(&node, Some(cluster));
+        }
+        // `graph.edges(node)` lists every edge.
+        for e in g.edges() {
+            let inside = e.v != *root
+                && e.w != *root
+                && (db.is_descendant(&e.v, root) || db.is_descendant(&e.w, root));
+            if inside {
+                let label = g.e(&e).clone();
+                ng.set_edge(&e.v, &e.w, e.name.as_ref(), Some(label));
+            }
+        }
+        g.remove_node(&node);
+    }
+}
+
+/// `extractor`: moves each cluster with no external links into a graph of
+/// its own.
+fn extractor(g: &mut MGraph, rankdir: &str, db: &Db, data: &LayoutData, depth: usize) {
+    if depth > 10 {
+        return;
+    }
+    let nodes = g.nodes();
+    if !nodes.iter().any(|n| g.child_count(n) > 0) {
+        return;
+    }
+    for node in &nodes {
+        let Some(c) = db.get(node) else { continue };
+        if c.external || !g.has_node(node) || g.child_count(node) == 0 {
+            continue;
+        }
+        let idx = g.n(node).idx;
+        let mut dir = if rankdir == "TB" { "LR" } else { "TB" }.to_string();
+        if let Some(d) = idx.and_then(|i| data.nodes[i].dir.clone()) {
+            if !d.is_empty() {
+                dir = d;
+            }
+        }
+        let mut ng: MGraph = Graph::new(true, true, true, |_| GN::default(), GE::default);
+        copy(node, g, &mut ng, node, db);
+        g.set_node(
+            node,
+            GN {
+                idx,
+                cluster_node: true,
+                sub: Some(Box::new(Sub {
+                    g: ng,
+                    rankdir: dir,
+                })),
+                ..GN::default()
+            },
+        );
+    }
+    for node in g.nodes() {
+        if let Some(mut sub) = g.n_mut(&node).sub.take() {
+            extractor(&mut sub.g, &sub.rankdir.clone(), db, data, depth + 1);
+            g.n_mut(&node).sub = Some(sub);
+        }
+    }
+}
+
+struct Ctx<'a> {
+    data: &'a mut LayoutData,
+    opts: DagreOptions,
+    counter: &'a mut u64,
+    edges: Vec<Option<DagreEdge>>,
+}
+
+/// What a nested render hands back: its root, `getBBox()` and `diff`.
+struct Rendered {
+    root: DagreRoot,
+    bbox: (f64, f64),
+    diff: f64,
+}
+
+/// `measureDagreGraph`, `runDagreGraphLayout` and `paintDagreLayoutCore`
+/// (with `applyDagreLayoutResult` at the top).
+fn render_graph(
+    g: &mut MGraph,
+    attrs: GraphAttrs,
+    parent_cluster: Option<(Id, Option<usize>)>,
+    ctx: &mut Ctx,
+) -> Result<Rendered, String> {
+    let nodes = g.nodes();
+    let mut items = Vec::new();
+    let mut diffs: Vec<(Id, f64)> = Vec::new();
+    for v in &nodes {
+        if let Some((pid, pidx)) = &parent_cluster {
+            g.set_node(
+                pid,
+                GN {
+                    idx: *pidx,
+                    ..GN::default()
+                },
+            );
+            if g.parent(v).is_none() {
+                g.set_parent(v, Some(pid));
+            }
+        }
+        if let Some(mut sub) = g.n_mut(v).sub.take() {
+            let inner = GraphAttrs {
+                rankdir: Some(sub.rankdir.clone()),
+                nodesep: attrs.nodesep,
+                ranksep: attrs.ranksep.map(|r| r + 25.0),
+                marginx: Some(8.0),
+                marginy: Some(8.0),
+                ..GraphAttrs::default()
+            };
+            let idx = g.n(v).idx;
+            let r = render_graph(&mut sub.g, inner, Some((v.clone(), idx)), ctx)?;
+            let n = g.n_mut(v);
+            n.width = Some(r.bbox.0);
+            n.height = Some(r.bbox.1);
+            n.sub = Some(sub);
+            diffs.push((v.clone(), r.diff));
+            items.push(DagreItem::Root(Box::new(r.root)));
+        } else if g.child_count(v) == 0 {
+            if let Some(i) = g.n(v).idx {
+                items.push(DagreItem::Node(i));
+            }
+        }
+    }
+    dagre_layout(g, &attrs, ctx.counter)?;
+
+    // Paint the nodes (`applyDagreLayoutResult`, `paintDagreLayoutCore`).
+    let total = ctx.opts.title_total;
+    let mut clusters = Vec::new();
+    let mut translates: Vec<(Id, (f64, f64))> = Vec::new();
+    for v in sort_nodes_by_hierarchy(g) {
+        let n = g.n(&v).clone();
+        if n.cluster_node {
+            let (w, h) = (n.width.unwrap_or(0.0), n.height.unwrap_or(0.0));
+            let diff = diffs.iter().find(|(k, _)| *k == v).map_or(0.0, |d| d.1);
+            let y = n.y + total;
+            translates.push((v.clone(), (n.x + diff - w / 2.0, y - h / 2.0 - 8.0)));
+            continue;
+        }
+        let Some(i) = n.idx else { continue };
+        let d = &mut ctx.data.nodes[i];
+        d.x = Some(n.x);
+        if g.child_count(&v) > 0 {
+            d.y = Some(n.y);
+            d.width = n.width;
+            d.height = n.height.map(|h| h + total);
+            clusters.push(i);
+        } else {
+            d.y = Some(n.y + total / 2.0);
+            if let Some((w, h)) = n.out_size {
+                d.width = Some(w);
+                d.height = Some(h);
+            }
+        }
+    }
+    // Nested roots follow the cluster nodes in measure order.
+    let cluster_ids = diffs.iter().map(|(id, _)| id);
+    let mut root_items = items;
+    for (item, id) in root_items
+        .iter_mut()
+        .filter(|i| matches!(i, DagreItem::Root(_)))
+        .zip(cluster_ids)
+    {
+        if let (DagreItem::Root(r), Some((_, tr))) =
+            (item, translates.iter().find(|(c, _)| c == id))
+        {
+            r.translate = *tr;
+        }
+    }
+
+    // Edges (`getEdgesToRender`, `insertEdge`).
+    let top = parent_cluster.is_none();
+    let mut edges = Vec::new();
+    for e in g.edges() {
+        let ge = g.e(&e).clone();
+        let Some(k) = ge.idx else { continue };
+        edges.push(k);
+        let r = ge.result.clone().unwrap_or(EdgeResult {
+            points: Vec::new(),
+            label: None,
+        });
+        let original: Vec<Point> = r
+            .points
+            .iter()
+            .map(|p| Point {
+                x: p.x,
+                y: p.y + total / 2.0,
+            })
+            .collect();
+        // The top level clips at the edge's own ends (`normalizeDagreEdge`),
+        // nested roots at the graph's.
+        let (start, end) = if top {
+            (
+                ctx.data.edges[k]
+                    .start
+                    .clone()
+                    .unwrap_or_else(|| e.v.to_string()),
+                ctx.data.edges[k]
+                    .end
+                    .clone()
+                    .unwrap_or_else(|| e.w.to_string()),
+            )
+        } else {
+            (e.v.to_string(), e.w.to_string())
+        };
+        let ends = |id: &str| -> Option<(Outline, Bounds)> {
+            let n = g.node(id)?;
+            // A cluster node has no `intersect`.
+            if n.cluster_node {
+                return None;
+            }
+            let d = &ctx.data.nodes[n.idx?];
+            let outline = if d.is_group && !d.outline.is_some() {
+                // `insertCluster` gives clusters `intersectRect`.
+                Outline::Rect
+            } else {
+                d.outline.clone()
+            };
+            Some((
+                outline,
+                Bounds {
+                    x: d.x?,
+                    y: d.y?,
+                    width: d.width?,
+                    height: d.height?,
+                },
+            ))
+        };
+        let mut points = original.clone();
+        if let (Some((to, tb)), Some((ho, hb))) = (ends(&start), ends(&end)) {
+            if to.is_some() && ho.is_some() && points.len() >= 2 {
+                let mut inner: Vec<Point> = points[1..points.len() - 1].to_vec();
+                if let Some(&first) = inner.first() {
+                    let s = to.intersect(tb, P::new(first.x, first.y)).unwrap();
+                    inner.insert(0, Point { x: s.x, y: s.y });
+                    let last = *inner.last().unwrap();
+                    let t = ho.intersect(hb, P::new(last.x, last.y)).unwrap();
+                    inner.push(Point { x: t.x, y: t.y });
+                    points = inner;
+                }
+            }
+        }
+        let data_points = points.clone();
+        let mut changed = false;
+        let rect = |data: &LayoutData, id: &str| -> Option<RectLike> {
+            let n = data.nodes.iter().find(|n| n.id == id)?;
+            Some(RectLike {
+                x: n.x?,
+                y: n.y?,
+                width: n.width?,
+                height: n.height?,
+                padding: None,
+            })
+        };
+        if let Some(c) = &ge.to_cluster {
+            if let Some(r) = rect(ctx.data, c) {
+                points = cut_path_at_intersect(&original, &r);
+                changed = true;
+            }
+        }
+        if let Some(c) = &ge.from_cluster {
+            if let Some(r) = rect(ctx.data, c) {
+                let mut rev = points.clone();
+                rev.reverse();
+                points = cut_path_at_intersect(&rev, &r);
+                points.reverse();
+                changed = true;
+            }
+        }
+        let d = &mut ctx.data.edges[k];
+        d.points = Some(data_points.iter().map(|p| P::new(p.x, p.y)).collect());
+        d.x = r.label.map(|p| p.x);
+        d.y = r.label.map(|p| p.y);
+        ctx.edges[k] = Some(DagreEdge {
+            data_points,
+            points,
+            changed,
+            original,
+            label: r.label,
+        });
+    }
+
+    // `getBBox()` of a nested root: the cluster's frame (`clusters.js`
+    // `rect`), and the `diff` of the last cluster painted.
+    let mut bbox = (0.0, 0.0);
+    let mut diff = 0.0;
+    for v in g.nodes() {
+        let n = g.n(&v);
+        if n.cluster_node || g.child_count(&v) == 0 {
+            continue;
+        }
+        let Some(i) = n.idx else { continue };
+        let d = &ctx.data.nodes[i];
+        if !d.is_group {
+            continue;
+        }
+        let w = d.width.unwrap_or(0.0);
+        let padding = d.padding.unwrap_or(0.0);
+        let lw = d.label_bbox.as_ref().map_or(0.0, |b| b.width);
+        let width = if w <= lw + padding { lw + padding } else { w };
+        diff = if w <= lw + padding {
+            (width - w) / 2.0 - padding
+        } else {
+            -padding
+        };
+        if parent_cluster.as_ref().is_some_and(|(pid, _)| *pid == v) {
+            bbox = (
+                f64::from(width as f32),
+                f64::from(d.height.unwrap_or(0.0) as f32),
+            );
+        }
+    }
+    Ok(Rendered {
+        root: DagreRoot {
+            translate: (0.0, 0.0),
+            clusters,
+            edges,
+            items: root_items,
+        },
+        bbox,
+        diff,
+    })
+}
+
+/// Lays `data` out the way Mermaid's dagre renderer does. Writes node
+/// centers and sizes into `data` (in the coordinates of their root).
 /// `counter` is lodash's `uniqueId` counter.
 pub(crate) fn layout(
     data: &mut LayoutData,
@@ -457,146 +848,33 @@ pub(crate) fn layout(
         );
     }
     let mut db = Db::default();
-    if adjust_clusters_and_edges(&mut g, &mut db) {
-        return Err("dagre: clusters without external links are not supported yet".into());
-    }
+    adjust_clusters_and_edges(&mut g, &mut db);
+    let rankdir = data.direction.clone();
+    extractor(
+        &mut g,
+        rankdir.as_deref().unwrap_or("undefined"),
+        &db,
+        data,
+        0,
+    );
     let attrs = GraphAttrs {
-        rankdir: data.direction.clone(),
+        rankdir,
         nodesep: Some(opts.nodesep),
         ranksep: Some(opts.ranksep),
         marginx: Some(8.0),
         marginy: Some(8.0),
         ..GraphAttrs::default()
     };
-    dagre_layout(&mut g, &attrs, counter)?;
-
-    // `applyDagreLayoutResult`.
-    let total = opts.title_total;
-    for v in g.nodes() {
-        let n = g.n(&v);
-        let Some(i) = n.idx else { continue };
-        let d = &mut data.nodes[i];
-        d.x = Some(n.x);
-        if g.child_count(&v) > 0 {
-            d.y = Some(n.y);
-            d.width = n.width;
-            d.height = n.height.map(|h| h + total);
-        } else {
-            d.y = Some(n.y + total / 2.0);
-            if let Some((w, h)) = n.out_size {
-                d.width = Some(w);
-                d.height = Some(h);
-            }
-        }
-    }
-    let bounds = |data: &LayoutData, id: &str| -> Option<(usize, Bounds)> {
-        let i = data.nodes.iter().position(|n| n.id == id)?;
-        let n = &data.nodes[i];
-        Some((
-            i,
-            Bounds {
-                x: n.x?,
-                y: n.y?,
-                width: n.width?,
-                height: n.height?,
-            },
-        ))
+    let mut ctx = Ctx {
+        edges: vec![None; data.edges.len()],
+        data,
+        opts,
+        counter,
     };
-    let mut out = vec![None; data.edges.len()];
-    for e in g.edges() {
-        let ge = g.e(&e);
-        let Some(k) = ge.idx else { continue };
-        let r = ge.result.clone().unwrap_or(EdgeResult {
-            points: Vec::new(),
-            label: None,
-        });
-        let original: Vec<Point> = r
-            .points
-            .iter()
-            .map(|p| Point {
-                x: p.x,
-                y: p.y + total / 2.0,
-            })
-            .collect();
-        // `insertEdge`: clip at the end nodes' outlines.
-        // `normalizeDagreEdge` keeps the edge's own ends (clusters included).
-        let start = data.edges[k].start.clone().unwrap_or_else(|| e.v.to_string());
-        let end = data.edges[k].end.clone().unwrap_or_else(|| e.w.to_string());
-        let tail = bounds(data, &start);
-        let head = bounds(data, &end);
-        let mut points = original.clone();
-        // Clusters get `intersectRect` from `insertCluster`.
-        let outline_of = |i: usize| -> Outline {
-            let n = &data.nodes[i];
-            if n.is_group && !n.outline.is_some() {
-                Outline::Rect
-            } else {
-                n.outline.clone()
-            }
-        };
-        if let (Some((ti, tb)), Some((hi, hb))) = (tail, head) {
-            let (to, ho) = (&outline_of(ti), &outline_of(hi));
-            if to.is_some() && ho.is_some() && points.len() >= 2 {
-                let mut inner: Vec<Point> = points[1..points.len() - 1].to_vec();
-                let first = inner.first().copied();
-                if let Some(first) = first {
-                    let s = to.intersect(tb, P::new(first.x, first.y)).unwrap();
-                    inner.insert(0, Point { x: s.x, y: s.y });
-                    let last = *inner.last().unwrap();
-                    let t = ho.intersect(hb, P::new(last.x, last.y)).unwrap();
-                    inner.push(Point { x: t.x, y: t.y });
-                    points = inner;
-                }
-            }
-        }
-        let data_points = points.clone();
-        let mut changed = false;
-        let rect = |data: &LayoutData, id: &str| -> Option<RectLike> {
-            let n = data.nodes.iter().find(|n| n.id == id)?;
-            Some(RectLike {
-                x: n.x?,
-                y: n.y?,
-                width: n.width?,
-                height: n.height?,
-                padding: None,
-            })
-        };
-        if let Some(c) = &ge.to_cluster {
-            if let Some(r) = rect(data, c) {
-                points = cut_path_at_intersect(&original, &r);
-                changed = true;
-            }
-        }
-        if let Some(c) = &ge.from_cluster {
-            if let Some(r) = rect(data, c) {
-                let mut rev = points.clone();
-                rev.reverse();
-                points = cut_path_at_intersect(&rev, &r);
-                points.reverse();
-                changed = true;
-            }
-        }
-        let d = &mut data.edges[k];
-        d.points = Some(data_points.iter().map(|p| P::new(p.x, p.y)).collect());
-        d.x = r.label.map(|p| p.x);
-        d.y = r.label.map(|p| p.y);
-        out[k] = Some(DagreEdge {
-            data_points,
-            points,
-            changed,
-            original,
-            label: r.label,
-        });
-    }
-    let paint_order = sort_nodes_by_hierarchy(&g)
-        .iter()
-        .filter_map(|v| g.n(v).idx)
-        .collect();
-    let edge_order = g.edge_iter().filter_map(|(_, e)| e.idx).collect();
+    let r = render_graph(&mut g, attrs, None, &mut ctx)?;
     Ok(DagreLayout {
-        edges: out,
-        paint_order,
-        edge_order,
+        edges: ctx.edges,
+        root: r.root,
     })
 }
 
