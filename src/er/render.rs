@@ -12,6 +12,7 @@ use crate::elk::mermaid::{self, line_hops::apply_elk_line_jumps};
 use crate::elk::{self, base64, points_json, Rect};
 use crate::flowchart::neo::{parse_markdown, Seg};
 use crate::layout::Point;
+use crate::rough;
 use crate::styles::{fill, stylesheet, user_styles, StyleOptions};
 use crate::svg::safe_css_value;
 use crate::text::{
@@ -793,7 +794,22 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
             body.push_str("</foreignObject></g></g>");
             continue;
         }
-        write_entity_box(&mut body, entity, &vars, &node_style, &label_style);
+        let seed = config.hand_drawn_seed();
+        let rough = (seed != 0).then(|| {
+            if look == "handDrawn" {
+                rough::Options::mermaid_node(1.3, seed)
+            } else {
+                rough::Options::mermaid_classic(1.3, seed)
+            }
+        });
+        write_entity_box(
+            &mut body,
+            entity,
+            &vars,
+            &node_style,
+            &label_style,
+            rough.as_ref(),
+        );
         body.push_str("</g>");
     }
     body.push_str("</g></g>");
@@ -1245,15 +1261,16 @@ fn write_label_div(
     );
 }
 
-/// An entity with attributes: Mermaid's `erBox`, its outlines drawn the way
-/// rough.js draws them with no roughness (the control points, random in
-/// Mermaid, are fixed here).
+/// An entity with attributes: Mermaid's `erBox`. With a `handDrawnSeed`,
+/// its outlines come from the rough.js port, as Mermaid draws them; without
+/// one, rough.js draws its control points at random, so they are fixed here.
 fn write_entity_box(
     out: &mut String,
     entity: &EntityBox,
     vars: &ThemeVars,
     node_style: &str,
     label_style: &str,
+    rough: Option<&rough::Options>,
 ) {
     let (w, h) = (entity.width, entity.height);
     let (x, y) = (-w / 2.0, -h / 2.0);
@@ -1265,6 +1282,13 @@ fn write_entity_box(
         }
     };
     let rect = |out: &mut String, x: f64, y: f64, w: f64, h: f64, fill: Option<String>| {
+        if let Some(options) = rough {
+            let mut options = options.clone();
+            options.fill = fill.is_some();
+            let shape = rough::rectangle(x, y, w, h, &options);
+            write_rough_sets(out, &shape, fill.as_deref(), &border, "", &path_style);
+            return;
+        }
         if let Some(fill) = fill {
             let _ = write!(
                 out,
@@ -1393,6 +1417,21 @@ fn write_entity_box(
                 (x2, y2 - T / 2.0),
             ]
         };
+        if let Some(options) = rough {
+            let points: Vec<rough::Point> = pts.iter().map(|&(x, y)| [x, y]).collect();
+            let shape = rough::polygon(&points, options);
+            out.push_str(r#"<g class="divider">"#);
+            write_rough_sets(
+                out,
+                &shape,
+                Some(&main_bkg),
+                &border,
+                r#" fill-rule="evenodd""#,
+                &path_style,
+            );
+            out.push_str("</g>");
+            return;
+        }
         let _ = write!(
             out,
             r#"<g class="divider"><path d="M{} {} L{} {} L{} {} L{} {}" stroke="none" stroke-width="0" fill="{}" fill-rule="evenodd""#,
@@ -1432,6 +1471,50 @@ fn write_entity_box(
         divider(out, tw + nw + kw + x, top, tw + nw + kw + x, h + y);
     }
     divider(out, x, top, w + x, top);
+}
+
+/// The sets of a rough.js shape as `erBox` writes them: the fill (hachure
+/// strokes in the hand-drawn look), then the outline.
+fn write_rough_sets(
+    out: &mut String,
+    shape: &rough::Drawable,
+    fill: Option<&str>,
+    border: &str,
+    fill_extra: &str,
+    path_style: &dyn Fn(&mut String),
+) {
+    for set in &shape.sets {
+        let d = set.to_path();
+        match set.kind {
+            rough::SetKind::FillPath => {
+                let _ = write!(
+                    out,
+                    r#"<path d="{d}" stroke="none" stroke-width="0" fill="{}"{fill_extra}"#,
+                    esc(fill.unwrap_or_default())
+                );
+                path_style(out);
+                out.push_str("></path>");
+            }
+            rough::SetKind::FillSketch => {
+                let _ = write!(
+                    out,
+                    r#"<path d="{d}" stroke="{}" stroke-width="1.5" fill="none" stroke-dasharray="0 0""#,
+                    esc(fill.unwrap_or_default())
+                );
+                path_style(out);
+                out.push_str("></path>");
+            }
+            rough::SetKind::Path => {
+                let _ = write!(
+                    out,
+                    r#"<path d="{d}" stroke="{}" stroke-width="1.3" fill="none" stroke-dasharray="0 0""#,
+                    esc(border)
+                );
+                path_style(out);
+                out.push_str("></path>");
+            }
+        }
+    }
 }
 
 /// A straight line as rough.js draws it with no roughness: two cubic
