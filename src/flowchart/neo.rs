@@ -454,27 +454,27 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
             let mut current = 0.0;
             let mut open = false;
             for (t, s) in line {
+                // Chromium places the text of a run on its layout-unit
+                // grid: a piece spans from its rounded-up start to its
+                // rounded-up end.
+                let at = |end: usize| layout_units(arial_width(&t[..end], font_size(), *s));
+                let (mut start, mut end) = (0.0, 0usize);
                 for (piece, broke) in split_breaks(t) {
-                    let word = piece.strip_suffix(' ');
-                    current += arial_width(word.unwrap_or(piece), font_size(), *s);
-                    open = true;
+                    end += piece.len();
                     if !broke {
                         continue;
                     }
-                    let mut width = layout_units(current);
-                    if word.is_some() {
-                        // Chromium rounds the word up to its layout unit
-                        // and the space after it down.
-                        let space = arial_width(" ", font_size(), *s);
-                        width += (space * 64.0).floor() / 64.0;
-                    }
-                    pieces.push(width);
-                    current = 0.0;
-                    open = false;
+                    let stop = at(end);
+                    pieces.push(current + stop - start);
+                    (current, start, open) = (0.0, stop, false);
+                }
+                if end > 0 && at(end) > start {
+                    current += at(end) - start;
+                    open = true;
                 }
             }
             if open {
-                pieces.push(layout_units(current));
+                pieces.push(current);
             }
             pieces
         })
