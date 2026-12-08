@@ -34,6 +34,8 @@ struct Label {
     size: f64,
     /// Laid out in a fixed-width `display: table` box.
     wrapped: bool,
+    /// Plain text in the div, without the `nodeLabel` span.
+    bare: bool,
     /// With `htmlLabels: false`, the SVG text lines and their `getBBox()`.
     svg: Option<(Vec<Vec<Word>>, Rect32)>,
     /// The SVG text's first row was flattened to one text node.
@@ -61,19 +63,21 @@ impl Label {
         let width = lines
             .iter()
             .map(|l| {
+                // Chromium rounds each text node up to its layout unit.
                 l.1.iter()
-                    .map(|(t, st)| arial_width(t, size, *st))
+                    .map(|(t, st)| layout_units(arial_width(t, size, *st)))
                     .sum::<f64>()
             })
             .fold(0.0, f64::max);
         let html: Vec<_> = lines.iter().map(|l| l.0.as_str()).collect();
         Self {
             html: format!("<p>{}</p>", html.join("<br>")),
-            width: layout_units(width),
+            width,
             height: lines.len() as f64 * size * 1.5,
             runs: lines.into_iter().map(|l| l.1).collect(),
             size,
             wrapped: false,
+            bare: false,
             svg: None,
             flat: false,
         }
@@ -266,7 +270,11 @@ impl EntityBox {
             name.width = name
                 .runs
                 .iter()
-                .map(|l| layout_units(l.iter().map(|(t, st)| arial_width(t, size, *st)).sum()))
+                .map(|l| {
+                    l.iter()
+                        .map(|(t, st)| layout_units(arial_width(t, size, *st)))
+                        .sum()
+                })
                 .fold(0.0, f64::max);
         }
         if !node_html && !entity.attributes.is_empty() {
@@ -285,12 +293,18 @@ impl EntityBox {
                 attr.keys.join(","),
                 attr.comment.clone().unwrap_or_default(),
             ];
-            // Mermaid's generic types (`type~T~`) lose their text on the
-            // way through its `&lt;` workaround.
+            // Mermaid escapes generic types (`type~T~`) as `type&lt;T&gt;`,
+            // sizes the box for that text and then sets the div's
+            // `textContent` back to `type<T>`, which drops its span.
+            let mut raw = raw;
             let row = if node_html {
                 let mut data_type = Label::new(&raw[0], size);
                 if raw[0] != attr.data_type {
-                    data_type.html.clear();
+                    data_type.html = esc_text(&raw[0]);
+                    data_type.bare = true;
+                }
+                if data_type.bare {
+                    raw[0] = raw[0].replace('<', "&lt;").replace('>', "&gt;");
                 }
                 [
                     data_type,
@@ -1565,10 +1579,15 @@ fn write_entity_box(
         let max = calculate_text_width(raw, 16.0) + 100.0;
         let _ = write!(
             out,
-            r#"<div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: {}px; text-align: start;"><span class="nodeLabel">{}</span></div></foreignObject></g>"#,
+            r#"<div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: {}px; text-align: start;">"#,
             js_num(max),
-            label.html()
         );
+        if label.bare {
+            out.push_str(&label.html);
+        } else {
+            let _ = write!(out, r#"<span class="nodeLabel">{}</span>"#, label.html());
+        }
+        out.push_str("</div></foreignObject></g>");
     };
     text(
         out,

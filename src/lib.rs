@@ -33,6 +33,7 @@ mod error;
 pub mod event_modeling;
 pub mod flowchart;
 mod font_metrics;
+mod font_metrics_fallback;
 mod font_metrics_svg;
 pub mod gantt;
 pub mod gitgraph;

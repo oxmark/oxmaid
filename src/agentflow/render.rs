@@ -85,8 +85,19 @@ struct Visible {
 
 pub(crate) fn render(agent: &Agentflow, options: &RenderOptions) -> String {
     let vis = visible_graph(agent);
+    let theme = Theme::resolve(&vis.fc.config, "agentflow");
+    crate::flowchart::neo::with_theme_font(&theme, &vis.fc.config, || {
+        render_themed(agent, &vis, &theme, options)
+    })
+}
+
+fn render_themed(
+    agent: &Agentflow,
+    vis: &Visible,
+    theme: &Theme,
+    options: &RenderOptions,
+) -> String {
     let fc = &vis.fc;
-    let theme = Theme::resolve(&fc.config, "agentflow");
     let id = esc(&options.id_prefix);
     let palette: Vec<String> = match theme.get("borderColorArray") {
         V::Arr(a) => a.iter().map(V::to_js_string).collect(),
@@ -143,7 +154,7 @@ pub(crate) fn render(agent: &Agentflow, options: &RenderOptions) -> String {
             if vis.collapsed[i] {
                 collapsed_shape(label, style, &flow_stroke)
             } else if vis.kinds[i] == Some(NodeKind::Refdoc) {
-                refdoc_shape(label, style, &theme)
+                refdoc_shape(label, style, theme)
             } else {
                 let mut s = shape(fc.nodes[i].shape, label, style);
                 // `getBBox` answers in single precision.
@@ -199,7 +210,7 @@ pub(crate) fn render(agent: &Agentflow, options: &RenderOptions) -> String {
         .collect();
     let laid = elk_layout(
         agent,
-        &vis,
+        vis,
         &shapes,
         &outlines,
         &extents,
@@ -265,7 +276,7 @@ pub(crate) fn render(agent: &Agentflow, options: &RenderOptions) -> String {
     flowchart::finish_svg_header(&mut out, fc, &id);
     out.push_str("<style>");
     // Escaped like the browser serializes SVG `<style>` text.
-    crate::dom::escape_text(&stylesheet(fc, &theme, options), &mut out);
+    crate::dom::escape_text(&stylesheet(fc, theme, options), &mut out);
     out.push_str("</style><g>");
     out.push_str(
         &MARKERS

@@ -139,9 +139,9 @@ erDiagram
     assert!(!svg.contains("<script"));
     assert!(svg.contains("<p>&lt;svg onload=alert(1)&gt;</p>"));
     assert!(!svg.contains("<svg onload"));
-    // Mermaid drops the text of generic types on the way through its
-    // `&lt;` workaround.
-    assert!(!svg.contains("list&lt;String&gt;"));
+    // Mermaid's `&lt;` workaround leaves a generic type as plain text in
+    // the div, without its span.
+    assert!(svg.contains(r#"text-align: start;">list&lt;String&gt;</div>"#));
     assert!(svg.contains("<p>points at &amp; names</p>"));
     assert!(svg.contains(r#"marker-end="url(#model&quot;er_er-zeroOrOneEnd)""#));
     assert!(!svg.contains("url(bad)"));

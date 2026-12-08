@@ -542,13 +542,14 @@ fn label(text: &str, style: FontStyle, font_size: f64, line_height: f64) -> Labe
                 Seg::Text(t, s) => {
                     escape_text(&t, &mut html);
                     let s = if s == FontStyle::Regular { style } else { s };
-                    w += arial_width(&t, font_size, s);
+                    // Chromium rounds each text node up to its layout unit.
+                    w += layout_units(arial_width(&t, font_size, s));
                 }
                 Seg::Tag(t) => html.push_str(&t),
                 Seg::Break => html.push_str("<br>"),
             }
         }
-        width = width.max(layout_units(w));
+        width = width.max(w);
         lines += 1;
     }
     Label {
@@ -560,8 +561,15 @@ fn label(text: &str, style: FontStyle, font_size: f64, line_height: f64) -> Labe
     }
 }
 
+thread_local! {
+    /// The theme's `fontSize`, which HTML labels inherit, set for the
+    /// duration of a render.
+    static THEME_FONT_SIZE: std::cell::Cell<f64> = const { std::cell::Cell::new(FONT_SIZE) };
+}
+
 fn text_label(text: &str, style: FontStyle) -> Label {
-    label(text, style, FONT_SIZE, LINE_HEIGHT)
+    let size = THEME_FONT_SIZE.with(std::cell::Cell::get);
+    label(text, style, size, size * 1.5)
 }
 
 /// Mermaid's `calculateTextWidth` with the configuration's font: the larger
@@ -2270,11 +2278,26 @@ fn geometry_place(
 // Diagram
 
 pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
-    let id = esc(&o.id_prefix);
     let theme = Theme::resolve(&d.config, "class");
+    let size = theme
+        .s("fontSize")
+        .trim()
+        .trim_end_matches("px")
+        .parse::<f64>()
+        .ok()
+        .filter(|s| s.is_finite() && *s > 0.0)
+        .unwrap_or(FONT_SIZE);
+    let previous = THEME_FONT_SIZE.with(|f| f.replace(size));
+    let out = render_themed(d, o, &theme);
+    THEME_FONT_SIZE.with(|f| f.set(previous));
+    out
+}
+
+fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
+    let id = esc(&o.id_prefix);
     let look = d.config.look.clone().unwrap_or_else(|| "neo".into());
     let look = look.as_str();
-    let ctx = Ctx::new(&theme, look, d.config.hand_drawn_seed());
+    let ctx = Ctx::new(theme, look, d.config.hand_drawn_seed());
     let elk_layout = !matches!(
         d.config.layout.as_deref(),
         Some("dagre" | "dagre-wrapper" | "dagre-d3")
@@ -2648,14 +2671,14 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
     out.push_str("<style>");
     let svg_id = format!("#{id}");
     let style_options = StyleOptions {
-        theme: &theme,
+        theme,
         look,
         svg_id: &svg_id,
     };
     let user = format!("{}{}", user_styles(&d.config), class_css(d, edge_html));
     let css = stylesheet(
         &style_options,
-        &diagram_css(&theme, &style_options, look),
+        &diagram_css(theme, &style_options, look),
         &user,
     );
     escape_text(&css, &mut out);
@@ -2927,8 +2950,8 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
     let mut node_svg = vec![String::new(); placed.nodes.len()];
     for (i, (c, b)) in d.classes.iter().zip(&boxes).enumerate() {
         let out = &mut node_svg[i];
-        let slots = palette(&theme, "borderColorArray").len();
-        let color = color_theme(&theme).then(|| i % slots);
+        let slots = palette(theme, "borderColorArray").len();
+        let color = color_theme(theme).then(|| i % slots);
         write_class(
             out,
             &id,

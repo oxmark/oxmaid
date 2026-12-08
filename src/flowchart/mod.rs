@@ -92,11 +92,12 @@ pub(crate) fn write_link_styles(out: &mut String, chart: &Flowchart, edge: &Edge
 pub(crate) fn finish_svg_header(out: &mut String, fc: &Flowchart, id: &str) {
     let title = fc.acc_title.as_deref().filter(|t| !t.is_empty());
     let desc = fc.acc_descr.as_deref().filter(|t| !t.is_empty());
-    if title.is_some() {
-        let _ = write!(out, r#" aria-labelledby="chart-title-{id}""#);
-    }
+    // `addSVGa11yTitleDescription` sets the description first.
     if desc.is_some() {
         let _ = write!(out, r#" aria-describedby="chart-desc-{id}""#);
+    }
+    if title.is_some() {
+        let _ = write!(out, r#" aria-labelledby="chart-title-{id}""#);
     }
     out.push('>');
     if let Some(t) = title {
