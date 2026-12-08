@@ -6,7 +6,8 @@
 
 mod js;
 
-use std::sync::OnceLock;
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock, PoisonError};
 
 use crate::config::{DiagramConfig, Value};
 pub(crate) use js::V;
@@ -171,6 +172,9 @@ impl Theme {
             })
             .is_some_and(|v| !matches!(v, Value::Null) && v.as_str() != Some(""));
         if has_directive_theme || name != "default" {
+            if overrides.is_none() {
+                return builtin_theme(&name);
+            }
             return Theme::compute(&name, overrides.as_ref()).expect("known theme");
         }
         let mut theme = default_theme().clone();
@@ -182,6 +186,26 @@ impl Theme {
         }
         theme
     }
+}
+
+/// A built-in theme without overrides, computed once per process: running
+/// its program takes about as long as laying out a small diagram.
+fn builtin_theme(name: &str) -> Theme {
+    static THEMES: OnceLock<Mutex<HashMap<String, Theme>>> = OnceLock::new();
+    let themes = THEMES.get_or_init(Default::default);
+    if let Some(theme) = themes
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .get(name)
+    {
+        return theme.clone();
+    }
+    let theme = Theme::compute(name, None).expect("known theme");
+    themes
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .insert(name.to_owned(), theme.clone());
+    theme
 }
 
 fn default_theme() -> &'static Theme {

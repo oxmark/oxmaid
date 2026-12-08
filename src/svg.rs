@@ -62,8 +62,9 @@ fn shortest_ties_even(v: f64) -> String {
         .filter(u8::is_ascii_digit)
         .skip_while(|&b| b == b'0')
         .count();
-    // Two candidates can both round-trip only at 16 or 17 digits.
-    if digits < 16 {
+    // Two candidates can both round-trip only at 16 or 17 digits, and only
+    // when `v` lies exactly halfway between them.
+    if digits < 16 || !may_be_tie(v, decimals(&s)) {
         return s;
     }
     let exact = format!("{:.*e}", digits - 1, v);
@@ -91,6 +92,33 @@ fn shortest_ties_even(v: f64) -> String {
     } else {
         s
     }
+}
+
+/// The number of digits after the decimal point of a plain spelling.
+pub(crate) fn decimals(s: &str) -> usize {
+    s.find('.').map_or(0, |dot| s.len() - dot - 1)
+}
+
+/// Whether `v` can lie exactly halfway between two numbers with `decimals`
+/// decimals, that is whether `v * 10^(decimals + 1)` is an integer. With
+/// `v = m * 2^e` (`m` odd), that integer is `m * 5^(decimals + 1) *
+/// 2^(e + decimals + 1)`, so it needs `e + decimals + 1 >= 0`. This is how
+/// the exact (and slow) decimal expansion is skipped for almost every
+/// number: a value with a full 53-bit mantissa never qualifies.
+pub(crate) fn may_be_tie(v: f64, decimals: usize) -> bool {
+    let bits = v.to_bits();
+    let biased = ((bits >> 52) & 0x7ff) as i64;
+    let fraction = bits & ((1 << 52) - 1);
+    let (mantissa, exp) = if biased == 0 {
+        (fraction, -1074)
+    } else {
+        (fraction | (1 << 52), biased - 1075)
+    };
+    if mantissa == 0 {
+        return true;
+    }
+    let exp = exp + i64::from(mantissa.trailing_zeros());
+    exp + decimals as i64 + 1 >= 0
 }
 
 /// Formats a number with at most two decimals and no trailing zeros.
