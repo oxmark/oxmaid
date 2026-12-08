@@ -1511,7 +1511,7 @@ fn elk_geometry(
 }
 
 /// d3's `line().curve(curveBasis)` (path numbers rounded to 3 digits).
-fn d3_basis(points: &[Point]) -> String {
+pub(crate) fn d3_basis(points: &[Point]) -> String {
     let r = |v: f64| {
         let k = v * 1000.0;
         let f = k.floor();
@@ -1571,7 +1571,7 @@ fn d3_basis(points: &[Point]) -> String {
 }
 
 /// `utils.isLabelCoordinateInPath`.
-fn label_coordinate_in_path(p: Point, d: &str) -> bool {
+pub(crate) fn label_coordinate_in_path(p: Point, d: &str) -> bool {
     use crate::dagre::mermaid::js_round;
     let mut sanitized = String::with_capacity(d.len());
     let b = d.as_bytes();
@@ -1602,7 +1602,7 @@ fn label_coordinate_in_path(p: Point, d: &str) -> bool {
 }
 
 /// `fixCorners`.
-fn fix_corners(points: &[Point]) -> Vec<Point> {
+pub(crate) fn fix_corners(points: &[Point]) -> Vec<Point> {
     let mut corners = Vec::new();
     for i in 1..points.len().saturating_sub(1) {
         let (prev, cur, next) = (points[i - 1], points[i], points[i + 1]);

@@ -909,7 +909,12 @@ pub(crate) fn calc_label_position(points: &[Point]) -> Option<Point> {
         total += prev.map_or(0.0, |q| distance(p, q));
         prev = Some(p);
     }
-    let mut remaining = total / 2.0;
+    calculate_point(points, total / 2.0)
+}
+
+/// `calculatePoint`: the point `d` along the polyline.
+pub(crate) fn calculate_point(points: &[Point], d: f64) -> Option<Point> {
+    let mut remaining = d;
     let mut prev: Option<Point> = None;
     for &p in points {
         if let Some(q) = prev {
