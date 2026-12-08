@@ -425,11 +425,16 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
     };
     // On one line (`white-space: nowrap`), spaces collapse and those at the
     // ends of a line go away, even next to an empty icon.
+    // Chromium rounds each text node up to its layout unit.
     let natural = lines
         .iter()
-        .map(|l| run_width(&collapse_spaces(l)))
+        .map(|l| {
+            collapse_spaces(l)
+                .iter()
+                .map(|r| layout_units(run_width(std::slice::from_ref(r))))
+                .sum::<f64>()
+        })
         .fold(0.0, f64::max);
-    let natural = layout_units(natural);
     if natural <= wrap {
         return Label {
             html,
@@ -541,22 +546,23 @@ fn split_breaks(t: &str) -> impl Iterator<Item = (&str, bool)> {
 /// lays them out.
 fn collapse_spaces(line: &[(String, FontStyle)]) -> Vec<(String, FontStyle)> {
     let mut out: Vec<(String, FontStyle)> = Vec::new();
-    let mut pending: Option<FontStyle> = None;
+    // The run a collapsed space comes from.
+    let mut pending: Option<usize> = None;
     let mut started = false;
-    for (t, s) in line {
+    for (k, (t, s)) in line.iter().enumerate() {
         let mut buf = String::new();
         for c in t.chars() {
             if c == ' ' {
                 if started && pending.is_none() {
-                    pending = Some(*s);
+                    pending = Some(k);
                 }
                 continue;
             }
-            if let Some(ps) = pending.take() {
-                if ps == *s {
-                    buf.push(' ');
-                } else {
-                    out.push((" ".into(), ps));
+            if let Some(from) = pending.take() {
+                // The space stays in the text node it came from.
+                match out.last_mut() {
+                    Some(last) if from != k => last.0.push(' '),
+                    _ => buf.push(' '),
                 }
             }
             started = true;

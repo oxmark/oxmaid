@@ -57,15 +57,16 @@ impl Label {
         let width = lines
             .iter()
             .map(|l| {
+                // Chromium rounds each text node up to its layout unit.
                 l.1.iter()
-                    .map(|(t, st)| arial_width(t, size, *st))
+                    .map(|(t, st)| layout_units(arial_width(t, size, *st)))
                     .sum::<f64>()
             })
             .fold(0.0, f64::max);
         let html: Vec<_> = lines.iter().map(|l| l.0.as_str()).collect();
         Self {
             html: format!("<p>{}</p>", html.join("<br>")),
-            width: layout_units(width),
+            width,
             height: lines.len() as f64 * size * 1.5,
             runs: lines.into_iter().map(|l| l.1).collect(),
             size,
@@ -240,7 +241,11 @@ impl EntityBox {
             name.width = name
                 .runs
                 .iter()
-                .map(|l| layout_units(l.iter().map(|(t, st)| arial_width(t, size, *st)).sum()))
+                .map(|l| {
+                    l.iter()
+                        .map(|(t, st)| layout_units(arial_width(t, size, *st)))
+                        .sum()
+                })
                 .fold(0.0, f64::max);
         }
         let mut columns = [pad; 4];

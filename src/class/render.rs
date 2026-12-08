@@ -542,13 +542,14 @@ fn label(text: &str, style: FontStyle, font_size: f64, line_height: f64) -> Labe
                 Seg::Text(t, s) => {
                     escape_text(&t, &mut html);
                     let s = if s == FontStyle::Regular { style } else { s };
-                    w += arial_width(&t, font_size, s);
+                    // Chromium rounds each text node up to its layout unit.
+                    w += layout_units(arial_width(&t, font_size, s));
                 }
                 Seg::Tag(t) => html.push_str(&t),
                 Seg::Break => html.push_str("<br>"),
             }
         }
-        width = width.max(layout_units(w));
+        width = width.max(w);
         lines += 1;
     }
     Label {
