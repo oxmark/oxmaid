@@ -45,9 +45,9 @@ b88da9ea9499349d	49079	3ca36afd25f5e0ae	ok
 >>> ---\ndescription: >-\n  Two distinct relationships between the same pair of entities under the\n  handDrawn look.\nconfig:\n  look: handDrawn\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n    CUSTOMER ||--|{ ADDRESS : "invoiced at"\n    CUSTOMER ||--|{ ADDRESS : "receives goods at"\n
 204bdbd3416af4c2	63946	c9ca16c2a2623371	gap
 >>> ---\ndescription: >-\n  Unicode/emoji and markdown emphasis in an entity alias, attribute types, and a\n  relationship label.\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n      person[😀] {\n          string *first*Name\n          string _**last**Name_\n      }\n      a["*Customer Account*"] {\n          **string** ema*i*l\n      }\n      person ||--o| a : __hẽ😀__\n
-ff328c072dcff942	24690	9e9140967276cf7e	gap
+ff328c072dcff942	24690	9e9140967276cf7e	ok
 >>> ---\ndescription: >-\n  Unicode/emoji and markdown emphasis in an entity alias, attribute types, and a\n  relationship label under the elk layout.\nconfig:\n  layout: elk\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n      person[😀] {\n          string *first*Name\n          string _**last**Name_\n      }\n      a["*Customer Account*"] {\n          **string** ema*i*l\n      }\n      person ||--o| a : __hẽ😀__\n
-ff328c072dcff942	24690	9e9140967276cf7e	gap
+ff328c072dcff942	24690	9e9140967276cf7e	ok
 >>> ---\ndescription: >-\n  Unicode/emoji and markdown emphasis in an entity alias, attribute types, and a\n  relationship label under the handDrawn look.\nconfig:\n  look: handDrawn\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n      person[😀] {\n          string *first*Name\n          string _**last**Name_\n      }\n      a["*Customer Account*"] {\n          **string** ema*i*l\n      }\n      person ||--o| a : __hẽ😀__\n
 296c569349539127	183272	7f1df65b2080e7c0	gap
 >>> ---\ndescription: >-\n  Unicode/emoji and markdown emphasis in an entity alias, attribute types, and a\n  relationship label, with htmlLabels disabled.\nconfig:\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n      person[😀] {\n          string *first*Name\n          string _**last**Name_\n      }\n      a["*Customer Account*"] {\n          **string** ema*i*l\n      }\n      person ||--o| a : __hẽ😀__\n
