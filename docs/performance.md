@@ -93,17 +93,18 @@ cargo run --release --example timing -- examples/diagrams/*.mmd
 ```
 
 Linux x86_64 cloud container (4 vCPU Xeon @ 2.30 GHz), Rust 1.97.0,
-Playwright Chromium, measured on 2026-12-03:
+Playwright Chromium, measured on 2026-12-08 at `075ab00`, two alternated
+sessions averaged. The "before" column is `7ba9553`, the revision before #73:
 
-| Diagram | oxmaid | Mermaid in Chromium | Ratio |
-| --- | ---: | ---: | ---: |
-| `basic.mmd` (flowchart) | 1.04 ms | 39.6 ms | 38× |
-| `class.mmd` | 1.20 ms | 74.3 ms | 62× |
-| `links.mmd` (flowchart) | 1.37 ms | 57.2 ms | 42× |
-| `nested.mmd` (flowchart) | 1.18 ms | 41.1 ms | 35× |
-| `sequence.mmd` | 0.79 ms | 18.1 ms | 23× |
-| `shapes.mmd` (flowchart) | 1.17 ms | 57.5 ms | 49× |
-| `subgraphs.mmd` (flowchart) | 1.29 ms | 44.8 ms | 35× |
+| Diagram | oxmaid before | oxmaid | Mermaid in Chromium | Ratio |
+| --- | ---: | ---: | ---: | ---: |
+| `basic.mmd` (flowchart) | 1.06 ms | 0.71 ms | 37.8 ms | 53× |
+| `class.mmd` | 1.41 ms | 1.01 ms | 66.8 ms | 66× |
+| `links.mmd` (flowchart) | 1.37 ms | 1.07 ms | 50.3 ms | 47× |
+| `nested.mmd` (flowchart) | 1.18 ms | 0.84 ms | 38.0 ms | 45× |
+| `sequence.mmd` | 0.76 ms | 0.36 ms | 15.9 ms | 45× |
+| `shapes.mmd` (flowchart) | 1.28 ms | 0.96 ms | 49.5 ms | 52× |
+| `subgraphs.mmd` (flowchart) | 1.30 ms | 0.95 ms | 38.4 ms | 40× |
 
 Mermaid measures text and lays out through the browser's DOM; oxmaid does
 both natively, which is where most of the difference comes from. The output
@@ -154,3 +155,26 @@ Wall clock, best of two runs of three passes, Linux x86_64, 4 vCPU:
 
 Every fixture whose output is deterministic (2,068 of 2,077; the others
 draw with an unseeded rough.js) renders to the same bytes before and after.
+
+## Before and after the 2026-12-08 optimizations
+
+The day's only performance pull request here is #73. Two measurements,
+both alternating the builds of `7ba9553` (before) and `075ab00` (after):
+
+- `examples/timing.rs` on `examples/diagrams/*.mmd`, run in a worktree of
+  each revision (table in [Comparison with Mermaid](#comparison-with-mermaid)).
+- oxmark's `scripts/stack_comparison` driver, which renders every `>>> `
+  source of `tests/fixtures/svg` (2,077 diagrams of all types) in one pass
+  and compares the total SVG size: 3161.9 ms before, 1647.9 ms after (×1.92), same
+  size. The method and command are in oxmark's `docs/performance.md`
+  ("Whole-stack comparison").
+
+```sh
+git worktree add --detach ../oxmaid-before 7ba9553
+(cd ../oxmaid-before && cargo run --release --example timing -- examples/diagrams/*.mmd)
+cargo run --release --example timing -- examples/diagrams/*.mmd
+```
+
+Nine fixtures draw with rough.js without a seed, so their SVG changes from
+one run to the next in both revisions; compare output hashes over several
+runs before calling a difference a regression.
