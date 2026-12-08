@@ -2297,7 +2297,7 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
     let id = esc(&o.id_prefix);
     let look = d.config.look.clone().unwrap_or_else(|| "neo".into());
     let look = look.as_str();
-    let ctx = Ctx::new(&theme, look, d.config.hand_drawn_seed());
+    let ctx = Ctx::new(theme, look, d.config.hand_drawn_seed());
     let elk_layout = !matches!(
         d.config.layout.as_deref(),
         Some("dagre" | "dagre-wrapper" | "dagre-d3")
@@ -2671,14 +2671,14 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
     out.push_str("<style>");
     let svg_id = format!("#{id}");
     let style_options = StyleOptions {
-        theme: &theme,
+        theme,
         look,
         svg_id: &svg_id,
     };
     let user = format!("{}{}", user_styles(&d.config), class_css(d, edge_html));
     let css = stylesheet(
         &style_options,
-        &diagram_css(&theme, &style_options, look),
+        &diagram_css(theme, &style_options, look),
         &user,
     );
     escape_text(&css, &mut out);
@@ -2950,8 +2950,8 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
     let mut node_svg = vec![String::new(); placed.nodes.len()];
     for (i, (c, b)) in d.classes.iter().zip(&boxes).enumerate() {
         let out = &mut node_svg[i];
-        let slots = palette(&theme, "borderColorArray").len();
-        let color = color_theme(&theme).then(|| i % slots);
+        let slots = palette(theme, "borderColorArray").len();
+        let color = color_theme(theme).then(|| i % slots);
         write_class(
             out,
             &id,

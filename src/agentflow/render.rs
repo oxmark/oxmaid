@@ -154,7 +154,7 @@ fn render_themed(
             if vis.collapsed[i] {
                 collapsed_shape(label, style, &flow_stroke)
             } else if vis.kinds[i] == Some(NodeKind::Refdoc) {
-                refdoc_shape(label, style, &theme)
+                refdoc_shape(label, style, theme)
             } else {
                 let mut s = shape(fc.nodes[i].shape, label, style);
                 // `getBBox` answers in single precision.
@@ -210,7 +210,7 @@ fn render_themed(
         .collect();
     let laid = elk_layout(
         agent,
-        &vis,
+        vis,
         &shapes,
         &outlines,
         &extents,
@@ -276,7 +276,7 @@ fn render_themed(
     flowchart::finish_svg_header(&mut out, fc, &id);
     out.push_str("<style>");
     // Escaped like the browser serializes SVG `<style>` text.
-    crate::dom::escape_text(&stylesheet(fc, &theme, options), &mut out);
+    crate::dom::escape_text(&stylesheet(fc, theme, options), &mut out);
     out.push_str("</style><g>");
     out.push_str(
         &MARKERS
