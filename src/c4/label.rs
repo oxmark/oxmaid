@@ -12,13 +12,13 @@ use crate::font_metrics as m;
 use crate::font_metrics_svg as s;
 
 /// Rounds to the nearest `f32`, as Chromium stores geometry.
-pub(super) fn f32r(v: f64) -> f64 {
+pub(crate) fn f32r(v: f64) -> f64 {
     v as f32 as f64
 }
 
 /// A number written to an attribute (as JavaScript spells it) and read back
 /// by Blink's SVG number parser, which accumulates the digits in `float`.
-pub(super) fn attr32(v: f64) -> f64 {
+pub(crate) fn attr32(v: f64) -> f64 {
     f64::from(parse_f32(&crate::dom::js_num(v)))
 }
 
@@ -66,7 +66,7 @@ fn parse_f32(s: &str) -> f32 {
 
 /// A `float` rectangle, as `getBBox()` returns it.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub(super) struct Rect32 {
+pub(crate) struct Rect32 {
     pub x: f64,
     pub y: f64,
     pub w: f64,
