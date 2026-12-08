@@ -16,7 +16,6 @@ use crate::elk::base64;
 use crate::layout::Point;
 use crate::options::RenderOptions;
 use crate::svg::esc;
-use crate::text::arial_bbox_width;
 use crate::theme::Theme;
 use std::collections::HashMap;
 use std::fmt::Write;
@@ -667,7 +666,12 @@ fn svg_text(text: &str) -> (String, f64, f64) {
         }
         out.push_str("</tspan>");
         if !line.trim().is_empty() {
-            width = width.max(arial_bbox_width(line, 14.0));
+            let words: Vec<crate::text::svg_label::Word> = line
+                .split(' ')
+                .filter(|w| !w.is_empty())
+                .map(|w| (w.to_string(), crate::text::FontStyle::Regular))
+                .collect();
+            width = width.max(crate::text::svg_label::bbox(&[words], 14.0, false, false).w);
             height = SVG_LINE_HEIGHT + i as f64 * 15.4;
         }
     }

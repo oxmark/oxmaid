@@ -11,7 +11,7 @@
 
 use super::{Arrow, EdgeEnd, Flowchart, LabelType, Node, NodeShape, Stroke};
 use crate::browser_math::BrowserMath;
-use crate::c4::label::{f32r, Rect32};
+use crate::c4::label::Rect32;
 use crate::elk::{
     self, base64, basis_path, dist, js, points_json, pull, rounded_length, rounded_path, End,
     GCluster, GEdge, GNode, Geometry, Graph, Rect, Spacing,
@@ -419,41 +419,6 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
     }
 }
 
-/// `markdownToLines`: `marked`'s paragraphs as lines of styled words.
-fn markdown_lines(text: &str) -> Vec<Vec<Word>> {
-    // `preprocessMarkdown`: blank lines collapse.
-    let mut t = text.replace("<br/>", "\n");
-    while t.contains("\n\n") {
-        t = t.replace("\n\n", "\n");
-    }
-    let t = t.trim_matches('\n');
-    // A bullet list is not a paragraph: its source is one word.
-    if ["- ", "* ", "+ "].iter().any(|m| t.starts_with(m)) {
-        return vec![vec![(t.trim_end().to_string(), FontStyle::Regular)]];
-    }
-    let mut lines: Vec<Vec<Word>> = vec![Vec::new()];
-    for seg in parse_markdown(t) {
-        match seg {
-            Seg::Text(t, style) => {
-                for (k, part) in t.split('\n').enumerate() {
-                    if k > 0 {
-                        lines.push(Vec::new());
-                    }
-                    let line = lines.last_mut().expect("at least one line");
-                    line.extend(
-                        part.split(' ')
-                            .filter(|w| !w.is_empty())
-                            .map(|w| (w.to_string(), style)),
-                    );
-                }
-            }
-            Seg::Tag(_) => {}
-            Seg::Break => lines.push(Vec::new()),
-        }
-    }
-    lines
-}
-
 /// Lays a label out as SVG text (`createText` with `useHtmlLabels` off),
 /// wrapped at `wrap`. `middle` centers the lines on the origin; with
 /// `background`, the size is the padded background's (link labels).
@@ -465,25 +430,10 @@ pub(crate) fn build_svg_label(
     background: bool,
 ) -> Label {
     let markdown = ty == LabelType::Markdown;
-    let text = br_to_break(text);
-    let lines = if markdown {
-        markdown_lines(&text)
-    } else {
-        svg_label::non_markdown_lines(&crate::purify::sanitize(&text))
-    };
     let mono = MONOSPACE.with(std::cell::Cell::get);
-    let lines = svg_label::wrap(lines, wrap, FONT_SIZE, mono);
-    let bbox = svg_label::bbox(&lines, FONT_SIZE, mono, middle);
+    let (lines, bbox) = svg_label::layout(text, markdown, wrap, FONT_SIZE, mono, middle);
     let (width, height) = if background && !text.is_empty() {
-        // `getBBox()` of the group: its background, 2px around the text,
-        // in single precision (rounded toward zero, as Chromium reports).
-        // Measured: a background reaching above the text's origin loses
-        // the half unit its height would round up.
-        if bbox.y - 2.0 < 0.0 {
-            (f32_down(bbox.w + 4.0), f32_down(bbox.h + 4.0))
-        } else {
-            (f32r(bbox.w + 4.0), f32r(bbox.h + 4.0))
-        }
+        svg_label::background_size(&bbox)
     } else {
         (bbox.w, bbox.h)
     };
@@ -497,57 +447,15 @@ pub(crate) fn build_svg_label(
     }
 }
 
-/// `v` in single precision, rounded toward zero.
-fn f32_down(v: f64) -> f64 {
-    let f = v as f32;
-    let d = f64::from(f);
-    if d.abs() > v.abs() {
-        f64::from(f32::from_bits(f.to_bits() - 1))
-    } else {
-        d
-    }
-}
-
-/// `text.replace(/<br\s*\/?>/g, "<br/>")`.
-fn br_to_break(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(i) = rest.find("<br") {
-        out.push_str(&rest[..i]);
-        let after = &rest[i + 3..];
-        let ws = after.len() - after.trim_start().len();
-        let mut tail = &after[ws..];
-        tail = tail.strip_prefix('/').unwrap_or(tail);
-        if let Some(t) = tail.strip_prefix('>') {
-            out.push_str("<br/>");
-            rest = t;
-        } else {
-            out.push_str("<br");
-            rest = after;
-        }
-    }
-    out.push_str(rest);
-    out
-}
-
 /// The `<g>` `createFormattedText` builds: the background rectangle and
 /// the `<text>`. `rect` is the background's attributes after `style`.
-fn svg_text_group(t: &SvgText, middle: bool, rect: &str, text_style: &str) -> String {
-    format!(
-        r#"<g><rect class="background"{rect}></rect><text y="-10.1"{} style="{}">{}</text></g>"#,
-        if middle {
-            r#" text-anchor="middle""#
-        } else {
-            ""
-        },
-        esc(text_style),
-        svg_label::tspans(&t.lines, middle, "row")
-    )
+pub(crate) fn svg_text_group(t: &SvgText, middle: bool, rect: &str, text_style: &str) -> String {
+    svg_label::group(&t.lines, middle, rect, text_style, "")
 }
 
 /// The node label style `createText` puts on the `<text>`: strokes and
 /// fills dropped, `color` renamed `fill`.
-fn node_text_style(style: &str) -> String {
+pub(crate) fn node_text_style(style: &str) -> String {
     let style = if style.contains("stroke:") {
         style.replacen("stroke:", "lineColor:", 1)
     } else {

@@ -336,8 +336,37 @@ fn decode(text: &str) -> String {
 /// The `<tspan>` rows; `middle` adds `text-anchor="middle"` to each row,
 /// `class` is the rows' extra class (`row` or `title-row`).
 pub(crate) fn tspans(lines: &[Vec<Word>], middle: bool, class: &str) -> String {
+    tspans_with(lines, middle, class, false)
+}
+
+/// `tspans`, with the first row's words flattened into one text node, as
+/// setting its `textContent` leaves it (ER's `addText` for `&lt;`).
+pub(crate) fn flat_tspans(lines: &[Vec<Word>], class: &str) -> String {
+    tspans_with(lines, false, class, true)
+}
+
+fn tspans_with(lines: &[Vec<Word>], middle: bool, class: &str, flat: bool) -> String {
     let mut out = String::new();
     for (n, words) in lines.iter().enumerate() {
+        if flat && n == 0 {
+            let shown: String = words
+                .iter()
+                .enumerate()
+                .map(|(i, (w, _))| {
+                    if i == 0 {
+                        decode(w)
+                    } else {
+                        format!(" {}", decode(w))
+                    }
+                })
+                .collect();
+            out.push_str(&format!(
+                r#"<tspan class="text-outer-tspan {class}" x="0" y="-0.1em" dy="1.1em">"#
+            ));
+            crate::dom::escape_text(&shown, &mut out);
+            out.push_str("</tspan>");
+            continue;
+        }
         out.push_str(&format!(
             r#"<tspan class="text-outer-tspan {class}" x="0" y="{}em" dy="1.1em""#,
             crate::dom::js_num(n as f64 * LINE_HEIGHT - 0.1)
@@ -371,4 +400,128 @@ pub(crate) fn tspans(lines: &[Vec<Word>], middle: bool, class: &str) -> String {
         out.push_str("</tspan>");
     }
     out
+}
+
+/// `markdownToLines`: `marked`'s paragraphs as lines of styled words.
+pub(crate) fn markdown_lines(text: &str) -> Vec<Vec<Word>> {
+    // `preprocessMarkdown`: blank lines collapse.
+    let mut t = text.replace("<br/>", "\n");
+    while t.contains("\n\n") {
+        t = t.replace("\n\n", "\n");
+    }
+    let t = t.trim_matches('\n');
+    // A bullet list is not a paragraph: its source is one word.
+    if ["- ", "* ", "+ "].iter().any(|m| t.starts_with(m)) {
+        return vec![vec![(t.trim_end().to_string(), FontStyle::Regular)]];
+    }
+    let mut lines: Vec<Vec<Word>> = vec![Vec::new()];
+    for seg in crate::flowchart::neo::parse_markdown(t) {
+        match seg {
+            crate::flowchart::neo::Seg::Text(t, style) => {
+                for (k, part) in t.split('\n').enumerate() {
+                    if k > 0 {
+                        lines.push(Vec::new());
+                    }
+                    let line = lines.last_mut().expect("at least one line");
+                    line.extend(
+                        part.split(' ')
+                            .filter(|w| !w.is_empty())
+                            .map(|w| (w.to_string(), style)),
+                    );
+                }
+            }
+            crate::flowchart::neo::Seg::Tag(_) => {}
+            crate::flowchart::neo::Seg::Break => lines.push(Vec::new()),
+        }
+    }
+    lines
+}
+
+/// `v` in single precision, rounded toward zero.
+fn f32_down(v: f64) -> f64 {
+    let f = v as f32;
+    let d = f64::from(f);
+    if d.abs() > v.abs() {
+        f64::from(f32::from_bits(f.to_bits() - 1))
+    } else {
+        d
+    }
+}
+
+/// The size `getBBox()` gives the group of a label drawn with its
+/// background, 2px around the text: single precision, and a background
+/// reaching above the text's origin loses the half unit its height would
+/// round up (measured).
+pub(crate) fn background_size(bbox: &Rect32) -> (f64, f64) {
+    if bbox.y - 2.0 < 0.0 {
+        (f32_down(bbox.w + 4.0), f32_down(bbox.h + 4.0))
+    } else {
+        (f32r(bbox.w + 4.0), f32r(bbox.h + 4.0))
+    }
+}
+
+/// `text.replace(/<br\s*\/?>/g, "<br/>")`.
+fn br_to_break(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = rest.find("<br") {
+        out.push_str(&rest[..i]);
+        let after = &rest[i + 3..];
+        let ws = after.len() - after.trim_start().len();
+        let mut tail = &after[ws..];
+        tail = tail.strip_prefix('/').unwrap_or(tail);
+        if let Some(t) = tail.strip_prefix('>') {
+            out.push_str("<br/>");
+            rest = t;
+        } else {
+            out.push_str("<br");
+            rest = after;
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// `createText` with `useHtmlLabels` off: the lines of `text` (Markdown
+/// or plain), wrapped at `wrap`, and the `<text>`'s `getBBox()`.
+pub(crate) fn layout(
+    text: &str,
+    markdown: bool,
+    wrap: f64,
+    size: f64,
+    mono: bool,
+    middle: bool,
+) -> (Vec<Vec<Word>>, Rect32) {
+    let text = br_to_break(text);
+    let lines = if markdown {
+        markdown_lines(&text)
+    } else {
+        non_markdown_lines(&crate::purify::sanitize(&text))
+    };
+    let lines = self::wrap(lines, wrap, size, mono);
+    let bbox = bbox(&lines, size, mono, middle);
+    (lines, bbox)
+}
+
+/// The `<g>` `createFormattedText` builds: the background rectangle (`rect`
+/// is its attributes after the class) and the `<text>`, with `text_attrs`
+/// after its `style`.
+pub(crate) fn group(
+    lines: &[Vec<Word>],
+    middle: bool,
+    rect: &str,
+    text_style: &str,
+    text_attrs: &str,
+) -> String {
+    let mut style = String::new();
+    crate::dom::escape_attr(text_style, &mut style);
+    format!(
+        r#"<g><rect class="background"{rect}></rect><text y="-10.1"{} style="{style}"{text_attrs}>{}</text></g>"#,
+        if middle {
+            r#" text-anchor="middle""#
+        } else {
+            ""
+        },
+        tspans(lines, middle, "row")
+    )
 }
