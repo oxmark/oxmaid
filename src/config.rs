@@ -313,8 +313,11 @@ fn scalar_string(v: &Value) -> Option<String> {
 fn scalar(text: &str) -> Value {
     let t = text.trim();
     let unquoted = |q: char| t.len() >= 2 && t.starts_with(q) && t.ends_with(q);
-    if unquoted('"') || unquoted('\'') {
-        return Value::Str(t[1..t.len() - 1].to_string());
+    if unquoted('"') {
+        return Value::Str(yaml_unescape(&t[1..t.len() - 1]));
+    }
+    if unquoted('\'') {
+        return Value::Str(t[1..t.len() - 1].replace("''", "'"));
     }
     match t {
         "" | "~" | "null" => Value::Null,
@@ -327,11 +330,41 @@ fn scalar(text: &str) -> Value {
     }
 }
 
+/// The escapes of a YAML double-quoted scalar (`\"`, `\\`, `\n`, ...).
+fn yaml_unescape(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut chars = s.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('n') => out.push('\n'),
+            Some('t') => out.push('\t'),
+            Some('r') => out.push('\r'),
+            Some('0') => out.push('\0'),
+            Some(e @ ('"' | '\\' | '/' | ' ')) => out.push(e),
+            Some(e) => {
+                out.push('\\');
+                out.push(e);
+            }
+            None => out.push('\\'),
+        }
+    }
+    out
+}
+
 /// Strips a ` # comment` outside quotes.
 fn strip_comment(line: &str) -> &str {
     let mut quote = None;
+    let mut escaped = false;
     for (i, c) in line.char_indices() {
+        if std::mem::take(&mut escaped) {
+            continue;
+        }
         match (quote, c) {
+            (Some('"'), '\\') => escaped = true,
             (None, '"' | '\'') => quote = Some(c),
             (Some(q), c) if c == q => quote = None,
             (None, '#') if i == 0 || line[..i].ends_with(' ') => return &line[..i],
@@ -849,6 +882,16 @@ fn strict_json(s: &[char], i: &mut usize, top: bool) -> Option<JsonValue> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn yaml_quoted_scalars_unescape() {
+        let doc = parse_yaml("a: \"say \\\"hi\\\" # not a comment\"\nb: 'it''s'");
+        assert_eq!(
+            doc.get("a"),
+            Some(&Value::Str("say \"hi\" # not a comment".into()))
+        );
+        assert_eq!(doc.get("b"), Some(&Value::Str("it's".into())));
+    }
 
     #[test]
     fn arrays_stop_at_an_unexpected_object_delimiter() {

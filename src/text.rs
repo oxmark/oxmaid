@@ -80,9 +80,7 @@ pub fn arial_width(line: &str, font_size: f64, style: FontStyle) -> f64 {
         let code = c as u32;
         units += match code.checked_sub(m::FIRST).and_then(|i| adv.get(i as usize)) {
             Some(&a) => f64::from(a),
-            // Wide scripts (CJK, emoji) take about one em, others an average glyph.
-            None if code >= 0x2E80 => 2048.0,
-            None => 1139.0,
+            None => fallback_advance(code, style),
         };
         if let Some(p) = prev {
             if let (Ok(a), Ok(b)) = (u8::try_from(p as u32), u8::try_from(code)) {
@@ -94,6 +92,35 @@ pub fn arial_width(line: &str, font_size: f64, style: FontStyle) -> f64 {
         prev = Some(c);
     }
     units / 2048.0 * font_size
+}
+
+/// Advance, in 2048 em units, of a character beyond the Arial table: from the
+/// fallback fonts Chromium picks, else an estimate (about one em for wide
+/// scripts, an average glyph for others).
+fn fallback_advance(code: u32, style: FontStyle) -> f64 {
+    use crate::font_metrics_fallback as f;
+    let find = |table: &[(u32, u32, f32)]| {
+        table
+            .binary_search_by(|&(a, z, _)| {
+                if z < code {
+                    std::cmp::Ordering::Less
+                } else if a > code {
+                    std::cmp::Ordering::Greater
+                } else {
+                    std::cmp::Ordering::Equal
+                }
+            })
+            .ok()
+            .map(|i| f64::from(table[i].2))
+    };
+    let styled = match style {
+        FontStyle::Regular => None,
+        FontStyle::Bold => find(&f::FALLBACK_BOLD),
+        FontStyle::Italic => find(&f::FALLBACK_ITALIC),
+    };
+    styled
+        .or_else(|| find(&f::FALLBACK_REGULAR))
+        .unwrap_or(if code >= 0x2E80 { 2048.0 } else { 1139.0 })
 }
 
 /// Rounds a length up to Chromium's layout unit (1/64 px), as
@@ -136,7 +163,9 @@ pub fn svg_text_width(line: &str, font_size: f64, font: SvgFont) -> f64 {
                 let (advance, x0, x1) = match times_glyph(c) {
                     Some(g) => (f64::from(g.0), g.1, g.2),
                     None if (0x200B..=0x200D).contains(&code) || code == 0xFEFF => (0.0, 0, 0),
-                    None if code >= 0x2E80 => (2048.0, 0, 0),
+                    // Wide scripts and emoji come from the same fallback
+                    // fonts as with Arial.
+                    None if code >= 0x2E80 => (fallback_advance(code, FontStyle::Regular), 0, 0),
                     None => (1024.0, 0, 0),
                 };
                 // The ink of each glyph, rounded out to whole pixels, widens
@@ -372,8 +401,7 @@ pub(crate) fn arial_bbox_metrics(line: &str, font_size: f64) -> (f64, f64, f64) 
             None if (0x200B..=0x200D).contains(&code) || code == 0xFEFF => (0.0, (0, 0)),
             // The `fi` and `fl` ligatures (Mermaid's entity markers use `ﬂ`).
             None if code == 0xFB01 || code == 0xFB02 => (1024.0, (0, 0)),
-            None if code >= 0x2E80 => (2048.0, (0, 0)),
-            None => (1139.0, (0, 0)),
+            None => (fallback_advance(code, FontStyle::Regular), (0, 0)),
         };
         if x0 != x1 {
             let o = units * px;
@@ -400,6 +428,24 @@ mod bbox_tests {
             ("Bandy", 48.70263671875),
         ] {
             assert_eq!(super::arial_bbox_width(s, 17.0), w, "{s}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod fallback_tests {
+    use super::{arial_width, layout_units, FontStyle};
+
+    #[test]
+    fn fallback_widths_match_chromium() {
+        for (s, style, w) in [
+            ("hẽ😀", FontStyle::Bold, 33.8125),
+            ("ζ", FontStyle::Regular, 6.1875),
+            ("ζ", FontStyle::Italic, 6.5),
+            ("ぼ", FontStyle::Regular, 14.328125),
+            ("➕", FontStyle::Regular, 17.46875),
+        ] {
+            assert_eq!(layout_units(arial_width(s, 14.0, style)), w, "{s}");
         }
     }
 }

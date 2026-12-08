@@ -24,7 +24,6 @@ use crate::text::{layout_units, FontStyle};
 use std::fmt::Write;
 
 pub(crate) const FONT_SIZE: f64 = 14.0;
-pub(crate) const LINE_HEIGHT: f64 = 21.0;
 /// `flowchart.wrappingWidth` for node labels in the neo look, also their
 /// minimum width (`flowchart.minNodeWidth`).
 pub(crate) const NODE_WRAP: f64 = 120.0;
@@ -69,6 +68,9 @@ pub(crate) struct Label {
     pub(crate) height: f64,
     pub(crate) wrapped: bool,
     pub(crate) markdown: bool,
+    /// A markdown block Mermaid cannot render (a list item, a heading): its
+    /// raw text, without a paragraph.
+    pub(crate) raw_block: bool,
     /// With `htmlLabels: false`, the label as SVG text.
     pub(crate) svg: Option<SvgText>,
 }
@@ -79,6 +81,29 @@ pub(crate) struct SvgText {
     pub(crate) lines: Vec<Vec<Word>>,
     /// `getBBox()` of the `<text>`.
     pub(crate) bbox: Rect32,
+}
+
+/// Whether markdown text starts a block that `markdownToHTML` leaves as raw
+/// text: a list item or a heading.
+fn is_raw_block(text: &str) -> bool {
+    let line = text.lines().next().unwrap_or_default();
+    let indent = line.len() - line.trim_start_matches(' ').len();
+    if indent > 3 {
+        return false;
+    }
+    let t = &line[indent..];
+    let ends_marker = |rest: &str| rest.is_empty() || rest.starts_with([' ', '\t']);
+    if let Some(rest) = t.strip_prefix(['-', '*', '+']) {
+        return ends_marker(rest);
+    }
+    let digits = t.len() - t.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+    if (1..=9).contains(&digits) {
+        if let Some(rest) = t[digits..].strip_prefix(['.', ')']) {
+            return ends_marker(rest);
+        }
+    }
+    let hashes = t.len() - t.trim_start_matches('#').len();
+    (1..=6).contains(&hashes) && ends_marker(&t[hashes..])
 }
 
 /// Inline tags kept in plain labels, as Mermaid's sanitizer does.
@@ -282,16 +307,87 @@ pub(crate) fn parse_markdown(text: &str) -> Vec<Seg> {
     segs
 }
 
+/// The theme values that size a chart, set for the duration of a render.
+#[derive(Debug, Clone, Copy)]
+struct Font {
+    /// Whether the font resolves to Liberation Mono (`courier`, `monospace`).
+    monospace: bool,
+    /// The theme's `fontSize`, which HTML labels inherit.
+    size: f64,
+    /// The theme's `radius`, of rounded rectangles.
+    radius: f64,
+    /// `markdownAutoWrap: false`: markdown text keeps its spaces as
+    /// non-breaking ones.
+    markdown_nowrap: bool,
+}
+
 thread_local! {
-    /// Whether the chart's font resolves to Liberation Mono (`courier`,
-    /// `monospace`), set for the duration of a render.
-    static MONOSPACE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static FONT: std::cell::Cell<Font> = const {
+        std::cell::Cell::new(Font { monospace: false, size: FONT_SIZE, radius: RADIUS, markdown_nowrap: false })
+    };
+}
+
+/// A positive number of pixels in a theme variable (`16px`, `5`).
+fn theme_px(theme: &crate::theme::Theme, name: &str) -> Option<f64> {
+    theme
+        .s(name)
+        .trim()
+        .trim_end_matches("px")
+        .parse::<f64>()
+        .ok()
+        .filter(|v| v.is_finite() && *v >= 0.0)
+}
+
+/// Sets the chart's font and radius from its theme; returns the previous
+/// ones.
+fn set_font(theme: &crate::theme::Theme, config: &crate::config::DiagramConfig) -> Font {
+    let font = Font {
+        markdown_nowrap: config
+            .raw
+            .as_ref()
+            .and_then(|r| r.get("markdownAutoWrap"))
+            .and_then(crate::config::Value::as_bool)
+            == Some(false),
+        monospace: is_monospace(&theme.s("fontFamily")),
+        size: theme_px(theme, "fontSize")
+            .filter(|s| *s > 0.0)
+            .unwrap_or(FONT_SIZE),
+        radius: theme_px(theme, "radius").unwrap_or(RADIUS),
+    };
+    FONT.with(|f| f.replace(font))
+}
+
+/// Runs `f` with labels measured in `theme`'s font, as [`render`] does.
+pub(crate) fn with_theme_font<R>(
+    theme: &crate::theme::Theme,
+    config: &crate::config::DiagramConfig,
+    f: impl FnOnce() -> R,
+) -> R {
+    let previous = set_font(theme, config);
+    let out = f();
+    FONT.with(|f| f.set(previous));
+    out
+}
+
+/// Corner radius of rounded rectangles.
+fn radius() -> f64 {
+    FONT.with(|f| f.get().radius)
+}
+
+/// Font size of HTML labels.
+fn font_size() -> f64 {
+    FONT.with(|f| f.get().size)
+}
+
+/// Height of a line of an HTML label (`line-height: 1.5`).
+fn line_height() -> f64 {
+    font_size() * 1.5
 }
 
 /// Advance width of `text` in the chart's font: Liberation Mono when the
 /// theme's `fontFamily` starts with a monospace family, else Arial.
 fn arial_width(text: &str, size: f64, style: FontStyle) -> f64 {
-    if MONOSPACE.with(std::cell::Cell::get) {
+    if FONT.with(|f| f.get().monospace) {
         // Every Liberation Mono glyph advances 1229/2048 em.
         text.chars().count() as f64 * 1229.0 / 2048.0 * size
     } else {
@@ -314,7 +410,20 @@ fn is_monospace(families: &str) -> bool {
 /// on one line when it fits, else wrapped at spaces (`break-spaces`).
 pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) -> Label {
     let markdown = ty == LabelType::Markdown;
-    let segs = if markdown {
+    let raw_block = markdown && is_raw_block(text);
+    let mut label = build_label_segs(text, markdown, raw_block, wrap, min_width);
+    label.raw_block = raw_block;
+    label
+}
+
+fn build_label_segs(
+    text: &str,
+    markdown: bool,
+    raw_block: bool,
+    wrap: f64,
+    min_width: f64,
+) -> Label {
+    let segs = if markdown && !raw_block {
         parse_markdown(text)
     } else {
         parse_plain(text)
@@ -324,6 +433,16 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
     let mut lines: Vec<Vec<(String, FontStyle)>> = vec![Vec::new()];
     for seg in &segs {
         match seg {
+            Seg::Text(t, style) if markdown && FONT.with(|f| f.get().markdown_nowrap) => {
+                // `markdownToHTML` turns the spaces into `&nbsp;`.
+                let mut escaped = String::new();
+                crate::dom::escape_text(t, &mut escaped);
+                html.push_str(&escaped.replace(' ', "&nbsp;"));
+                lines
+                    .last_mut()
+                    .expect("at least one line")
+                    .push((t.replace(' ', "\u{a0}"), *style));
+            }
             Seg::Text(t, style) => {
                 // Text nodes, serialized as HTML: quotes stay as they are.
                 crate::dom::escape_text(t, &mut html);
@@ -345,66 +464,87 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
         return Label {
             html,
             width: 0.0,
-            height: if empty { 0.0 } else { LINE_HEIGHT },
+            height: if empty { 0.0 } else { line_height() },
             wrapped: false,
             markdown,
+            raw_block,
             svg: None,
         };
     }
     let run_width = |runs: &[(String, FontStyle)]| -> f64 {
         runs.iter()
-            .map(|(t, s)| arial_width(t, FONT_SIZE, *s))
+            .map(|(t, s)| arial_width(t, font_size(), *s))
             .sum()
     };
-    let natural = lines.iter().map(|l| run_width(l)).fold(0.0, f64::max);
-    let natural = layout_units(natural);
+    // On one line (`white-space: nowrap`), spaces collapse and those at the
+    // ends of a line go away, even next to an empty icon.
+    // Chromium rounds each text node up to its layout unit.
+    let natural = lines
+        .iter()
+        .map(|l| {
+            collapse_spaces(l)
+                .iter()
+                .map(|r| layout_units(run_width(std::slice::from_ref(r))))
+                .sum::<f64>()
+        })
+        .fold(0.0, f64::max);
     if natural <= wrap {
         return Label {
             html,
             width: natural.max(min_width),
-            height: lines.len() as f64 * LINE_HEIGHT,
+            height: lines.len() as f64 * line_height(),
             wrapped: false,
             markdown,
+            raw_block,
             svg: None,
         };
     }
-    // Wrap each line at spaces; a word longer than the box widens it.
-    let mut count = 0usize;
-    let mut widest: f64 = wrap;
-    let space = arial_width(" ", FONT_SIZE, FontStyle::Regular);
-    for line in &lines {
-        let mut words: Vec<f64> = Vec::new();
-        let mut current = 0.0;
-        let mut in_word = false;
-        for (t, s) in line {
-            for (k, piece) in t.split(' ').enumerate() {
-                if k > 0 {
-                    if in_word {
-                        words.push(current);
+    // `white-space: break-spaces`: a line may break after any space, and
+    // spaces keep their width, so each word carries the space after it. A
+    // word wider than the box widens it; lines then fill the wider box.
+    let lines: Vec<Vec<f64>> = lines
+        .iter()
+        .map(|line| {
+            let mut pieces = Vec::new();
+            let mut current = 0.0;
+            let mut open = false;
+            for (t, s) in line {
+                // Chromium places the text of a run on its layout-unit
+                // grid: a piece spans from its rounded-up start to its
+                // rounded-up end.
+                let at = |end: usize| layout_units(arial_width(&t[..end], font_size(), *s));
+                let (mut start, mut end) = (0.0, 0usize);
+                for (piece, broke) in split_breaks(t) {
+                    end += piece.len();
+                    if !broke {
+                        continue;
                     }
-                    current = 0.0;
-                    in_word = false;
+                    let stop = at(end);
+                    pieces.push(current + stop - start);
+                    (current, start, open) = (0.0, stop, false);
                 }
-                if !piece.is_empty() {
-                    current += arial_width(piece, FONT_SIZE, *s);
-                    in_word = true;
+                if end > 0 && at(end) > start {
+                    current += at(end) - start;
+                    open = true;
                 }
             }
-        }
-        if in_word {
-            words.push(current);
-        }
+            if open {
+                pieces.push(current);
+            }
+            pieces
+        })
+        .collect();
+    let widest = lines.iter().flatten().fold(wrap, |m, w| m.max(*w));
+    let mut count = 0usize;
+    for pieces in &lines {
         let mut used = 0.0;
         let mut rows = 1;
-        for (k, w) in words.iter().enumerate() {
-            widest = widest.max(layout_units(*w));
-            if k == 0 {
-                used = *w;
-            } else if used + space + w <= wrap + 1e-9 {
-                used += space + w;
-            } else {
+        for w in pieces {
+            if used > 0.0 && used + w > widest + 1e-9 {
                 rows += 1;
                 used = *w;
+            } else {
+                used += w;
             }
         }
         count += rows;
@@ -412,9 +552,10 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
     Label {
         html,
         width: widest.max(min_width),
-        height: count as f64 * LINE_HEIGHT,
+        height: count as f64 * line_height(),
         wrapped: true,
         markdown,
+        raw_block,
         svg: None,
     }
 }
@@ -430,8 +571,8 @@ pub(crate) fn build_svg_label(
     background: bool,
 ) -> Label {
     let markdown = ty == LabelType::Markdown;
-    let mono = MONOSPACE.with(std::cell::Cell::get);
-    let (lines, bbox) = svg_label::layout(text, markdown, wrap, FONT_SIZE, mono, middle);
+    let mono = FONT.with(|f| f.get().monospace);
+    let (lines, bbox) = svg_label::layout(text, markdown, wrap, font_size(), mono, middle);
     let (width, height) = if background && !text.is_empty() {
         svg_label::background_size(&bbox)
     } else {
@@ -443,6 +584,7 @@ pub(crate) fn build_svg_label(
         height,
         wrapped: false,
         markdown,
+        raw_block: false,
         svg: Some(SvgText { lines, bbox }),
     }
 }
@@ -484,6 +626,78 @@ fn strip_decls(s: &str, prefix: &str) -> String {
         rest = rest.strip_prefix(';').unwrap_or(rest);
     }
     out.push_str(rest);
+    out
+}
+
+/// Characters Chromium may break a line after, besides spaces: hyphens,
+/// the question mark and the soft hyphen.
+const BREAK_AFTER: [char; 4] = ['-', '?', '\u{2013}', '\u{ad}'];
+
+/// Splits text after each space and each [`BREAK_AFTER`] character that
+/// follows a non-space, and before an opening bracket that follows closing
+/// punctuation.
+/// Each piece comes with whether a line may break after it.
+fn split_breaks(t: &str) -> impl Iterator<Item = (&str, bool)> {
+    let mut rest = t;
+    std::iter::from_fn(move || {
+        if rest.is_empty() {
+            return None;
+        }
+        let mut prev: Option<char> = None;
+        let mut end = rest.len();
+        let mut broke = false;
+        for (i, c) in rest.char_indices() {
+            // An opening bracket after closing punctuation starts a word.
+            if i > 0
+                && matches!(c, '(' | '[' | '{')
+                && prev.is_some_and(|p| ".,;:!?)]}".contains(p))
+            {
+                (end, broke) = (i, true);
+                break;
+            }
+            let after = i + c.len_utf8();
+            if c == ' ' || (BREAK_AFTER.contains(&c) && prev.is_some_and(|p| p != ' ')) {
+                (end, broke) = (after, true);
+                break;
+            }
+            prev = Some(c);
+        }
+        let (piece, tail) = rest.split_at(end);
+        rest = tail;
+        Some((piece, broke))
+    })
+}
+
+/// A line's runs with spaces collapsed and trimmed, as `white-space: nowrap`
+/// lays them out.
+fn collapse_spaces(line: &[(String, FontStyle)]) -> Vec<(String, FontStyle)> {
+    let mut out: Vec<(String, FontStyle)> = Vec::new();
+    // The run a collapsed space comes from.
+    let mut pending: Option<usize> = None;
+    let mut started = false;
+    for (k, (t, s)) in line.iter().enumerate() {
+        let mut buf = String::new();
+        for c in t.chars() {
+            if c == ' ' {
+                if started && pending.is_none() {
+                    pending = Some(k);
+                }
+                continue;
+            }
+            if let Some(from) = pending.take() {
+                // The space stays in the text node it came from.
+                match out.last_mut() {
+                    Some(last) if from != k => last.0.push(' '),
+                    _ => buf.push(' '),
+                }
+            }
+            started = true;
+            buf.push(c);
+        }
+        if !buf.is_empty() {
+            out.push((buf, *s));
+        }
+    }
     out
 }
 
@@ -566,17 +780,20 @@ fn label_div_styled(
             r#"<div xmlns="http://www.w3.org/1999/xhtml"{class_attr} style="{style}"><span class="{span}"></span></div>"#
         );
     }
+    let content = if label.raw_block {
+        label.html.clone()
+    } else {
+        format!("<p>{}</p>", label.html)
+    };
     if label_style.is_empty() {
         return format!(
-            r#"<div xmlns="http://www.w3.org/1999/xhtml"{class_attr} style="{style}"><span class="{span}"><p>{}</p></span></div>"#,
-            label.html
+            r#"<div xmlns="http://www.w3.org/1999/xhtml"{class_attr} style="{style}"><span class="{span}">{content}</span></div>"#,
         );
     }
     format!(
-        r#"<div style="{}" xmlns="http://www.w3.org/1999/xhtml"{class_attr}><span style="{}" class="{span}"><p>{}</p></span></div>"#,
+        r#"<div style="{}" xmlns="http://www.w3.org/1999/xhtml"{class_attr}><span style="{}" class="{span}">{content}</span></div>"#,
         esc(&style),
         esc(label_style),
-        label.html
     )
 }
 
@@ -779,7 +996,7 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
     match kind {
         NodeShape::Rounded => {
             let (w, h) = (lw + 2.0 * NODE_PADDING, lh + 2.0 * NODE_PADDING);
-            plain(w, h, rect(w, h, Some(RADIUS)))
+            plain(w, h, rect(w, h, Some(radius())))
         }
         NodeShape::Stadium => {
             let h = lh + 24.0;
@@ -1311,10 +1528,7 @@ pub(crate) fn marker_name(a: Arrow, end: bool) -> Option<&'static str> {
 // Rendering
 pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     let theme = crate::theme::Theme::resolve(&fc.config, "flowchart");
-    let previous = MONOSPACE.with(|m| m.replace(is_monospace(&theme.s("fontFamily"))));
-    let out = render_svg(fc, o, &theme);
-    MONOSPACE.with(|m| m.set(previous));
-    out
+    with_theme_font(&theme, &fc.config, || render_svg(fc, o, &theme))
 }
 
 /// The measured parts of a flowchart: node styles, labels and shapes, link
@@ -2094,9 +2308,11 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
     let title = fc.title.as_deref().filter(|t| !t.trim().is_empty());
     let title_x = (x0 + x1) / 2.0;
     if let Some(t) = title {
-        let tw = arial_width(t, 18.0, FontStyle::Regular);
-        x0 = x0.min(title_x - tw / 2.0);
-        x1 = x1.max(title_x + tw / 2.0);
+        // `getBBox` of a middle-anchored `<text>`.
+        let (left, right, advance) = crate::text::arial_bbox_metrics(t, 18.0);
+        let start = title_x - layout_units(advance) / 2.0;
+        x0 = x0.min(start + left);
+        x1 = x1.max(start + right);
         y0 = y0.min(-25.0 - 16.0);
     }
     let padding = fc
@@ -2672,12 +2888,25 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         out,
         r##"<defs><filter id="{id}-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="{flood}"></feDropShadow></filter></defs><defs><filter id="{id}-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="{flood}"></feDropShadow></filter></defs>"##
     );
+    if theme.get("useGradient").truthy() {
+        let _ = write!(
+            out,
+            r#"<linearGradient id="{id}-gradient" gradientUnits="objectBoundingBox" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="{}" stop-opacity="1"></stop><stop offset="100%" stop-color="{}" stop-opacity="1"></stop></linearGradient>"#,
+            esc(&theme.s("gradientStart")),
+            esc(&theme.s("gradientStop"))
+        );
+    }
     if let Some(t) = title {
         let _ = write!(
             out,
             r#"<text text-anchor="middle" x="{}" y="-25" class="flowchartTitleText">{}</text>"#,
             js(title_x),
-            esc(t)
+            {
+                // A text node: quotes stay as they are.
+                let mut text = String::new();
+                crate::dom::escape_text(t, &mut text);
+                text
+            }
         );
     }
     out.push_str("</svg>");
@@ -2844,7 +3073,7 @@ pub(crate) fn write_node(
 pub(crate) fn elk_layout_data(fc: &Flowchart) -> Option<crate::elk::mermaid::LayoutData> {
     let algorithm = super::elk_layout::elk_algorithm(fc)?;
     let theme = crate::theme::Theme::resolve(&fc.config, "flowchart");
-    let previous = MONOSPACE.with(|m| m.replace(is_monospace(&theme.s("fontFamily"))));
+    let previous = set_font(&theme, &fc.config);
     let m = measure(fc);
     let collapse = super::elk_layout::Collapse::new(fc);
     let collapsed_sizes: Vec<Option<(f64, f64)>> = fc
@@ -2867,7 +3096,7 @@ pub(crate) fn elk_layout_data(fc: &Flowchart) -> Option<crate::elk::mermaid::Lay
         &measured_cluster_labels(fc, &m.cluster_labels),
         &collapsed_sizes,
     );
-    MONOSPACE.with(|m| m.set(previous));
+    FONT.with(|f| f.set(previous));
     Some(data)
 }
 
