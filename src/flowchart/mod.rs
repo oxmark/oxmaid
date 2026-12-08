@@ -7,6 +7,7 @@ use std::fmt::Write;
 use crate::svg::{esc, safe_css_value};
 
 mod elk_layout;
+mod hand_drawn;
 mod lanes;
 pub(crate) mod neo;
 mod parser;
@@ -267,6 +268,8 @@ pub struct Node {
     pub classes: Vec<String>,
     /// Properties from `style` statements.
     pub styles: Vec<StyleProp>,
+    /// The declarations of `style` statements, as written.
+    pub style_text: Vec<String>,
     /// Innermost subgraph containing the node (index in [`Flowchart::subgraphs`]).
     pub subgraph: Option<usize>,
     /// Target of a `click` link.

@@ -941,6 +941,8 @@ fn collapsed_shape(label: &Label, style: &str, stroke: &str) -> Shape {
         svg,
         label_dx: 0.0,
         label_dy: -(SEPARATOR_GAP + INDICATOR_ROW_HEIGHT) / 2.0,
+        bbox: None,
+        draw: None,
     }
 }
 
@@ -1035,6 +1037,8 @@ fn refdoc_shape(label: &Label, style: &str, theme: &Theme) -> Shape {
         // The label box's top left is where Mermaid puts it.
         label_dx: -w / 2.0 + 15.0 + (w / 2.0) * 0.1 / 2.0 + bw / 2.0,
         label_dy: -h / 2.0 + 15.0 - wave + bh / 2.0,
+        bbox: None,
+        draw: None,
     }
 }
 

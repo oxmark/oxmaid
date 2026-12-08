@@ -96,6 +96,9 @@ fn circle_points(cx: f64, cy: f64, r: f64, n: usize, start: f64, end: f64) -> Ve
 
 /// The outline the node's Mermaid shape intersects edges with.
 pub(crate) fn outline(kind: NodeShape, label: &Label, shape: &Shape) -> Outline {
+    if let Some(o) = super::hand_drawn::outline(kind, label, shape) {
+        return o;
+    }
     let (lw, lh) = (label.width, label.height);
     let (w, h) = (shape.w, shape.h);
     match kind {
