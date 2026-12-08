@@ -2101,9 +2101,11 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
     let title = fc.title.as_deref().filter(|t| !t.trim().is_empty());
     let title_x = (x0 + x1) / 2.0;
     if let Some(t) = title {
-        let tw = arial_width(t, 18.0, FontStyle::Regular);
-        x0 = x0.min(title_x - tw / 2.0);
-        x1 = x1.max(title_x + tw / 2.0);
+        // `getBBox` of a middle-anchored `<text>`.
+        let (left, right, advance) = crate::text::arial_bbox_metrics(t, 18.0);
+        let start = title_x - layout_units(advance) / 2.0;
+        x0 = x0.min(start + left);
+        x1 = x1.max(start + right);
         y0 = y0.min(-25.0 - 16.0);
     }
     let padding = fc
@@ -2628,7 +2630,12 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             out,
             r#"<text text-anchor="middle" x="{}" y="-25" class="flowchartTitleText">{}</text>"#,
             js(title_x),
-            esc(t)
+            {
+                // A text node: quotes stay as they are.
+                let mut text = String::new();
+                crate::dom::escape_text(t, &mut text);
+                text
+            }
         );
     }
     out.push_str("</svg>");
