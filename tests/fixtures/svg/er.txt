@@ -69,7 +69,7 @@ b0f848d340775d2b	10269	ok
 >>> ---\ndescription: >-\n  Mixes numeric-looking entity identifiers (CUSTOMER, 1, u, a standalone\n  1.5, and 2.5 with typed attributes) in one diagram alongside relationships\n  and attribute blocks, checking that numeric or bare entity names don't\n  collide with cardinality-number parsing.\nconfig:\n  logLevel: 1\n---\nerDiagram\n  CUSTOMER ||--o{ 1 : places\n  1 ||--|{ u : contains\n  1.5\n  u ||--|| 2.5 : processes\n  2.5 {\n  string id\n  float value\n  }\n  u {\n  varchar(50) name\n  int count\n  }\n
 8651d4ea629f0663	30272	random
 >>> ---\ndescription: >-\n  Sets flowchart.htmlLabels to false in config to force SVG (non-HTML) edge\n  label rendering, then renders a CUSTOMER/ORDER/LINE-ITEM/ADDRESS/INVOICE\n  schema with both single-word and quoted multi-word relationship labels,\n  verifying labels stay legible without HTML label support.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nerDiagram\n  CUSTOMER ||--o{ ORDER : places\n  ORDER ||--|{ LINE-ITEM : contains\n  CUSTOMER ||--|{ ADDRESS : "invoiced at"\n  CUSTOMER ||--|{ ADDRESS : "receives goods at"\n  ORDER ||--o{ INVOICE : "liable for"\n
-debc6f16369c8971	18756	gap
+debc6f16369c8971	18756	ok
 >>> ---\ndescription: >-\n  Sets er.useMaxWidth to false and includes standalone entities with no\n  relationships (DEAD_PARROT, HERMIT) alongside a self-referencing\n  many-to-many SOCIALITE relationship and a RECLUSE-SOCIALITE edge, checking\n  that unconnected entities still render correctly when max-width scaling is\n  disabled.\nconfig:\n  er:\n    useMaxWidth: false\n---\nerDiagram\n    DEAD_PARROT\n    HERMIT\n    RECLUSE\n    SOCIALITE }o--o{ SOCIALITE : "interacts with"\n    RECLUSE }o--o{ SOCIALITE : avoids\n
 5abaa80205672913	12235	ok
 >>> ---\ndescription: >-\n  Entities with inline double-quoted comment strings attached to individual\n  attributes (e.g. string name "comment"), verifying attribute-level\n  comment annotations render alongside the attribute name and type.\nconfig:\n  logLevel: 1\n---\nerDiagram\n  AUTHOR_WITH_LONG_ENTITY_NAME {\n    string name "comment"\n  }\n  AUTHOR_WITH_LONG_ENTITY_NAME }|..|{ BOOK : writes\n  BOOK {\n      string author\n      string title "author comment"\n      float price "price comment"\n    }\n
@@ -87,9 +87,9 @@ fc74129892517e72	10735	ok
 >>> ---\ndescription: >-\n  Larger 8-entity order/delivery/product model exercising several relationship\n  cardinalities together under the handDrawn look.\nconfig:\n  look: handDrawn\n---\nerDiagram\n    CUSTOMER }|..|{ DELIVERY-ADDRESS : has\n    CUSTOMER ||--o{ ORDER : places\n    CUSTOMER ||--o{ INVOICE : "liable for"\n    DELIVERY-ADDRESS ||--o{ ORDER : receives\n    INVOICE ||--|{ ORDER : covers\n    ORDER ||--|{ ORDER-ITEM : includes\n    PRODUCT-CATEGORY ||--|{ PRODUCT : contains\n    PRODUCT ||--o{ ORDER-ITEM : "ordered in"\n
 5f4e8c01d42e6d57	209915	random
 >>> ---\ndescription: Larger 8-entity order/delivery/product model with htmlLabels disabled.\nconfig:\n  htmlLabels: false\n---\nerDiagram\n    CUSTOMER }|..|{ DELIVERY-ADDRESS : has\n    CUSTOMER ||--o{ ORDER : places\n    CUSTOMER ||--o{ INVOICE : "liable for"\n    DELIVERY-ADDRESS ||--o{ ORDER : receives\n    INVOICE ||--|{ ORDER : covers\n    ORDER ||--|{ ORDER-ITEM : includes\n    PRODUCT-CATEGORY ||--|{ PRODUCT : contains\n    PRODUCT ||--o{ ORDER-ITEM : "ordered in"\n
-29be3fe70ea57989	23958	gap
+29be3fe70ea57989	23958	ok
 >>> ---\ndescription: >-\n  Larger 8-entity order/delivery/product model with htmlLabels disabled under\n  the elk layout.\nconfig:\n  layout: elk\n  htmlLabels: false\n---\nerDiagram\n    CUSTOMER }|..|{ DELIVERY-ADDRESS : has\n    CUSTOMER ||--o{ ORDER : places\n    CUSTOMER ||--o{ INVOICE : "liable for"\n    DELIVERY-ADDRESS ||--o{ ORDER : receives\n    INVOICE ||--|{ ORDER : covers\n    ORDER ||--|{ ORDER-ITEM : includes\n    PRODUCT-CATEGORY ||--|{ PRODUCT : contains\n    PRODUCT ||--o{ ORDER-ITEM : "ordered in"\n
-29be3fe70ea57989	23958	gap
+29be3fe70ea57989	23958	ok
 >>> ---\ndescription: >-\n  Larger 8-entity order/delivery/product model with htmlLabels disabled under\n  the handDrawn look.\nconfig:\n  look: handDrawn\n  htmlLabels: false\n---\nerDiagram\n    CUSTOMER }|..|{ DELIVERY-ADDRESS : has\n    CUSTOMER ||--o{ ORDER : places\n    CUSTOMER ||--o{ INVOICE : "liable for"\n    DELIVERY-ADDRESS ||--o{ ORDER : receives\n    INVOICE ||--|{ ORDER : covers\n    ORDER ||--|{ ORDER-ITEM : includes\n    PRODUCT-CATEGORY ||--|{ PRODUCT : contains\n    PRODUCT ||--o{ ORDER-ITEM : "ordered in"\n
 740860be15cf17cd	205484	random
 >>> ---\ndescription: >-\n  ER diagram covering basic ER relationships (CUSTOMER/ORDER/LINE-ITEM/ADDRESS),\n  rendered under the "neo" look with the "neo-dark" theme.\nconfig:\n  look: neo\n  theme: neo-dark\n---\nerDiagram\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n    CUSTOMER ||--|{ ADDRESS : "has"\n
@@ -271,9 +271,9 @@ d7ace19b0629d499	9339	ok
 >>> ---\ndescription: >-\n  Entities styled via classDef + `class` statement, plus one entity's inline\n  `:::blue` shorthand under the handDrawn look.\nconfig:\n  look: handDrawn\n---\nerDiagram\n      c[CUSTOMER]\n      p[PERSON]:::blue\n      classDef bold font-size:24px, font-weight: bold\n      classDef blue stroke:lightblue, color: #0000FF\n      class c,p bold\n
 a392bb9775e5a62b	70283	random
 >>> ---\ndescription: >-\n  Entities styled via classDef + `class` statement and inline `:::blue`\n  shorthand, with htmlLabels disabled.\nconfig:\n  htmlLabels: false\n---\nerDiagram\n      c[CUSTOMER]\n      p[PERSON]:::blue\n      classDef bold font-size:24px, font-weight: bold\n      classDef blue stroke:lightblue, color: #0000FF\n      class c,p bold\n
-6dfa79655bb7ecd5	9415	gap
+6dfa79655bb7ecd5	9415	ok
 >>> ---\ndescription: >-\n  Entities styled via classDef + `class` statement and inline `:::blue`\n  shorthand, with htmlLabels disabled under the elk layout.\nconfig:\n  layout: elk\n  htmlLabels: false\n---\nerDiagram\n      c[CUSTOMER]\n      p[PERSON]:::blue\n      classDef bold font-size:24px, font-weight: bold\n      classDef blue stroke:lightblue, color: #0000FF\n      class c,p bold\n
-6dfa79655bb7ecd5	9415	gap
+6dfa79655bb7ecd5	9415	ok
 >>> ---\ndescription: >-\n  Entities styled via classDef + `class` statement and inline `:::blue`\n  shorthand, with htmlLabels disabled under the handDrawn look.\nconfig:\n  look: handDrawn\n  htmlLabels: false\n---\nerDiagram\n      c[CUSTOMER]\n      p[PERSON]:::blue\n      classDef bold font-size:24px, font-weight: bold\n      classDef blue stroke:lightblue, color: #0000FF\n      class c,p bold\n
 51850981a2693448	69081	random
 >>> ---\ndescription: Two entities styled directly via a `style` statement targeting both by id.\n---\nerDiagram\n      c[CUSTOMER]\n      p[PERSON]\n      style c,p fill:#f9f,stroke:blue, color:grey, font-size:24px,font-weight:bold\n
@@ -283,9 +283,9 @@ a392bb9775e5a62b	70283	random
 >>> ---\ndescription: >-\n  Two entities styled directly via a `style` statement targeting both by id\n  under the handDrawn look.\nconfig:\n  look: handDrawn\n---\nerDiagram\n      c[CUSTOMER]\n      p[PERSON]\n      style c,p fill:#f9f,stroke:blue, color:grey, font-size:24px,font-weight:bold\n
 bfde1bfb5eaec668	69960	random
 >>> ---\ndescription: >-\n  Two entities styled directly via a `style` statement, with htmlLabels\n  disabled.\nconfig:\n  htmlLabels: false\n---\nerDiagram\n      c[CUSTOMER]\n      p[PERSON]\n      style c,p fill:#f9f,stroke:blue, color:grey, font-size:24px,font-weight:bold\n
-8ec27cf121b2a6cc	9496	gap
+8ec27cf121b2a6cc	9496	ok
 >>> ---\ndescription: >-\n  Two entities styled directly via a `style` statement, with htmlLabels disabled\n  under the elk layout.\nconfig:\n  layout: elk\n  htmlLabels: false\n---\nerDiagram\n      c[CUSTOMER]\n      p[PERSON]\n      style c,p fill:#f9f,stroke:blue, color:grey, font-size:24px,font-weight:bold\n
-8ec27cf121b2a6cc	9496	gap
+8ec27cf121b2a6cc	9496	ok
 >>> ---\ndescription: >-\n  Two entities styled directly via a `style` statement, with htmlLabels disabled\n  under the handDrawn look.\nconfig:\n  look: handDrawn\n  htmlLabels: false\n---\nerDiagram\n      c[CUSTOMER]\n      p[PERSON]\n      style c,p fill:#f9f,stroke:blue, color:grey, font-size:24px,font-weight:bold\n
 3be38dea2b886042	68805	random
 >>> ---\ndescription: >-\n  Verifies precedence across three simultaneous styling mechanisms: the implicit\n  `default` classDef (applies to c), an explicit `:::blue` classDef (applies to\n  p), and a direct `style` statement (also applies to c, on top of default).\n---\nerDiagram\n      c[CUSTOMER]\n      p[PERSON]:::blue\n      classDef blue stroke:lightblue, color: #0000FF\n      classDef default fill:pink\n      style c color:green\n
@@ -307,9 +307,9 @@ f07f96702212248c	16978	ok
 >>> ---\ndescription: >-\n  ER diagram covering all 5 relationship-cardinality/identifying combinations\n  mermaid supports, one pair of entities each, rendered under the "neo" look\n  with the "redux" theme.\nconfig:\n  look: neo\n  theme: redux\n---\nerDiagram\n    ENTITY_A0 ||--|| ENTITY_B0 : "one-to-one-identifying"\n    ENTITY_A1 ||--o{ ENTITY_B1 : "one-to-many-identifying"\n    ENTITY_A2 }o--o{ ENTITY_B2 : "many-to-many-identifying"\n    ENTITY_A3 ||..o| ENTITY_B3 : "one-to-zero-or-one-non-identifying"\n    ENTITY_A4 }|..o{ ENTITY_B4 : "one-or-more-to-many-non-identifying"\n
 3d2447b285bc9831	16613	ok
 >>> ---\ndescription: >-\n  Multiple relationships sharing entities (CUSTOMER/ORDER/ADDRESS/INVOICE),\n  verifying edge labels stay centered with htmlLabels disabled.\nconfig:\n  htmlLabels: false\n---\nerDiagram\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n    CUSTOMER ||--|{ ADDRESS : "invoiced at"\n    CUSTOMER ||--|{ ADDRESS : "receives goods at"\n    ORDER ||--o{ INVOICE : "liable for"\n
-cad91d05e5388a11	18963	gap
+cad91d05e5388a11	18963	ok
 >>> ---\ndescription: >-\n  Multiple relationships sharing entities (CUSTOMER/ORDER/ADDRESS/INVOICE),\n  verifying edge labels stay centered with htmlLabels disabled under the elk\n  layout.\nconfig:\n  layout: elk\n  htmlLabels: false\n---\nerDiagram\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n    CUSTOMER ||--|{ ADDRESS : "invoiced at"\n    CUSTOMER ||--|{ ADDRESS : "receives goods at"\n    ORDER ||--o{ INVOICE : "liable for"\n
-cad91d05e5388a11	18963	gap
+cad91d05e5388a11	18963	ok
 >>> ---\ndescription: >-\n  Multiple relationships sharing entities (CUSTOMER/ORDER/ADDRESS/INVOICE),\n  verifying edge labels stay centered with htmlLabels disabled under the\n  handDrawn look.\nconfig:\n  look: handDrawn\n  htmlLabels: false\n---\nerDiagram\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n    CUSTOMER ||--|{ ADDRESS : "invoiced at"\n    CUSTOMER ||--|{ ADDRESS : "receives goods at"\n    ORDER ||--o{ INVOICE : "liable for"\n
 2b7cffdb4b3aeb48	139654	random
 >>> ---\ndescription: >-\n  ER diagram covering three entities each with their own attribute block,\n  related by two relationships, rendered under the "neo" look with the\n  "neo-dark" theme.\nconfig:\n  look: neo\n  theme: neo-dark\n---\nerDiagram\n    CUSTOMER {\n        string name\n        string custNumber\n        string sector\n    }\n    ORDER {\n        int orderNumber\n        string deliveryAddress\n    }\n    LINE-ITEM {\n        string productCode\n        int quantity\n        float pricePerUnit\n    }\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n
@@ -405,8 +405,8 @@ af7b723f9317c69d	494798	random
 >>> ---\ndescription: >-\n  Minimal two-entity ER diagram (CUSTOMER/ORDER/LINE-ITEM) under the handDrawn\n  look.\nconfig:\n  look: handDrawn\n---\nerDiagram\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n
 7f7a94f3499c76fc	81426	random
 >>> ---\ndescription: >-\n  Minimal two-entity ER diagram (CUSTOMER/ORDER/LINE-ITEM) with htmlLabels\n  disabled.\nconfig:\n  htmlLabels: false\n---\nerDiagram\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n
-668ef1a1a09a0327	11831	gap
+668ef1a1a09a0327	11831	ok
 >>> ---\ndescription: >-\n  Minimal two-entity ER diagram (CUSTOMER/ORDER/LINE-ITEM) with htmlLabels\n  disabled under the elk layout.\nconfig:\n  layout: elk\n  htmlLabels: false\n---\nerDiagram\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n
-668ef1a1a09a0327	11831	gap
+668ef1a1a09a0327	11831	ok
 >>> ---\ndescription: >-\n  Minimal two-entity ER diagram (CUSTOMER/ORDER/LINE-ITEM) with htmlLabels\n  disabled under the handDrawn look.\nconfig:\n  look: handDrawn\n  htmlLabels: false\n---\nerDiagram\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n
 d1755148cd37c930	80519	random

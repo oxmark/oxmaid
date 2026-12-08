@@ -11,6 +11,7 @@
 
 use super::{Arrow, EdgeEnd, Flowchart, LabelType, Node, NodeShape, Stroke};
 use crate::browser_math::BrowserMath;
+use crate::c4::label::Rect32;
 use crate::elk::{
     self, base64, basis_path, dist, js, points_json, pull, rounded_length, rounded_path, End,
     GCluster, GEdge, GNode, Geometry, Graph, Rect, Spacing,
@@ -18,6 +19,7 @@ use crate::elk::{
 use crate::layout::Point;
 use crate::options::RenderOptions;
 use crate::svg::{css_color, esc, safe_css_value};
+use crate::text::svg_label::{self, Word};
 use crate::text::{layout_units, FontStyle};
 use std::fmt::Write;
 
@@ -67,6 +69,16 @@ pub(crate) struct Label {
     pub(crate) height: f64,
     pub(crate) wrapped: bool,
     pub(crate) markdown: bool,
+    /// With `htmlLabels: false`, the label as SVG text.
+    pub(crate) svg: Option<SvgText>,
+}
+
+/// A label set as SVG `<text>` (`createText` with `useHtmlLabels` off).
+#[derive(Debug, Clone, Default)]
+pub(crate) struct SvgText {
+    pub(crate) lines: Vec<Vec<Word>>,
+    /// `getBBox()` of the `<text>`.
+    pub(crate) bbox: Rect32,
 }
 
 /// Inline tags kept in plain labels, as Mermaid's sanitizer does.
@@ -336,6 +348,7 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
             height: if empty { 0.0 } else { LINE_HEIGHT },
             wrapped: false,
             markdown,
+            svg: None,
         };
     }
     let run_width = |runs: &[(String, FontStyle)]| -> f64 {
@@ -352,6 +365,7 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
             height: lines.len() as f64 * LINE_HEIGHT,
             wrapped: false,
             markdown,
+            svg: None,
         };
     }
     // Wrap each line at spaces; a word longer than the box widens it.
@@ -401,7 +415,76 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
         height: count as f64 * LINE_HEIGHT,
         wrapped: true,
         markdown,
+        svg: None,
     }
+}
+
+/// Lays a label out as SVG text (`createText` with `useHtmlLabels` off),
+/// wrapped at `wrap`. `middle` centers the lines on the origin; with
+/// `background`, the size is the padded background's (link labels).
+pub(crate) fn build_svg_label(
+    text: &str,
+    ty: LabelType,
+    wrap: f64,
+    middle: bool,
+    background: bool,
+) -> Label {
+    let markdown = ty == LabelType::Markdown;
+    let mono = MONOSPACE.with(std::cell::Cell::get);
+    let (lines, bbox) = svg_label::layout(text, markdown, wrap, FONT_SIZE, mono, middle);
+    let (width, height) = if background && !text.is_empty() {
+        svg_label::background_size(&bbox)
+    } else {
+        (bbox.w, bbox.h)
+    };
+    Label {
+        html: String::new(),
+        width,
+        height,
+        wrapped: false,
+        markdown,
+        svg: Some(SvgText { lines, bbox }),
+    }
+}
+
+/// The `<g>` `createFormattedText` builds: the background rectangle and
+/// the `<text>`. `rect` is the background's attributes after `style`.
+pub(crate) fn svg_text_group(t: &SvgText, middle: bool, rect: &str, text_style: &str) -> String {
+    svg_label::group(&t.lines, middle, rect, text_style, "")
+}
+
+/// The node label style `createText` puts on the `<text>`: strokes and
+/// fills dropped, `color` renamed `fill`.
+pub(crate) fn node_text_style(style: &str) -> String {
+    let style = if style.contains("stroke:") {
+        style.replacen("stroke:", "lineColor:", 1)
+    } else {
+        style.to_string()
+    };
+    let style = strip_decls(&style, "stroke:");
+    let style = strip_decls(&style, "stroke-width:");
+    let style = strip_decls(&style, "fill:");
+    style.replace("color:", "fill:")
+}
+
+/// `s.replace(/<prefix>[^;]+;?/g, "")`.
+fn strip_decls(s: &str, prefix: &str) -> String {
+    let mut out = String::new();
+    let mut rest = s;
+    while let Some(i) = rest.find(prefix) {
+        let after = &rest[i + prefix.len()..];
+        let n = after.find(';').unwrap_or(after.len());
+        if n == 0 {
+            out.push_str(&rest[..i + prefix.len()]);
+            rest = after;
+            continue;
+        }
+        out.push_str(&rest[..i]);
+        rest = &after[n..];
+        rest = rest.strip_prefix(';').unwrap_or(rest);
+    }
+    out.push_str(rest);
+    out
 }
 
 pub(crate) fn label_div(
@@ -477,6 +560,12 @@ fn label_div_styled(
     } else {
         span_class.to_string()
     };
+    if label_style.is_empty() && label.html.trim().is_empty() && !label.markdown {
+        // `nonMarkdownToHTML` of a blank label is empty.
+        return format!(
+            r#"<div xmlns="http://www.w3.org/1999/xhtml"{class_attr} style="{style}"><span class="{span}"></span></div>"#
+        );
+    }
     if label_style.is_empty() {
         return format!(
             r#"<div xmlns="http://www.w3.org/1999/xhtml"{class_attr} style="{style}"><span class="{span}"><p>{}</p></span></div>"#,
@@ -580,9 +669,34 @@ pub(crate) fn class_css(fc: &Flowchart, id: &str) -> String {
     out
 }
 
+/// Mermaid's `evaluate`: false for `false`, `null` and `0`.
+fn evaluate(v: &crate::config::Value) -> bool {
+    use crate::config::Value;
+    match v {
+        Value::Bool(b) => *b,
+        Value::Null => false,
+        Value::Num(n) => *n != 0.0,
+        Value::Str(s) => !matches!(
+            s.trim().to_ascii_lowercase().as_str(),
+            "false" | "null" | "0"
+        ),
+        _ => true,
+    }
+}
+
+/// Whether node labels are HTML: `labelHelper` reads only the top-level
+/// `htmlLabels`.
+pub(crate) fn node_html_labels(fc: &Flowchart) -> bool {
+    fc.config
+        .raw
+        .as_ref()
+        .and_then(|r| r.get("htmlLabels"))
+        .is_none_or(evaluate)
+}
+
 /// `getEffectiveHtmlLabels`: `htmlLabels`, then `flowchart.htmlLabels`,
 /// true by default.
-fn html_labels(fc: &Flowchart) -> bool {
+pub(crate) fn html_labels(fc: &Flowchart) -> bool {
     let raw = fc.config.raw.as_ref();
     raw.and_then(|r| r.get("htmlLabels"))
         .or_else(|| raw.and_then(|r| r.path("flowchart.htmlLabels")))
@@ -1226,10 +1340,26 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
             split_styles(&props)
         })
         .collect();
+    let node_html = node_html_labels(fc);
+    let html = html_labels(fc);
+    // `flowchart.minNodeWidth`, the labels' minimum width.
+    let min_width = fc
+        .config
+        .lookup("flowchart", "minNodeWidth")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(NODE_WRAP);
     let node_labels: Vec<Label> = fc
         .nodes
         .iter()
         .map(|n| {
+            if !node_html {
+                let round = matches!(n.shape, NodeShape::Circle | NodeShape::DoubleCircle);
+                let mut l = build_svg_label(&n.label, n.label_type, NODE_WRAP, true, false);
+                if !round && !n.label.is_empty() {
+                    l.width = l.width.max(min_width);
+                }
+                return l;
+            }
             let round = matches!(n.shape, NodeShape::Circle | NodeShape::DoubleCircle);
             let min = if round || n.label.is_empty() {
                 0.0
@@ -1250,15 +1380,25 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
         .edges
         .iter()
         .map(|e| {
-            e.label
-                .as_ref()
-                .map(|l| build_label(l, e.label_type, EDGE_WRAP, 0.0))
+            e.label.as_ref().map(|l| {
+                if html {
+                    build_label(l, e.label_type, EDGE_WRAP, 0.0)
+                } else {
+                    build_svg_label(l, e.label_type, EDGE_WRAP, true, true)
+                }
+            })
         })
         .collect();
     let cluster_labels: Vec<Label> = fc
         .subgraphs
         .iter()
-        .map(|s| build_label(&s.title, s.label_type, f64::INFINITY, 0.0))
+        .map(|s| {
+            if html {
+                build_label(&s.title, s.label_type, f64::INFINITY, 0.0)
+            } else {
+                build_svg_label(&s.title, s.label_type, f64::INFINITY, false, false)
+            }
+        })
         .collect();
 
     Measured {
@@ -1268,6 +1408,24 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
         edge_labels,
         cluster_labels,
     }
+}
+
+/// Subgraph titles as the layout measures them: `measureGroupLabel` sets
+/// them with `labelHelper`, which follows the node labels' mode.
+pub(crate) fn measured_cluster_labels(fc: &Flowchart, rendered: &[Label]) -> Vec<Label> {
+    if node_html_labels(fc) == html_labels(fc) {
+        return rendered.to_vec();
+    }
+    fc.subgraphs
+        .iter()
+        .map(|s| {
+            if node_html_labels(fc) {
+                build_label(&s.title, s.label_type, f64::INFINITY, 0.0)
+            } else {
+                build_svg_label(&s.title, s.label_type, f64::INFINITY, true, false)
+            }
+        })
+        .collect()
 }
 
 /// Where everything goes, by flowchart index.
@@ -1792,6 +1950,7 @@ fn css_px(v: f64) -> String {
 }
 
 fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) -> String {
+    let html = html_labels(fc);
     let id = esc(&o.id_prefix);
     let dir = fc.direction;
 
@@ -1880,25 +2039,27 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
     let placement = if swimlane {
         None
     } else if fc.config.layout.as_deref() == Some("dagre") {
+        let measured_clusters = measured_cluster_labels(fc, &cluster_labels);
         let data = super::elk_layout::layout_data(
             fc,
             "dagre",
             &shapes,
             node_outlines(fc, &node_labels, &shapes),
             &edge_labels,
-            &cluster_labels,
+            &measured_clusters,
             &collapsed_sizes,
         );
         super::elk_layout::place_dagre(data, fc)
     } else {
         super::elk_layout::elk_algorithm(fc).and_then(|algorithm| {
+            let measured_clusters = measured_cluster_labels(fc, &cluster_labels);
             let data = super::elk_layout::layout_data(
                 fc,
                 algorithm,
                 &shapes,
                 node_outlines(fc, &node_labels, &shapes),
                 &edge_labels,
-                &cluster_labels,
+                &measured_clusters,
                 &collapsed_sizes,
             );
             super::elk_layout::place(data, fc)
@@ -2104,6 +2265,16 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             js(r.w),
             js(r.h)
         );
+        if let Some(t) = &l.svg {
+            let _ = write!(
+                out,
+                r#"<g class="cluster-label" transform="translate({}, {})">{}</g></g>"#,
+                js(cluster_labels_at[s].map_or(r.x, |p| p.x)),
+                js(cluster_labels_at[s].map_or(r.y, |p| p.y)),
+                svg_text_group(t, false, r#" style="stroke: none""#, "")
+            );
+            continue;
+        }
         let _ = write!(
             out,
             r#"<g class="cluster-label" transform="translate({}, {})"><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
@@ -2342,6 +2513,16 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         let out = &mut label_svg[k];
         if dagre.is_some() && polylines[k].is_some() && edge_labels[k].is_none() {
             // The dagre renderer inserts every link's label, empty or not.
+            if !html {
+                // `createText` returns the bare `<text>` of an empty label
+                // and leaves its group, with the background, behind.
+                let _ = write!(
+                    out,
+                    r#"<g class="edgeLabel"><g class="label" data-id="{}" transform="translate(0, 0)"><text y="-10.1" text-anchor="middle"><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"></tspan></text></g></g><g><rect class="background" style="stroke: none"></rect></g>"#,
+                    esc(&e.id)
+                );
+                continue;
+            }
             let _ = write!(
                 out,
                 r#"<g class="edgeLabel"><g class="label" data-id="{}" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g>"#,
@@ -2353,6 +2534,50 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             continue;
         };
         if polylines[k].is_none() {
+            continue;
+        }
+        let (cx, cy) = (c.x, c.y);
+        if let Some(t) = &l.svg {
+            let b = t.bbox;
+            // `styles2String(edge)`: the link's own styles, else the default.
+            let props = if e.styles.is_empty() {
+                &fc.default_link_styles
+            } else {
+                &e.styles
+            };
+            let (_, label_style) = split_styles(props);
+            let rect_style = strip_decls(
+                &strip_decls(&strip_decls(&label_style, "stroke:"), "stroke-width:"),
+                "fill:",
+            )
+            .replace("background:", "fill:");
+            let text_style = strip_decls(
+                &strip_decls(&strip_decls(&label_style, "stroke:"), "stroke-width:"),
+                "fill:",
+            )
+            .replace("color:", "fill:");
+            let _ = write!(
+                out,
+                r#"<g class="edgeLabel" transform="translate({}, {})"><g class="label" data-id="{}" transform="translate({}, {})">{}</g></g>"#,
+                crate::dom::js_num(cx),
+                crate::dom::js_num(cy),
+                esc(&e.id),
+                crate::dom::js_num(-(b.x + b.w / 2.0)),
+                crate::dom::js_num(-(b.y + b.h / 2.0)),
+                svg_text_group(
+                    t,
+                    true,
+                    &format!(
+                        r#" style="{}" x="{}" y="{}" width="{}" height="{}""#,
+                        esc(&rect_style),
+                        crate::dom::js_num(b.x - 2.0),
+                        crate::dom::js_num(b.y - 2.0),
+                        crate::dom::js_num(b.w + 4.0),
+                        crate::dom::js_num(b.h + 4.0)
+                    ),
+                    &text_style
+                )
+            );
             continue;
         }
         let (cx, cy) = (c.x, c.y);
@@ -2574,6 +2799,25 @@ pub(crate) fn write_node(
         }
         return;
     }
+    if let Some(t) = &label.svg {
+        let _ = write!(
+            out,
+            r#"<g class="label" style="{}" transform="translate({}, {})"><rect></rect>{}</g></g>"#,
+            esc(label_style),
+            js(shape.label_dx),
+            js(shape.label_dy - label.height / 2.0),
+            svg_text_group(
+                t,
+                false,
+                r#" style="stroke: none""#,
+                &node_text_style(label_style)
+            )
+        );
+        if linked {
+            out.push_str("</a>");
+        }
+        return;
+    }
     let min =
         if label.width > 0.0 && !matches!(n.shape, NodeShape::Circle | NodeShape::DoubleCircle) {
             NODE_WRAP
@@ -2620,7 +2864,7 @@ pub(crate) fn elk_layout_data(fc: &Flowchart) -> Option<crate::elk::mermaid::Lay
         &m.shapes,
         node_outlines(fc, &m.node_labels, &m.shapes),
         &m.edge_labels,
-        &m.cluster_labels,
+        &measured_cluster_labels(fc, &m.cluster_labels),
         &collapsed_sizes,
     );
     MONOSPACE.with(|m| m.set(previous));
