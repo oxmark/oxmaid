@@ -113,3 +113,44 @@ compares the cost of producing a diagram, not byte-identical work.
 ## Correctness
 
 The Mermaid parser and SVG conformance suites pass. A separate differential run compared the resolved branch against `4c00d51` on 2,107 cases from the checked-in fixtures and generated edge cases, including 620 class-diagram cases. Detection, parsed models, diagnostics, and SVG bytes agreed across all cases, including 1,849 successful renders.
+
+## Number formatting, theme and stylesheet caches (2026-12-08)
+
+A callgrind profile of the 2,077 SVG conformance fixtures
+(`tests/fixtures/svg/*.txt`) showed most of the time outside layout:
+
+- **Number formatting** (50% of flowcharts, which draw rough.js paths with
+  thousands of 17-digit numbers). `Decimal` and `js_num` match JavaScript's
+  half-to-even choice between two equally short spellings. To do that, each
+  number was printed a second time with its exact decimal expansion, which
+  goes through Rust's slow bignum (Dragon) path. A tie needs
+  `v * 10^(decimals + 1)` to be an integer, and with `v = m * 2^e` (`m` odd)
+  that needs `e + decimals + 1 >= 0`. That check runs first, so the
+  expansion is only computed for possible ties. A full 53-bit mantissa never
+  is one. 20 million random values of several shapes (plain, rounded,
+  `f32`, dyadic, random bits) give the same strings as before.
+- **Themes** (11%). Each flowchart, sequence, class and state diagram ran
+  the `redux-color` theme program from scratch. A built-in theme without
+  `themeVariables` is now computed once per process.
+- **Stylesheets** (19%). Diagrams of one theme share their stylesheet but
+  not their id. The stylesheet is compiled once under a placeholder id, and
+  the id is put in afterwards. This only happens when the id is a plain CSS
+  identifier the stylesheet never mentions, since the compiler compares
+  selectors with the id. Other ids are compiled directly. `substr` slices
+  ASCII strings without building a `Vec<char>`.
+
+Wall clock, best of two runs of three passes, Linux x86_64, 4 vCPU:
+
+| Fixtures | Diagrams | Before | After |
+| --- | ---: | ---: | ---: |
+| All | 2,077 | 3.08 s | 1.60 s |
+| flowchart | 400 | 1048 ms | 541 ms |
+| class | 227 | 448 ms | 219 ms |
+| requirement | 170 | 326 ms | 151 ms |
+| state | 145 | 207 ms | 140 ms |
+| er | 206 | 193 ms | 118 ms |
+| sequence | 193 | 164 ms | 67 ms |
+| gitgraph | 135 | 60 ms | 30 ms |
+
+Every fixture whose output is deterministic (2,068 of 2,077; the others
+draw with an unseeded rough.js) renders to the same bytes before and after.

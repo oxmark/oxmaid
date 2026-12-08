@@ -248,12 +248,12 @@ pub(crate) fn js_num(v: f64) -> String {
 /// (`82.555084228515625` is `82.55508422851562`); Rust's formatting rounds
 /// such ties up.
 fn ties_to_even(v: f64, s: String) -> String {
-    let Some(dot) = s.find('.') else {
+    if s.find('.').is_none() {
         return s;
-    };
-    let digits = s.len() - dot - 1;
+    }
+    let digits = crate::svg::decimals(&s);
     let last = s.as_bytes()[s.len() - 1];
-    if (last - b'0') % 2 == 0 {
+    if (last - b'0') % 2 == 0 || !crate::svg::may_be_tie(v, digits) {
         return s;
     }
     // The exact expansion, far enough to see whether it ends in a lone 5.

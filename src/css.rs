@@ -3,6 +3,9 @@
 //! `compileCSS` namespacing. The output is the minified CSS Mermaid writes
 //! in each SVG's `<style>` element.
 
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock, PoisonError};
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Ty {
     Rule,
@@ -55,6 +58,17 @@ fn from(c: u32) -> char {
 
 /// `String.prototype.slice` on chars.
 fn substr(s: &str, begin: i64, end: Option<i64>) -> String {
+    if s.is_ascii() {
+        // One char per byte: slice the string itself, without a char vector.
+        let n = s.len() as i64;
+        let norm = |i: i64| if i < 0 { (n + i).max(0) } else { i.min(n) };
+        let (b, e) = (norm(begin), end.map_or(n, norm));
+        return if b >= e {
+            String::new()
+        } else {
+            s[b as usize..e as usize].to_owned()
+        };
+    }
     let v: Vec<char> = s.chars().collect();
     let n = v.len() as i64;
     let norm = |i: i64| if i < 0 { (n + i).max(0) } else { i.min(n) };
@@ -597,6 +611,45 @@ impl Stylis {
 /// Mermaid's `compileCSS(namespace, css)`: compiles nested CSS under
 /// `namespace` (`#id`) to the minified stylesheet of a rendered SVG.
 pub(crate) fn compile(namespace: &str, css: &str) -> String {
+    // Diagrams of one theme share their stylesheet but not their id, so the
+    // stylesheet is compiled once under a placeholder id and the id is put
+    // in afterwards. That gives the same text only when the id is a plain
+    // CSS identifier that the stylesheet itself never mentions: the
+    // compiler compares selectors with the id.
+    let plain = namespace.len() > 1
+        && namespace.starts_with('#')
+        && namespace[1..]
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
+    if !plain || css.contains(&namespace[1..]) || css.contains(&PLACEHOLDER[1..]) {
+        return compile_uncached(namespace, css);
+    }
+    static CACHE: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
+    let cache = CACHE.get_or_init(Default::default);
+    let cached = cache
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .get(css)
+        .cloned();
+    let compiled = cached.unwrap_or_else(|| {
+        let compiled = compile_uncached(PLACEHOLDER, css);
+        let mut cache = cache.lock().unwrap_or_else(PoisonError::into_inner);
+        // Themes and user styles are few; bound the cache all the same.
+        if cache.len() >= CACHE_ENTRIES {
+            cache.clear();
+        }
+        cache.insert(css.to_owned(), compiled.clone());
+        compiled
+    });
+    compiled.replace(&PLACEHOLDER[1..], &namespace[1..])
+}
+
+/// The id stylesheets are compiled under before the real id is put in.
+const PLACEHOLDER: &str = "#oxmaid-stylesheet-placeholder-7f3a";
+/// The most stylesheets kept compiled.
+const CACHE_ENTRIES: usize = 64;
+
+fn compile_uncached(namespace: &str, css: &str) -> String {
     let src = format!("{namespace}{{{css}}}");
     let mut st = Stylis {
         chars: src.chars().collect(),
@@ -614,6 +667,21 @@ pub(crate) fn compile(namespace: &str, css: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::compile;
+
+    #[test]
+    fn cached_stylesheets_match_a_fresh_compile() {
+        let css = "& { fill: #333 }\n .node rect { stroke: red }\n & > g { x: 1 }\n @media (x) { .a { b: c } }";
+        for id in ["#a", "#mermaid-0", "#my_svg-12", "#a", "#mermaid-0"] {
+            assert_eq!(compile(id, css), super::compile_uncached(id, css), "{id}");
+        }
+        // Ids the placeholder cannot stand for take the direct path.
+        let mentions = "#d .x { a: b }\n & { c: d }";
+        assert_eq!(
+            compile("#d", mentions),
+            super::compile_uncached("#d", mentions)
+        );
+        assert_eq!(compile("#a.b", css), super::compile_uncached("#a.b", css));
+    }
 
     #[test]
     fn compiles_like_stylis() {
