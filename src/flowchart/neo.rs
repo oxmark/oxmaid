@@ -66,6 +66,32 @@ pub(crate) struct Label {
     pub(crate) height: f64,
     pub(crate) wrapped: bool,
     pub(crate) markdown: bool,
+    /// A markdown block Mermaid cannot render (a list item, a heading): its
+    /// raw text, without a paragraph.
+    pub(crate) raw_block: bool,
+}
+
+/// Whether markdown text starts a block that `markdownToHTML` leaves as raw
+/// text: a list item or a heading.
+fn is_raw_block(text: &str) -> bool {
+    let line = text.lines().next().unwrap_or_default();
+    let indent = line.len() - line.trim_start_matches(' ').len();
+    if indent > 3 {
+        return false;
+    }
+    let t = &line[indent..];
+    let ends_marker = |rest: &str| rest.is_empty() || rest.starts_with([' ', '\t']);
+    if let Some(rest) = t.strip_prefix(['-', '*', '+']) {
+        return ends_marker(rest);
+    }
+    let digits = t.len() - t.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+    if (1..=9).contains(&digits) {
+        if let Some(rest) = t[digits..].strip_prefix(['.', ')']) {
+            return ends_marker(rest);
+        }
+    }
+    let hashes = t.len() - t.trim_start_matches('#').len();
+    (1..=6).contains(&hashes) && ends_marker(&t[hashes..])
 }
 
 /// Inline tags kept in plain labels, as Mermaid's sanitizer does.
@@ -372,7 +398,20 @@ fn is_monospace(families: &str) -> bool {
 /// on one line when it fits, else wrapped at spaces (`break-spaces`).
 pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) -> Label {
     let markdown = ty == LabelType::Markdown;
-    let segs = if markdown {
+    let raw_block = markdown && is_raw_block(text);
+    let mut label = build_label_segs(text, markdown, raw_block, wrap, min_width);
+    label.raw_block = raw_block;
+    label
+}
+
+fn build_label_segs(
+    text: &str,
+    markdown: bool,
+    raw_block: bool,
+    wrap: f64,
+    min_width: f64,
+) -> Label {
+    let segs = if markdown && !raw_block {
         parse_markdown(text)
     } else {
         parse_plain(text)
@@ -416,6 +455,7 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
             height: if empty { 0.0 } else { line_height() },
             wrapped: false,
             markdown,
+            raw_block,
         };
     }
     let run_width = |runs: &[(String, FontStyle)]| -> f64 {
@@ -442,6 +482,7 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
             height: lines.len() as f64 * line_height(),
             wrapped: false,
             markdown,
+            raw_block,
         };
     }
     // `white-space: break-spaces`: a line may break after any space, and
@@ -500,6 +541,7 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
         height: count as f64 * line_height(),
         wrapped: true,
         markdown,
+        raw_block,
     }
 }
 
@@ -648,17 +690,20 @@ fn label_div_styled(
     } else {
         span_class.to_string()
     };
+    let content = if label.raw_block {
+        label.html.clone()
+    } else {
+        format!("<p>{}</p>", label.html)
+    };
     if label_style.is_empty() {
         return format!(
-            r#"<div xmlns="http://www.w3.org/1999/xhtml"{class_attr} style="{style}"><span class="{span}"><p>{}</p></span></div>"#,
-            label.html
+            r#"<div xmlns="http://www.w3.org/1999/xhtml"{class_attr} style="{style}"><span class="{span}">{content}</span></div>"#,
         );
     }
     format!(
-        r#"<div style="{}" xmlns="http://www.w3.org/1999/xhtml"{class_attr}><span style="{}" class="{span}"><p>{}</p></span></div>"#,
+        r#"<div style="{}" xmlns="http://www.w3.org/1999/xhtml"{class_attr}><span style="{}" class="{span}">{content}</span></div>"#,
         esc(&style),
         esc(label_style),
-        label.html
     )
 }
 
