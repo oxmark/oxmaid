@@ -22,7 +22,6 @@ use crate::text::{layout_units, FontStyle};
 use std::fmt::Write;
 
 pub(crate) const FONT_SIZE: f64 = 14.0;
-pub(crate) const LINE_HEIGHT: f64 = 21.0;
 /// `flowchart.wrappingWidth` for node labels in the neo look, also their
 /// minimum width (`flowchart.minNodeWidth`).
 pub(crate) const NODE_WRAP: f64 = 120.0;
@@ -270,16 +269,66 @@ pub(crate) fn parse_markdown(text: &str) -> Vec<Seg> {
     segs
 }
 
+/// The theme values that size a chart, set for the duration of a render.
+#[derive(Debug, Clone, Copy)]
+struct Font {
+    /// Whether the font resolves to Liberation Mono (`courier`, `monospace`).
+    monospace: bool,
+    /// The theme's `fontSize`, which HTML labels inherit.
+    size: f64,
+    /// The theme's `radius`, of rounded rectangles.
+    radius: f64,
+}
+
 thread_local! {
-    /// Whether the chart's font resolves to Liberation Mono (`courier`,
-    /// `monospace`), set for the duration of a render.
-    static MONOSPACE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static FONT: std::cell::Cell<Font> = const {
+        std::cell::Cell::new(Font { monospace: false, size: FONT_SIZE, radius: RADIUS })
+    };
+}
+
+/// A positive number of pixels in a theme variable (`16px`, `5`).
+fn theme_px(theme: &crate::theme::Theme, name: &str) -> Option<f64> {
+    theme
+        .s(name)
+        .trim()
+        .trim_end_matches("px")
+        .parse::<f64>()
+        .ok()
+        .filter(|v| v.is_finite() && *v >= 0.0)
+}
+
+/// Sets the chart's font and radius from its theme; returns the previous
+/// ones.
+fn set_font(theme: &crate::theme::Theme) -> Font {
+    let font = Font {
+        monospace: is_monospace(&theme.s("fontFamily")),
+        size: theme_px(theme, "fontSize")
+            .filter(|s| *s > 0.0)
+            .unwrap_or(FONT_SIZE),
+        radius: theme_px(theme, "radius").unwrap_or(RADIUS),
+    };
+    FONT.with(|f| f.replace(font))
+}
+
+/// Corner radius of rounded rectangles.
+fn radius() -> f64 {
+    FONT.with(|f| f.get().radius)
+}
+
+/// Font size of HTML labels.
+fn font_size() -> f64 {
+    FONT.with(|f| f.get().size)
+}
+
+/// Height of a line of an HTML label (`line-height: 1.5`).
+fn line_height() -> f64 {
+    font_size() * 1.5
 }
 
 /// Advance width of `text` in the chart's font: Liberation Mono when the
 /// theme's `fontFamily` starts with a monospace family, else Arial.
 fn arial_width(text: &str, size: f64, style: FontStyle) -> f64 {
-    if MONOSPACE.with(std::cell::Cell::get) {
+    if FONT.with(|f| f.get().monospace) {
         // Every Liberation Mono glyph advances 1229/2048 em.
         text.chars().count() as f64 * 1229.0 / 2048.0 * size
     } else {
@@ -333,64 +382,73 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
         return Label {
             html,
             width: 0.0,
-            height: if empty { 0.0 } else { LINE_HEIGHT },
+            height: if empty { 0.0 } else { line_height() },
             wrapped: false,
             markdown,
         };
     }
     let run_width = |runs: &[(String, FontStyle)]| -> f64 {
         runs.iter()
-            .map(|(t, s)| arial_width(t, FONT_SIZE, *s))
+            .map(|(t, s)| arial_width(t, font_size(), *s))
             .sum()
     };
-    let natural = lines.iter().map(|l| run_width(l)).fold(0.0, f64::max);
+    // On one line (`white-space: nowrap`), spaces collapse and those at the
+    // ends of a line go away, even next to an empty icon.
+    let natural = lines
+        .iter()
+        .map(|l| run_width(&collapse_spaces(l)))
+        .fold(0.0, f64::max);
     let natural = layout_units(natural);
     if natural <= wrap {
         return Label {
             html,
             width: natural.max(min_width),
-            height: lines.len() as f64 * LINE_HEIGHT,
+            height: lines.len() as f64 * line_height(),
             wrapped: false,
             markdown,
         };
     }
-    // Wrap each line at spaces; a word longer than the box widens it.
-    let mut count = 0usize;
-    let mut widest: f64 = wrap;
-    let space = arial_width(" ", FONT_SIZE, FontStyle::Regular);
-    for line in &lines {
-        let mut words: Vec<f64> = Vec::new();
-        let mut current = 0.0;
-        let mut in_word = false;
-        for (t, s) in line {
-            for (k, piece) in t.split(' ').enumerate() {
-                if k > 0 {
-                    if in_word {
-                        words.push(current);
+    // `white-space: break-spaces`: a line may break after any space, and
+    // spaces keep their width, so each word carries the space after it. A
+    // word wider than the box widens it; lines then fill the wider box.
+    let lines: Vec<Vec<f64>> = lines
+        .iter()
+        .map(|line| {
+            let mut pieces = Vec::new();
+            let mut current = 0.0;
+            let mut open = false;
+            for (t, s) in line {
+                for piece in t.split_inclusive(' ') {
+                    let word = piece.strip_suffix(' ');
+                    current += arial_width(word.unwrap_or(piece), font_size(), *s);
+                    open = true;
+                    if word.is_some() {
+                        // Chromium rounds the word up to its layout unit
+                        // and the space after it down.
+                        let space = arial_width(" ", font_size(), *s);
+                        pieces.push(layout_units(current) + (space * 64.0).floor() / 64.0);
+                        current = 0.0;
+                        open = false;
                     }
-                    current = 0.0;
-                    in_word = false;
-                }
-                if !piece.is_empty() {
-                    current += arial_width(piece, FONT_SIZE, *s);
-                    in_word = true;
                 }
             }
-        }
-        if in_word {
-            words.push(current);
-        }
+            if open {
+                pieces.push(layout_units(current));
+            }
+            pieces
+        })
+        .collect();
+    let widest = lines.iter().flatten().fold(wrap, |m, w| m.max(*w));
+    let mut count = 0usize;
+    for pieces in &lines {
         let mut used = 0.0;
         let mut rows = 1;
-        for (k, w) in words.iter().enumerate() {
-            widest = widest.max(layout_units(*w));
-            if k == 0 {
-                used = *w;
-            } else if used + space + w <= wrap + 1e-9 {
-                used += space + w;
-            } else {
+        for w in pieces {
+            if used > 0.0 && used + w > widest + 1e-9 {
                 rows += 1;
                 used = *w;
+            } else {
+                used += w;
             }
         }
         count += rows;
@@ -398,10 +456,42 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
     Label {
         html,
         width: widest.max(min_width),
-        height: count as f64 * LINE_HEIGHT,
+        height: count as f64 * line_height(),
         wrapped: true,
         markdown,
     }
+}
+
+/// A line's runs with spaces collapsed and trimmed, as `white-space: nowrap`
+/// lays them out.
+fn collapse_spaces(line: &[(String, FontStyle)]) -> Vec<(String, FontStyle)> {
+    let mut out: Vec<(String, FontStyle)> = Vec::new();
+    let mut pending: Option<FontStyle> = None;
+    let mut started = false;
+    for (t, s) in line {
+        let mut buf = String::new();
+        for c in t.chars() {
+            if c == ' ' {
+                if started && pending.is_none() {
+                    pending = Some(*s);
+                }
+                continue;
+            }
+            if let Some(ps) = pending.take() {
+                if ps == *s {
+                    buf.push(' ');
+                } else {
+                    out.push((" ".into(), ps));
+                }
+            }
+            started = true;
+            buf.push(c);
+        }
+        if !buf.is_empty() {
+            out.push((buf, *s));
+        }
+    }
+    out
 }
 
 pub(crate) fn label_div(
@@ -665,7 +755,7 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
     match kind {
         NodeShape::Rounded => {
             let (w, h) = (lw + 2.0 * NODE_PADDING, lh + 2.0 * NODE_PADDING);
-            plain(w, h, rect(w, h, Some(RADIUS)))
+            plain(w, h, rect(w, h, Some(radius())))
         }
         NodeShape::Stadium => {
             let h = lh + 24.0;
@@ -1197,9 +1287,9 @@ pub(crate) fn marker_name(a: Arrow, end: bool) -> Option<&'static str> {
 // Rendering
 pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     let theme = crate::theme::Theme::resolve(&fc.config, "flowchart");
-    let previous = MONOSPACE.with(|m| m.replace(is_monospace(&theme.s("fontFamily"))));
+    let previous = set_font(&theme);
     let out = render_svg(fc, o, &theme);
-    MONOSPACE.with(|m| m.set(previous));
+    FONT.with(|f| f.set(previous));
     out
 }
 
@@ -2447,6 +2537,14 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         out,
         r##"<defs><filter id="{id}-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="{flood}"></feDropShadow></filter></defs><defs><filter id="{id}-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="{flood}"></feDropShadow></filter></defs>"##
     );
+    if theme.get("useGradient").truthy() {
+        let _ = write!(
+            out,
+            r#"<linearGradient id="{id}-gradient" gradientUnits="objectBoundingBox" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="{}" stop-opacity="1"></stop><stop offset="100%" stop-color="{}" stop-opacity="1"></stop></linearGradient>"#,
+            esc(&theme.s("gradientStart")),
+            esc(&theme.s("gradientStop"))
+        );
+    }
     if let Some(t) = title {
         let _ = write!(
             out,
@@ -2600,7 +2698,7 @@ pub(crate) fn write_node(
 pub(crate) fn elk_layout_data(fc: &Flowchart) -> Option<crate::elk::mermaid::LayoutData> {
     let algorithm = super::elk_layout::elk_algorithm(fc)?;
     let theme = crate::theme::Theme::resolve(&fc.config, "flowchart");
-    let previous = MONOSPACE.with(|m| m.replace(is_monospace(&theme.s("fontFamily"))));
+    let previous = set_font(&theme);
     let m = measure(fc);
     let collapse = super::elk_layout::Collapse::new(fc);
     let collapsed_sizes: Vec<Option<(f64, f64)>> = fc
@@ -2623,7 +2721,7 @@ pub(crate) fn elk_layout_data(fc: &Flowchart) -> Option<crate::elk::mermaid::Lay
         &m.cluster_labels,
         &collapsed_sizes,
     );
-    MONOSPACE.with(|m| m.set(previous));
+    FONT.with(|f| f.set(previous));
     Some(data)
 }
 
