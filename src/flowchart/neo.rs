@@ -354,10 +354,11 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
             markdown,
         };
     }
-    // Wrap each line at spaces; a word longer than the box widens it.
+    // Wrap each line at spaces; a word longer than the box widens it, and
+    // the other lines wrap at that width.
     let mut count = 0usize;
-    let mut widest: f64 = wrap;
     let space = arial_width(" ", FONT_SIZE, FontStyle::Regular);
+    let mut line_words: Vec<Vec<f64>> = Vec::new();
     for line in &lines {
         let mut words: Vec<f64> = Vec::new();
         let mut current = 0.0;
@@ -380,10 +381,17 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
         if in_word {
             words.push(current);
         }
+        line_words.push(words);
+    }
+    let widest = line_words
+        .iter()
+        .flatten()
+        .fold(wrap, |a, w| a.max(layout_units(*w)));
+    let wrap = widest;
+    for words in &line_words {
         let mut used = 0.0;
         let mut rows = 1;
         for (k, w) in words.iter().enumerate() {
-            widest = widest.max(layout_units(*w));
             if k == 0 {
                 used = *w;
             } else if used + space + w <= wrap + 1e-9 {
@@ -602,6 +610,10 @@ pub(crate) struct Shape {
     /// Offset of the label center from the node center.
     pub(crate) label_dx: f64,
     pub(crate) label_dy: f64,
+    /// Hand-drawn look: the outline's `getBBox`, relative to the center.
+    pub(crate) bbox: Option<(f64, f64, f64, f64)>,
+    /// Hand-drawn look: the size the outline is drawn at.
+    pub(crate) draw: Option<(f64, f64)>,
 }
 
 fn points_attr(points: &[(f64, f64)]) -> String {
@@ -661,6 +673,8 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
         svg,
         label_dx: 0.0,
         label_dy: 0.0,
+        bbox: None,
+        draw: None,
     };
     match kind {
         NodeShape::Rounded => {
@@ -737,6 +751,8 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
                 svg,
                 label_dx: 0.0,
                 label_dy: NODE_PADDING / 1.5,
+                bbox: None,
+                draw: None,
             }
         }
         NodeShape::Circle
@@ -835,6 +851,8 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
                 svg,
                 label_dx: -notch / 2.0,
                 label_dy: 0.0,
+                bbox: None,
+                draw: None,
             }
         }
         NodeShape::LeanRight | NodeShape::LeanLeft | NodeShape::TrapezoidBottom => {
@@ -1214,11 +1232,15 @@ pub(crate) struct Measured {
 }
 
 pub(crate) fn measure(fc: &Flowchart) -> Measured {
+    let hd = super::hand_drawn::Hd::of(fc);
     // Nodes: label, outline and size.
     let node_styles: Vec<(String, String)> = fc
         .nodes
         .iter()
         .map(|n| {
+            if hd.is_some() {
+                return split_styles(&super::hand_drawn::compiled_styles(fc, n));
+            }
             let props: Vec<(String, String)> = class_props(fc, &n.classes)
                 .chain(n.styles.iter())
                 .cloned()
@@ -1244,7 +1266,13 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
         .iter()
         .zip(&node_labels)
         .zip(&node_styles)
-        .map(|((n, l), (s, _))| shape(n.shape, l, s))
+        .map(|((n, l), (s, _))| match &hd {
+            Some(hd) => {
+                let st = super::hand_drawn::NodeStyles::new(fc, n, s);
+                super::hand_drawn::shape(n.shape, l, &st, hd)
+            }
+            None => shape(n.shape, l, s),
+        })
         .collect();
     let edge_labels: Vec<Option<Label>> = fc
         .edges
@@ -1446,6 +1474,9 @@ fn elk_geometry(
         x1 = x1.max(bx);
         y1 = y1.max(by);
     };
+    // The hand-drawn look measures its sketchy frames and link paths
+    // instead.
+    let hand_drawn = fc.config.look.as_deref() == Some("handDrawn");
     // dagre: the offset of the `<g class="root">` holding each item.
     let shifts = pl.dagre_root.as_ref().map(|(_, s)| s);
     let zero = Point { x: 0.0, y: 0.0 };
@@ -1459,6 +1490,17 @@ fn elk_geometry(
             0.0
         };
         let o = shifts.map_or(zero, |s| s.nodes[i]);
+        if let Some((bx, by, bw, bh)) = shapes[i].bbox {
+            // Chromium maps the outline's single-precision box through the
+            // node's translation.
+            let c = node_centers[i];
+            let (tx, ty) = (c.x + o.x, c.y + o.y);
+            // (`AffineTransform::MapRect`: the origin moves, in floats.)
+            let f = |v: f64| f64::from(v as f32);
+            let (x, y) = (f(bx + f(tx)), f(by + f(ty)));
+            add(x, y, f(x + bw), f(y + bh));
+            continue;
+        }
         add(
             r.x + dx + o.x,
             r.y + o.y,
@@ -1467,7 +1509,9 @@ fn elk_geometry(
         );
     }
     for (s, r) in cluster_rects.iter().enumerate() {
-        let Some(r) = r else { continue };
+        let Some(r) = r.as_ref().filter(|_| !hand_drawn) else {
+            continue;
+        };
         let o = shifts.map_or(zero, |sh| sh.clusters[s]);
         add(r.x + o.x, r.y + o.y, r.x + r.w + o.x, r.y + r.h + o.y);
     }
@@ -1477,7 +1521,9 @@ fn elk_geometry(
         }
     }
     for (k, line) in pl.points.iter().enumerate() {
-        let Some(line) = line else { continue };
+        let Some(line) = line.as_ref().filter(|_| !hand_drawn) else {
+            continue;
+        };
         let o = shifts.map_or(zero, |s| s.edges[k]);
         for p in drawn_points(&fc.edges[k], line) {
             add(p.x + o.x, p.y + o.y, p.x + o.x, p.y + o.y);
@@ -1949,8 +1995,12 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         .and_then(|v| v.as_bool())
         .unwrap_or(true);
     // `getBBox()` answers in single precision.
+    let hand_drawn = fc.config.look.as_deref() == Some("handDrawn");
     let size = |a: f64, b: f64| {
-        if placement.is_some() {
+        if placement.is_some() && hand_drawn {
+            // `RectF::SetByBounds`.
+            f64::from(crate::rough::RectF::from_bounds(a as f32, 0.0, b as f32, 0.0).w)
+        } else if placement.is_some() {
             f64::from(b as f32 - a as f32)
         } else {
             b - a
@@ -1963,32 +2013,35 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             v
         }
     };
-    let (vx, vy) = (f(x0) - padding, f(y0) - padding);
-    let (vw, vh) = (size(x0, x1) + 2.0 * padding, size(y0, y1) + 2.0 * padding);
     let role = if swimlane { "swimlane" } else { "flowchart-v2" };
-
-    // SVG.
-    let mut out = String::with_capacity(32 * 1024);
-    let size = if use_max_width {
+    let header = |x0: f64, y0: f64, x1: f64, y1: f64| {
+        let (vx, vy) = (f(x0) - padding, f(y0) - padding);
+        let (vw, vh) = (size(x0, x1) + 2.0 * padding, size(y0, y1) + 2.0 * padding);
+        let size = if use_max_width {
+            format!(
+                r#" width="100%" xmlns="http://www.w3.org/2000/svg" class="flowchart" style="max-width: {}px;""#,
+                js(vw)
+            )
+        } else {
+            format!(
+                r#" width="{}" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="{}""#,
+                js(vw),
+                js(vh)
+            )
+        };
         format!(
-            r#" width="100%" xmlns="http://www.w3.org/2000/svg" class="flowchart" style="max-width: {}px;""#,
-            js(vw)
-        )
-    } else {
-        format!(
-            r#" width="{}" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="{}""#,
+            r#"<svg id="{id}"{size} viewBox="{} {} {} {}" role="graphics-document document" aria-roledescription="{role}""#,
+            js(vx),
+            js(vy),
             js(vw),
             js(vh)
         )
     };
-    let _ = write!(
-        out,
-        r#"<svg id="{id}"{size} viewBox="{} {} {} {}" role="graphics-document document" aria-roledescription="{role}""#,
-        js(vx),
-        js(vy),
-        js(vw),
-        js(vh)
-    );
+
+    // SVG.
+    let mut out = String::with_capacity(32 * 1024);
+    out.push_str(&header(x0, y0, x1, y1));
+    let header_len = out.len();
     super::finish_svg_header(&mut out, fc, &id);
     out.push_str("<style>");
     let svg_id = format!("#{id}");
@@ -2009,6 +2062,10 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
     out.push_str(&class_css(fc, &id));
     out.push_str("</style><g>");
     out.push_str(&MARKERS.replace("id=\"ID_", &format!("id=\"{id}_")));
+    let hd = super::hand_drawn::Hd::of(fc);
+    let hd_seed = hd.as_ref().map(|hd| hd.seed);
+    // The hand-drawn look: the boxes of the sketchy frames and link paths.
+    let mut hd_bounds: Vec<(f64, f64, f64, f64)> = Vec::new();
     // Each part's SVG, by index; emitted flat or as dagre's root tree.
     let mut cluster_svg = vec![String::new(); fc.subgraphs.len()];
 
@@ -2088,22 +2145,37 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             );
             continue;
         }
+        let hd_frame = hd.as_ref().map(|hd| {
+            let (svg, b) = super::hand_drawn::cluster(fc, sg, (r.x, r.y, r.w, r.h), hd);
+            hd_bounds.extend(b);
+            svg
+        });
         let _ = write!(
             out,
-            r#"<g class="cluster{classes}" id="{id}-{}" data-look="neo"{}><rect style="{}" x="{}" y="{}" width="{}" height="{}"></rect>"#,
+            r#"<g class="cluster{classes}" id="{id}-{}" data-look="{}"{}>"#,
             esc(&sg.id),
+            if hd.is_some() { "handDrawn" } else { "neo" },
             // `stampColorSlot`: only the color themes carry a palette.
             if matches!(theme.name.as_str(), "redux-color" | "redux-dark-color") {
                 format!(r#" data-color-id="color-{}""#, declared[s] % CLUSTER_COLORS)
             } else {
                 String::new()
             },
-            esc(&style),
-            js(r.x),
-            js(r.y),
-            js(r.w),
-            js(r.h)
         );
+        match hd_frame {
+            Some(svg) => out.push_str(&svg),
+            None => {
+                let _ = write!(
+                    out,
+                    r#"<rect style="{}" x="{}" y="{}" width="{}" height="{}"></rect>"#,
+                    esc(&style),
+                    js(r.x),
+                    js(r.y),
+                    js(r.w),
+                    js(r.h)
+                );
+            }
+        }
         let _ = write!(
             out,
             r#"<g class="cluster-label" transform="translate({}, {})"><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
@@ -2270,7 +2342,29 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         };
         let (os, oe) = (marker_gap(e.start), marker_gap(e.end));
         let mut style = String::new();
-        if !animated {
+        // The hand-drawn look: `rc.path(linePath, { roughness: 0.3 })`.
+        let (d, hd_head) = match hd_seed {
+            Some(seed) => {
+                let mut o = crate::rough::Options::default();
+                o.roughness = 0.3;
+                o.seed = seed;
+                let shape = crate::rough::path(&d, &o);
+                if let Some((bx, by, bw, bh)) = shape.bbox() {
+                    let r = crate::rough::RectF::from_f64((bx, by, bw, bh));
+                    hd_bounds.push((f64::from(r.x), f64::from(r.y), bw, bh));
+                }
+                let d = shape.sets.first().map(|s| s.to_path()).unwrap_or_default();
+                (d, r##"stroke="#000" stroke-width="1" fill="none" "##)
+            }
+            None => (d, ""),
+        };
+        let hand_drawn = hd_seed.is_some();
+        if hand_drawn {
+            for decl in super::link_style_text(fc, e) {
+                style.push(';');
+                style.push_str(decl);
+            }
+        } else if !animated {
             let dash = if e.stroke == Stroke::Dotted {
                 let pairs = ((len - os - oe) / 4.0).floor().max(0.0) as usize;
                 format!("0 {} {} {}", js(os), vec!["2 2"; pairs].join(" "), js(oe))
@@ -2279,28 +2373,40 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             };
             let _ = write!(style, "stroke-dasharray: {dash}; stroke-dashoffset: 0;");
         }
-        style.push_str(&super::link_path_style(fc, e));
+        if !hand_drawn {
+            style.push_str(&super::link_path_style(fc, e));
+        }
         let head = format!(
-            r#"id="{id}-{}" class="edge-thickness-{thickness} edge-pattern-{pattern}{link_class}{animation_class}""#,
+            r#"{hd_head}id="{id}-{}" class="edge-thickness-{thickness} edge-pattern-{pattern}{}{link_class}{animation_class}""#,
             esc(&e.id),
+            if hand_drawn { " transition" } else { "" },
         );
         let mut tail = format!(
-            r#" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="neo""#,
+            r#" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="{}""#,
             esc(&e.id),
-            base64(points_json(line).as_bytes())
+            base64(points_json(line).as_bytes()),
+            if hand_drawn { "handDrawn" } else { "neo" },
         );
         // `addEdgeMarkers`: the first `stroke:` of the path style colors
-        // a clone of the marker.
-        let stroke_color = style
-            .find("stroke:")
-            .map(|i| &style[i + 7..])
-            .map(|rest| rest.split(';').next().unwrap_or_default())
-            .filter(|c| !c.is_empty() && !c.trim().is_empty());
+        // a clone of the marker. The hand-drawn look passes the whole
+        // declaration.
+        let hd_stroke = super::link_style_text(fc, e)
+            .into_iter()
+            .find(|d| d.starts_with("stroke:"));
+        let stroke_color = if hand_drawn {
+            hd_stroke.filter(|c| !c.trim().is_empty())
+        } else {
+            style
+                .find("stroke:")
+                .map(|i| &style[i + 7..])
+                .map(|rest| rest.split(';').next().unwrap_or_default())
+                .filter(|c| !c.is_empty() && !c.trim().is_empty())
+        };
         for (arrow, end, attr) in [(e.start, false, "start"), (e.end, true, "end")] {
             let Some(m) = marker_name(arrow, end) else {
                 continue;
             };
-            let m = if animated {
+            let m = if animated || hand_drawn {
                 m.trim_end_matches("-margin")
             } else {
                 m
@@ -2325,8 +2431,19 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         }
         paths.push((k, d, head, style, tail));
     }
-    if let Some(pl) = &placement {
+    if let (Some(pl), None) = (&placement, hd_seed) {
         apply_line_hops(&pl.data, fc, &polylines, &mut paths);
+    }
+    if !hd_bounds.is_empty() {
+        let (mut x1, mut y1) = (x1, y1);
+        let f = |v: f64| f64::from(v as f32);
+        for (bx, by, bw, bh) in hd_bounds {
+            x0 = x0.min(bx);
+            y0 = y0.min(by);
+            x1 = x1.max(f(bx + bw));
+            y1 = y1.max(f(by + bh));
+        }
+        out.replace_range(..header_len, &header(x0, y0, x1, y1));
     }
     let mut path_svg = vec![String::new(); fc.edges.len()];
     let path_order: Vec<usize> = paths.iter().map(|p| p.0).collect();
@@ -2541,6 +2658,12 @@ pub(crate) fn write_node(
         .map(|t| format!(r#" title="{}""#, esc(t)))
         .unwrap_or_default();
     let linked = n.link.is_some();
+    // The hand-drawn look's shapes carry the size they are drawn at.
+    let (node_class, look) = if shape.draw.is_some() {
+        ("rough-node", "handDrawn")
+    } else {
+        ("node", "neo")
+    };
     if linked {
         // DOMPurify drops `target` and the URLs it does not allow.
         out.push_str("<a");
@@ -2554,14 +2677,14 @@ pub(crate) fn write_node(
         }
         let _ = write!(
             out,
-            r#" data-look="neo" transform="{transform}"><g class="node default{classes}" id="{id}-flowchart-{}-{}"{title}>"#,
+            r#" data-look="{look}" transform="{transform}"><g class="{node_class} default{classes}" id="{id}-flowchart-{}-{}"{title}>"#,
             esc(&n.id),
             n.dom_index,
         );
     } else {
         let _ = write!(
             out,
-            r#"<g class="node default{classes}" id="{id}-flowchart-{}-{}" data-look="neo"{title} transform="{transform}">"#,
+            r#"<g class="{node_class} default{classes}" id="{id}-flowchart-{}-{}" data-look="{look}"{title} transform="{transform}">"#,
             esc(&n.id),
             n.dom_index,
         );

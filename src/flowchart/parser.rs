@@ -994,10 +994,18 @@ impl Parser {
             return Err(cur.err("expected a node id after `style`"));
         }
         cur.skip_ws();
-        let styles = parse_styles(&cur.style_rest()?);
+        let rest = cur.style_rest()?;
+        let styles = parse_styles(&rest);
         // Like Mermaid, styling an unknown node creates it.
         let i = self.ensure_node(&id);
         self.chart.nodes[i].styles.extend(styles);
+        self.chart.nodes[i].style_text.extend(
+            rest.trim()
+                .trim_end_matches(';')
+                .split(',')
+                .filter(|t| !t.trim().is_empty())
+                .map(str::to_string),
+        );
         Ok(())
     }
 
