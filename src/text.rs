@@ -5,6 +5,7 @@
 //! on Trebuchet MS / Arial. This is deliberately simple and meant to be
 //! replaced by real font metrics later.
 
+pub(crate) mod svg_label;
 mod trebuchet;
 pub(crate) use trebuchet::trebuchet_width;
 
