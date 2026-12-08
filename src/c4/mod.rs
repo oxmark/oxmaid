@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 
 use crate::config::DiagramConfig;
 
-mod bold_metrics;
-mod label;
+pub(crate) mod bold_metrics;
+pub(crate) mod label;
 mod parser;
 mod path_bounds;
 mod render;

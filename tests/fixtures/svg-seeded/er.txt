@@ -77,9 +77,9 @@ e121bc4504c3734f	312275	d06ef88bafe10dfb	gap
 >>> ---\ndescription: >-\n  A very long entity name (PRIVATE_FINANCIAL_INSTITUTION) related to a short one\n  (EMPLOYEE) under the handDrawn look.\nconfig:\n  look: handDrawn\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n    PRIVATE_FINANCIAL_INSTITUTION {\n      string name\n      int    turnover\n    }\n    PRIVATE_FINANCIAL_INSTITUTION ||..|{ EMPLOYEE : employs\n    EMPLOYEE { bool officer_of_firm }\n
 e846030d1304560d	233082	328f7243a9f33a5a	gap
 >>> ---\ndescription: A very long entity name related to a short one, with htmlLabels disabled.\nconfig:\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n    PRIVATE_FINANCIAL_INSTITUTION {\n      string name\n      int    turnover\n    }\n    PRIVATE_FINANCIAL_INSTITUTION ||..|{ EMPLOYEE : employs\n    EMPLOYEE { bool officer_of_firm }\n
-288902274362c917	28493	8672891471e4f79f	gap
+288902274362c917	28493	8672891471e4f79f	ok
 >>> ---\ndescription: >-\n  A very long entity name related to a short one, with htmlLabels disabled under\n  the elk layout.\nconfig:\n  layout: elk\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n    PRIVATE_FINANCIAL_INSTITUTION {\n      string name\n      int    turnover\n    }\n    PRIVATE_FINANCIAL_INSTITUTION ||..|{ EMPLOYEE : employs\n    EMPLOYEE { bool officer_of_firm }\n
-288902274362c917	28493	8672891471e4f79f	gap
+288902274362c917	28493	8672891471e4f79f	ok
 >>> ---\ndescription: >-\n  A very long entity name related to a short one, with htmlLabels disabled under\n  the handDrawn look.\nconfig:\n  look: handDrawn\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n    PRIVATE_FINANCIAL_INSTITUTION {\n      string name\n      int    turnover\n    }\n    PRIVATE_FINANCIAL_INSTITUTION ||..|{ EMPLOYEE : employs\n    EMPLOYEE { bool officer_of_firm }\n
 454cb419c657062f	229373	d8255da016a82ea3	gap
 >>> ---\ndescription: >-\n  A mix of fully standalone entities (DEAD_PARROT, HERMIT) alongside related\n  ones, including a self-referential SOCIALITE relationship under the handDrawn\n  look.\nconfig:\n  look: handDrawn\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n    DEAD_PARROT\n    HERMIT\n    RECLUSE\n    SOCIALITE }o--o{ SOCIALITE : "interacts with"\n    RECLUSE }o--o{ SOCIALITE : avoids\n
@@ -95,9 +95,9 @@ e69322a05615d26e	110700	c7877d2c9c76a180	gap
 >>> ---\ndescription: >-\n  Attribute names prefixed with an asterisk (*id) on two related entities under\n  the handDrawn look.\nconfig:\n  look: handDrawn\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n    BOOK {\n      int         *id\n      string      name\n      varchar(99) summary\n    }\n    BOOK }o..o{ STORE : soldBy\n    STORE {\n      int         *id\n      string      name\n      varchar(50) address\n    }\n
 db59ec4ed1de078e	233400	31c7b5a2ea268c5c	gap
 >>> ---\ndescription: >-\n  Attribute names prefixed with an asterisk on two related entities, with\n  htmlLabels disabled.\nconfig:\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n    BOOK {\n      int         *id\n      string      name\n      varchar(99) summary\n    }\n    BOOK }o..o{ STORE : soldBy\n    STORE {\n      int         *id\n      string      name\n      varchar(50) address\n    }\n
-8e049cdd14d810fd	34972	64b674128eaac3dd	gap
+8e049cdd14d810fd	34972	64b674128eaac3dd	ok
 >>> ---\ndescription: >-\n  Attribute names prefixed with an asterisk on two related entities, with\n  htmlLabels disabled under the elk layout.\nconfig:\n  layout: elk\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n    BOOK {\n      int         *id\n      string      name\n      varchar(99) summary\n    }\n    BOOK }o..o{ STORE : soldBy\n    STORE {\n      int         *id\n      string      name\n      varchar(50) address\n    }\n
-8e049cdd14d810fd	34972	64b674128eaac3dd	gap
+8e049cdd14d810fd	34972	64b674128eaac3dd	ok
 >>> ---\ndescription: >-\n  Attribute names prefixed with an asterisk on two related entities, with\n  htmlLabels disabled under the handDrawn look.\nconfig:\n  look: handDrawn\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n    BOOK {\n      int         *id\n      string      name\n      varchar(99) summary\n    }\n    BOOK }o..o{ STORE : soldBy\n    STORE {\n      int         *id\n      string      name\n      varchar(50) address\n    }\n
 25ca9a52781f6bad	227931	1bf9e7e94cedee5c	gap
 >>> ---\ndescription: >-\n  Attribute-level free-text comments across two related entities under the elk\n  layout.\nconfig:\n  layout: elk\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n  AUTHOR_WITH_LONG_ENTITY_NAME {\n    string name "comment"\n  }\n  AUTHOR_WITH_LONG_ENTITY_NAME }|..|{ BOOK : writes\n  BOOK {\n      string author\n      string title "author comment"\n      float price "price comment"\n    }\n
@@ -105,9 +105,9 @@ db59ec4ed1de078e	233400	31c7b5a2ea268c5c	gap
 >>> ---\ndescription: >-\n  Attribute-level free-text comments across two related entities under the\n  handDrawn look.\nconfig:\n  look: handDrawn\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n  AUTHOR_WITH_LONG_ENTITY_NAME {\n    string name "comment"\n  }\n  AUTHOR_WITH_LONG_ENTITY_NAME }|..|{ BOOK : writes\n  BOOK {\n      string author\n      string title "author comment"\n      float price "price comment"\n    }\n
 eea2d57cc114557b	303692	d42f0e51f7d1777a	gap
 >>> ---\ndescription: >-\n  Attribute-level free-text comments across two related entities, with\n  htmlLabels disabled.\nconfig:\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n  AUTHOR_WITH_LONG_ENTITY_NAME {\n    string name "comment"\n  }\n  AUTHOR_WITH_LONG_ENTITY_NAME }|..|{ BOOK : writes\n  BOOK {\n      string author\n      string title "author comment"\n      float price "price comment"\n    }\n
-46be9063367b4dbc	35577	47946c8ed2b8b0ef	gap
+46be9063367b4dbc	35577	47946c8ed2b8b0ef	ok
 >>> ---\ndescription: >-\n  Attribute-level free-text comments across two related entities, with\n  htmlLabels disabled under the elk layout.\nconfig:\n  layout: elk\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n  AUTHOR_WITH_LONG_ENTITY_NAME {\n    string name "comment"\n  }\n  AUTHOR_WITH_LONG_ENTITY_NAME }|..|{ BOOK : writes\n  BOOK {\n      string author\n      string title "author comment"\n      float price "price comment"\n    }\n
-46be9063367b4dbc	35577	47946c8ed2b8b0ef	gap
+46be9063367b4dbc	35577	47946c8ed2b8b0ef	ok
 >>> ---\ndescription: >-\n  Attribute-level free-text comments across two related entities, with\n  htmlLabels disabled under the handDrawn look.\nconfig:\n  look: handDrawn\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n  AUTHOR_WITH_LONG_ENTITY_NAME {\n    string name "comment"\n  }\n  AUTHOR_WITH_LONG_ENTITY_NAME }|..|{ BOOK : writes\n  BOOK {\n      string author\n      string title "author comment"\n      float price "price comment"\n    }\n
 3824a8851a2cb3d1	298983	dc4990c99c306bc2	gap
 >>> ---\ndescription: >-\n  Entity name aliases: a bare identifier alias (p[Person]) and a quoted-string\n  alias (c["Customer Account"]) under the elk layout.\nconfig:\n  layout: elk\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n  p[Person] {\n    varchar(64) firstName\n    varchar(64) lastName\n  }\n  c["Customer Account"] {\n    varchar(128) email\n  }\n  p ||--o| c : has\n
@@ -119,9 +119,9 @@ eea2d57cc114557b	303692	d42f0e51f7d1777a	gap
 >>> ---\ndescription: >-\n  An entity attribute block covering an array type (string[]) and a generic type\n  (type~T~) under the handDrawn look.\nconfig:\n  look: handDrawn\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n    BOOK {\n      string title\n      string[] authors\n      type~T~ type\n    }\n
 e4ba6d4b88064d5a	110535	ee8216a19624840f	gap
 >>> ---\ndescription: >-\n  An entity attribute block covering an array type and a generic type, with\n  htmlLabels disabled.\nconfig:\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n    BOOK {\n      string title\n      string[] authors\n      type~T~ type\n    }\n
-411996f228d8ddcb	20832	73b27fb4cb97d077	gap
+411996f228d8ddcb	20832	73b27fb4cb97d077	ok
 >>> ---\ndescription: >-\n  An entity attribute block covering an array type and a generic type, with\n  htmlLabels disabled under the elk layout.\nconfig:\n  layout: elk\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n    BOOK {\n      string title\n      string[] authors\n      type~T~ type\n    }\n
-411996f228d8ddcb	20832	73b27fb4cb97d077	gap
+411996f228d8ddcb	20832	73b27fb4cb97d077	ok
 >>> ---\ndescription: >-\n  An entity attribute block covering an array type and a generic type, with\n  htmlLabels disabled under the handDrawn look.\nconfig:\n  look: handDrawn\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n    BOOK {\n      string title\n      string[] authors\n      type~T~ type\n    }\n
 3a191edc2ee53733	107364	1520f999ac45bb42	gap
 >>> ---\ndescription: >-\n  Attributes combining a key marker and a comment on the same line under the elk\n  layout.\nconfig:\n  layout: elk\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n  AUTHOR_WITH_LONG_ENTITY_NAME {\n    string name PK "comment"\n  }\n  AUTHOR_WITH_LONG_ENTITY_NAME }|..|{ BOOK : writes\n  BOOK {\n      string description\n      float price "price comment"\n      string title PK "title comment"\n      string author FK\n    }\n
@@ -129,9 +129,9 @@ e4ba6d4b88064d5a	110535	ee8216a19624840f	gap
 >>> ---\ndescription: >-\n  Attributes combining a key marker and a comment on the same line under the\n  handDrawn look.\nconfig:\n  look: handDrawn\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n  AUTHOR_WITH_LONG_ENTITY_NAME {\n    string name PK "comment"\n  }\n  AUTHOR_WITH_LONG_ENTITY_NAME }|..|{ BOOK : writes\n  BOOK {\n      string description\n      float price "price comment"\n      string title PK "title comment"\n      string author FK\n    }\n
 7908ba8fa4a35d41	366098	cbccff6004962f9b	gap
 >>> ---\ndescription: >-\n  Attributes combining a key marker and a comment on the same line, with\n  htmlLabels disabled.\nconfig:\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n  AUTHOR_WITH_LONG_ENTITY_NAME {\n    string name PK "comment"\n  }\n  AUTHOR_WITH_LONG_ENTITY_NAME }|..|{ BOOK : writes\n  BOOK {\n      string description\n      float price "price comment"\n      string title PK "title comment"\n      string author FK\n    }\n
-85e54a276b5386e3	40208	5368f79f3201ce4e	gap
+85e54a276b5386e3	40208	5368f79f3201ce4e	ok
 >>> ---\ndescription: >-\n  Attributes combining a key marker and a comment on the same line, with\n  htmlLabels disabled under the elk layout.\nconfig:\n  layout: elk\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n  AUTHOR_WITH_LONG_ENTITY_NAME {\n    string name PK "comment"\n  }\n  AUTHOR_WITH_LONG_ENTITY_NAME }|..|{ BOOK : writes\n  BOOK {\n      string description\n      float price "price comment"\n      string title PK "title comment"\n      string author FK\n    }\n
-85e54a276b5386e3	40208	5368f79f3201ce4e	gap
+85e54a276b5386e3	40208	5368f79f3201ce4e	ok
 >>> ---\ndescription: >-\n  Attributes combining a key marker and a comment on the same line, with\n  htmlLabels disabled under the handDrawn look.\nconfig:\n  look: handDrawn\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n  AUTHOR_WITH_LONG_ENTITY_NAME {\n    string name PK "comment"\n  }\n  AUTHOR_WITH_LONG_ENTITY_NAME }|..|{ BOOK : writes\n  BOOK {\n      string description\n      float price "price comment"\n      string title PK "title comment"\n      string author FK\n    }\n
 b188c9bf831a99b1	357509	259ecb2e3d86f326	gap
 >>> ---\ndescription: >-\n  Attribute key markers (PK, FK) across two related entities under the elk\n  layout.\nconfig:\n  layout: elk\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n  AUTHOR_WITH_LONG_ENTITY_NAME {\n    string name PK\n  }\n  AUTHOR_WITH_LONG_ENTITY_NAME }|..|{ BOOK : writes\n  BOOK {\n      float price\n      string author FK\n      string title PK\n    }\n
@@ -139,9 +139,9 @@ b188c9bf831a99b1	357509	259ecb2e3d86f326	gap
 >>> ---\ndescription: >-\n  Attribute key markers (PK, FK) across two related entities under the handDrawn\n  look.\nconfig:\n  look: handDrawn\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n  AUTHOR_WITH_LONG_ENTITY_NAME {\n    string name PK\n  }\n  AUTHOR_WITH_LONG_ENTITY_NAME }|..|{ BOOK : writes\n  BOOK {\n      float price\n      string author FK\n      string title PK\n    }\n
 b89962cfb2f5b110	273448	6e0dc8512b0a71b3	gap
 >>> ---\ndescription: >-\n  Attribute key markers (PK, FK) across two related entities, with htmlLabels\n  disabled.\nconfig:\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n  AUTHOR_WITH_LONG_ENTITY_NAME {\n    string name PK\n  }\n  AUTHOR_WITH_LONG_ENTITY_NAME }|..|{ BOOK : writes\n  BOOK {\n      float price\n      string author FK\n      string title PK\n    }\n
-1845872cbeefad0a	34864	b33bad2a0f662258	gap
+1845872cbeefad0a	34864	b33bad2a0f662258	ok
 >>> ---\ndescription: >-\n  Attribute key markers (PK, FK) across two related entities, with htmlLabels\n  disabled under the elk layout.\nconfig:\n  layout: elk\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n  AUTHOR_WITH_LONG_ENTITY_NAME {\n    string name PK\n  }\n  AUTHOR_WITH_LONG_ENTITY_NAME }|..|{ BOOK : writes\n  BOOK {\n      float price\n      string author FK\n      string title PK\n    }\n
-1845872cbeefad0a	34864	b33bad2a0f662258	gap
+1845872cbeefad0a	34864	b33bad2a0f662258	ok
 >>> ---\ndescription: >-\n  Attribute key markers (PK, FK) across two related entities, with htmlLabels\n  disabled under the handDrawn look.\nconfig:\n  look: handDrawn\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n  AUTHOR_WITH_LONG_ENTITY_NAME {\n    string name PK\n  }\n  AUTHOR_WITH_LONG_ENTITY_NAME }|..|{ BOOK : writes\n  BOOK {\n      float price\n      string author FK\n      string title PK\n    }\n
 d81f41b1571cead3	268728	43febcc93b3034bc	gap
 >>> ---\ndescription: >-\n  Attribute types carrying an explicit length parameter (varchar(99),\n  string(255)) under the elk layout.\nconfig:\n  layout: elk\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n    CLUSTER {\n      varchar(99) name\n      string(255) description\n    }\n
@@ -149,9 +149,9 @@ d81f41b1571cead3	268728	43febcc93b3034bc	gap
 >>> ---\ndescription: >-\n  Attribute types carrying an explicit length parameter (varchar(99),\n  string(255)) under the handDrawn look.\nconfig:\n  look: handDrawn\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n    CLUSTER {\n      varchar(99) name\n      string(255) description\n    }\n
 c1eedad6f8eaef58	112896	ab3722653182f2e0	gap
 >>> ---\ndescription: >-\n  Attribute types carrying an explicit length parameter, with htmlLabels\n  disabled.\nconfig:\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n    CLUSTER {\n      varchar(99) name\n      string(255) description\n    }\n
-137533d06a6d1f41	18280	3a52c8a394d44a7c	gap
+137533d06a6d1f41	18280	3a52c8a394d44a7c	ok
 >>> ---\ndescription: >-\n  Attribute types carrying an explicit length parameter, with htmlLabels\n  disabled under the elk layout.\nconfig:\n  layout: elk\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n    CLUSTER {\n      varchar(99) name\n      string(255) description\n    }\n
-137533d06a6d1f41	18280	3a52c8a394d44a7c	gap
+137533d06a6d1f41	18280	3a52c8a394d44a7c	ok
 >>> ---\ndescription: >-\n  Attribute types carrying an explicit length parameter, with htmlLabels\n  disabled under the handDrawn look.\nconfig:\n  look: handDrawn\n  htmlLabels: false\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n    CLUSTER {\n      varchar(99) name\n      string(255) description\n    }\n
 30378101871f96ae	110068	127dc094333dadc4	gap
 >>> ---\ndescription: >-\n  Entities styled via classDef + `class` statement, plus one entity's inline\n  `:::blue` shorthand under the handDrawn look.\nconfig:\n  look: handDrawn\n---\n%%{init: {"handDrawnSeed": 1}}%%\nerDiagram\n      c[CUSTOMER]\n      p[PERSON]:::blue\n      classDef bold font-size:24px, font-weight: bold\n      classDef blue stroke:lightblue, color: #0000FF\n      class c,p bold\n

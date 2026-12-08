@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 
 use super::{Cardinality, Er};
+use crate::c4::label::Rect32;
 use crate::color;
 use crate::config::Value;
 use crate::doc;
@@ -15,6 +16,7 @@ use crate::layout::Point;
 use crate::rough;
 use crate::styles::{fill, stylesheet, user_styles, StyleOptions};
 use crate::svg::safe_css_value;
+use crate::text::svg_label::{self, Word};
 use crate::text::{
     arial_bbox_width, arial_width, layout_units, svg_text_height, svg_text_width, FontStyle,
     SvgFont,
@@ -34,6 +36,10 @@ struct Label {
     wrapped: bool,
     /// Plain text in the div, without the `nodeLabel` span.
     bare: bool,
+    /// With `htmlLabels: false`, the SVG text lines and their `getBBox()`.
+    svg: Option<(Vec<Vec<Word>>, Rect32)>,
+    /// The SVG text's first row was flattened to one text node.
+    flat: bool,
 }
 
 impl Label {
@@ -72,6 +78,26 @@ impl Label {
             size,
             wrapped: false,
             bare: false,
+            svg: None,
+            flat: false,
+        }
+    }
+
+    /// A label set as SVG text (`createText` with `useHtmlLabels` off),
+    /// wrapped at `wrap`; `background` sizes it with its padded background.
+    fn svg(raw: &str, size: f64, wrap: f64, markdown: bool, background: bool) -> Self {
+        let (lines, bbox) = svg_label::layout(raw, markdown, wrap, size, false, background);
+        let (width, height) = if background && !raw.is_empty() {
+            svg_label::background_size(&bbox)
+        } else {
+            (bbox.w, bbox.h)
+        };
+        Self {
+            width,
+            height,
+            size,
+            svg: Some((lines, bbox)),
+            ..Self::default()
         }
     }
 
@@ -204,6 +230,9 @@ struct EntityBox {
     min_width_applied: bool,
     width: f64,
     height: f64,
+    /// How far an empty SVG cell of a missing column sticks out on the
+    /// right: `getBBox()` counts its empty `<text>`.
+    overhang: f64,
 }
 
 impl EntityBox {
@@ -213,8 +242,8 @@ impl EntityBox {
         font_size: f64,
         pad: f64,
         text_pad: f64,
-        min_width: f64,
-        min_height: f64,
+        (min_width, min_height): (f64, f64),
+        node_html: bool,
     ) -> Self {
         let entity = &chart.entities[i];
         let styles = ordered_styles(&entity.classes, &entity.styles, &chart.class_defs);
@@ -248,6 +277,9 @@ impl EntityBox {
                 })
                 .fold(0.0, f64::max);
         }
+        if !node_html && !entity.attributes.is_empty() {
+            name = svg_cell(&name_text, size);
+        }
         let mut columns = [pad; 4];
         let mut have = [true, true, false, false];
         let mut rows = Vec::new();
@@ -264,21 +296,31 @@ impl EntityBox {
             // Mermaid escapes generic types (`type~T~`) as `type&lt;T&gt;`,
             // sizes the box for that text and then sets the div's
             // `textContent` back to `type<T>`, which drops its span.
-            let mut data_type = Label::new(&raw[0], size);
-            if raw[0] != attr.data_type {
-                data_type.html = esc_text(&raw[0]);
-                data_type.bare = true;
-            }
             let mut raw = raw;
-            if data_type.bare {
-                raw[0] = raw[0].replace('<', "&lt;").replace('>', "&gt;");
-            }
-            let row = [
-                data_type,
-                Label::new(&raw[1], size),
-                Label::new(&raw[2], size),
-                Label::new(&raw[3], size),
-            ];
+            let row = if node_html {
+                let mut data_type = Label::new(&raw[0], size);
+                if raw[0] != attr.data_type {
+                    data_type.html = esc_text(&raw[0]);
+                    data_type.bare = true;
+                }
+                if data_type.bare {
+                    raw[0] = raw[0].replace('<', "&lt;").replace('>', "&gt;");
+                }
+                [
+                    data_type,
+                    Label::new(&raw[1], size),
+                    Label::new(&raw[2], size),
+                    Label::new(&raw[3], size),
+                ]
+            } else {
+                [
+                    attr.data_type.clone(),
+                    attr.name.clone(),
+                    raw[2].clone(),
+                    raw[3].clone(),
+                ]
+                .map(|t| svg_cell(&t, size))
+            };
             for (i, label) in row.iter().enumerate() {
                 columns[i] = columns[i].max(label.width + pad);
             }
@@ -299,13 +341,24 @@ impl EntityBox {
                 *col += extra;
             }
         }
-        let header_height = name.height + text_pad;
+        // `nameBBox.height += TEXT_PADDING` writes to the `SVGRect` of
+        // `getBBox()`, which stores single precision.
+        let header_height = if name.svg.is_some() {
+            f64::from((name.height + text_pad) as f32)
+        } else {
+            name.height + text_pad
+        };
         // Mermaid compares the name measured by `calculateTextWidth` (at
         // `config.fontSize`, not the label's size) with the minimum width.
         let min_width_applied =
             rows.is_empty() && calculate_text_width(&name_text, 16.0) + 2.0 * pad < min_width;
         if rows.is_empty() {
-            name.fit(if min_width_applied { min_width } else { 120.0 });
+            let wrap = if min_width_applied { min_width } else { 120.0 };
+            if node_html {
+                name.fit(wrap);
+            } else {
+                name = Label::svg(&name_text, size, wrap, true, false);
+            }
         }
         let (width, height) = if rows.is_empty() {
             (
@@ -322,6 +375,12 @@ impl EntityBox {
                 header_height + rows.iter().map(|(_, h)| h).sum::<f64>(),
             )
         };
+        // A missing comment column leaves its cells past the right edge.
+        let overhang = if !node_html && !rows.is_empty() && !have[3] {
+            pad / 2.0
+        } else {
+            0.0
+        };
         Self {
             source_index: i,
             name,
@@ -335,6 +394,7 @@ impl EntityBox {
             min_width_applied,
             width,
             height,
+            overhang,
         }
     }
 }
@@ -355,6 +415,19 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
             1.25
         };
     let responsive = er("useMaxWidth").and_then(Value::as_bool).unwrap_or(true);
+    // `labelHelper` reads the top-level `htmlLabels`; link labels fall back
+    // to `flowchart.htmlLabels` (`getEffectiveHtmlLabels`).
+    let top_html = config.raw.as_ref().and_then(|r| r.get("htmlLabels"));
+    let node_html = top_html.is_none_or(evaluate);
+    let edge_html = top_html
+        .filter(|v| !matches!(v, Value::Null))
+        .or_else(|| {
+            config
+                .raw
+                .as_ref()
+                .and_then(|r| r.path("flowchart.htmlLabels"))
+        })
+        .is_none_or(evaluate);
 
     let group_ids: BTreeMap<_, _> = chart
         .subgraphs
@@ -386,8 +459,11 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
                         1.25
                     },
                 cell_padding,
-                setting("minEntityWidth", 100.0),
-                setting("minEntityHeight", 75.0),
+                (
+                    setting("minEntityWidth", 100.0),
+                    setting("minEntityHeight", 75.0),
+                ),
+                node_html,
             )
         })
         .collect();
@@ -395,6 +471,9 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
         .relationships
         .iter()
         .map(|r| {
+            if !edge_html {
+                return (r, Label::svg(&r.label, font_size, 200.0, true, true));
+            }
             let mut label = Label::new(&r.label, font_size);
             label.fit(200.0);
             (r, label)
@@ -413,8 +492,9 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
             .iter()
             .map(|b| super::layout::EntitySize {
                 index: b.source_index,
-                width: b.width,
-                height: b.height,
+                // `getBBox()` measures in single precision.
+                width: f64::from((b.width + b.overhang) as f32),
+                height: f64::from(b.height as f32),
             })
             .collect::<Vec<_>>(),
         // The titles are measured wrapped at `flowchart.wrappingWidth`.
@@ -572,11 +652,13 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
     }
     for entity in &boxes {
         let c = entity_center(entity);
+        // The node's `translate` and its rectangle, read in single precision.
+        let f = |v: f64| v as f32;
         bbox.add_rect(
-            c.x - entity.width / 2.0,
-            c.y - entity.height / 2.0,
-            entity.width,
-            entity.height,
+            f64::from(f(c.x) + f(-entity.width / 2.0)),
+            f64::from(f(c.y) + f(-entity.height / 2.0)),
+            f64::from(f(entity.width) + f(entity.overhang)),
+            f64::from(f(entity.height)),
         );
     }
     for (d, _) in paths.iter().flatten() {
@@ -715,6 +797,31 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
             continue;
         };
         let edge_id = &data.edges[i].id;
+        if let Some((lines, b)) = &label.svg {
+            let _ = write!(
+                body,
+                r#"<g class="edgeLabel" transform="translate({}, {})"><g class="label" data-id="{}" transform="translate({}, {})">{}</g></g>"#,
+                js_num(c.x),
+                js_num(c.y),
+                esc(edge_id),
+                js_num(-(b.x + b.w / 2.0)),
+                js_num(-(b.y + b.h / 2.0)),
+                svg_label::group(
+                    lines,
+                    true,
+                    &format!(
+                        r#" style="" x="{}" y="{}" width="{}" height="{}""#,
+                        js_num(b.x - 2.0),
+                        js_num(b.y - 2.0),
+                        js_num(b.w + 4.0),
+                        js_num(b.h + 4.0)
+                    ),
+                    "",
+                    ""
+                )
+            );
+            continue;
+        }
         let html = label.html();
         let _ = write!(
             body,
@@ -764,6 +871,28 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
             js_num(center.x),
             js_num(center.y)
         );
+        if let (true, Some((lines, b))) = (entity.rows.is_empty(), &entity.name.svg) {
+            // `drawRect` with SVG text, which `erBox` then centers.
+            let _ = write!(
+                body,
+                r#"<rect class="basic label-container" style="{}" x="{}" y="{}" width="{}" height="{}"></rect><g class="label" style="{}" transform="translate(0, {})"><rect></rect>{}</g></g>"#,
+                esc(&node_style),
+                js_num(-rect.w / 2.0),
+                js_num(-rect.h / 2.0),
+                js_num(rect.w),
+                js_num(rect.h),
+                esc(&label_style),
+                js_num(-b.h / 2.0),
+                svg_label::group(
+                    lines,
+                    false,
+                    r#" style="stroke: none""#,
+                    &crate::flowchart::neo::node_text_style(&label_style),
+                    &format!(r#" transform="translate({}, 0)""#, js_num(-b.w / 2.0))
+                )
+            );
+            continue;
+        }
         if entity.rows.is_empty() {
             let _ = write!(
                 body,
@@ -862,6 +991,58 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
         chart.acc_descr.as_deref(),
         css,
     )
+}
+
+/// An entity box cell set as SVG text by `addText`: Markdown, wrapped a
+/// little wider than its text.
+fn svg_cell(raw: &str, size: f64) -> Label {
+    // Generic types (`type~T~`) are written with escaped brackets, which
+    // `addText` then unescapes in the first row's `textContent`, flattening
+    // its words.
+    let g = generic(raw);
+    let text = if g == raw {
+        g
+    } else {
+        g.replace('<', "&lt;").replace('>', "&gt;")
+    };
+    let mut label = Label::svg(
+        &text,
+        size,
+        calculate_text_width(&text, 16.0) + 100.0,
+        true,
+        false,
+    );
+    if text.contains("&lt;") || text.contains("&gt;") {
+        if let Some((lines, bbox)) = label.svg.as_mut() {
+            if let Some(first) = lines.first_mut() {
+                let shown: String = first
+                    .iter()
+                    .enumerate()
+                    .map(|(i, (w, _))| if i == 0 { w.clone() } else { format!(" {w}") })
+                    .collect();
+                *first = vec![(shown, FontStyle::Regular)];
+                *bbox = svg_label::bbox(lines, size, false, false);
+                label.width = bbox.w;
+                label.height = bbox.h;
+                label.flat = true;
+            }
+        }
+    }
+    label
+}
+
+/// Mermaid's `evaluate`: false for `false`, `null` and `0`.
+fn evaluate(v: &Value) -> bool {
+    match v {
+        Value::Bool(b) => *b,
+        Value::Null => false,
+        Value::Num(n) => *n != 0.0,
+        Value::Str(s) => !matches!(
+            s.trim().to_ascii_lowercase().as_str(),
+            "false" | "null" | "0"
+        ),
+        _ => true,
+    }
 }
 
 /// `insertLookDefs`: the drop shadow filters, and the gradient of themes
@@ -1364,6 +1545,28 @@ fn write_entity_box(
         offset += row_h;
     }
     let text = |out: &mut String, class: &str, tx: f64, ty: f64, label: &Label, raw: &str| {
+        if let Some((lines, _)) = &label.svg {
+            let tspans = if label.flat {
+                svg_label::flat_tspans(lines, "row")
+            } else {
+                svg_label::tspans(lines, false, "row")
+            };
+            // `addText` moves the `<text>` out of `createText`'s group.
+            let mut style = String::new();
+            escape_attr(
+                &crate::flowchart::neo::node_text_style(label_style),
+                &mut style,
+            );
+            let _ = write!(
+                out,
+                r#"<g class="label {class}" transform="translate({}, {})" style="{}"><g><rect class="background" style="stroke: none"></rect></g><text y="-10.1" style="{style}">{}</text></g>"#,
+                js_num(tx),
+                js_num(ty),
+                esc(label_style),
+                tspans
+            );
+            return;
+        }
         let _ = write!(
             out,
             r#"<g class="label {class}" transform="translate({}, {})" style="{}"><foreignObject width="{}" height="{}">"#,

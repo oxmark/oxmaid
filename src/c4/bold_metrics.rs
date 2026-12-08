@@ -2,7 +2,7 @@
 //! are measured in), read with fontTools: (xMin, xMax, yMin, yMax) in 2048 em
 //! units, for U+0020..U+024F.
 
-pub(super) const BOLD_EXTENT: [(i16, i16, i16, i16); 560] = [
+pub(crate) const BOLD_EXTENT: [(i16, i16, i16, i16); 560] = [
     (0, 0, 0, 0),
     (193, 487, 0, 1409),
     (135, 836, 898, 1409),
