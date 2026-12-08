@@ -561,8 +561,15 @@ fn label(text: &str, style: FontStyle, font_size: f64, line_height: f64) -> Labe
     }
 }
 
+thread_local! {
+    /// The theme's `fontSize`, which HTML labels inherit, set for the
+    /// duration of a render.
+    static THEME_FONT_SIZE: std::cell::Cell<f64> = const { std::cell::Cell::new(FONT_SIZE) };
+}
+
 fn text_label(text: &str, style: FontStyle) -> Label {
-    label(text, style, FONT_SIZE, LINE_HEIGHT)
+    let size = THEME_FONT_SIZE.with(std::cell::Cell::get);
+    label(text, style, size, size * 1.5)
 }
 
 /// Mermaid's `calculateTextWidth` with the configuration's font: the larger
@@ -2271,8 +2278,23 @@ fn geometry_place(
 // Diagram
 
 pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
-    let id = esc(&o.id_prefix);
     let theme = Theme::resolve(&d.config, "class");
+    let size = theme
+        .s("fontSize")
+        .trim()
+        .trim_end_matches("px")
+        .parse::<f64>()
+        .ok()
+        .filter(|s| s.is_finite() && *s > 0.0)
+        .unwrap_or(FONT_SIZE);
+    let previous = THEME_FONT_SIZE.with(|f| f.replace(size));
+    let out = render_themed(d, o, &theme);
+    THEME_FONT_SIZE.with(|f| f.set(previous));
+    out
+}
+
+fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
+    let id = esc(&o.id_prefix);
     let look = d.config.look.clone().unwrap_or_else(|| "neo".into());
     let look = look.as_str();
     let ctx = Ctx::new(&theme, look, d.config.hand_drawn_seed());
