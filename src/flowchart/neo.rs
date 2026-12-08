@@ -278,11 +278,14 @@ struct Font {
     size: f64,
     /// The theme's `radius`, of rounded rectangles.
     radius: f64,
+    /// `markdownAutoWrap: false`: markdown text keeps its spaces as
+    /// non-breaking ones.
+    markdown_nowrap: bool,
 }
 
 thread_local! {
     static FONT: std::cell::Cell<Font> = const {
-        std::cell::Cell::new(Font { monospace: false, size: FONT_SIZE, radius: RADIUS })
+        std::cell::Cell::new(Font { monospace: false, size: FONT_SIZE, radius: RADIUS, markdown_nowrap: false })
     };
 }
 
@@ -299,8 +302,14 @@ fn theme_px(theme: &crate::theme::Theme, name: &str) -> Option<f64> {
 
 /// Sets the chart's font and radius from its theme; returns the previous
 /// ones.
-fn set_font(theme: &crate::theme::Theme) -> Font {
+fn set_font(theme: &crate::theme::Theme, config: &crate::config::DiagramConfig) -> Font {
     let font = Font {
+        markdown_nowrap: config
+            .raw
+            .as_ref()
+            .and_then(|r| r.get("markdownAutoWrap"))
+            .and_then(crate::config::Value::as_bool)
+            == Some(false),
         monospace: is_monospace(&theme.s("fontFamily")),
         size: theme_px(theme, "fontSize")
             .filter(|s| *s > 0.0)
@@ -308,6 +317,18 @@ fn set_font(theme: &crate::theme::Theme) -> Font {
         radius: theme_px(theme, "radius").unwrap_or(RADIUS),
     };
     FONT.with(|f| f.replace(font))
+}
+
+/// Runs `f` with labels measured in `theme`'s font, as [`render`] does.
+pub(crate) fn with_theme_font<R>(
+    theme: &crate::theme::Theme,
+    config: &crate::config::DiagramConfig,
+    f: impl FnOnce() -> R,
+) -> R {
+    let previous = set_font(theme, config);
+    let out = f();
+    FONT.with(|f| f.set(previous));
+    out
 }
 
 /// Corner radius of rounded rectangles.
@@ -361,6 +382,16 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
     let mut lines: Vec<Vec<(String, FontStyle)>> = vec![Vec::new()];
     for seg in &segs {
         match seg {
+            Seg::Text(t, style) if markdown && FONT.with(|f| f.get().markdown_nowrap) => {
+                // `markdownToHTML` turns the spaces into `&nbsp;`.
+                let mut escaped = String::new();
+                crate::dom::escape_text(t, &mut escaped);
+                html.push_str(&escaped.replace(' ', "&nbsp;"));
+                lines
+                    .last_mut()
+                    .expect("at least one line")
+                    .push((t.replace(' ', "\u{a0}"), *style));
+            }
             Seg::Text(t, style) => {
                 // Text nodes, serialized as HTML: quotes stay as they are.
                 crate::dom::escape_text(t, &mut html);
@@ -418,18 +449,23 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
             let mut current = 0.0;
             let mut open = false;
             for (t, s) in line {
-                for piece in t.split_inclusive(' ') {
+                for (piece, broke) in split_breaks(t) {
                     let word = piece.strip_suffix(' ');
                     current += arial_width(word.unwrap_or(piece), font_size(), *s);
                     open = true;
+                    if !broke {
+                        continue;
+                    }
+                    let mut width = layout_units(current);
                     if word.is_some() {
                         // Chromium rounds the word up to its layout unit
                         // and the space after it down.
                         let space = arial_width(" ", font_size(), *s);
-                        pieces.push(layout_units(current) + (space * 64.0).floor() / 64.0);
-                        current = 0.0;
-                        open = false;
+                        width += (space * 64.0).floor() / 64.0;
                     }
+                    pieces.push(width);
+                    current = 0.0;
+                    open = false;
                 }
             }
             if open {
@@ -460,6 +496,45 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
         wrapped: true,
         markdown,
     }
+}
+
+/// Characters Chromium may break a line after, besides spaces: hyphens,
+/// the question mark and the soft hyphen.
+const BREAK_AFTER: [char; 4] = ['-', '?', '\u{2013}', '\u{ad}'];
+
+/// Splits text after each space and each [`BREAK_AFTER`] character that
+/// follows a non-space, and before an opening bracket that follows closing
+/// punctuation.
+/// Each piece comes with whether a line may break after it.
+fn split_breaks(t: &str) -> impl Iterator<Item = (&str, bool)> {
+    let mut rest = t;
+    std::iter::from_fn(move || {
+        if rest.is_empty() {
+            return None;
+        }
+        let mut prev: Option<char> = None;
+        let mut end = rest.len();
+        let mut broke = false;
+        for (i, c) in rest.char_indices() {
+            // An opening bracket after closing punctuation starts a word.
+            if i > 0
+                && matches!(c, '(' | '[' | '{')
+                && prev.is_some_and(|p| ".,;:!?)]}".contains(p))
+            {
+                (end, broke) = (i, true);
+                break;
+            }
+            let after = i + c.len_utf8();
+            if c == ' ' || (BREAK_AFTER.contains(&c) && prev.is_some_and(|p| p != ' ')) {
+                (end, broke) = (after, true);
+                break;
+            }
+            prev = Some(c);
+        }
+        let (piece, tail) = rest.split_at(end);
+        rest = tail;
+        Some((piece, broke))
+    })
 }
 
 /// A line's runs with spaces collapsed and trimmed, as `white-space: nowrap`
@@ -1287,10 +1362,7 @@ pub(crate) fn marker_name(a: Arrow, end: bool) -> Option<&'static str> {
 // Rendering
 pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     let theme = crate::theme::Theme::resolve(&fc.config, "flowchart");
-    let previous = set_font(&theme);
-    let out = render_svg(fc, o, &theme);
-    FONT.with(|f| f.set(previous));
-    out
+    with_theme_font(&theme, &fc.config, || render_svg(fc, o, &theme))
 }
 
 /// The measured parts of a flowchart: node styles, labels and shapes, link
@@ -2698,7 +2770,7 @@ pub(crate) fn write_node(
 pub(crate) fn elk_layout_data(fc: &Flowchart) -> Option<crate::elk::mermaid::LayoutData> {
     let algorithm = super::elk_layout::elk_algorithm(fc)?;
     let theme = crate::theme::Theme::resolve(&fc.config, "flowchart");
-    let previous = set_font(&theme);
+    let previous = set_font(&theme, &fc.config);
     let m = measure(fc);
     let collapse = super::elk_layout::Collapse::new(fc);
     let collapsed_sizes: Vec<Option<(f64, f64)>> = fc

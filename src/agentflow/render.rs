@@ -85,8 +85,19 @@ struct Visible {
 
 pub(crate) fn render(agent: &Agentflow, options: &RenderOptions) -> String {
     let vis = visible_graph(agent);
+    let theme = Theme::resolve(&vis.fc.config, "agentflow");
+    crate::flowchart::neo::with_theme_font(&theme, &vis.fc.config, || {
+        render_themed(agent, &vis, &theme, options)
+    })
+}
+
+fn render_themed(
+    agent: &Agentflow,
+    vis: &Visible,
+    theme: &Theme,
+    options: &RenderOptions,
+) -> String {
     let fc = &vis.fc;
-    let theme = Theme::resolve(&fc.config, "agentflow");
     let id = esc(&options.id_prefix);
     let palette: Vec<String> = match theme.get("borderColorArray") {
         V::Arr(a) => a.iter().map(V::to_js_string).collect(),
