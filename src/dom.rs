@@ -217,6 +217,37 @@ fn escape(s: &str, out: &mut String, quote: bool) {
     out.push_str(&s[start..]);
 }
 
+/// Appends `v` as JavaScript's `String(n)` spells it: [`js_num`] without
+/// its allocations wherever Rust's shortest spelling cannot be a tie (fewer
+/// than 16 digits, or no exact halfway point at that many decimals).
+pub(crate) fn push_js_num(out: &mut String, v: f64) {
+    use std::fmt::Write;
+    let a = v.abs();
+    if a <= 9_007_199_254_740_992.0 && v.trunc() == v {
+        // `-0` is `0`.
+        let _ = write!(out, "{}", v as i64);
+        return;
+    }
+    if (1e-6..1e21).contains(&a) {
+        let start = out.len();
+        let _ = write!(out, "{v}");
+        let s = &out[start..];
+        if significant_digits(s) < 16 || !crate::svg::may_be_tie(v, crate::svg::decimals(s)) {
+            return;
+        }
+        out.truncate(start);
+    }
+    out.push_str(&js_num(v));
+}
+
+/// The significant digits of a plain decimal spelling.
+fn significant_digits(s: &str) -> usize {
+    s.bytes()
+        .filter(u8::is_ascii_digit)
+        .skip_while(|&b| b == b'0')
+        .count()
+}
+
 /// Formats a number like JavaScript's `String(n)`.
 pub(crate) fn js_num(v: f64) -> String {
     if v.is_nan() {
@@ -253,7 +284,8 @@ fn ties_to_even(v: f64, s: String) -> String {
     }
     let digits = crate::svg::decimals(&s);
     let last = s.as_bytes()[s.len() - 1];
-    if (last - b'0') % 2 == 0 || !crate::svg::may_be_tie(v, digits) {
+    // Two spellings of fewer than 16 digits are never both `v`'s.
+    if (last - b'0') % 2 == 0 || significant_digits(&s) < 16 || !crate::svg::may_be_tie(v, digits) {
         return s;
     }
     // The exact expansion, far enough to see whether it ends in a lone 5.
@@ -333,6 +365,24 @@ fn alpha(a: u8) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn push_js_num_spells_like_js_num() {
+        let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+        let mut values = vec![0.0, -0.0, 1e-7, 1e21, 1.5e20, 82.555_084_228_515_625];
+        for _ in 0..20_000 {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1);
+            values.push(f64::from_bits(state >> 2));
+            values.push((state >> 40) as f64 / 64.0 - 1e5);
+        }
+        for v in values {
+            let mut out = String::from("x");
+            push_js_num(&mut out, v);
+            assert_eq!(out[1..], js_num(v), "{v:e}");
+        }
+    }
 
     #[test]
     fn numbers() {

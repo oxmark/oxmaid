@@ -506,13 +506,15 @@ pub(crate) fn points_json(route: &[RoutePoint]) -> String {
         if i > 0 {
             out.push(',');
         }
-        let _ = write!(
-            out,
-            r#"{{"x":{},"y":{},"axis":"{}"}}"#,
-            crate::dom::js_num(p.x),
-            crate::dom::js_num(p.y),
-            if p.h { 'h' } else { 'v' }
-        );
+        out.push_str(r#"{"x":"#);
+        crate::dom::push_js_num(&mut out, p.x);
+        out.push_str(r#","y":"#);
+        crate::dom::push_js_num(&mut out, p.y);
+        out.push_str(if p.h {
+            r#","axis":"h"}"#
+        } else {
+            r#","axis":"v"}"#
+        });
     }
     out.push(']');
     out
