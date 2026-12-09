@@ -63,6 +63,6 @@ c2477f6674450eec	41016	ok
 >>> ---\ndescription: >-\n  Mindmap using markdown-string node labels (backtick syntax) with bold\n  text, an explicit line break, an emoji, and a long wrapping label that\n  mixes bold and italic formatting on the child node.\n---\nmindmap\n  id1[`**Start** with\n  a second line 😎`]\n    id2[`The dog in **the** hog... a *very long text* about it Word!`]\n
 d9bee4993966af2a	18790	ok
 >>> ---\ndescription:\n  A mindmap under the layered layout, with several levels and node shapes.\nconfig:\n  layout: layered\n---\nmindmap\n  root((Layout))\n    Layered\n      [Ranks]\n      (Ordering)\n      Routing\n        curved\n        stepped\n    Force\n      cose-bilkent\n    Tree\n      {{tidy tree}}\n
-410c4b7582eecd01	29724	gap
+410c4b7582eecd01	29724	ok
 >>> ---\ndescription: >-\n  Basic mindmap smoke test with a plain-text "root" node (no shape or\n  config overrides) and two branches, Photograph and Geography, each with\n  two grandchildren.\n---\nmindmap\n  root\n    Photograph\n      Waterfall\n      Landscape\n    Geography\n      Mountains\n      Rocks\n
 7f4f9e21bbb17c99	27635	ok

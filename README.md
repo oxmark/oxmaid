@@ -90,7 +90,7 @@ rewrites it).
 | ishikawa | 13 | 12 | 0 | 1 | 0 |
 | journey | 18 | 18 | 0 | 0 | 0 |
 | kanban | 11 | 11 | 0 | 0 | 0 |
-| mindmap | 34 | 32 | 0 | 2 | 0 |
+| mindmap | 34 | 33 | 0 | 1 | 0 |
 | packet | 6 | 6 | 0 | 0 | 0 |
 | pie | 24 | 24 | 0 | 0 | 0 |
 | quadrant chart | 14 | 14 | 0 | 0 | 0 |
@@ -108,7 +108,7 @@ rewrites it).
 | venn | 21 | 14 | 0 | 7 | 0 |
 | wardley | 10 | 10 | 0 | 0 | 0 |
 | xychart | 48 | 47 | 0 | 1 | 0 |
-| **total** | **2430** | **1313** | **517** | **438** | **162** |
+| **total** | **2430** | **1314** | **517** | **437** | **162** |
 <!-- conformance:end -->
 
 The flowchart, sequence and class parsers are also checked against Mermaid's
