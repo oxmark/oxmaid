@@ -14,6 +14,9 @@ mod groups;
 mod label_spacing;
 mod layout_core;
 mod placement;
+// Wired into the layout separately.
+#[allow(dead_code)]
+pub(crate) mod router;
 mod types;
 
 #[cfg(test)]
