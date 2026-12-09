@@ -81,6 +81,63 @@ pub(crate) struct Settings {
     pub routing: EdgeRouting,
 }
 
+impl Settings {
+    /// The settings of a diagram's config, with its own `data.nodeSpacing`
+    /// and `data.rankSpacing` (`None` where the renderer sets none).
+    pub(crate) fn from_config(
+        raw: Option<&crate::config::Value>,
+        node_spacing: Option<f64>,
+        rank_spacing: Option<f64>,
+    ) -> Settings {
+        // The glue reads numbers only (`size`).
+        let num = |key: &str| match raw.and_then(|r| r.path(key)) {
+            Some(crate::config::Value::Num(n)) => Some(*n),
+            _ => None,
+        };
+        Settings {
+            node_spacing,
+            rank_spacing,
+            flowchart_node_spacing: num("flowchart.nodeSpacing"),
+            flowchart_rank_spacing: num("flowchart.rankSpacing"),
+            title_margin: (
+                num("flowchart.subGraphTitleMargin.top").unwrap_or(0.0),
+                num("flowchart.subGraphTitleMargin.bottom").unwrap_or(0.0),
+            ),
+            routing: EdgeRouting::from_config(
+                raw.and_then(|r| r.path("layered.edgeRouting"))
+                    .and_then(|v| v.as_str()),
+            ),
+        }
+    }
+}
+
+/// `conf.<key> || 50`, as the renderers set `data.nodeSpacing` and
+/// `data.rankSpacing` (a string is kept, and `size` then drops it).
+pub(crate) fn or_50(raw: Option<&crate::config::Value>, key: &str) -> Option<f64> {
+    match raw.and_then(|r| r.path(key)) {
+        Some(crate::config::Value::Num(n)) if *n != 0.0 && !n.is_nan() => Some(*n),
+        Some(crate::config::Value::Str(s)) if !s.is_empty() => None,
+        _ => Some(50.0),
+    }
+}
+
+/// The ELK config the line hops read, set from `layered.lineHops`
+/// (`lineHops.ts`).
+pub(crate) fn line_hops_config(
+    raw: Option<&crate::config::Value>,
+) -> crate::elk::mermaid::ElkConfig {
+    use crate::elk::mermaid::OptValue;
+    let hops = LineHops::from_config(raw.and_then(|r| r.path("layered.lineHops")));
+    crate::elk::mermaid::ElkConfig {
+        line_hops: Some(match hops {
+            LineHops::Off => OptValue::Bool(false),
+            LineHops::Gap => OptValue::str("gap"),
+            LineHops::Arc => OptValue::str("arc"),
+        }),
+        ..crate::elk::mermaid::ElkConfig::default()
+    }
+}
+
 /// `size`: a positive finite number, else 0.
 fn size(value: Option<f64>) -> f64 {
     match value {

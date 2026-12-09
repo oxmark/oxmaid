@@ -459,41 +459,14 @@ pub(crate) fn place_layered(mut data: LayoutData, fc: &Flowchart) -> Option<Plac
             });
     }
     let raw = fc.config.raw.as_ref();
-    // The glue reads numbers only (`size`).
-    let num = |key: &str| match raw.and_then(|r| r.path(key)) {
-        Some(crate::config::Value::Num(n)) => Some(*n),
-        _ => None,
-    };
-    let flowchart_node_spacing = num("flowchart.nodeSpacing");
-    let flowchart_rank_spacing = num("flowchart.rankSpacing");
     // `flowRenderer-v3-unified.ts`: `conf.nodeSpacing || 50`.
-    let or_50 = |v: Option<f64>| Some(v.filter(|&v| v != 0.0 && !v.is_nan()).unwrap_or(50.0));
-    let settings = crate::layered::mermaid::Settings {
-        node_spacing: or_50(flowchart_node_spacing),
-        rank_spacing: or_50(flowchart_rank_spacing),
-        flowchart_node_spacing,
-        flowchart_rank_spacing,
-        title_margin: (
-            num("flowchart.subGraphTitleMargin.top").unwrap_or(0.0),
-            num("flowchart.subGraphTitleMargin.bottom").unwrap_or(0.0),
-        ),
-        routing: crate::layered::mermaid::EdgeRouting::from_config(
-            raw.and_then(|r| r.path("layered.edgeRouting"))
-                .and_then(|v| v.as_str()),
-        ),
-    };
-    // The hops `lineHops.ts` draws read `layered.lineHops`.
-    let hops = crate::layered::mermaid::LineHops::from_config(
-        raw.and_then(|r| r.path("layered.lineHops")),
+    let settings = crate::layered::mermaid::Settings::from_config(
+        raw,
+        crate::layered::mermaid::or_50(raw, "flowchart.nodeSpacing"),
+        crate::layered::mermaid::or_50(raw, "flowchart.rankSpacing"),
     );
-    data.elk = Some(ElkConfig {
-        line_hops: Some(match hops {
-            crate::layered::mermaid::LineHops::Off => OptValue::Bool(false),
-            crate::layered::mermaid::LineHops::Gap => OptValue::str("gap"),
-            crate::layered::mermaid::LineHops::Arc => OptValue::str("arc"),
-        }),
-        ..ElkConfig::default()
-    });
+    // The hops `lineHops.ts` draws read `layered.lineHops`.
+    data.elk = Some(crate::layered::mermaid::line_hops_config(raw));
     match crate::layered::mermaid::run(&mut data, &settings) {
         Ok(routes) => Some(placement(data, fc, Some(routes))),
         Err(_) => {
