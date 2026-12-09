@@ -194,6 +194,11 @@ impl Topology {
     pub(crate) fn arcs(&self, id: u32) -> &[Arc] {
         &self.arcs[self.arc_start[id as usize] as usize..self.arc_start[id as usize + 1] as usize]
     }
+
+    /// The number of arcs of the base graph.
+    pub(crate) fn arc_count(&self) -> usize {
+        self.arcs.len()
+    }
 }
 
 /// The inputs of `buildContainerRoutingTopology`.
@@ -850,6 +855,23 @@ impl Graph<'_> {
             self.base.points[id as usize]
         } else {
             self.ov.added[id as usize - n]
+        }
+    }
+
+    /// The arcs of `id` and, when they are the base graph's, the index of
+    /// the first one in the base arc list (else `u32::MAX`).
+    #[inline]
+    pub(crate) fn arcs_indexed(&self, id: u32) -> (&[Arc], u32) {
+        let n = self.base.points.len();
+        let slot = if (id as usize) < n {
+            self.ov.slot[id as usize]
+        } else {
+            self.ov.added_slot[id as usize - n]
+        };
+        if slot == u32::MAX {
+            (self.base.arcs(id), self.base.arc_start[id as usize])
+        } else {
+            (&self.ov.lists[slot as usize], u32::MAX)
         }
     }
 

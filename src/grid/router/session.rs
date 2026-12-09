@@ -66,6 +66,7 @@ struct Session<'a> {
     modes: RoutingModes,
     rc: RoutingContext,
     ws: Workspace,
+    memo: ArcMemo,
     overlays: Vec<Option<Overlay>>,
     portals: HashMap<DemandKey, PairedPortal>,
     owner_side_counts: HashMap<(usize, GridSide), usize>,
@@ -115,6 +116,7 @@ pub(super) fn route(input: GridRouteInput) -> Result<Vec<Vec<Point>>, RouteErr> 
         modes,
         rc,
         ws: Workspace::default(),
+        memo: ArcMemo::default(),
         overlays,
         portals: HashMap::new(),
         owner_side_counts,
@@ -331,6 +333,7 @@ struct Search<'s> {
     rc: &'s mut RoutingContext,
     ws: &'s mut Workspace,
     overlays: &'s mut [Option<Overlay>],
+    memo: &'s mut ArcMemo,
 }
 
 /// `sparseSameContainerRoute`.
@@ -361,7 +364,12 @@ fn sparse_same_container_route(
             Err(invalid_fallback(edge_id))
         };
     }
-    let Search { rc, ws, overlays } = s;
+    let Search {
+        rc,
+        ws,
+        overlays,
+        memo,
+    } = s;
     let (Some(topology), Some(overlay)) = (rc.topologies[lca].as_ref(), overlays[lca].as_mut())
     else {
         return Err(route_not_found(format!(
@@ -413,6 +421,7 @@ fn sparse_same_container_route(
                             occupied: &mut RouteOccupancyIndex|
      -> Result<(), RouteErr> {
         let use_arc = plan.bundle_size > 1 || avoid;
+        memo.begin(topology.arc_count());
         for pair in &pairs {
             if mode == 1 && pair.rank != 0.0 {
                 continue;
@@ -487,6 +496,7 @@ fn sparse_same_container_route(
                     ws,
                     &mut rc.search_budget,
                     if use_arc { Some(&mut allowed) } else { None },
+                    Some(&mut *memo),
                 )?;
                 let Some(result) = result else {
                     return Ok(None);
@@ -666,6 +676,8 @@ impl Session<'_> {
             }
         }
         let pair_segments = pair_route_segments(pair_routes);
+        let arc_count = self.rc.topologies[container].as_ref().unwrap().arc_count();
+        self.memo.begin(arc_count);
         for &side in &sides {
             let index = self
                 .self_loop_counts
@@ -722,6 +734,7 @@ impl Session<'_> {
                     &mut self.ws,
                     &mut rc.search_budget,
                     Some(&mut allowed),
+                    Some(&mut self.memo),
                 )?
                 else {
                     return Ok(None);
@@ -822,6 +835,8 @@ impl Session<'_> {
         };
         let outcome = (|| -> Result<Option<(Vec<Point>, usize)>, RouteErr> {
             for &avoid in passes {
+                let arc_count = self.rc.topologies[container].as_ref().unwrap().arc_count();
+                self.memo.begin(arc_count);
                 let mut ai = 0;
                 while ai < attempts.len() {
                     let (s, e) = (attempts[ai].start, attempts[ai].end);
@@ -942,6 +957,7 @@ impl Session<'_> {
                         &mut self.ws,
                         &mut rc.search_budget,
                         if use_arc { Some(&mut allowed) } else { None },
+                        Some(&mut self.memo),
                     )?;
                     let Some(route) = route else {
                         fail!();
@@ -1127,6 +1143,7 @@ impl Session<'_> {
                     rc: &mut self.rc,
                     ws: &mut self.ws,
                     overlays: &mut self.overlays,
+                    memo: &mut self.memo,
                 },
                 &committed,
                 occupied,

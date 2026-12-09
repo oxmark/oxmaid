@@ -126,6 +126,28 @@ impl Workspace {
     }
 }
 
+/// Remembers `arcAllowed` per base arc while the predicate is unchanged
+/// (one candidate pass over one container), across its searches.
+#[derive(Default)]
+pub(crate) struct ArcMemo {
+    stamps: Vec<u32>,
+    generation: u32,
+}
+
+impl ArcMemo {
+    /// Starts a pass over a topology with `arc_count` base arcs.
+    pub(crate) fn begin(&mut self, arc_count: usize) {
+        if self.stamps.len() < arc_count {
+            self.stamps.resize(arc_count, 0);
+        }
+        self.generation += 1;
+        if self.generation >= 1 << 30 {
+            self.stamps.iter_mut().for_each(|s| *s = 0);
+            self.generation = 1;
+        }
+    }
+}
+
 /// `assertSearchBudgetAvailable` with default caps.
 pub(crate) fn assert_budget(budget: f64) -> Result<(), RouteErr> {
     if budget < DEFAULT_MAX_INVOCATION_STATES {
@@ -307,6 +329,7 @@ impl S<'_> {
 
 /// `findShortestRoute` with the options the sparse router uses.
 /// `budget` is the invocation's `searchBudget.expandedStates`.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn find_shortest_route(
     graph: &Graph,
     source_id: u32,
@@ -315,6 +338,7 @@ pub(crate) fn find_shortest_route(
     ws: &mut Workspace,
     budget: &mut f64,
     mut arc_allowed: Option<&mut dyn FnMut(Point, Point) -> bool>,
+    mut memo: Option<&mut ArcMemo>,
 ) -> Result<Option<SearchResult>, RouteErr> {
     let source = graph.point(source_id);
     let target = graph.point(target_id);
@@ -472,13 +496,28 @@ pub(crate) fn find_shortest_route(
         }
 
         let current_point = graph.point(vertex as u32);
-        for arc in graph.arcs(vertex as u32) {
+        let (arcs, base_index) = graph.arcs_indexed(vertex as u32);
+        for (ai, arc) in arcs.iter().enumerate() {
             // relaxArc
             let to = arc.to;
             let orientation = arc.ori;
             let next_point = graph.point(to);
             if let Some(f) = arc_allowed.as_mut() {
-                if !f(current_point, next_point) {
+                let allowed = match memo.as_mut() {
+                    Some(m) if base_index != u32::MAX => {
+                        let i = base_index as usize + ai;
+                        let stamp = m.stamps[i];
+                        if stamp >> 1 == m.generation {
+                            stamp & 1 == 1
+                        } else {
+                            let allowed = f(current_point, next_point);
+                            m.stamps[i] = (m.generation << 1) | allowed as u32;
+                            allowed
+                        }
+                    }
+                    _ => f(current_point, next_point),
+                };
+                if !allowed {
                     continue;
                 }
             }

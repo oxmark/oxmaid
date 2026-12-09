@@ -265,3 +265,41 @@ fn grid_router_matches_extra_cases() {
     let paths: Vec<String> = paths.split(':').map(str::to_string).collect();
     check(&paths);
 }
+
+/// Times the router on the cases of `GRID_ROUTER_BENCH` (a fixture path):
+/// `GRID_ROUTER_BENCH=... cargo test --release --lib grid_router_bench -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn grid_router_bench() {
+    let path = std::env::var("GRID_ROUTER_BENCH").expect("GRID_ROUTER_BENCH");
+    let cases = load(&path);
+    let rounds: usize = std::env::var("GRID_ROUTER_ROUNDS")
+        .ok()
+        .and_then(|r| r.parse().ok())
+        .unwrap_or(5);
+    let start = std::time::Instant::now();
+    let mut slowest = (std::time::Duration::ZERO, String::new());
+    for case in &cases {
+        let t = std::time::Instant::now();
+        for _ in 0..rounds {
+            let _ = route_grid_edges(GridRouteInput {
+                nodes: &case.nodes,
+                edges: &case.edges,
+                containers: &case.containers,
+                items: &case.items,
+                self_loop_labels: &case.loops,
+            });
+        }
+        let d = t.elapsed() / rounds as u32;
+        if d > slowest.0 {
+            slowest = (d, format!("{} ({} edges)", case.file, case.edges.len()));
+        }
+    }
+    eprintln!(
+        "{} cases x {rounds}: {:?} per round; slowest {:?} {}",
+        cases.len(),
+        start.elapsed() / rounds as u32,
+        slowest.0,
+        slowest.1
+    );
+}
