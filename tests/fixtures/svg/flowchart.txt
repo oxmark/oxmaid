@@ -487,7 +487,7 @@ b3de6b1979759b05	27962	ok
 >>> ---\ndescription:\n  Verifies that the `dbl-circ` and `double-circle` names render the same\n  double-circle stop-point shape.\nconfig:\n  layout: layered\ncopyOf: flowchart/nightly-check/shape-alias/12-all-dbl-circ-double-circle-should-render-same-shape.mmd\n---\nflowchart \n n0@{ shape: dbl-circ, label: "dbl-circ" }\n n1@{ shape: double-circle, label: "double-circle" }\n
 5ecfae69bee58ea7	27680	ok
 >>> ---\ndescription:\n  Verifies that the `notched-rectangle`, `card`, and `notch-rect` names all\n  render the same notched-rectangle card shape.\nconfig:\n  layout: layered\ncopyOf: flowchart/nightly-check/shape-alias/13-all-notched-rectangle-card-notch-rect-should-render-same-shape.mmd\n---\nflowchart \n n0@{ shape: notched-rectangle, label: "notched-rectangle" }\n n1@{ shape: card, label: "card" }\n n2@{ shape: notch-rect, label: "notch-rect" }\n
-4937103e75c07e98	27985	gap
+4937103e75c07e98	27985	ok
 >>> ---\ndescription:\n  Verifies that the `sm-circ`, `small-circle`, and `start` names all render the\n  same small-circle start-point shape.\nconfig:\n  layout: layered\ncopyOf: flowchart/nightly-check/shape-alias/14-all-sm-circ-small-circle-start-should-render-same-shape.mmd\n---\nflowchart \n n0@{ shape: sm-circ, label: "sm-circ" }\n n1@{ shape: small-circle, label: "small-circle" }\n n2@{ shape: start, label: "start" }\n
 d80a8504ae75420c	26839	gap
 >>> ---\ndescription:\n  Verifies that the `lin-rect`, `lined-rectangle`, `lin-proc`, `lined-process`,\n  and `shaded-process` names all render the same lined/shaded-process rectangle\n  shape.\nconfig:\n  layout: layered\ncopyOf: flowchart/nightly-check/shape-alias/15-all-lin-rect-lined-rectangle-lin-proc-lined-process-shaded-process-should-render-same-shape.mmd\n---\nflowchart \n n0@{ shape: lin-rect, label: "lin-rect" }\n n1@{ shape: lined-rectangle, label: "lined-rectangle" }\n n2@{ shape: lin-proc, label: "lin-proc" }\n n3@{ shape: lined-process, label: "lined-process" }\n n4@{ shape: shaded-process, label: "shaded-process" }\n
@@ -697,7 +697,7 @@ c00fc9ecc26210e4	27960	ok
 >>> ---\ndescription:\n  Verifies that the `dbl-circ` and `double-circle` names render the same\n  double-circle stop-point shape.\n---\nflowchart \n n0@{ shape: dbl-circ, label: "dbl-circ" }\n n1@{ shape: double-circle, label: "double-circle" }\n
 530ef1dc6e182f0e	27677	ok
 >>> ---\ndescription:\n  Verifies that the `notched-rectangle`, `card`, and `notch-rect` names all\n  render the same notched-rectangle card shape.\n---\nflowchart \n n0@{ shape: notched-rectangle, label: "notched-rectangle" }\n n1@{ shape: card, label: "card" }\n n2@{ shape: notch-rect, label: "notch-rect" }\n
-b17270dde48885bd	27984	gap
+b17270dde48885bd	27984	ok
 >>> ---\ndescription:\n  Verifies that the `sm-circ`, `small-circle`, and `start` names all render the\n  same small-circle start-point shape.\n---\nflowchart \n n0@{ shape: sm-circ, label: "sm-circ" }\n n1@{ shape: small-circle, label: "small-circle" }\n n2@{ shape: start, label: "start" }\n
 041fbb42525480d9	26841	gap
 >>> ---\ndescription:\n  Verifies that the `lin-rect`, `lined-rectangle`, `lin-proc`, `lined-process`,\n  and `shaded-process` names all render the same lined/shaded-process rectangle\n  shape.\n---\nflowchart \n n0@{ shape: lin-rect, label: "lin-rect" }\n n1@{ shape: lined-rectangle, label: "lined-rectangle" }\n n2@{ shape: lin-proc, label: "lin-proc" }\n n3@{ shape: lined-process, label: "lined-process" }\n n4@{ shape: shaded-process, label: "shaded-process" }\n

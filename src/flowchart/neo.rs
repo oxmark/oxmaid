@@ -1198,6 +1198,10 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
             let pts = [(0.0, 0.0), (w, 0.0), (w + k, -h), (-k, -h)];
             plain(w + 2.0 * k, h, polygon(&pts, w, h, style))
         }
+        NodeShape::NotchedRect => {
+            let (w, h) = (lw + 56.0, lh + 48.0);
+            plain(w, h, polygon(&card_points(w, h), w, h, style))
+        }
         NodeShape::Choice => {
             let d = "M0 14 L14 0 L0 -14 L-14 0 L0 14";
             let svg = format!(
@@ -1223,6 +1227,19 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
             plain(w, h, rect(w, h, None))
         }
     }
+}
+
+/// `card.ts`: a rectangle with its top left corner cut off.
+pub(crate) fn card_points(w: f64, h: f64) -> [(f64, f64); 6] {
+    const NOTCH: f64 = 12.0;
+    [
+        (NOTCH, -h),
+        (w, -h),
+        (w, 0.0),
+        (0.0, 0.0),
+        (0.0, -h + NOTCH),
+        (NOTCH, -h),
+    ]
 }
 
 /// Half the extent of a shape along one axis, at offset `d` on the other:
@@ -1387,6 +1404,7 @@ fn outline_intersect(kind: NodeShape, c: Point, w: f64, h: f64, point: Point) ->
             ];
             Some(intersect_polygon(c, w, h, &poly, point))
         }
+        NodeShape::NotchedRect => Some(intersect_polygon(c, w, h, &card_points(w, h), point)),
         NodeShape::Circle | NodeShape::DoubleCircle => {
             // intersectEllipse with rx = ry = r.
             let r = w / 2.0;

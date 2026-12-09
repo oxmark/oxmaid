@@ -189,6 +189,7 @@ pub(crate) fn outline(kind: NodeShape, label: &Label, shape: &Shape) -> Outline 
                 _ => [(-k, 0.0), (iw + k, 0.0), (iw, -h), (0.0, -h)],
             }))
         }
+        NodeShape::NotchedRect => Outline::Polygon(pts(&super::neo::card_points(w, h))),
         NodeShape::TrapezoidTop => {
             let iw = lw + 4.0 * super::neo::NODE_PADDING;
             let k = 3.0 * h / 6.0;
