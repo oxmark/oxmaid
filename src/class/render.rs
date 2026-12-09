@@ -2293,6 +2293,40 @@ pub(crate) fn render(d: &ClassDiagram, o: &RenderOptions) -> String {
     out
 }
 
+/// Mermaid's `getNamespaceLayoutIds` (12.4.1): the layout id of each
+/// namespace. A namespace whose name is also a class, note or interface id
+/// becomes `<name>-namespace` (then `-namespace-1`, ...), so it is never its
+/// own child in the layout graph.
+fn namespace_layout_ids(d: &ClassDiagram) -> Vec<String> {
+    let clashes = |id: &str| {
+        d.classes.iter().any(|c| c.id == id)
+            || d.notes.iter().any(|n| n.id == id)
+            || d.interfaces.iter().any(|i| i.id == id)
+    };
+    let mut assigned: Vec<String> = Vec::new();
+    d.namespaces
+        .iter()
+        .map(|n| {
+            if !clashes(&n.id) {
+                return n.id.clone();
+            }
+            let taken = |id: &str, assigned: &[String]| {
+                clashes(id)
+                    || d.namespaces.iter().any(|m| m.id == id)
+                    || assigned.iter().any(|a| a == id)
+            };
+            let mut layout_id = format!("{}-namespace", n.id);
+            let mut k = 1;
+            while taken(&layout_id, &assigned) {
+                layout_id = format!("{}-namespace-{k}", n.id);
+                k += 1;
+            }
+            assigned.push(layout_id.clone());
+            layout_id
+        })
+        .collect()
+}
+
 fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
     let id = esc(&o.id_prefix);
     let look = d.config.look.clone().unwrap_or_else(|| "neo".into());
@@ -2344,6 +2378,7 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
         None
     };
     let drawn = |n: &super::Namespace| hierarchical || n.explicit;
+    let layout_ids = namespace_layout_ids(d);
     let class_index = |name: &str| d.classes.iter().position(|c| c.id == name);
 
     // Nodes: classes, then notes, then interfaces.
@@ -2537,8 +2572,15 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
                 continue;
             }
             nodes.push(ElkNode {
-                id: n.id.clone(),
-                parent: if hierarchical { n.parent.clone() } else { None },
+                id: layout_ids[s].clone(),
+                parent: if hierarchical {
+                    n.parent
+                        .as_deref()
+                        .and_then(ns_pos)
+                        .map(|k| layout_ids[k].clone())
+                } else {
+                    None
+                },
                 group: Some((s, l.width, l.height)),
                 label: Some(if hierarchical { &n.label } else { &n.id }.clone()),
                 shape: "rect",
@@ -2548,7 +2590,7 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
                 shift: (0.0, 0.0),
             });
         }
-        let ns_id = |k: Option<usize>| k.map(|k| d.namespaces[k].id.clone());
+        let ns_id = |k: Option<usize>| k.map(|k| layout_ids[k].clone());
         for (k, (c, g)) in d.classes.iter().zip(&gnodes).enumerate() {
             nodes.push(ElkNode {
                 id: c.id.clone(),
@@ -2698,7 +2740,7 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
         let _ = write!(
             out,
             r#"<g class="cluster undefined" id="{id}-{}" data-look="{}">{}<g class="cluster-label" transform="translate({}, {})"><foreignObject width="{}" height="{}"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5;"><span class="nodeLabel"><p>{}</p></span></div></foreignObject></g></g>"#,
-            esc(&d.namespaces[s].id),
+            esc(&layout_ids[s]),
             esc(look),
             if look == "handDrawn" {
                 // rough.js: a hachure fill in the background color, then the
