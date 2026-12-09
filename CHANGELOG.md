@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.4.0](https://github.com/oxmark/oxmaid/compare/v0.3.0...v0.4.0) (2026-12-09)
+
+
+### Features
+
+* **class:** lay out layout: dagre class diagrams with the dagre port ([#69](https://github.com/oxmark/oxmaid/issues/69)) ([1c6df26](https://github.com/oxmark/oxmaid/commit/1c6df26f169c1f63d6c590d7625980309e14cc10))
+* draw flowchart and er labels as SVG text when htmlLabels is false ([#71](https://github.com/oxmark/oxmaid/issues/71)) ([601f608](https://github.com/oxmark/oxmaid/commit/601f6087a6f16989253069af7afe5ff2290cb56a))
+* **er:** draw entity boxes with the rough.js port when a seed is set ([#63](https://github.com/oxmark/oxmaid/issues/63)) ([bc5aa43](https://github.com/oxmark/oxmaid/commit/bc5aa431d37c6d93d1de4a1c7aa559d120fcd971))
+* **flowchart:** draw the hand-drawn look with rough.js ([#72](https://github.com/oxmark/oxmaid/issues/72)) ([7ba9553](https://github.com/oxmark/oxmaid/commit/7ba9553b6059395b7815ed823c6322af6aac4f43))
+* **flowchart:** lay out layout: dagre charts with a dagre port ([#67](https://github.com/oxmark/oxmaid/issues/67)) ([0d6d5da](https://github.com/oxmark/oxmaid/commit/0d6d5da223e32799372762dd294c595b5a1bf195))
+
+
+### Bug Fixes
+
+* **class:** give a namespace named like its class its own layout id ([#75](https://github.com/oxmark/oxmaid/issues/75)) ([0cfb667](https://github.com/oxmark/oxmaid/commit/0cfb66727d166e653bacda75799a705a72a62a5f)), closes [#68](https://github.com/oxmark/oxmaid/issues/68)
+* **class:** size hand-drawn class boxes by their rough.js outline ([#64](https://github.com/oxmark/oxmaid/issues/64)) ([5f2f544](https://github.com/oxmark/oxmaid/commit/5f2f544474d6e2c6e70cd8471b34565b506b5a85))
+* **er:** size attribute labels with Mermaid's calculateTextWidth ([#62](https://github.com/oxmark/oxmaid/issues/62)) ([730e748](https://github.com/oxmark/oxmaid/commit/730e7482cf01d24f4ebe17c59f056b1aaff7189e))
+* **flowchart:** accept a link on a continuation line and keep quotes raw in labels ([#60](https://github.com/oxmark/oxmaid/issues/60)) ([9baa898](https://github.com/oxmark/oxmaid/commit/9baa898d93ac1f33068e782b8b4f10fcb576bae4))
+* **requirement:** size hand-drawn boxes by their rough.js outline ([#65](https://github.com/oxmark/oxmaid/issues/65)) ([b5c348b](https://github.com/oxmark/oxmaid/commit/b5c348b4e86dce77096e1f489ecf33525b1c41ce))
+* **state:** write multi-line markdown labels as one paragraph with line breaks ([#61](https://github.com/oxmark/oxmaid/issues/61)) ([574897c](https://github.com/oxmark/oxmaid/commit/574897cfc4340e24453e46e7494098aa6bfe85b1))
+* **text:** measure labels like Chromium (theme fonts, icons, wrapping, fallback glyphs) ([#70](https://github.com/oxmark/oxmaid/issues/70)) ([ff35efa](https://github.com/oxmark/oxmaid/commit/ff35efab14267d69561e89d5900f997e3b821686))
+
+
+### Performance Improvements
+
+* skip exact number expansions and cache themes and stylesheets ([#73](https://github.com/oxmark/oxmaid/issues/73)) ([075ab00](https://github.com/oxmark/oxmaid/commit/075ab0059636edd96fbad42ce6bffbc38fbc5dff))
+
 ## [0.3.0](https://github.com/oxmark/oxmaid/compare/v0.2.0...v0.3.0) (2026-12-04)
 
 
