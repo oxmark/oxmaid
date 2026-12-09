@@ -1601,6 +1601,8 @@ struct Placed {
     dagre: Option<Vec<Option<DagreEdge>>>,
     /// dagre: what goes in the root groups, in paint order.
     root: Option<DagreRoot>,
+    /// grid: each link as `insertEdge` draws it, and its label helper node.
+    grid: Option<Vec<(Option<crate::grid::GridEdgePaint>, Option<String>)>>,
 }
 
 /// `config.elk`, with the schema defaults Mermaid fills in.
@@ -1652,6 +1654,7 @@ fn layout_data(
     node_ids: &[&str],
     links: &[Link],
 ) -> LayoutData {
+    let grid = d.config.layout.as_deref() == Some("grid");
     let nodes = nodes
         .iter()
         .map(|n| elk_mermaid::Node {
@@ -1730,7 +1733,10 @@ fn layout_data(
             d.direction.clone()
         }),
         elk: Some(elk_config(d)),
-        algorithm: Some("elk.layered".into()),
+        algorithm: Some(if grid { "grid" } else { "elk.layered" }.into()),
+        grid: grid
+            .then(|| d.config.raw.as_ref().and_then(|r| r.get("grid")).cloned())
+            .flatten(),
         ..LayoutData::default()
     }
 }
@@ -1758,7 +1764,22 @@ fn elk_place(
     let mut data = layout_data(d, nodes, node_ids, links);
     #[cfg(test)]
     let before = data.clone();
-    let ok = elk_mermaid::layout(&mut data).is_ok();
+    let grid = d.config.layout.as_deref() == Some("grid");
+    let mut painted = Vec::new();
+    let ok = if grid {
+        // The labels are helper nodes, measured as node labels.
+        match crate::grid::lay_out(&mut data, |k| {
+            links[k].label.as_ref().map(|l| (l.width, l.height))
+        }) {
+            Ok(p) => {
+                painted = p;
+                true
+            }
+            Err(_) => false,
+        }
+    } else {
+        elk_mermaid::layout(&mut data).is_ok()
+    };
     #[cfg(test)]
     tests::LAST.with(|l| *l.borrow_mut() = Some((before, data.clone())));
     let by_id = |id: &str| data.nodes.iter().find(|n| n.id == id && !n.is_group);
@@ -1822,18 +1843,36 @@ fn elk_place(
     let mut lines = Vec::with_capacity(links.len());
     let mut label_centers = Vec::with_capacity(links.len());
     let mut terminals = Vec::with_capacity(links.len());
-    for l in links {
+    let mut grid_links = Vec::new();
+    for (k, l) in links.iter().enumerate() {
         let e = data.edges.iter().find(|e| e.id == l.id).filter(|_| ok);
-        let line: Option<Vec<Point>> = e
-            .and_then(|e| e.points.as_ref())
-            .map(|p| p.iter().copied().map(pt).collect());
+        let paint = painted.get_mut(k).and_then(Option::take);
+        let line: Option<Vec<Point>> = if grid {
+            paint
+                .as_ref()
+                .map(|p| p.points.iter().copied().map(pt).collect())
+        } else {
+            e.and_then(|e| e.points.as_ref())
+                .map(|p| p.iter().copied().map(pt).collect())
+        };
+        let helper = e.and_then(|e| e.label_node_id.clone());
+        let center = match helper.as_deref() {
+            Some(h) => data
+                .nodes
+                .iter()
+                .find(|n| n.id == h)
+                .and_then(|n| Some(Point { x: n.x?, y: n.y? })),
+            None => e.and_then(|e| Some(Point { x: e.x?, y: e.y? })),
+        };
+        if grid {
+            grid_links.push((paint, helper));
+        }
         let line = line.filter(|p: &Vec<Point>| p.len() >= 2);
         if let Some(line) = &line {
             for p in line {
                 take_in(&mut bounds, p.x, p.y, 0.0, 0.0);
             }
         }
-        let center = e.and_then(|e| Some(Point { x: e.x?, y: e.y? }));
         let label_center = l.label.as_ref().and(center);
         if let (Some(c), Some(lb)) = (label_center, &l.label) {
             take_in(
@@ -1887,6 +1926,7 @@ fn elk_place(
         data: ok.then_some(data),
         dagre: None,
         root: None,
+        grid: grid.then_some(grid_links),
     }
 }
 
@@ -2192,6 +2232,7 @@ fn dagre_place(
         data: None,
         dagre: Some(dagre),
         root: Some(root),
+        grid: None,
     })
 }
 
@@ -2271,6 +2312,7 @@ fn geometry_place(
         data: None,
         dagre: None,
         root: None,
+        grid: None,
     }
 }
 
@@ -2792,6 +2834,16 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
                 let len = f64::from(crate::flowchart::path_length::chromium_length(&d_path));
                 (d_path, len)
             }
+            None if placed.grid.is_some() => {
+                let d_path = placed
+                    .grid
+                    .as_ref()
+                    .and_then(|g| g[k].0.as_ref())
+                    .map(|p| p.d.clone())
+                    .unwrap_or_default();
+                let len = path_length(&d_path);
+                (d_path, len)
+            }
             None => {
                 let mut pts = line.clone();
                 let n = pts.len();
@@ -2853,7 +2905,12 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
                 style: style.clone(),
             })
             .collect();
-        for rw in line_hops::apply_elk_line_jumps(data, &rendered) {
+        let hops = if placed.grid.is_some() {
+            line_hops::apply_grid_line_jumps(data, &rendered)
+        } else {
+            line_hops::apply_elk_line_jumps(data, &rendered)
+        };
+        for rw in hops {
             let path = &mut paths[rw.path];
             if let Some((s, e)) = rw.dasharray {
                 path.2 = rewrite_dasharray_style(&path.2, path_length(&rw.d), s, e);
@@ -2890,15 +2947,40 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
     // cardinalities.
     let mut parts: Vec<Vec<String>> = vec![Vec::new(); links.len()];
     let mut label_order: Vec<usize> = Vec::new();
+    let mut helper_svg = String::new();
     for (k, l) in link_order.iter().map(|&k| (k, &links[k])) {
         let mut frags: Vec<String> = Vec::new();
         if placed.lines[k].as_ref().filter(|p| p.len() >= 2).is_none() {
             continue;
         }
+        // grid: the label is a helper node, painted with the nodes.
+        let helper = placed.grid.as_ref().and_then(|g| g[k].1.as_deref());
+        if let (Some(helper), Some(lb), Some(c)) = (helper, &l.label, placed.label_centers[k]) {
+            let _ = write!(
+                helper_svg,
+                r#"<g class="label edgeLabel" id="{}" transform="translate({}, {})"><rect width="0.1" height="0.1"></rect><g class="label" style="display: inline-block" transform="translate({}, {})"><rect></rect><foreignObject width="{}" height="{}"><div style="{}" xmlns="http://www.w3.org/1999/xhtml"><span style="display: inline-block" class="nodeLabel"><p>{}</p></span></div></foreignObject></g></g>"#,
+                esc(helper),
+                js(c.x),
+                js(c.y),
+                js(-lb.width / 2.0),
+                js(-lb.height / 2.0),
+                js(lb.width),
+                js(lb.height),
+                if lb.width >= NOTE_WRAP {
+                    "display: table; white-space: break-spaces; line-height: 1.5; max-width: 120px; text-align: center; width: 120px;"
+                } else {
+                    "display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 120px; text-align: center;"
+                },
+                lb.html
+            );
+            if l.start_label.is_none() && l.end_label.is_none() {
+                continue;
+            }
+        }
         if elk_layout && l.label.is_none() && l.start_label.is_none() && l.end_label.is_none() {
             continue;
         }
-        let slot = placed.label_centers[k];
+        let slot = placed.label_centers[k].filter(|_| helper.is_none());
         match (&l.label, slot) {
             (Some(lb), Some(c)) if lb.svg.is_some() => {
                 let t = lb.svg.as_ref().expect("svg label");
@@ -3112,6 +3194,7 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
             for n in &node_svg {
                 out.push_str(n);
             }
+            out.push_str(&helper_svg);
             out.push_str("</g>");
         }
     }
