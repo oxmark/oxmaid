@@ -128,6 +128,7 @@ fn node_from(j: &Json, outlines: Option<&Json>) -> Node {
             wrapping_width: n(l, "wrappingWidth"),
         }),
         labels: None,
+        ..Node::default()
     }
 }
 

@@ -8,7 +8,7 @@ import glob, json, os, sys
 TYPES = {
     'agentflow': 'agentflow', 'architecture': 'architecture', 'block': 'block', 'c4': 'c4',
     'class-diagram': 'class', 'cynefin': 'cynefin', 'er-diagram': 'er', 'eventmodeling': 'event_modeling',
-    'flowchart': 'flowchart', 'gantt': 'gantt', 'git': 'gitgraph', 'info': 'info', 'ishikawa': 'ishikawa',
+    'flowchart': 'flowchart', 'gantt': 'gantt', 'git': 'gitgraph', 'grid': 'grid', 'info': 'info', 'ishikawa': 'ishikawa',
     'journey': 'journey', 'kanban': 'kanban', 'mindmap': 'mindmap', 'packet': 'packet',
     'pie': 'pie', 'quadrant-chart': 'quadrant_chart', 'radar': 'radar', 'railroad': 'railroad',
     'requirement': 'requirement', 'sankey': 'sankey', 'sequence': 'sequence', 'state-diagram': 'state',

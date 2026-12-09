@@ -246,6 +246,15 @@ pub(crate) struct Node {
     pub label_data: Option<LabelData>,
     /// Out: the ELK title label (groups).
     pub labels: Option<Vec<NodeLabel>>,
+    /// `layout: grid`: the placement metadata (`row`, `column`, ...).
+    pub grid: crate::grid::GridItemMeta,
+    /// `layout: grid`: the authored id placement maps refer to
+    /// (`placementId`), when it differs from `id`.
+    pub placement_id: Option<String>,
+    /// `layout: grid`: an edge label helper node (`isEdgeLabel`).
+    pub is_edge_label: bool,
+    /// `layout: grid`: out, a group's title band (`groupTitleRect`).
+    pub group_title_rect: Option<crate::grid::Ltrb>,
 }
 
 /// The fields `buildEdgeData` fills in for drawing ([`prepare_layout`]).
@@ -305,6 +314,10 @@ pub(crate) struct Edge {
     pub y: Option<f64>,
     /// Out: terminal label centers.
     pub terminal_label_centers: Option<TerminalMap<P>>,
+    /// `layout: grid`: the helper node holding the label (`labelNodeId`).
+    pub label_node_id: Option<String>,
+    /// `layout: grid`: out, the rounded corner radius (`cornerRadius`).
+    pub corner_radius: Option<f64>,
 }
 
 /// `config.elk`.
@@ -347,4 +360,6 @@ pub(crate) struct LayoutData {
     pub algorithm: Option<String>,
     /// `rootLayoutOptions` (experiments; Mermaid never sets it).
     pub root_layout_options: Option<LayoutOptions>,
+    /// `config.grid`, for `layout: grid`.
+    pub grid: Option<crate::config::Value>,
 }
