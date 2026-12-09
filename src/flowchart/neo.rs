@@ -1891,6 +1891,12 @@ fn elk_geometry(
             continue;
         };
         let o = shifts.map_or(zero, |s| s.edges[k]);
+        if let Some(r) = pl.layered.as_ref().and_then(|l| l[k].as_ref()) {
+            for p in r.drawn_points() {
+                add(p.x, p.y, p.x, p.y);
+            }
+            continue;
+        }
         for p in drawn_points(&fc.edges[k], line) {
             add(p.x + o.x, p.y + o.y, p.x + o.x, p.y + o.y);
         }
@@ -2292,6 +2298,18 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         .collect();
     let placement = if swimlane {
         None
+    } else if fc.config.layout.as_deref() == Some("layered") {
+        let measured_clusters = measured_cluster_labels(fc, &cluster_labels);
+        let data = super::elk_layout::layout_data(
+            fc,
+            "layered",
+            &shapes,
+            node_outlines(fc, &node_labels, &shapes),
+            &edge_labels,
+            &measured_clusters,
+            &collapsed_sizes,
+        );
+        super::elk_layout::place_layered(data, fc)
     } else if fc.config.layout.as_deref() == Some("dagre") {
         let measured_clusters = measured_cluster_labels(fc, &cluster_labels);
         let data = super::elk_layout::layout_data(
@@ -2385,17 +2403,23 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         }
     };
     let role = if swimlane { "swimlane" } else { "flowchart-v2" };
+    // `layered` drawn by dagre (`render.ts`).
+    let fallback = if placement.as_ref().is_some_and(|pl| pl.fallback) {
+        r#" data-layout-fallback="dagre""#
+    } else {
+        ""
+    };
     let header = |x0: f64, y0: f64, x1: f64, y1: f64| {
         let (vx, vy) = (f(x0) - padding, f(y0) - padding);
         let (vw, vh) = (size(x0, x1) + 2.0 * padding, size(y0, y1) + 2.0 * padding);
         let size = if use_max_width {
             format!(
-                r#" width="100%" xmlns="http://www.w3.org/2000/svg" class="flowchart" style="max-width: {}px;""#,
+                r#" width="100%" xmlns="http://www.w3.org/2000/svg"{fallback} class="flowchart" style="max-width: {}px;""#,
                 js(vw)
             )
         } else {
             format!(
-                r#" width="{}" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="{}""#,
+                r#" width="{}" xmlns="http://www.w3.org/2000/svg"{fallback} class="flowchart" height="{}""#,
                 js(vw),
                 js(vh)
             )
@@ -2618,6 +2642,10 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             continue;
         }
         let dg = dagre.and_then(|d| d[k].as_ref());
+        let routed = placement
+            .as_ref()
+            .and_then(|pl| pl.layered.as_ref())
+            .and_then(|l| l[k].as_ref());
         let mut pts = match dg {
             // `insertEdge`: `fixCorners` unless the curve is `rounded`.
             Some(dg)
@@ -2634,10 +2662,11 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             continue;
         }
         let n = pts.len();
-        if e.start == Arrow::Point {
+        // A routed (`layered`) path trims its own ends.
+        if e.start == Arrow::Point && routed.is_none() {
             pts[0] = pull(pts[0], pts[1], 4.0);
         }
-        if e.end == Arrow::Point {
+        if e.end == Arrow::Point && routed.is_none() {
             pts[n - 1] = pull(pts[n - 1], pts[n - 2], 4.0);
         }
         // ELK draws its routes `rounded`, and its straight fallback `linear`.
@@ -2650,7 +2679,9 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         } else {
             None
         };
-        let (d, len) = if let Some(d) = hopped {
+        let (d, len) = if let Some(r) = routed {
+            (r.path.d.clone(), 1.0)
+        } else if let Some(d) = hopped {
             (d, rounded_length(&pts))
         } else {
             match curve.as_deref() {
@@ -2765,7 +2796,13 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         let mut tail = format!(
             r#" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="{}""#,
             esc(&e.id),
-            base64(points_json(line).as_bytes()),
+            base64(
+                match routed {
+                    Some(r) => crate::layered::route_path::points_json(&r.route),
+                    None => points_json(line),
+                }
+                .as_bytes()
+            ),
             if hand_drawn { "handDrawn" } else { "neo" },
         );
         // `addEdgeMarkers`: the first `stroke:` of the path style colors

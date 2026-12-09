@@ -7,6 +7,10 @@
 #![allow(dead_code)]
 
 pub(crate) mod engine;
+pub(crate) mod mermaid;
+pub(crate) mod route_path;
+#[cfg(test)]
+mod tests;
 
 /// Flow direction.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
