@@ -422,13 +422,19 @@ fn measure(d: &str, blink: bool, chromium: bool) -> f32 {
                     let e = (a[5], a[6]);
                     match arc_to_cubics(cur, a) {
                         Some(curves) => {
+                            // Blink walks on from the last curve's end, mapped
+                            // back from the unit circle, not from the arc's
+                            // own end point.
+                            cur = curves.last().map_or(e, |c| c[3]);
                             for c in curves {
                                 total += cubic_length(c, distance);
                             }
                         }
-                        None => total += distance(cur, e),
+                        None => {
+                            total += distance(cur, e);
+                            cur = e;
+                        }
                     }
-                    cur = e;
                 }
                 _ => {
                     let e = (a[4], a[5]);
