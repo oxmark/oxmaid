@@ -549,3 +549,91 @@ mod tests {
         );
     }
 }
+
+/// The bounding box (left, top, right, bottom) of an absolute path made of
+/// `M`, `L`, `Q` and line hop `A` commands: the points, the extrema of the
+/// quadratic curves, and the far point of each semicircle hop.
+pub(crate) fn path_bounds(d: &str) -> Option<(f64, f64, f64, f64)> {
+    let mut b = (
+        f64::INFINITY,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NEG_INFINITY,
+    );
+    let mut add = |x: f64, y: f64| {
+        b.0 = b.0.min(x);
+        b.1 = b.1.min(y);
+        b.2 = b.2.max(x);
+        b.3 = b.3.max(y);
+    };
+    let mut cur = (0.0, 0.0);
+    let mut nums: Vec<f64> = Vec::with_capacity(8);
+    let bytes = d.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        let cmd = bytes[i];
+        i += 1;
+        if !cmd.is_ascii_alphabetic() {
+            continue;
+        }
+        nums.clear();
+        let start = i;
+        while i < bytes.len() && !(bytes[i].is_ascii_alphabetic() && bytes[i] != b'e') {
+            i += 1;
+        }
+        nums.extend(
+            d[start..i]
+                .split(|c: char| c == ',' || c.is_whitespace())
+                .filter_map(|t| t.parse::<f64>().ok()),
+        );
+        match cmd {
+            b'M' | b'L' => {
+                for p in nums.chunks_exact(2) {
+                    cur = (p[0], p[1]);
+                    add(p[0], p[1]);
+                }
+            }
+            b'Q' => {
+                for q in nums.chunks_exact(4) {
+                    let (p0, c, p2) = (cur, (q[0], q[1]), (q[2], q[3]));
+                    add(p2.0, p2.1);
+                    let extremum = |a: f64, b: f64, e: f64| {
+                        let den = a - 2.0 * b + e;
+                        (den.abs() > 1e-12)
+                            .then(|| (a - b) / den)
+                            .filter(|t| *t > 0.0 && *t < 1.0)
+                    };
+                    for t in [extremum(p0.0, c.0, p2.0), extremum(p0.1, c.1, p2.1)]
+                        .into_iter()
+                        .flatten()
+                    {
+                        let f = |u: f64, v: f64, w: f64| {
+                            (1.0 - t) * (1.0 - t) * u + 2.0 * (1.0 - t) * t * v + t * t * w
+                        };
+                        add(f(p0.0, c.0, p2.0), f(p0.1, c.1, p2.1));
+                    }
+                    cur = p2;
+                }
+            }
+            b'A' => {
+                for a in nums.chunks_exact(7) {
+                    let (r, sweep, end) = (a[0], a[4], (a[5], a[6]));
+                    let (mx, my) = ((cur.0 + end.0) / 2.0, (cur.1 + end.1) / 2.0);
+                    let (dx, dy) = (end.0 - cur.0, end.1 - cur.1);
+                    let half = (dx * dx + dy * dy).sqrt() / 2.0;
+                    if half > 0.0 && (half - r).abs() < 1e-6 {
+                        // A semicircle: its far point is off the chord's
+                        // middle, on the side the sweep turns to.
+                        let (nx, ny) = (dy / (2.0 * half), -dx / (2.0 * half));
+                        let s = if sweep != 0.0 { 1.0 } else { -1.0 };
+                        add(mx + s * r * nx, my + s * r * ny);
+                    }
+                    cur = end;
+                    add(end.0, end.1);
+                }
+            }
+            _ => {}
+        }
+    }
+    b.0.is_finite().then_some(b)
+}

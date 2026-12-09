@@ -528,6 +528,12 @@ fn f(v: f64) -> f32 {
 
 /// Draws one node into `g` and returns its bounding box (`getBBox`).
 #[allow(clippy::too_many_arguments)]
+/// The radius of a circle node.
+fn circle_radius(label: &Label, neo: bool) -> f64 {
+    let label_radius = (label.width.powi(2) + label.height.powi(2)).sqrt() / 2.0;
+    label_radius + if neo { 16.0 } else { 10.0 }
+}
+
 fn draw_node(
     dom: &mut Dom,
     g: NodeId,
@@ -618,12 +624,7 @@ fn draw_node(
             BBox::new(-w / 2.0, -h / 2.0, w, h).union(label_box(label))
         }
         Kind::Circle => {
-            let label_radius = (label.width.powi(2) + label.height.powi(2)).sqrt() / 2.0;
-            let r = if neo {
-                label_radius + 16.0
-            } else {
-                label_radius + 10.0
-            };
+            let r = circle_radius(label, neo);
             let c = dom.append(g, "circle");
             dom.attr(c, "class", "basic label-container")
                 .attr(c, "style", "")
@@ -959,6 +960,64 @@ fn edge_bbox(pts: &[(f64, f64); 3]) -> BBox {
     BBox::from_points(&p)
 }
 
+/// Lays the mindmap out with Mermaid's grid layout (`layout: grid`): the
+/// `LayoutData` of `getData`, nodes by tree id and placed by authored id.
+/// Returns the laid out data and each edge as `insertEdge` draws it.
+fn grid_layout(
+    map: &Mindmap,
+    raw: Option<&Value>,
+    sizes: &[(f64, f64)],
+    radii: &[Option<f64>],
+    edges: &[(usize, usize)],
+) -> Option<(
+    crate::elk::mermaid::LayoutData,
+    Vec<Option<crate::grid::GridEdgePaint>>,
+)> {
+    use crate::elk::mermaid::{Edge, LayoutData, Node, Outline};
+    let mut data = LayoutData {
+        direction: Some("TB".into()),
+        algorithm: Some("grid".into()),
+        grid: raw.and_then(|r| r.get("grid")).cloned(),
+        ..LayoutData::default()
+    };
+    for (i, (node, &(w, h))) in map.nodes.iter().zip(sizes).enumerate() {
+        data.nodes.push(Node {
+            id: i.to_string(),
+            placement_id: Some(node.id.clone()),
+            shape: Some(
+                match node.shape {
+                    Shape::Circle => "mindmapCircle",
+                    Shape::Square => "rect",
+                    Shape::Rounded => "rounded",
+                    Shape::Cloud => "cloud",
+                    Shape::Bang => "bang",
+                    Shape::Hexagon => "hexagon",
+                    Shape::Default => "defaultMindmapNode",
+                }
+                .into(),
+            ),
+            outline: match radii[i] {
+                Some(r) => Outline::Ellipse { rx: r, ry: r },
+                None => Outline::Rect,
+            },
+            width: Some(w),
+            height: Some(h),
+            ..Node::default()
+        });
+    }
+    for &(p, c) in edges {
+        data.edges.push(Edge {
+            id: format!("edge_{p}_{c}"),
+            start: Some(p.to_string()),
+            end: Some(c.to_string()),
+            curve: Some("basis".into()),
+            ..Edge::default()
+        });
+    }
+    let painted = crate::grid::lay_out(&mut data, |_| None).ok()?;
+    Some((data, painted))
+}
+
 /// Renders a mindmap as Mermaid 12.3 does.
 pub fn render(map: &Mindmap, options: &RenderOptions) -> String {
     let config = &map.config;
@@ -1095,18 +1154,37 @@ pub fn render(map: &Mindmap, options: &RenderOptions) -> String {
                 .attr(m, "orient", "auto");
             dom.append_raw(m, body.to_string());
         }
-        let subgraphs = dom.append(top, "g");
-        dom.attr(subgraphs, "class", "subgraphs");
-        let edge_paths = dom.append(top, "g");
-        dom.attr(edge_paths, "class", "edgePaths");
-        let edge_labels = dom.append(top, "g");
-        dom.attr(edge_labels, "class", "edgeLabels");
-        let nodes_g = dom.append(top, "g");
-        dom.attr(nodes_g, "class", "nodes");
+        // grid: the common layout renderer's groups.
+        let grid = config.layout.as_deref() == Some("grid");
+        let (edge_paths, edge_labels, nodes_g) = if grid {
+            let root = dom.append(top, "g");
+            dom.attr(root, "class", "root");
+            let clusters = dom.append(root, "g");
+            dom.attr(clusters, "class", "clusters");
+            let edge_paths = dom.append(root, "g");
+            dom.attr(edge_paths, "class", "edges edgePaths");
+            let edge_labels = dom.append(root, "g");
+            dom.attr(edge_labels, "class", "edgeLabels");
+            let nodes_g = dom.append(root, "g");
+            dom.attr(nodes_g, "class", "nodes");
+            (edge_paths, edge_labels, nodes_g)
+        } else {
+            let subgraphs = dom.append(top, "g");
+            dom.attr(subgraphs, "class", "subgraphs");
+            let edge_paths = dom.append(top, "g");
+            dom.attr(edge_paths, "class", "edgePaths");
+            let edge_labels = dom.append(top, "g");
+            dom.attr(edge_labels, "class", "edgeLabels");
+            let nodes_g = dom.append(top, "g");
+            dom.attr(nodes_g, "class", "nodes");
+            (edge_paths, edge_labels, nodes_g)
+        };
 
         // Nodes.
         let mut groups = Vec::with_capacity(n);
         let mut boxes = Vec::with_capacity(n);
+        // grid: the circles' radii, which their outlines take.
+        let mut radii = Vec::with_capacity(n);
         for (i, node) in map.nodes.iter().enumerate() {
             let kind = match node.shape {
                 Shape::Circle => Kind::Circle,
@@ -1164,6 +1242,7 @@ pub fn render(map: &Mindmap, options: &RenderOptions) -> String {
             );
             groups.push(g);
             boxes.push(bbox);
+            radii.push((kind == Kind::Circle).then(|| circle_radius(&label, look == "neo")));
         }
 
         // Layout.
@@ -1178,7 +1257,18 @@ pub fn render(map: &Mindmap, options: &RenderOptions) -> String {
             }
         }
         // `generateEdges` walks the tree depth first: by child index.
-        let centers = cose::layout(&sizes, &edges);
+        let grid_laid = if grid {
+            grid_layout(map, raw, &sizes, &radii, &edges)
+        } else {
+            None
+        };
+        let centers = match &grid_laid {
+            Some((data, _)) => data.nodes[..n]
+                .iter()
+                .map(|nd| (nd.x.unwrap_or(0.0), nd.y.unwrap_or(0.0)))
+                .collect(),
+            None => cose::layout(&sizes, &edges),
+        };
         // `getBBox` unites each group's children, then the groups: the
         // edge paths, then the nodes (the empty edge labels add nothing).
         let mut nodes_box = None::<BBox>;
@@ -1194,7 +1284,84 @@ pub fn render(map: &Mindmap, options: &RenderOptions) -> String {
         }
 
         let mut edges_box = None::<BBox>;
-        for &(p, c) in &edges {
+        if let Some((data, painted)) = &grid_laid {
+            let _ = edge_labels;
+            let mut paths = Vec::with_capacity(edges.len());
+            let mut rendered = Vec::with_capacity(edges.len());
+            for (k, &(p, c)) in edges.iter().enumerate() {
+                let Some(paint) = painted.get(k).and_then(Option::as_ref) else {
+                    continue;
+                };
+                let eid = format!("edge_{p}_{c}");
+                let mut classes = String::from("edge-thickness-normal edge-pattern-solid edge");
+                if let Some(s) = section[c] {
+                    let _ = write!(classes, " section-edge-{s}");
+                }
+                let _ = write!(classes, " edge-depth-{}", map.nodes[p].level + 1);
+                let mut style = String::new();
+                if look == "neo" {
+                    let len = crate::flowchart::path_length::chromium_length(&paint.d);
+                    let _ = write!(
+                        style,
+                        "stroke-dasharray: 0 0 {} 0; stroke-dashoffset: 0;",
+                        js_num(f64::from(len))
+                    );
+                }
+                style.push_str("undefined;;;undefined");
+                let path = dom.append(edge_paths, "path");
+                dom.attr(path, "d", paint.d.clone())
+                    .attr(path, "id", format!("{id}-{eid}"))
+                    .attr(path, "class", classes)
+                    .attr(path, "style", style.clone())
+                    .attr(path, "data-edge", "true")
+                    .attr(path, "data-et", "edge")
+                    .attr(path, "data-id", eid.clone())
+                    .attr(
+                        path,
+                        "data-points",
+                        crate::elk::base64(
+                            crate::elk::points_json(
+                                &paint
+                                    .points
+                                    .iter()
+                                    .map(|q| crate::layout::Point { x: q.x, y: q.y })
+                                    .collect::<Vec<_>>(),
+                            )
+                            .as_bytes(),
+                        ),
+                    )
+                    .attr(path, "data-look", look.clone());
+                paths.push((path, paint.d.clone()));
+                rendered.push(crate::elk::mermaid::line_jump::RenderedEdgePath {
+                    id: eid,
+                    data_points: Some(paint.points.clone()),
+                    d: paint.d.clone(),
+                    style,
+                });
+            }
+            for hop in crate::elk::mermaid::line_hops::apply_grid_line_jumps(data, &rendered) {
+                let (path, d) = &mut paths[hop.path];
+                if let Some((s, e)) = hop.dasharray {
+                    let len = crate::flowchart::path_length::chromium_length(&hop.d);
+                    let style = crate::elk::mermaid::line_jump::rewrite_dasharray_style(
+                        &rendered[hop.path].style,
+                        f64::from(len),
+                        s,
+                        e,
+                    );
+                    dom.attr(*path, "style", style);
+                }
+                dom.attr(*path, "d", hop.d.clone());
+                *d = hop.d;
+            }
+            for (_, d) in &paths {
+                if let Some((x0, y0, x1, y1)) = crate::grid::paint::path_bounds(d) {
+                    let b = BBox::from_points(&[(x0 as f32, y0 as f32), (x1 as f32, y1 as f32)]);
+                    edges_box = Some(edges_box.map_or(b, |t| t.union(b)));
+                }
+            }
+        }
+        for &(p, c) in edges.iter().filter(|_| grid_laid.is_none()) {
             let eid = format!("edge_{p}_{c}");
             let el = dom.append(edge_labels, "g");
             dom.attr(el, "class", "edgeLabel");
