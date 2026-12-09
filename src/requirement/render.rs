@@ -1340,6 +1340,9 @@ struct Placement {
     label_centers: Vec<Option<Point>>,
     /// The laid out `LayoutData` (ELK only), for the line hops.
     data: Option<LayoutData>,
+    /// grid: each edge as `insertEdge` draws it, and its label helper node
+    /// (id and center).
+    grid: Option<Vec<(Option<crate::grid::GridEdgePaint>, Option<(String, Point)>)>>,
 }
 
 /// The `LayoutData` Mermaid's ELK layout of a requirement diagram receives:
@@ -1348,6 +1351,7 @@ struct Placement {
 /// `render.ts` measures and the edge fields `prepareLayoutForElk` fills in.
 fn layout_data(diagram: &Requirement, nodes: &[Node], edges: &[EdgeData]) -> LayoutData {
     let raw = diagram.config.raw.as_ref();
+    let grid = diagram.config.layout.as_deref() == Some("grid");
     let elk = |key: &str| raw.and_then(|r| r.path(&format!("elk.{key}")));
     let elk_bool = |key: &str, default: bool| elk(key).and_then(Value::as_bool).unwrap_or(default);
     let elk_str = |key: &str| elk(key).and_then(Value::as_str).map(str::to_string);
@@ -1435,10 +1439,15 @@ fn layout_data(diagram: &Requirement, nodes: &[Node], edges: &[EdgeData]) -> Lay
             keep_entry_node_on_top: Some(elk_bool("keepEntryNodeOnTop", false)),
             orient_feedback_edges: Some(elk_bool("orientFeedbackEdges", true)),
         }),
-        algorithm: Some("elk.layered".into()),
+        algorithm: Some(if grid { "grid" } else { "elk.layered" }.into()),
+        grid: grid
+            .then(|| raw.and_then(|r| r.get("grid")).cloned())
+            .flatten(),
         ..LayoutData::default()
     };
-    prepare_layout(&mut data);
+    if !grid {
+        prepare_layout(&mut data);
+    }
     data
 }
 
@@ -1454,11 +1463,51 @@ fn elk_placement(diagram: &Requirement, nodes: &[Node], edges: &[EdgeData]) -> O
     let mut data = layout_data(diagram, nodes, edges);
     #[cfg(test)]
     let before = data.clone();
-    mermaid::layout(&mut data).ok()?;
+    let grid = if diagram.config.layout.as_deref() == Some("grid") {
+        // The labels are helper nodes, measured as node labels.
+        let painted = crate::grid::lay_out(&mut data, |k| {
+            edges.get(k).map(|e| (e.label.width, e.label.height))
+        })
+        .ok()?;
+        let helpers = data.edges.iter().map(|e| {
+            let id = e.label_node_id.as_deref()?;
+            let n = data.nodes.iter().find(|n| n.id == id)?;
+            Some((id.to_string(), Point { x: n.x?, y: n.y? }))
+        });
+        Some(
+            painted
+                .into_iter()
+                .zip(helpers.collect::<Vec<_>>())
+                .collect::<Vec<_>>(),
+        )
+    } else {
+        mermaid::layout(&mut data).ok()?;
+        None
+    };
     #[cfg(test)]
     LAST_LAYOUT.with(|l| *l.borrow_mut() = Some((before, data.clone())));
     // Without groups the nodes keep their order.
     let point = |p: &P| Point { x: p.x, y: p.y };
+    if let Some(grid) = grid {
+        return Some(Placement {
+            centers: data
+                .nodes
+                .iter()
+                .take(nodes.len())
+                .map(|n| Point {
+                    x: n.x.unwrap_or(0.0),
+                    y: n.y.unwrap_or(0.0),
+                })
+                .collect(),
+            polylines: grid
+                .iter()
+                .map(|(p, _)| p.as_ref().map(|p| p.points.iter().map(point).collect()))
+                .collect(),
+            label_centers: vec![None; edges.len()],
+            data: Some(data),
+            grid: Some(grid),
+        });
+    }
     Some(Placement {
         centers: data
             .nodes
@@ -1479,6 +1528,7 @@ fn elk_placement(diagram: &Requirement, nodes: &[Node], edges: &[EdgeData]) -> O
             .map(|e| Some(Point { x: e.x?, y: e.y? }))
             .collect(),
         data: Some(data),
+        grid: None,
     })
 }
 
@@ -1777,6 +1827,7 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
                 })
                 .collect(),
             data: None,
+            grid: None,
         }
     });
 
@@ -1864,7 +1915,8 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
 
     let mut bounds = Bounds::default();
     let mut label_groups = Vec::new();
-    for e in &edges {
+    let grid = placed.grid.as_ref();
+    for e in edges.iter().filter(|_| grid.is_none()) {
         let edge_id = format!("{}-{}-{}", nodes[e.from].name, nodes[e.to].name, e.counter);
         label_groups.push(draw_edge_label(
             &mut dom,
@@ -1891,6 +1943,49 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
             }
         }
         draw_node(&mut dom, nodes_g, &ctx, id, node, i, c);
+    }
+    // grid: the label helper nodes, after the nodes.
+    for (e, (_, helper)) in edges.iter().zip(grid.into_iter().flatten()) {
+        let Some((helper, c)) = helper else {
+            continue;
+        };
+        let l = &e.label;
+        bounds.add(c.x - l.width / 2.0, c.y - l.height / 2.0);
+        bounds.add(c.x + l.width / 2.0, c.y + l.height / 2.0);
+        let g = dom.append(nodes_g, "g");
+        dom.attr(g, "class", "label edgeLabel")
+            .attr(g, "id", helper.clone())
+            .attr(
+                g,
+                "transform",
+                format!("translate({}, {})", js_num(c.x), js_num(c.y)),
+            );
+        let rect = dom.append(g, "rect");
+        dom.attr(rect, "width", "0.1").attr(rect, "height", "0.1");
+        let label = dom.append(g, "g");
+        dom.attr(label, "class", "label")
+            .attr(label, "style", "")
+            .attr(
+                label,
+                "transform",
+                format!(
+                    "translate({}, {})",
+                    js_num(-l.width / 2.0),
+                    js_num(-l.height / 2.0)
+                ),
+            );
+        dom.append(label, "rect");
+        let fo = dom.append(label, "foreignObject");
+        dom.num(fo, "width", l.width).num(fo, "height", l.height);
+        let div = dom.append(fo, "div");
+        dom.attr(div, "xmlns", "http://www.w3.org/1999/xhtml").attr(
+            div,
+            "style",
+            "display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 120px; text-align: center;",
+        );
+        let span = dom.append(div, "span");
+        dom.attr(span, "class", "nodeLabel");
+        dom.append_raw(span, l.content.html());
     }
     let mut rendered = Vec::new();
     let mut rendered_nodes = Vec::new();
@@ -1921,7 +2016,10 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
                 ""
             }
         );
-        let d = rounded_path(&points);
+        let d = match grid.and_then(|g| g[j].0.as_ref()) {
+            Some(p) => p.d.clone(),
+            None => rounded_path(&points),
+        };
         let path_style;
         if look == "handDrawn" {
             path_style = styles.iter().fold(String::new(), |a, s| a + ";" + s);
@@ -1983,7 +2081,7 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
             style: path_style,
         });
         rendered_nodes.push(path);
-        if let Some(c) = placed.label_centers[j] {
+        if let (Some(c), None) = (placed.label_centers[j], grid) {
             bounds.add(c.x - e.label.width / 2.0, c.y - e.label.height / 2.0);
             bounds.add(c.x + e.label.width / 2.0, c.y + e.label.height / 2.0);
             dom.attr(
@@ -1996,7 +2094,12 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
 
     // `applyElkLineJumps`, once every edge is drawn.
     if let Some(data) = &placed.data {
-        for hop in apply_elk_line_jumps(data, &rendered) {
+        let hops = if grid.is_some() {
+            crate::elk::mermaid::line_hops::apply_grid_line_jumps(data, &rendered)
+        } else {
+            apply_elk_line_jumps(data, &rendered)
+        };
+        for hop in hops {
             let path = rendered_nodes[hop.path];
             if let Some((s, e)) = hop.dasharray {
                 let len = hop_path_length(&hop.d);
