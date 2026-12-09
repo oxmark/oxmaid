@@ -623,3 +623,33 @@ pub(crate) fn run(data: &mut LayoutData, s: &Settings) -> Result<Routes, String>
     clip_route_ends(data, &mut routes);
     Ok(routes)
 }
+
+/// `render.ts` `paintOrder`: the indices of `nodes` as they are painted,
+/// every subgraph before the subgraphs inside it (outermost first, ties in
+/// data order), then the other nodes in data order.
+pub(crate) fn paint_order(nodes: &[Node]) -> Vec<usize> {
+    let parent_of: HashMap<&str, Option<&str>> = nodes
+        .iter()
+        .filter(|n| n.is_group)
+        .map(|n| (n.id.as_str(), n.parent_id.as_deref()))
+        .collect();
+    let mut seen: Vec<&str> = Vec::new();
+    let mut groups: Vec<(usize, usize)> = Vec::new();
+    for (i, n) in nodes.iter().enumerate().filter(|(_, n)| n.is_group) {
+        seen.clear();
+        seen.push(&n.id);
+        let mut d = 0usize;
+        let mut p = parent_of.get(n.id.as_str()).copied().flatten();
+        while let Some(q) = p.filter(|q| parent_of.contains_key(q) && !seen.contains(q)) {
+            seen.push(q);
+            d += 1;
+            p = parent_of.get(q).copied().flatten();
+        }
+        groups.push((d, i));
+    }
+    groups.sort_unstable();
+    let mut order: Vec<usize> = Vec::with_capacity(nodes.len());
+    order.extend(groups.into_iter().map(|(_, i)| i));
+    order.extend((0..nodes.len()).filter(|&i| !nodes[i].is_group));
+    order
+}
