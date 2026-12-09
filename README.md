@@ -336,3 +336,7 @@ Mermaid's output and sources,
 © Knut Sveidqvist and contributors, under the MIT license.
 License notices for the adapted Railroad, Sankey and Treemap layout code
 live beside those implementations.
+
+---
+
+Oxmark is maintained by [Cigalis](https://cigalis.fr).
