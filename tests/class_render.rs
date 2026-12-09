@@ -173,3 +173,38 @@ fn class_svg_has_expected_parts() {
         assert!(svg.contains(part), "missing {part} in\n{svg}");
     }
 }
+
+/// Mermaid 12.4.1 (`getNamespaceLayoutIds`): a namespace named like one of
+/// its classes gets the layout id `<name>-namespace`, then `-namespace-1`,
+/// and so on. Before, the class was its own parent in the layout graph:
+/// the ELK layout panicked or never returned, and so did dagre.
+#[test]
+fn namespace_named_like_its_class_renders() {
+    for layout in ["elk", "dagre"] {
+        let svg = oxmaid::render(&format!(
+            "---\nconfig:\n  layout: {layout}\n---\n\
+             classDiagram\n\
+             namespace Foo {{\nclass Foo\nclass Bar\n}}\n\
+             Foo --> Bar\n"
+        ))
+        .unwrap();
+        for part in [
+            r#"<g class="cluster undefined" id="oxmaid-Foo-namespace""#,
+            r#"id="oxmaid-classId-Foo-"#,
+            r#"id="oxmaid-classId-Bar-"#,
+        ] {
+            assert!(svg.contains(part), "{layout}: missing {part} in\n{svg}");
+        }
+    }
+    let svg = oxmaid::render(
+        "classDiagram\n\
+         namespace Foo {\nclass Foo\n}\n\
+         class `Foo-namespace`\n\
+         Foo --> `Foo-namespace`\n",
+    )
+    .unwrap();
+    assert!(
+        svg.contains(r#"<g class="cluster undefined" id="oxmaid-Foo-namespace-1""#),
+        "{svg}"
+    );
+}
