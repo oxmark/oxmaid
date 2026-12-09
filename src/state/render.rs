@@ -130,7 +130,16 @@ pub fn render(chart: &State, options: &RenderOptions) -> String {
         let edge_labels: Vec<elk_layout::EdgeLabel> = chart
             .transitions
             .iter()
-            .map(|t| edge_label(&t.label, text_width, line_height))
+            // grid: the labels are `labelRect` helper nodes, wrapped at the
+            // nodes' wrapping width.
+            .map(|t| {
+                let wrap = if chart.config.layout.as_deref() == Some("grid") {
+                    120.0
+                } else {
+                    200.0
+                };
+                edge_label(&t.label, wrap, text_width, line_height)
+            })
             .collect();
         let measures = elk_layout::Measures {
             text: &text,
@@ -149,13 +158,13 @@ pub fn render(chart: &State, options: &RenderOptions) -> String {
 }
 
 /// A transition label as Mermaid's markdown label measures it: wrapped at
-/// 200px, `<br>` kept inline.
+/// `wrap` (200px, 120px as a grid helper node), `<br>` kept inline.
 fn edge_label(
     label: &str,
+    wrap: f64,
     measure: impl Fn(&str) -> f64,
     line_height: f64,
 ) -> elk_layout::EdgeLabel {
-    const WRAP: f64 = 200.0;
     if label.is_empty() {
         return elk_layout::EdgeLabel::default();
     }
@@ -163,7 +172,7 @@ fn edge_label(
     let (mut lines, mut width, mut wrapped) = (0usize, 0f64, false);
     for segment in split_breaks(label) {
         let clean = literal_markup(segment);
-        let b = text_box_with(&clean, WRAP, &measure, line_height, true);
+        let b = text_box_with(&clean, wrap, &measure, line_height, true);
         wrapped |= b.lines.len() > b.paragraphs.len();
         lines += b.lines.len().max(1);
         width = width.max(b.width);
@@ -171,7 +180,7 @@ fn edge_label(
     }
     elk_layout::EdgeLabel {
         segments,
-        width: if wrapped { WRAP } else { width },
+        width: if wrapped { wrap } else { width },
         height: lines as f64 * line_height,
         wrapped,
     }
