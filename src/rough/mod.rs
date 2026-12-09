@@ -365,8 +365,10 @@ impl RectF {
     }
 }
 
-/// Skia's `computeTightBounds` of one operation set, in single precision.
+/// Skia's `computeTightBounds` of one operation set, in single precision,
+/// with the coordinates read back from the `d` as Blink parses them.
 fn set_bounds(set: &OpSet) -> Option<(f32, f32, f32, f32)> {
+    let f = blink_coordinate;
     let mut b: Option<(f32, f32, f32, f32)> = None;
     let mut add = |x: f32, y: f32| {
         b = Some(match b {
@@ -378,15 +380,15 @@ fn set_bounds(set: &OpSet) -> Option<(f32, f32, f32, f32)> {
     for op in &set.ops {
         match *op {
             Op::Move(x, y) | Op::LineTo(x, y) => {
-                cur = (x as f32, y as f32);
+                cur = (f(x), f(y));
                 add(cur.0, cur.1);
             }
             Op::Curve(c) => {
                 let p = [
                     cur,
-                    (c[0] as f32, c[1] as f32),
-                    (c[2] as f32, c[3] as f32),
-                    (c[4] as f32, c[5] as f32),
+                    (f(c[0]), f(c[1])),
+                    (f(c[2]), f(c[3])),
+                    (f(c[4]), f(c[5])),
                 ];
                 add(p[3].0, p[3].1);
                 for t in cubic_extrema(p.map(|q| q.0))
@@ -407,6 +409,29 @@ fn set_bounds(set: &OpSet) -> Option<(f32, f32, f32, f32)> {
         }
     }
     b
+}
+
+/// `v` as Blink reads it back from the `d` it is written in (`js_num`),
+/// without building the string where Rust's shortest spelling is the same.
+fn blink_coordinate(v: f64) -> f32 {
+    use std::io::Write;
+    let a = v.abs();
+    if v != 0.0 && (1e-6..1e21).contains(&a) {
+        let mut buf = [0u8; 64];
+        let mut w = &mut buf[..];
+        if write!(w, "{v}").is_ok() {
+            let len = 64 - w.len();
+            if let Ok(s) = std::str::from_utf8(&buf[..len]) {
+                // An odd last digit may be a tie JavaScript spells with the
+                // even one.
+                let odd = s.as_bytes()[len - 1] % 2 == 1;
+                if !odd || !crate::svg::may_be_tie(v, crate::svg::decimals(s)) {
+                    return crate::flowchart::path_length::blink_number(s);
+                }
+            }
+        }
+    }
+    crate::flowchart::path_length::blink_number(&js_num(v))
 }
 
 /// Skia's `SkFindCubicExtrema`: the parameters in (0, 1) where one

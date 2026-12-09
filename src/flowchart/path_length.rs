@@ -190,7 +190,7 @@ pub(crate) fn chromium_length(d: &str) -> f32 {
 
 /// Blink's `GenericParseNumber<float>`: the digits accumulated in single
 /// precision.
-fn blink_number(t: &str) -> f32 {
+pub(crate) fn blink_number(t: &str) -> f32 {
     let b = t.as_bytes();
     let mut i = 0;
     let mut sign = 1.0f32;
