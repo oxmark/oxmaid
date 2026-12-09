@@ -23,7 +23,6 @@ mod types;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use edge_labels::prepare_grid_layout;
 pub(crate) use layout_core::{layout_grid, GridLayoutResult};
 pub(crate) use types::{GridError, GridItemMeta, Ltrb};
 
@@ -164,4 +163,88 @@ fn route(
         edge.corner_radius = Some(result.config.edge_corner_radius);
     }
     Ok(())
+}
+
+/// A routed edge as `insertEdge` draws it.
+#[derive(Clone, Debug)]
+pub(crate) struct GridEdgePaint {
+    /// The route clipped to the node outlines (`data-points`).
+    pub points: Vec<crate::elk::mermaid::P>,
+    /// The path `d`.
+    pub d: String,
+}
+
+/// The common grid renderer up to painting: turns the edge labels into
+/// helper nodes sized by `label_size(edge index)` (the measure step), runs
+/// [`run_grid_layout_core`], and draws each routed edge (by edge index).
+pub(crate) fn lay_out(
+    data: &mut crate::elk::mermaid::LayoutData,
+    label_size: impl Fn(usize) -> Option<(f64, f64)>,
+) -> Result<Vec<Option<GridEdgePaint>>, GridError> {
+    edge_labels::prepare_grid_layout(data);
+    let by_id: std::collections::HashMap<&str, usize> = data
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(i, n)| (n.id.as_str(), i))
+        .collect();
+    let sizes: Vec<(usize, (f64, f64))> = data
+        .edges
+        .iter()
+        .enumerate()
+        .filter_map(|(k, e)| Some((*by_id.get(e.label_node_id.as_deref()?)?, label_size(k)?)))
+        .collect();
+    for (i, (w, h)) in sizes {
+        let n = &mut data.nodes[i];
+        // `getBBox()` measures in single precision.
+        n.width = Some(f64::from(w as f32));
+        n.height = Some(f64::from(h as f32));
+        n.outline = crate::elk::mermaid::Outline::Rect;
+    }
+    run_grid_layout_core(data)?;
+    Ok(paint_edges(data))
+}
+
+/// `insertEdge` for each routed edge: endpoints clipped to the outlines
+/// (`portClipping`), then the path (`skipCornerFix` for `linear`).
+pub(crate) fn paint_edges(data: &crate::elk::mermaid::LayoutData) -> Vec<Option<GridEdgePaint>> {
+    let by_id: std::collections::HashMap<&str, usize> = data
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(i, n)| (n.id.as_str(), i))
+        .collect();
+    let end = |id: Option<&str>| {
+        let n = &data.nodes[*by_id.get(id?)?];
+        Some(paint::EndNode {
+            bounds: crate::elk::mermaid::intersect::Bounds {
+                x: n.x?,
+                y: n.y?,
+                width: n.width?,
+                height: n.height?,
+            },
+            outline: &n.outline,
+        })
+    };
+    data.edges
+        .iter()
+        .map(|e| {
+            let route = e.points.as_ref().filter(|r| !r.is_empty())?;
+            let points = paint::clip_orthogonal_endpoints(
+                route,
+                end(e.start.as_deref()),
+                end(e.end.as_deref()),
+            );
+            let curve = e.curve.as_deref();
+            let d = paint::edge_path(
+                &points,
+                curve,
+                e.corner_radius,
+                curve == Some("linear"),
+                e.arrow_type_start.as_deref(),
+                e.arrow_type_end.as_deref(),
+            );
+            Some(GridEdgePaint { points, d })
+        })
+        .collect()
 }

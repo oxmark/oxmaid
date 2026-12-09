@@ -445,27 +445,9 @@ pub(crate) fn place_grid(
     fc: &Flowchart,
     labels: &[Option<Label>],
 ) -> Result<Placement, crate::grid::GridError> {
-    crate::grid::prepare_grid_layout(&mut data);
-    // The measure step: each label helper takes its label's size.
-    let mut sizes: Vec<(usize, f64, f64)> = Vec::new();
-    for (k, e) in data.edges.iter().enumerate() {
-        let (Some(id), Some(l)) = (
-            e.label_node_id.as_deref(),
-            labels.get(k).and_then(|l| l.as_ref()),
-        ) else {
-            continue;
-        };
-        if let Some(i) = data.nodes.iter().rposition(|n| n.id == id) {
-            sizes.push((i, l.width, l.height));
-        }
-    }
-    for (i, w, h) in sizes {
-        let n = &mut data.nodes[i];
-        n.width = Some(f64::from(w as f32));
-        n.height = Some(f64::from(h as f32));
-        n.outline = Outline::Rect;
-    }
-    crate::grid::run_grid_layout_core(&mut data)?;
+    let painted = crate::grid::lay_out(&mut data, |k| {
+        labels.get(k)?.as_ref().map(|l| (l.width, l.height))
+    })?;
     let p = |x: Option<f64>, y: Option<f64>| Some(Point { x: x?, y: y? });
     let by_id: HashMap<&str, usize> = data
         .nodes
@@ -501,53 +483,32 @@ pub(crate) fn place_grid(
             cluster_order.push(s);
         }
     }
-    let end = |id: Option<&str>| {
-        let n = &data.nodes[*by_id.get(id?)?];
-        Some(crate::grid::paint::EndNode {
-            bounds: intersect::Bounds {
-                x: n.x?,
-                y: n.y?,
-                width: n.width?,
-                height: n.height?,
-            },
-            outline: &n.outline,
-        })
-    };
     let mut labels_at = Vec::with_capacity(fc.edges.len());
     let mut points = Vec::with_capacity(fc.edges.len());
     let mut curves = Vec::with_capacity(fc.edges.len());
     let mut paths = Vec::with_capacity(fc.edges.len());
-    for e in &data.edges {
+    for (e, painted) in data.edges.iter().zip(painted) {
         labels_at.push(
             e.label_node_id
                 .as_deref()
                 .and_then(|id| by_id.get(id))
                 .and_then(|&i| p(data.nodes[i].x, data.nodes[i].y)),
         );
-        let Some(route) = e.points.as_ref().filter(|r| !r.is_empty()) else {
+        let Some(painted) = painted else {
             points.push(None);
             curves.push(None);
             paths.push(None);
             continue;
         };
-        let clipped = crate::grid::paint::clip_orthogonal_endpoints(
-            route,
-            end(e.start.as_deref()),
-            end(e.end.as_deref()),
-        );
-        let curve = e.curve.as_deref();
-        paths.push(Some(crate::grid::paint::edge_path(
-            &clipped,
-            curve,
-            e.corner_radius,
-            curve == Some("linear"),
-            e.arrow_type_start.as_deref(),
-            e.arrow_type_end.as_deref(),
-        )));
         points.push(Some(
-            clipped.iter().map(|q| Point { x: q.x, y: q.y }).collect(),
+            painted
+                .points
+                .iter()
+                .map(|q| Point { x: q.x, y: q.y })
+                .collect(),
         ));
         curves.push(e.curve.clone());
+        paths.push(Some(painted.d));
     }
     Ok(Placement {
         nodes,
