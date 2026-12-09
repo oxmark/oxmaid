@@ -102,7 +102,9 @@ pub(crate) fn outline(kind: NodeShape, label: &Label, shape: &Shape) -> Outline 
     let (lw, lh) = (label.width, label.height);
     let (w, h) = (shape.w, shape.h);
     match kind {
-        NodeShape::Diamond => Outline::Polygon(intersect::question_points(w)),
+        // `calcIntersect` sizes the diamond from the node's measured width
+        // (`getBBox`, in single precision).
+        NodeShape::Diamond => Outline::Polygon(intersect::question_points(f64::from(w as f32))),
         NodeShape::Choice => Outline::Polygon(pts(&[
             (0.0, w / 2.0),
             (w / 2.0, 0.0),
