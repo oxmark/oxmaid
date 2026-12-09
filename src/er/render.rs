@@ -12,6 +12,8 @@ use crate::elk::mermaid::line_jump::{rewrite_dasharray_style, RenderedEdgePath};
 use crate::elk::mermaid::{self, line_hops::apply_elk_line_jumps};
 use crate::elk::{self, base64, points_json, Rect};
 use crate::flowchart::neo::{parse_markdown, Seg};
+use crate::layered::mermaid as layered_mermaid;
+use crate::layered::route_path::RoutedEdge;
 use crate::layout::Point;
 use crate::rough;
 use crate::styles::{fill, stylesheet, user_styles, StyleOptions};
@@ -480,6 +482,7 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
         })
         .collect();
 
+    let layered = config.layout.as_deref() == Some("layered");
     let wrapping_width = config
         .raw
         .as_ref()
@@ -497,10 +500,14 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
                 height: f64::from(b.height as f32),
             })
             .collect::<Vec<_>>(),
-        // The titles are measured wrapped at `flowchart.wrappingWidth`.
+        // The titles are measured wrapped at `flowchart.wrappingWidth`
+        // (on one line under `layered`, which sizes a subgraph from it).
         &titles
             .iter()
             .map(|t| {
+                if layered {
+                    return (t.width, t.height);
+                }
                 let mut t = t.clone();
                 t.fit(wrapping_width);
                 (t.width, t.height)
@@ -511,9 +518,27 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
             .map(|(r, label)| (!r.label.is_empty()).then_some((label.width, label.height)))
             .collect::<Vec<_>>(),
     );
+    // `layered`: the routed edges, by `data.edges` index.
+    let mut routed: Option<Vec<Option<RoutedEdge>>> = None;
+    if layered {
+        let raw = config.raw.as_ref();
+        // `erRenderer-unified.ts` sets `flowchart.nodeSpacing` to
+        // `conf.nodeSpacing || 140`, and the rank spacing to `|| 80`.
+        let mut settings = layered_mermaid::Settings::from_config(raw, None, None);
+        settings.flowchart_node_spacing = layered_mermaid::or_default(raw, "er.nodeSpacing", 140.0);
+        settings.flowchart_rank_spacing = layered_mermaid::or_default(raw, "er.rankSpacing", 80.0);
+        // A failed run leaves `data` as it was (and Mermaid falls back to
+        // dagre; this falls back to ELK).
+        if let Ok(routes) = layered_mermaid::run(&mut data, &settings) {
+            data.elk = Some(layered_mermaid::line_hops_config(raw));
+            routed = Some(layered_mermaid::routed_edges(&data, routes));
+        }
+    }
     // A failed layout leaves the positions unset: everything is drawn at
     // the origin rather than not at all.
-    let _ = mermaid::layout(&mut data);
+    if routed.is_none() {
+        let _ = mermaid::layout(&mut data);
+    }
     #[cfg(test)]
     super::layout::LAST.with(|l| *l.borrow_mut() = Some(data.clone()));
     let laid_out: BTreeMap<&str, &mermaid::Node> =
@@ -566,14 +591,25 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
         .iter()
         .zip(&data.edges)
         .zip(&edges)
-        .map(|((route, e), (r, _))| {
+        .enumerate()
+        .map(|(k, ((route, e), (r, _)))| {
             let points = route.as_ref().filter(|p| p.len() >= 2)?;
+            let dashed = !r.identifying;
+            if let Some(re) = routed.as_ref().and_then(|v| v[k].as_ref()) {
+                // The layered edges have no style (`[undefined]`).
+                let d = re.path.d.clone();
+                let len = f64::from(crate::flowchart::path_length::total_length(&d));
+                let style = format!(
+                    "stroke-dasharray: {}; stroke-dashoffset: 0;undefined;;;undefined",
+                    dash_array(len, dashed)
+                );
+                return Some((d, style));
+            }
             let d = if e.curve.as_deref() == Some("linear") {
                 linear_path(points)
             } else {
                 elk::rounded_path(points)
             };
-            let dashed = !r.identifying;
             let style = format!(
                 "stroke-dasharray: {}; stroke-dashoffset: 0;fill:none;;;fill:none",
                 dash_array(path_length(&d), dashed)
@@ -602,7 +638,12 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
         let i = rendered[hop.path].0;
         if let Some((d, style)) = &mut paths[i] {
             if let Some((s, e)) = hop.dasharray {
-                *style = rewrite_dasharray_style(style, path_length(&hop.d), s, e);
+                let len = if routed.is_some() {
+                    f64::from(crate::flowchart::path_length::total_length(&hop.d))
+                } else {
+                    path_length(&hop.d)
+                };
+                *style = rewrite_dasharray_style(style, len, s, e);
             }
             *d = hop.d;
         }
@@ -611,9 +652,15 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
     // The subgraph frames as `insertCluster` draws them: at least as wide as
     // the title and its padding.
     // Their titles are laid out at the laid out width.
-    let clusters: Vec<(usize, Rect, f64, Label)> = data
-        .nodes
+    let cluster_order = if routed.is_some() {
+        // `render.ts` `paintOrder`.
+        layered_mermaid::paint_order(&data.nodes)
+    } else {
+        (0..data.nodes.len()).collect()
+    };
+    let clusters: Vec<(usize, Rect, f64, Label)> = cluster_order
         .iter()
+        .map(|&k| &data.nodes[k])
         .filter(|n| n.is_group)
         .filter_map(|node| {
             let &i = group_ids.get(node.id.as_str())?;
@@ -661,8 +708,12 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
             f64::from(f(entity.height)),
         );
     }
-    for (d, _) in paths.iter().flatten() {
-        path_bbox(d, &mut bbox);
+    for (k, p) in paths.iter().enumerate() {
+        let Some((d, _)) = p else { continue };
+        match routed.as_ref().and_then(|v| v[k].as_ref()) {
+            Some(re) => re.drawn_points().for_each(|p| bbox.add_point(p.x, p.y)),
+            None => path_bbox(d, &mut bbox),
+        }
     }
     for (center, (r, label)) in label_centers.iter().zip(&edges) {
         if let Some(c) = center {
@@ -774,7 +825,13 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
             if edge.identifying { "solid" } else { "dashed" },
             esc(style),
             esc(edge_id),
-            base64(points_json(points).as_bytes())
+            base64(
+                match routed.as_ref().and_then(|v| v[i].as_ref()) {
+                    Some(re) => crate::layered::route_path::points_json(&re.route),
+                    None => points_json(points),
+                }
+                .as_bytes()
+            )
         );
         for (kind, side, attr) in [
             (edge.from_cardinality, "Start", "start"),

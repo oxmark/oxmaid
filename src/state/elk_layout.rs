@@ -435,22 +435,7 @@ pub(super) fn layout(chart: &State, m: &Measures) -> Option<Laid> {
             .map(Some)
             .collect();
         data.nodes = order.iter().filter_map(|&k| nodes[k].take()).collect();
-        Some(
-            routes
-                .into_iter()
-                .zip(&data.edges)
-                .map(|(route, e)| {
-                    route.map(|route| {
-                        RoutedEdge::new(
-                            route,
-                            e.curve.as_deref(),
-                            e.arrow_type_start.as_deref(),
-                            e.arrow_type_end.as_deref(),
-                        )
-                    })
-                })
-                .collect(),
-        )
+        Some(crate::layered::mermaid::routed_edges(&data, routes))
     } else {
         mermaid::layout(&mut data).ok()?;
         None

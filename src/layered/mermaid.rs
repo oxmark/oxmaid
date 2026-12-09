@@ -114,10 +114,19 @@ impl Settings {
 /// `conf.<key> || 50`, as the renderers set `data.nodeSpacing` and
 /// `data.rankSpacing` (a string is kept, and `size` then drops it).
 pub(crate) fn or_50(raw: Option<&crate::config::Value>, key: &str) -> Option<f64> {
+    or_default(raw, key, 50.0)
+}
+
+/// `conf.<key> || default`, read as [`or_50`] reads it.
+pub(crate) fn or_default(
+    raw: Option<&crate::config::Value>,
+    key: &str,
+    default: f64,
+) -> Option<f64> {
     match raw.and_then(|r| r.path(key)) {
         Some(crate::config::Value::Num(n)) if *n != 0.0 && !n.is_nan() => Some(*n),
         Some(crate::config::Value::Str(s)) if !s.is_empty() => None,
-        _ => Some(50.0),
+        _ => Some(default),
     }
 }
 
@@ -612,6 +621,27 @@ fn engine(graph: &LayoutGraph) -> Result<LayoutModel, String> {
         }
     }
     super::layered(graph)
+}
+
+/// The routes of [`run`] as `insertEdge` draws them, by `LayoutData` edge.
+pub(crate) fn routed_edges(
+    data: &LayoutData,
+    routes: Routes,
+) -> Vec<Option<super::route_path::RoutedEdge>> {
+    routes
+        .into_iter()
+        .zip(&data.edges)
+        .map(|(route, e)| {
+            route.map(|route| {
+                super::route_path::RoutedEdge::new(
+                    route,
+                    e.curve.as_deref(),
+                    e.arrow_type_start.as_deref(),
+                    e.arrow_type_end.as_deref(),
+                )
+            })
+        })
+        .collect()
 }
 
 /// `runLayeredLayoutCore`: translate, run the engine, write back, and put the
