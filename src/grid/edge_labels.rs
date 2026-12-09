@@ -31,6 +31,10 @@ fn normalize(points: &[P]) -> (Vec<P>, Vec<Segment>) {
     normalize_polyline(points, LABEL_EPSILON)
 }
 
+fn segments_of(points: &[P]) -> Vec<Segment> {
+    normalized_segments(points, LABEL_EPSILON)
+}
+
 fn normalized_points(points: &[P]) -> Vec<P> {
     normalize(points).0
 }
@@ -91,7 +95,7 @@ fn range_overlap_length(a0: f64, a1: f64, b0: f64, b1: f64) -> f64 {
 
 /// `polylineHasSelfConflict`.
 fn polyline_has_self_conflict(points: &[P]) -> bool {
-    let (_, segments) = normalize(points);
+    let segments = segments_of(points);
     for (i, first) in segments.iter().enumerate() {
         for second in segments.iter().skip(i + 2) {
             if segments_cross(first, second) {
@@ -784,7 +788,7 @@ fn external_detour_center_candidates(s: &Segment, label: &Node) -> Vec<f64> {
 fn blocked_intersection_score(points: &[P], rect: &Rect) -> (usize, f64) {
     let mut count = 0;
     let mut length = 0.0;
-    for s in normalize(points).1 {
+    for s in segments_of(points) {
         if !segment_intersects_rect_interior(s.a, s.b, rect) {
             continue;
         }
@@ -826,7 +830,7 @@ fn reroute_lane(
     rect: &Rect,
     reservations: &[PlacedLabel],
 ) -> Option<Lane> {
-    let (_, segments) = normalize(points);
+    let segments = segments_of(points);
     let s = segments
         .iter()
         .find(|c| segment_intersects_rect_interior(c.a, c.b, rect))?;
@@ -882,7 +886,7 @@ impl State<'_> {
         if let Some(g) = &self.ctx.geometry[edge] {
             return g.candidates.clone();
         }
-        candidate_segments_from(&normalize(edge_points(&self.data.edges[edge])).1)
+        candidate_segments_from(&segments_of(edge_points(&self.data.edges[edge])))
     }
 
     /// `storeEdgeGeometry`.
@@ -964,7 +968,7 @@ impl State<'_> {
                 if *edge == self_edge {
                     continue;
                 }
-                let (_, segments) = normalize(points);
+                let segments = segments_of(points);
                 for s in segments {
                     if bounds_overlap(&bounds_for_segment(&s), bounds) {
                         raw.push(SegmentEntry {
@@ -1223,7 +1227,7 @@ impl State<'_> {
         points: &[P],
         skip: Option<usize>,
     ) -> Res<bool> {
-        for s in normalize(points).1 {
+        for s in segments_of(points) {
             for o in self.query_obstacles(&bounds_for_segment(&s), None, skip)? {
                 if segment_intersects_rect_interior(s.a, s.b, &o.rect) {
                     return Ok(true);
@@ -1830,7 +1834,7 @@ fn place_label_at_route_midpoint(
     by_id: &HashMap<&str, usize>,
 ) {
     let mut longest: Option<Segment> = None;
-    for s in normalize(edge_points(&data.edges[edge])).1 {
+    for s in segments_of(edge_points(&data.edges[edge])) {
         if s.o == Ori::Z {
             continue;
         }
@@ -1963,7 +1967,7 @@ pub(crate) fn position_grid_edge_labels(data: &mut LayoutData) -> Result<(), Gri
     };
     let mut work: Vec<(usize, usize)> = Vec::new();
     for &(edge, label) in &prepared {
-        if !normalize(edge_points(&data.edges[edge])).1.is_empty() {
+        if !segments_of(edge_points(&data.edges[edge])).is_empty() {
             work.push((edge, label));
         } else {
             park_degenerate_label(data, edge, label, &by_id);

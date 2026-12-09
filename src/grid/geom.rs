@@ -44,10 +44,16 @@ fn orientation(a: P, b: P, tolerance: f64) -> Ori {
 /// `normalizePolyline(points, tolerance)`: the points and the merged
 /// segments, without zero-length ones.
 pub(crate) fn normalize_polyline(points: &[P], tolerance: f64) -> (Vec<P>, Vec<Segment>) {
-    let mut segments = Vec::new();
-    normalize_into(points, tolerance, &mut segments);
+    let segments = normalized_segments(points, tolerance);
     let pts = points_of(points, &segments);
     (pts, segments)
+}
+
+/// The segments of [`normalize_polyline`] alone.
+pub(crate) fn normalized_segments(points: &[P], tolerance: f64) -> Vec<Segment> {
+    let mut segments = Vec::with_capacity(points.len().saturating_sub(1));
+    normalize_into(points, tolerance, &mut segments);
+    segments
 }
 
 /// The points rebuilt from normalized segments (`points` when none).
