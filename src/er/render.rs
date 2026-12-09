@@ -694,7 +694,7 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
 
     let id = options.id_prefix.as_str();
     let look = config.look.as_deref().unwrap_or("neo");
-    let svg_id = format!("#{id}");
+    let svg_id = crate::css::id_selector(id);
     let style_options = StyleOptions {
         theme: &vars,
         look,

@@ -400,7 +400,7 @@ pub fn render(packet: &Packet, options: &RenderOptions) -> String {
         use_max_width,
     } = geometry;
     let id = options.id_prefix.as_str();
-    let svg_id = format!("#{id}");
+    let svg_id = crate::css::id_selector(id);
     let theme = Theme::resolve(&packet.config, "packet");
     let style_options = StyleOptions {
         theme: &theme,

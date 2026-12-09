@@ -2313,7 +2313,7 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
             attr(&theme.get("gradientStop").to_js_string())
         );
     }
-    let css = style::css(&theme, look, config, &format!("#{id_raw}"));
+    let css = style::css(&theme, look, config, &crate::css::id_selector(id_raw));
     let svg = doc::finish(
         out_dom,
         &id,

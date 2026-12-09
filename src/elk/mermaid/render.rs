@@ -835,13 +835,18 @@ fn create_elk_node(node: &Node, index: usize) -> NodeWithVertex {
         child.width = Some(node.width.unwrap_or(0.0));
         child.height = Some(node.height.unwrap_or(0.0));
         if node.spread_ports {
-            child
-                .layout_options
-                .get_or_insert_with(Default::default)
-                .set("elk.portAlignment.default", OptValue::str("CENTER"));
+            spread_ports(&mut child);
         }
     }
     child
+}
+
+/// `spreadPorts`: ELK packs a fixed-size node's implicit ports around the
+/// middle of a side; CENTER alignment spreads them as far as the side allows.
+fn spread_ports(node: &mut NodeWithVertex) {
+    node.layout_options
+        .get_or_insert_with(Default::default)
+        .set("elk.portAlignment.default", OptValue::str("CENTER"));
 }
 
 /// `getMeasuredLabelData`.
@@ -1059,6 +1064,24 @@ fn reverse_subgraph_feedback_edges(state: &mut ElkLayoutState) {
     }
 }
 
+/// `spreadCrowdedArrowheads`: CENTER port alignment for every node whose
+/// arrowheads ELK would otherwise stack.
+fn spread_crowded_arrowheads(data: &LayoutData, state: &mut ElkLayoutState) {
+    let crowded = super::spread_arrowheads::nodes_to_spread_ports(
+        &data.nodes,
+        &data.edges,
+        &state.elk_graph.edges,
+        data.direction.as_deref(),
+        &state.parent_lookup_db,
+        PORTS_SURROUNDING_MARGIN,
+    );
+    for id in crowded {
+        if let Some(&i) = state.node_db.get(&id) {
+            spread_ports(&mut state.nodes[i]);
+        }
+    }
+}
+
 /// `orderEdgesByNesting`.
 fn order_edges_by_nesting(state: &mut ElkLayoutState) {
     let order = order_nested_edge_ends(&edge_ends(state), &state.parent_lookup_db);
@@ -1090,6 +1113,7 @@ pub(crate) fn build_elk_graph_from_layout_data(data: &LayoutData) -> ElkLayoutSt
     if data.elk.as_ref().and_then(|c| c.orient_feedback_edges) != Some(false) {
         reverse_subgraph_feedback_edges(&mut state);
     }
+    spread_crowded_arrowheads(data, &mut state);
     order_edges_by_nesting(&mut state);
     apply_cyclic_entry_constraint(data, &mut state);
     state
@@ -1669,6 +1693,14 @@ pub(crate) fn straighten_edge_terminals(edges: &mut [Edge]) -> Vec<(usize, Vec<S
         let bx = label_box(centre, size);
         (0..route.len().saturating_sub(1)).any(|i| segment_hits_box(route[i], route[i + 1], &bx))
     };
+    let overlaps = |a: Option<(P, Size)>, b: Option<(P, Size)>| -> bool {
+        match (a, b) {
+            (Some((ca, sa)), Some((cb, sb))) => {
+                boxes_overlap(&label_box(ca, sa), &label_box(cb, sb))
+            }
+            _ => false,
+        }
+    };
     let mut changed = Vec::new();
 
     for index in 0..edges.len() {
@@ -1691,6 +1723,9 @@ pub(crate) fn straighten_edge_terminals(edges: &mut [Edge]) -> Vec<(usize, Vec<S
         let mut after = 0;
         let mut covered_before = 0;
         let mut covered_after = 0;
+        // A label landing on another label is never worth it, whatever it
+        // clears.
+        let mut collides = false;
         for (other, route) in routes.iter().enumerate() {
             if other == index || route.len() < 2 {
                 continue;
@@ -1701,8 +1736,9 @@ pub(crate) fn straighten_edge_terminals(edges: &mut [Edge]) -> Vec<(usize, Vec<S
                 usize::from(covers(route, label)) + usize::from(covers(&original, labels[other]));
             covered_after += usize::from(covers(route, candidate_label))
                 + usize::from(covers(&candidate, labels[other]));
+            collides |= overlaps(candidate_label, labels[other]) && !overlaps(label, labels[other]);
         }
-        if after > before || covered_after > covered_before {
+        if after > before || covered_after > covered_before || collides {
             continue;
         }
         edges[index].points = Some(candidate.clone());
@@ -1975,11 +2011,10 @@ pub(crate) fn separate_opposite_edge_labels(edges: &mut [Edge]) {
         }
         let (a, b) = (bucket[0], bucket[1]);
         let (ay, by) = (edges[a].y.unwrap(), edges[b].y.unwrap());
+        // Labels whose boxes share no height are not competing for the same
+        // horizontal space, however close their x may be.
         if (ay - by).abs()
-            > js_max(
-                edges[a].height.unwrap_or(0.0),
-                edges[b].height.unwrap_or(0.0),
-            )
+            >= (edges[a].height.unwrap_or(0.0) + edges[b].height.unwrap_or(0.0)) / 2.0
         {
             continue;
         }

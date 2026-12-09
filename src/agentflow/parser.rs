@@ -185,8 +185,8 @@ impl Adapter {
         }
         let keyword = source.split_whitespace().next().unwrap_or_default();
         if !*header {
-            if keyword != "agentflow-beta" {
-                return Err(syntax(line, "expected `agentflow-beta`"));
+            if keyword != "agentflow" && keyword != "agentflow-beta" {
+                return Err(syntax(line, "expected `agentflow`"));
             }
             self.statements
                 .push(format!("flowchart{}", &source[keyword.len()..]));

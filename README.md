@@ -9,7 +9,7 @@ raw performance and an idiomatic Rust API; bindings for other languages
 
 ## Diagram coverage
 
-Oxmaid targets **Mermaid 12.3.0** and its default appearance, including the
+Oxmaid targets **Mermaid 12.4.1** and its default appearance, including the
 `neo` look and `redux-color` theme where applicable. It renders these headers
 through the same Rust API.
 
@@ -60,7 +60,7 @@ have the commands to rerun them.
 
 ## Conformance
 
-Each diagram type is checked against the SVGs that Mermaid 12.3 renders in
+Each diagram type is checked against the SVGs that Mermaid 12.4.1 renders in
 Chromium for its own end-to-end test corpus. A case is *byte-identical* when
 oxmaid writes the same SVG, byte for byte; a *known gap* is a case that still
 differs. Some cases use `Math.random` in Mermaid (hand-drawn looks without a
@@ -79,27 +79,27 @@ rewrites it).
 | architecture | 20 | 10 | 0 | 0 | 10 |
 | block | 58 | 41 | 6 | 0 | 11 |
 | c4 | 32 | 32 | 0 | 0 | 0 |
-| class | 227 | 0 | 188 | 39 | 0 |
+| class | 229 | 0 | 189 | 40 | 0 |
 | cynefin | 12 | 12 | 0 | 0 | 0 |
-| er | 206 | 80 | 77 | 49 | 0 |
+| er | 208 | 81 | 77 | 50 | 0 |
 | event modeling | 6 | 6 | 0 | 0 | 0 |
-| flowchart | 400 | 241 | 32 | 127 | 0 |
+| flowchart | 745 | 243 | 32 | 470 | 0 |
 | gantt | 52 | 2 | 0 | 0 | 50 |
 | gitgraph | 135 | 72 | 0 | 1 | 62 |
 | info | 2 | 2 | 0 | 0 | 0 |
 | ishikawa | 13 | 12 | 0 | 1 | 0 |
 | journey | 18 | 18 | 0 | 0 | 0 |
 | kanban | 11 | 11 | 0 | 0 | 0 |
-| mindmap | 33 | 32 | 0 | 1 | 0 |
+| mindmap | 34 | 32 | 0 | 2 | 0 |
 | packet | 6 | 6 | 0 | 0 | 0 |
 | pie | 24 | 24 | 0 | 0 | 0 |
 | quadrant chart | 14 | 14 | 0 | 0 | 0 |
 | radar | 6 | 6 | 0 | 0 | 0 |
 | railroad | 9 | 9 | 0 | 0 | 0 |
-| requirement | 170 | 0 | 149 | 21 | 0 |
+| requirement | 171 | 0 | 149 | 22 | 0 |
 | sankey | 18 | 18 | 0 | 0 | 0 |
 | sequence | 193 | 190 | 0 | 3 | 0 |
-| state | 145 | 89 | 23 | 4 | 29 |
+| state | 147 | 90 | 23 | 5 | 29 |
 | swimlane | 50 | 19 | 0 | 31 | 0 |
 | timeline | 30 | 30 | 0 | 0 | 0 |
 | tree view | 15 | 15 | 0 | 0 | 0 |
@@ -108,7 +108,7 @@ rewrites it).
 | venn | 21 | 14 | 0 | 7 | 0 |
 | wardley | 10 | 10 | 0 | 0 | 0 |
 | xychart | 48 | 47 | 0 | 1 | 0 |
-| **total** | **2077** | **1119** | **485** | **311** | **162** |
+| **total** | **2430** | **1123** | **486** | **659** | **162** |
 <!-- conformance:end -->
 
 The flowchart, sequence and class parsers are also checked against Mermaid's

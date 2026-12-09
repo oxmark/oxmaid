@@ -90,7 +90,7 @@ fn parse_graph(src: &str, agentflow: bool) -> Result<Flowchart> {
             ),
         ));
     }
-    p.finish(agentflow)
+    p.finish()
 }
 
 /// A logical line: one or more source lines joined when a string, a
@@ -1287,6 +1287,15 @@ impl Parser {
             }
             classes.push(class);
         }
+        // Mermaid 12.4 (`withShape`) allows spaces between a node and its
+        // `@{ ... }` shape data.
+        let mut gap = 0;
+        while cur.peek_at(gap).is_some_and(|c| c == ' ' || c == '\t') {
+            gap += 1;
+        }
+        if gap > 0 && cur.peek_at(gap) == Some('@') && cur.peek_at(gap + 1) == Some('{') {
+            cur.pos += gap;
+        }
         let data_at = cur.pos;
         let data = if cur.starts_with("@{") {
             Some(self.shape_data(cur)?)
@@ -1511,7 +1520,7 @@ impl Parser {
         i
     }
 
-    fn finish(mut self, agentflow: bool) -> Result<Flowchart> {
+    fn finish(mut self) -> Result<Flowchart> {
         // Subgraphs, in closing order, and their members.
         let defs = std::mem::take(&mut self.subgraphs);
         let sg_index: HashMap<String, usize> = defs
@@ -1522,10 +1531,8 @@ impl Parser {
         let mut subgraphs: Vec<Subgraph> = defs.iter().map(|d| d.sg.clone()).collect();
         for (s, def) in defs.iter().enumerate() {
             for m in &def.members {
-                if let Some(&child) = sg_index.get(m) {
-                    if !agentflow && child != s && subgraphs[child].parent.is_none() {
-                        subgraphs[child].parent = Some(s);
-                    }
+                if sg_index.contains_key(m) {
+                    // Subgraph parents are resolved below.
                 } else if let Some(&n) = self.index.get(m) {
                     if self.chart.nodes[n].subgraph.is_none() {
                         self.chart.nodes[n].subgraph = Some(s);
@@ -1533,9 +1540,10 @@ impl Parser {
                 }
             }
         }
-        if agentflow {
-            // Agentflow considers closing-order membership in reverse and drops
-            // an inferred assignment if it would close a containment cycle.
+        {
+            // Mermaid 12.4.1 (`getData`, and agentflow's): closing-order
+            // membership in reverse, the last assignment winning, minus any
+            // that would nest a subgraph inside itself.
             for (parent, def) in defs.iter().enumerate().rev() {
                 for &child in def.members.iter().filter_map(|id| sg_index.get(id)) {
                     let mut ancestor = Some(parent);
@@ -1919,7 +1927,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn finish_rejects_cyclic_subgraph_relationships() {
+    fn finish_drops_the_nesting_that_closes_a_cycle() {
         let defs = [("first", "second"), ("second", "third"), ("third", "first")];
         let parser = Parser {
             subgraphs: defs
@@ -1937,12 +1945,11 @@ mod tests {
                 .collect(),
             ..Parser::default()
         };
-        let err = parser.finish(false).unwrap_err();
-        assert_eq!(
-            (err.kind(), err.line(), err.column()),
-            (ErrorKind::Syntax, 2, 1)
-        );
-        assert!(err.message().contains("cyclic subgraph containment"));
+        // Mermaid 12.4.1 walks the subgraphs in reverse closing order and
+        // drops `first` listing `second`, which would close the loop.
+        let chart = parser.finish().unwrap();
+        let parents: Vec<Option<usize>> = chart.subgraphs.iter().map(|s| s.parent).collect();
+        assert_eq!(parents, [Some(2), None, Some(1)]);
     }
 
     #[test]

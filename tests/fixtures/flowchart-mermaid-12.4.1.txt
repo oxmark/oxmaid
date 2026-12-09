@@ -118,6 +118,11 @@ dir	LR
 node	A	A	text	rect					flowchart-A-0
 node	B	B	text	rect					flowchart-B-1
 edge	id1	A	B	arrow_point	normal	1		text			
+>>> flowchart LR\nA id1@--> B\nA@{ row: 2, column: 3, horizontalAlign: left, verticalAlign: top }
+dir	LR
+node	A	A	text	rect					flowchart-A-0
+node	B	B	text	rect					flowchart-B-1
+edge	id1	A	B	arrow_point	normal	1		text			
 >>> flowchart TD\nA@{shape:circle} e1@--> B@{shape:circle} e2@--> C
 dir	TB
 node	A	A	text	rect					flowchart-A-0
@@ -247,6 +252,23 @@ node	D	D	text	rounded					flowchart-D-0
 >>> flowchart TB\n      D@{ shape: rounded }
 dir	TB
 node	D	D	text	rounded					flowchart-D-0
+>>> flowchart TB\n      D @{ shape: rounded }
+dir	TB
+node	D	D	text	rounded					flowchart-D-0
+>>> flowchart TB\n      D\\t@{ shape: circle }
+dir	TB
+node	D\\t	D\\t	text	circle					flowchart-D\\t-0
+>>> flowchart TB\n      A --> B @{ shape: circle }
+dir	TB
+node	A	A	text	rect					flowchart-A-0
+node	B	B	text	circle					flowchart-B-1
+edge	L_A_B_0	A	B	arrow_point	normal	1		text			
+>>> flowchart TB\n      D @{ shape: rounded } & E @{ shape: circle }
+dir	TB
+node	D	D	text	rounded					flowchart-D-0
+node	E	E	text	circle					flowchart-E-1
+>>> flowchart TB\n      D\n@{ shape: rounded }
+error
 >>> flowchart TB\n      D@{ shape: rounded } & E
 dir	TB
 node	D	D	text	rounded					flowchart-D-0

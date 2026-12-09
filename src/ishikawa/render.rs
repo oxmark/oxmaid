@@ -505,7 +505,7 @@ pub fn render(diagram: &Ishikawa, options: &RenderOptions) -> String {
     let raw = cfg.raw.as_ref();
     let theme = Theme::resolve(cfg, "ishikawa");
     let id = options.id_prefix.as_str();
-    let svg_id = format!("#{id}");
+    let svg_id = crate::css::id_selector(id);
     let look = cfg.look.as_deref().unwrap_or("classic");
     let style_options = StyleOptions {
         theme: &theme,

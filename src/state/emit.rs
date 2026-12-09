@@ -752,7 +752,7 @@ pub(super) fn emit_with(
         _ => "neo",
     };
     let theme = Theme::resolve(&chart.config, "state");
-    let svg_id = format!("#{id}");
+    let svg_id = crate::css::id_selector(id);
     let mut css = state_css(&theme, look, &svg_id, &chart.config);
     css.push_str(&class_css(chart, id));
     let ctx = Ctx {
@@ -868,6 +868,8 @@ pub(super) fn emit_with(
 
 /// The `classDef` rules Mermaid appends to the stylesheet.
 fn class_css(chart: &State, id: &str) -> String {
+    // `idSelector`: the id as `CSS.escape` writes it.
+    let id = &crate::css::id_selector(id)[1..];
     let mut out = String::new();
     for def in &chart.class_defs {
         if !def

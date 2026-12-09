@@ -1,4 +1,4 @@
-// Renders every input with Mermaid 12.3 in Chromium, with the id `d` and a
+// Renders every input with Mermaid 12.4.1 in Chromium, with the id `d` and a
 // fresh page per case (Mermaid keeps module state between renders).
 // usage: node svg/oracle.js inputs.json oracle.json   (from tools/conformance)
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');

@@ -3194,7 +3194,7 @@ fn insert_markers(dom: &mut Dom, root: NodeId, id: &str) {
 /// The diagram's `<style>`: Mermaid's base rules around the sequence ones.
 fn stylesheet_for(d: &SequenceDiagram, c: &Conf, id: &str) -> String {
     let theme = Theme::resolve(&d.config, "sequence");
-    let svg_id = format!("#{id}");
+    let svg_id = crate::css::id_selector(id);
     let look = if c.neo { "neo" } else { "classic" };
     let o = StyleOptions {
         theme: &theme,

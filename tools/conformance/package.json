@@ -1,9 +1,9 @@
 {
   "name": "oxmaid-conformance",
   "private": true,
-  "description": "Dumps what Mermaid 12.3 itself parses, to build the oxmaid conformance fixtures.",
+  "description": "Dumps what Mermaid itself parses, to build the oxmaid conformance fixtures.",
   "dependencies": {
-    "mermaid": "12.3.0",
+    "mermaid": "12.4.1",
     "playwright": "^1.48.0"
   }
 }

@@ -68,7 +68,7 @@ pub fn render(chart: &Quadrant, options: &RenderOptions) -> String {
         v => v.to_js_string(),
     };
     let id = options.id_prefix.as_str();
-    let svg_id = format!("#{id}");
+    let svg_id = crate::css::id_selector(id);
     let style_options = StyleOptions {
         theme: &theme,
         look: config.look.as_deref().unwrap_or("classic"),

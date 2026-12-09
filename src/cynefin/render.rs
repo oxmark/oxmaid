@@ -205,7 +205,7 @@ pub fn render(chart: &Cynefin, options: &RenderOptions) -> String {
         current: theme.get("cynefin"),
         fallback,
     };
-    let svg_id = format!("#{id}");
+    let svg_id = crate::css::id_selector(id);
     let style_options = StyleOptions {
         theme: &theme,
         look: cfg.look.as_deref().unwrap_or("classic"),

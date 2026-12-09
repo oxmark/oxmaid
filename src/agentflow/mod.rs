@@ -1,4 +1,4 @@
-//! Agentflow diagrams (`agentflow-beta`).
+//! Agentflow diagrams (`agentflow`, or its alias `agentflow-beta`).
 
 use std::collections::BTreeMap;
 

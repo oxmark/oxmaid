@@ -1,6 +1,6 @@
 //! Differential test against Mermaid 12.3.
 //!
-//! `tests/fixtures/flowchart-mermaid-12.3.txt` holds what Mermaid's own
+//! `tests/fixtures/flowchart-mermaid-12.4.1.txt` holds what Mermaid's own
 //! `flowDb` returns for the inputs of its flowchart spec files plus generated
 //! link, length and keyword combinations. Each case starts with `>>> source`
 //! (escaped) and lists one tab-separated line per direction, node, edge,
@@ -182,7 +182,7 @@ fn normalize(line: &str) -> String {
 
 #[test]
 fn matches_mermaid_flow_db() {
-    let fixture = include_str!("fixtures/flowchart-mermaid-12.3.txt");
+    let fixture = include_str!("fixtures/flowchart-mermaid-12.4.1.txt");
     let mut cases: Vec<(String, Vec<String>)> = Vec::new();
     for line in fixture.lines() {
         if let Some(src) = line.strip_prefix(">>> ") {

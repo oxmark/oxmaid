@@ -1,4 +1,4 @@
 >>> ---\ndescription: >-\n  Info diagram using the "info showInfo" form, which renders mermaid's\n  version/info text. Companion to the plain "info" variant without the\n  showInfo keyword.\n---\ninfo showInfo
-d6962ea8665dc8ae	2187	ok
+8188170f78e7b30c	2187	ok
 >>> ---\ndescription: >-\n  Bare "info" diagram with no arguments, rendering mermaid's version/info\n  text. Companion to the "info showInfo" variant.\n---\ninfo
-d6962ea8665dc8ae	2187	ok
+8188170f78e7b30c	2187	ok

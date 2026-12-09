@@ -156,5 +156,7 @@ ticks 100
     assert!(svg.contains("class=\"radarCurve-0\""));
     assert!(!svg.contains("class=\"radarCurve-1\""));
     assert!(svg.contains("class=\"radarLegendBox-1\""));
-    assert!(!svg.contains("url("));
+    // Mermaid only drops `url(data:` theme values, so the stylesheet keeps
+    // this one (it stays a CSS value, never markup).
+    assert!(svg.contains(".radarAxisLine{stroke:url(https://example.invalid/resource);"));
 }

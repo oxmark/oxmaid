@@ -554,7 +554,7 @@ pub fn render(board: &Kanban, options: &RenderOptions) -> String {
 
     let theme = Theme::resolve(config, "kanban");
     let id = options.id_prefix.as_str();
-    let svg_id = format!("#{id}");
+    let svg_id = crate::css::id_selector(id);
     let style_options = StyleOptions {
         theme: &theme,
         look,

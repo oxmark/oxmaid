@@ -2352,7 +2352,7 @@ pub fn render(diagram: &Block, options: &RenderOptions) -> String {
     let config = &diagram.config;
     let theme = Theme::resolve(config, "block");
     let id = options.id_prefix.clone();
-    let svg_id = format!("#{id}");
+    let svg_id = crate::css::id_selector(&id);
     let look = config.look.clone().unwrap_or_else(|| "classic".into());
     let style_options = StyleOptions {
         theme: &theme,

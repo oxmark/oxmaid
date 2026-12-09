@@ -448,7 +448,7 @@ pub fn render(chart: &C4, options: &RenderOptions) -> String {
     let look = config.look.as_deref().unwrap_or("classic");
 
     // Stylesheet.
-    let svg_id = format!("#{id}");
+    let svg_id = crate::css::id_selector(id);
     let style_options = StyleOptions {
         theme: &theme,
         look,

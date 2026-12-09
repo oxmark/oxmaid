@@ -385,6 +385,7 @@ pub(crate) fn layout_data(
             ..mermaid::Node::default()
         });
     }
+    let neo_look = fc.config.look.as_deref().unwrap_or("neo") == "neo";
     let edges = fc
         .edges
         .iter()
@@ -403,6 +404,7 @@ pub(crate) fn layout_data(
                 height: size.map(|l| l.height),
                 arrow_type_start: Some(if none { "none" } else { arrow_type(e.start) }.into()),
                 arrow_type_end: Some(if none { "none" } else { arrow_type(e.end) }.into()),
+                margin_markers: neo_look && !(e.animate || e.animation.is_some()),
                 ..mermaid::Edge::default()
             })
         })

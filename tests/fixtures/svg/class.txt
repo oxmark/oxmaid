@@ -1,454 +1,458 @@
 >>> ---\ndescription: >-\n  Minimal classDiagram with four classes joined only by plain `--` link\n  relations (one labeled "Inheritance", one "link", two unlabeled). Uses a\n  top-level `htmlLabels: true` config key.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n\n  classA -- classB : Inheritance\n  classA -- classC : link\n  classC -- classD : link\n  classB -- classD\n
-dd27fb043ed73c36	26531	random
+7ada6e0c42d45941	26534	random
 >>> ---\ndescription: >-\n  Minimal classDiagram-v2 with four classes joined only by plain `--` link\n  relations (one labeled "Inheritance", one "link", two unlabeled). Uses\n  `flowchart.htmlLabels: false`.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nclassDiagram-v2\n\n  classA -- classB : Inheritance\n  classA -- classC : link\n  classC -- classD : link\n  classB -- classD\n
-c0879cf47c162df0	27427	random
+f77bd2d01068c006	27419	random
 >>> ---\ndescription: >-\n  Broad classDiagram relationship smoke test (inheritance, composition,\n  aggregation, dependency, link, realization, an `interface`\n  stereotype, visibility markers, and a class body block) with a top-level\n  `htmlLabels: false` config key.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n---\nclassDiagram\n  Class01 <|-- AveryLongClass : Cool\n  class Class01 {\n    &lt;&lt;interface&gt;&gt;\n  }\n  Class03 *-- Class04\n  Class05 o-- Class06\n  Class07 .. Class08\n  Class09 --> C2 : Where am i?\n  Class09 --* C3\n  Class09 --|> Class07\n  Class12 <|.. Class08\n  Class11 ..>Class12\n  Class07 : equals()\n  Class07 : Object[] elementData\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class01 : -int privateChimp\n  Class01 : +int publicGorilla\n  Class01 : #int protectedMarmoset\n  Class08 <--> C2: Cool label\n  class Class10 {\n  &lt;&lt;service&gt;&gt;\n  int id\n  test()\n  }\n
-1e75db8d6b163cf4	71517	random
+373ebd1eba3841d1	71494	random
 >>> ---\ndescription: >-\n  Broad classDiagram relationship smoke test (inheritance, composition,\n  aggregation, dependency, link, realization, an `interface`\n  stereotype, visibility markers, and a class body block) with a top-level\n  `htmlLabels: true` config key.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  Class01 <|-- AveryLongClass : Cool\n  class Class01 {\n    &lt;&lt;interface&gt;&gt;\n  }\n  Class03 *-- Class04\n  Class05 o-- Class06\n  Class07 .. Class08\n  Class09 --> C2 : Where am i?\n  Class09 --* C3\n  Class09 --|> Class07\n  Class12 <|.. Class08\n  Class11 ..>Class12\n  Class07 : equals()\n  Class07 : Object[] elementData\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class01 : -int privateChimp\n  Class01 : +int publicGorilla\n  Class01 : #int protectedMarmoset\n  Class08 <--> C2: Cool label\n  class Class10 {\n  &lt;&lt;service&gt;&gt;\n  int id\n  test()\n  }\n
-25219dcfb8dee20d	59472	random
+04fd397c08ae3476	59459	random
 >>> ---\ndescription: >-\n  Broad classDiagram relationship smoke test (inheritance, composition,\n  aggregation, dependency, link, realization, an `interface`\n  stereotype, visibility markers, and a class body block) with no\n  htmlLabels override, exercising the default rendering path.\nconfig:\n  logLevel: 1\n---\nclassDiagram\n  Class01 <|-- AveryLongClass : Cool\n  class Class01 {\n    &lt;&lt;interface&gt;&gt;\n  }\n  Class03 *-- Class04\n  Class05 o-- Class06\n  Class07 .. Class08\n  Class09 --> C2 : Where am i?\n  Class09 --* C3\n  Class09 --|> Class07\n  Class12 <|.. Class08\n  Class11 ..>Class12\n  Class07 : equals()\n  Class07 : Object[] elementData\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class01 : -int privateChimp\n  Class01 : +int publicGorilla\n  Class01 : #int protectedMarmoset\n  Class08 <--> C2: Cool label\n  class Class10 {\n  &lt;&lt;service&gt;&gt;\n  int id\n  test()\n  }\n
-876ca9767edc249c	59453	random
+2395f123df0ffd14	59451	random
 >>> ---\ndescription: >-\n  Classes with generic type parameters (`~T~`) linked by inheritance and\n  composition, plus a `callback Class01 "functionCall" "A Tooltip"`\n  statement to verify clickable-callback bindings render. Uses a\n  top-level `htmlLabels: true` config key.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  Class01~T~ <|-- AveryLongClass : Cool\n  Class03~T~ *-- Class04~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n  callback Class01 "functionCall" "A Tooltip"\n
-6ecd5adc5911d8ad	34759	random
+bb575ff6c2bc40c5	34729	random
 >>> ---\ndescription: >-\n  Classes with generic type parameters (`~T~`) linked by inheritance and\n  composition, plus a `callback Class01 "functionCall" "A Tooltip"`\n  statement to verify clickable-callback bindings render. Has no\n  frontmatter config, exercising the default rendering path.\n---\nclassDiagram\n  Class01~T~ <|-- AveryLongClass : Cool\n  Class03~T~ *-- Class04~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n  callback Class01 "functionCall" "A Tooltip"\n
-2351a17febdc2927	34716	random
+13b1fb1749a2d070	34748	random
 >>> ---\ndescription: >-\n  Classes with generic type parameters (`~T~`) linked by inheritance and\n  composition, plus a `callback Class01 "functionCall" "A Tooltip"`\n  statement to verify clickable-callback bindings render. Uses\n  classDiagram-v2 syntax with `flowchart.htmlLabels: false`.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nclassDiagram-v2\n  Class01~T~ <|-- AveryLongClass : Cool\n  Class03~T~ *-- Class04~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n  callback Class01 "functionCall" "A Tooltip"\n
-2f35585b84987367	35003	random
+83776e51f82b6e88	35015	random
 >>> ---\ndescription: >-\n  Class with a generic type parameter (`~T~`) whose methods declare array\n  parameter types and array/bool return types (`test(int[] ids) bool`,\n  `testArray() bool[]`), to check method return-type rendering. Uses a\n  top-level `htmlLabels: false` config key.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n---\nclassDiagram\n  class Class10~T~ {\n  int[] id\n  test(int[] ids) bool\n  testArray() bool[]\n  }\n
-200d4d000cf0e3fa	16929	random
+c83c99dbe2ce7a06	16927	random
 >>> ---\ndescription: >-\n  Class with a generic type parameter (`~T~`) whose methods declare array\n  parameter types and array/bool return types (`test(int[] ids) bool`,\n  `testArray() bool[]`), to check method return-type rendering. Uses a\n  top-level `htmlLabels: true` config key.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  class Class10~T~ {\n  int[] id\n  test(int[] ids) bool\n  testArray() bool[]\n  }\n
-3bf8a82c9254fe5f	16323	random
+e49018ef0fa703c5	16313	random
 >>> ---\ndescription: >-\n  Class with a generic type parameter (`~T~`) whose methods declare array\n  parameter types and array/bool return types (`test(int[] ids) bool`,\n  `testArray() bool[]`), to check method return-type rendering. Has no\n  frontmatter config, exercising the default rendering path.\n---\nclassDiagram\n  class Class10~T~ {\n  int[] id\n  test(int[] ids) bool\n  testArray() bool[]\n  }\n
-3aaeb46914798af3	16330	random
+f6a005c2f72169b5	16314	random
 >>> ---\ndescription: >-\n  Class with a generic type parameter (`~T~`) whose methods declare array\n  parameter types and array/bool return types (`test(int[] ids) bool`,\n  `testArray() bool[]`), to check method return-type rendering. Uses\n  classDiagram-v2 syntax with `flowchart.htmlLabels: false`.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nclassDiagram-v2\n  class Class10~T~ {\n  int[] id\n  test(int[] ids) bool\n  testArray() bool[]\n  }\n
-f8cb88edf6d3834f	16324	random
+6ff7bde9ea104755	16318	random
 >>> ---\ndescription: >-\n  Class with a generic type parameter (`~T~`) whose members use generic\n  container types (`List~int~ ids`, `test(List~int~ ids) List~bool~`)\n  alongside plain array types, to check nested generic-type rendering.\n  Uses a top-level `htmlLabels: false` config key.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n---\nclassDiagram\n  class Class10~T~ {\n  int[] id\n  List~int~ ids\n  test(List~int~ ids) List~bool~\n  testArray() bool[]\n  }\n
-35054e2b53414844	17339	random
+a27127a00d064cd5	17338	random
 >>> ---\ndescription: >-\n  Class with a generic type parameter (`~T~`) whose members use generic\n  container types (`List~int~ ids`, `test(List~int~ ids) List~bool~`)\n  alongside plain array types, to check nested generic-type rendering.\n  Uses a top-level `htmlLabels: true` config key.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  class Class10~T~ {\n  int[] id\n  List~int~ ids\n  test(List~int~ ids) List~bool~\n  testArray() bool[]\n  }\n
-40e129d5d4d42edc	16893	random
+61bb3fc7fc9d1534	16894	random
 >>> ---\ndescription: >-\n  Class with a generic type parameter (`~T~`) whose members use generic\n  container types (`List~int~ ids`, `test(List~int~ ids) List~bool~`)\n  alongside plain array types, to check nested generic-type rendering. Has\n  no frontmatter config, exercising the default rendering path.\n---\nclassDiagram\n  class Class10~T~ {\n  int[] id\n  List~int~ ids\n  test(List~int~ ids) List~bool~\n  testArray() bool[]\n  }\n
-f71561344965e51e	16892	random
+ead2ae375ffd6857	16892	random
 >>> ---\ndescription: >-\n  Class with a generic type parameter (`~T~`) whose members use generic\n  container types (`List~int~ ids`, `test(List~int~ ids) List~bool~`)\n  alongside plain array types, to check nested generic-type rendering.\n  Uses classDiagram-v2 syntax with `flowchart.htmlLabels: false`.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nclassDiagram-v2\n  class Class10~T~ {\n  int[] id\n  List~int~ ids\n  test(List~int~ ids) List~bool~\n  testArray() bool[]\n  }\n
-62894aa1cdc03842	16890	random
+0568986171addb07	16887	random
 >>> ---\ndescription: >-\n  A class with generic-type members gets a CSS class applied via the\n  standalone `cssClass "Class10" exClass2` statement. Uses a top-level\n  `htmlLabels: true` config key.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  class Class10 {\n  int[] id\n  List~int~ ids\n  test(List~int~ ids) List~bool~\n  testArray() bool[]\n  }\n\n  cssClass "Class10" exClass2\n
-1ff27f4a0d43bafd	16852	random
+76d61b2f96d2f141	16848	random
 >>> ---\ndescription: >-\n  A class with generic-type members gets a CSS class applied via the\n  inline shorthand `class Class10:::exClass2` syntax, rather than the\n  standalone `cssClass` statement used by the sibling "-2" and base\n  variants. Has no frontmatter config.\n---\nclassDiagram\n  class Class10 {\n  int[] id\n  List~int~ ids\n  test(List~int~ ids) List~bool~\n  testArray() bool[]\n  }\n\n  class Class10:::exClass2\n
-06df7b27391397bd	16855	random
+a8854f84dc028817	16852	random
 >>> ---\ndescription: >-\n  A class with generic-type members gets a CSS class applied via the\n  standalone `cssClass "Class10" exClass2` statement. Uses classDiagram-v2\n  syntax with `flowchart.htmlLabels: false`.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nclassDiagram-v2\n  class Class10 {\n  int[] id\n  List~int~ ids\n  test(List~int~ ids) List~bool~\n  testArray() bool[]\n  }\n\n  cssClass "Class10" exClass2\n
-f83a53d5f1b0e152	16851	random
+7d6702178273f1ae	16859	random
 >>> ---\ndescription: >-\n  A class with generic-type members gets a CSS class applied directly on\n  its `class` declaration line via `class Class10:::exClass2 { ... }`\n  (class body and CSS class combined in one statement). Uses a top-level\n  `htmlLabels: true` config key.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  class Class10:::exClass2 {\n  int[] id\n  List~int~ ids\n  test(List~int~ ids) List~bool~\n  testArray() bool[]\n  }\n
-c7ac093a5d067805	16844	random
+f8c67a1b31c4a6c6	16851	random
 >>> ---\ndescription: >-\n  A class with generic-type members gets a CSS class applied directly on\n  its `class` declaration line via `class Class10:::exClass2 { ... }`\n  (class body and CSS class combined in one statement). Has no\n  frontmatter config.\n---\nclassDiagram\n  class Class10:::exClass2 {\n  int[] id\n  List~int~ ids\n  test(List~int~ ids) List~bool~\n  testArray() bool[]\n  }\n
-1810c6c494aa0d7d	16849	random
+dbe3a1272fe14c73	16849	random
 >>> ---\ndescription: >-\n  A class with generic-type members gets a CSS class applied directly on\n  its `class` declaration line via `class Class10:::exClass2 { ... }`\n  (class body and CSS class combined in one statement). Uses\n  classDiagram-v2 syntax with `flowchart.htmlLabels: false`.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nclassDiagram-v2\n  class Class10:::exClass2 {\n  int[] id\n  List~int~ ids\n  test(List~int~ ids) List~bool~\n  testArray() bool[]\n  }\n
-0274831f444c42db	16844	random
+4510f735331e2842	16855	random
 >>> ---\ndescription: >-\n  Minimal classDiagram with a single empty class declaration (`class\n  Class10`), used as a baseline for the diagram-title test group. Has no\n  frontmatter config.\n---\nclassDiagram\n  class Class10\n
-499e56b413a14d53	15291	random
+1cd2964792874afa	15294	random
 >>> ---\ndescription: >-\n  Minimal classDiagram-v2 with a single empty class declaration (`class\n  Class10`), used as a baseline for the diagram-title test group. Has no\n  frontmatter config.\n---\nclassDiagram-v2\n  class Class10\n
-4806fcca8782ef88	15290	random
+ae54da80e1f9cee1	15289	random
 >>> ---\ndescription: >-\n  Two empty classes get the same CSS class applied through both\n  mechanisms at once: a comma-separated `cssClass "Class10, Class20"\n  exClass2` statement covering both classes, plus a redundant inline\n  `class Class20:::exClass2` shorthand on one of them. Has no frontmatter\n  config.\n---\nclassDiagram\n  class Class10\n  class Class20\n\n  cssClass "Class10, Class20" exClass2\n  class Class20:::exClass2\n
-76563f7cda6898ad	17786	random
+7fb8c16e1850c08b	17778	random
 >>> ---\ndescription: >-\n  Two empty classes get the same CSS class applied via a single\n  comma-separated `cssClass "Class10, class20" exClass2` statement (note\n  the lowercase "class20", checking class-name matching is\n  case-insensitive). Uses a top-level `htmlLabels: true` config key.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  class Class10\n  class Class20\n\n  cssClass "Class10, class20" exClass2\n
-8cefe53aef189634	17771	random
+02df7d24643b93be	17787	random
 >>> ---\ndescription: >-\n  Two empty classes get the same CSS class applied via a single\n  comma-separated `cssClass "Class10, class20" exClass2` statement (note\n  the lowercase "class20", checking class-name matching is\n  case-insensitive). Uses classDiagram-v2 syntax with\n  `flowchart.htmlLabels: false`.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nclassDiagram-v2\n  class Class10\n  class Class20\n\n  cssClass "Class10, class20" exClass2\n
-14586ed7b88e3cb9	17773	random
+e91ee3f8f2197574	17780	random
 >>> ---\ndescription: >-\n  Renders a static field (`+String bar$`, trailing dollar sign) on a\n  single class. Uses a top-level `htmlLabels: true` config key.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  class Foo {\n  +String bar$\n  }\n
-59edcba922db6538	15690	random
+d107fe9571956036	15692	random
 >>> ---\ndescription: >-\n  Renders a static field (`+String bar$`, trailing dollar sign) on a\n  single class. Uses classDiagram-v2 syntax with\n  `flowchart.htmlLabels: false`.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nclassDiagram-v2\n  class Foo {\n  +String bar$\n  }\n
-c4183ed2268a4703	15692	random
+ca02bee4b881c529	15691	random
 >>> ---\ndescription: >-\n  Verifies the `direction BT` statement in classDiagram: a Student class\n  aggregating IdCard and Bike via `--o` relations with cardinality\n  labels. Uses a top-level `htmlLabels: true` config key.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  direction BT\n  class Student {\n  -idCard : IdCard\n  }\n  class IdCard{\n  -id : int\n  -name : string\n  }\n  class Bike{\n  -id : int\n  -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-4a2c224ff23fbda8	26090	random
+5ce87e98337eb9b2	26080	random
 >>> ---\ndescription: >-\n  Verifies the `direction BT` statement in classDiagram: a Student class\n  aggregating IdCard and Bike via `--o` relations with cardinality\n  labels. Uses `flowchart.htmlLabels: false`.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nclassDiagram\n  direction BT\n  class Student {\n  -idCard : IdCard\n  }\n  class IdCard{\n  -id : int\n  -name : string\n  }\n  class Bike{\n  -id : int\n  -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-95f65fe1730595c5	26663	random
+838344af16df5951	26654	random
 >>> ---\ndescription: >-\n  Verifies the `direction RL` statement in classDiagram: a Student class\n  aggregating IdCard and Bike via `--o` relations with cardinality\n  labels. Uses `flowchart.htmlLabels: false`.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nclassDiagram\n  direction RL\n  class Student {\n  -idCard : IdCard\n  }\n  class IdCard{\n  -id : int\n  -name : string\n  }\n  class Bike{\n  -id : int\n  -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-24eb58dca1794ed8	26428	random
+e58cd95a3e9c33ed	26420	random
 >>> ---\ndescription: >-\n  Verifies the `direction LR` statement in classDiagram: a Student class\n  aggregating IdCard and Bike via `--o` relations with cardinality\n  labels. Uses a top-level `htmlLabels: true` config key.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  direction LR\n  class Student {\n  -idCard : IdCard\n  }\n  class IdCard{\n  -id : int\n  -name : string\n  }\n  class Bike{\n  -id : int\n  -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-72dbebdd369a4e54	26165	random
+cf7e8ee9b1ce31a9	26174	random
 >>> ---\ndescription: >-\n  Verifies the `direction LR` statement in classDiagram: a Student class\n  aggregating IdCard and Bike via `--o` relations with cardinality\n  labels. Uses `flowchart.htmlLabels: false`.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nclassDiagram\n  direction LR\n  class Student {\n  -idCard : IdCard\n  }\n  class IdCard{\n  -id : int\n  -name : string\n  }\n  class Bike{\n  -id : int\n  -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-d97c217be64cd3d8	26455	random
+0665d12a5e23e8ab	26457	random
 >>> ---\ndescription: >-\n  Exercises both note forms in classDiagram: a free-standing multi-line\n  `note "..."` and a `note for Class10 "..."` attached to a class with a\n  method. Uses a top-level `htmlLabels: true` config key.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  note "I love this diagram!\n  Do you love it?"\n  class Class10 {\n    int id\n  size()\n  }\n  note for Class10 "Cool class\n  I said it's very cool class!"\n
-65fb92f25d413512	19630	random
+0c1f0bce382ddc28	19641	random
 >>> ---\ndescription: >-\n  Exercises both note forms in classDiagram-v2: a free-standing\n  multi-line `note "..."` and a `note for Class10 "..."` attached to a\n  class with a method. Uses `flowchart.htmlLabels: false`.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nclassDiagram-v2\n  note "I love this diagram!\n  Do you love it?"\n  class Class10 {\n    int id\n  size()\n  }\n  note for Class10 "Cool class\n  I said it's very cool class!"\n
-6dcbb74807196532	19620	random
+a3c8ba9208bacb2a	19627	random
 >>> ---\ndescription: >-\n  Exercises both note forms in classDiagram: a free-standing multi-line\n  `note "..."` and a `note for Class10 "..."` attached to a class with a\n  method. Has no htmlLabels override, exercising the default rendering\n  path.\nconfig:\n  logLevel: 1\n---\nclassDiagram\n  note "I love this diagram!\n  Do you love it?"\n  class Class10 {\n  int id\n  size()\n  }\n  note for Class10 "Cool class\n  I said it's very cool class!"\n
-5f7e7d4dad77814a	19623	random
+b4eba1ddab55ddb6	19632	random
 >>> ---\ndescription: >-\n  Renders an abstract method (`someMethod()*`, trailing asterisk) on a\n  class inheriting from another via `<|--`, with a top-level\n  `htmlLabels: true` config key.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  Class01 <|-- AveryLongClass : Cool\n  Class01 : someMethod()*\n
-0d9d38f2aaf18f9b	19084	random
+e3191bf9caa27e70	19092	random
 >>> ---\ndescription: >-\n  Renders an abstract method (`someMethod()*`, trailing asterisk) on a\n  class inheriting from another via `<|--`. Has no frontmatter config.\n---\nclassDiagram\n  Class01 <|-- AveryLongClass : Cool\n  Class01 : someMethod()*\n
-b1b337c9ee2d83d5	19092	random
+340e543312107e8a	19085	random
 >>> ---\ndescription: >-\n  Renders an abstract method (`someMethod()*`, trailing asterisk) on a\n  class inheriting from another via `<|--`, using classDiagram-v2 syntax\n  with `flowchart.htmlLabels: false`.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nclassDiagram-v2\n  Class01 <|-- AveryLongClass : Cool\n  Class01 : someMethod()*\n
-5cd3bafcb7e9667b	19242	random
+5a2a7228f6e71d2b	19235	random
 >>> ---\ndescription: >-\n  Generalization relationship (Class01 <|-- AveryLongClass) plus a static\n  method declared with the `$` suffix, rendered with `htmlLabels: false` in\n  config to confirm the static-method marker renders correctly without HTML\n  labels.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n---\nclassDiagram\n  Class01 <|-- AveryLongClass : Cool\n  Class01 : someMethod()$\n
-8b548155df72a1bc	20246	random
+50a04ba195e36bc2	20242	random
 >>> ---\ndescription: >-\n  Same generalization-plus-static-method diagram as the\n  '-without-htmllabels' and plain '-3' siblings, but with `htmlLabels: true`\n  set explicitly in config.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  Class01 <|-- AveryLongClass : Cool\n  Class01 : someMethod()$\n
-8f6ee624bc015638	19096	random
+7133677d258ae43b	19094	random
 >>> ---\ndescription: >-\n  Same generalization-plus-static-method diagram as the '-2' and\n  '-without-htmllabels' siblings, but with no frontmatter/config at all,\n  exercising the default rendering path.\n---\nclassDiagram\n  Class01 <|-- AveryLongClass : Cool\n  Class01 : someMethod()$\n
-ea2adff5585fb08b	19095	random
+98d05bff04848770	19106	random
 >>> ---\ndescription: >-\n  Generic class (Class01~T~) with attributes/methods, a bidirectional\n  labeled association, and an annotated `service` generic class block;\n  rendered with `htmlLabels: false` to verify generics render correctly\n  without HTML labels.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n---\nclassDiagram\n  class Class01~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n
-51daef46ccae7c20	28114	random
+c27949af1b1e44ee	28108	random
 >>> ---\ndescription: >-\n  Same generic-class diagram as the '-without-htmllabels' and plain '-3'\n  siblings, but with `htmlLabels: true` set explicitly.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  class Class01~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n
-e1f1bebd93f66e64	25799	random
+07823c1d160d0f5b	25804	random
 >>> ---\ndescription: >-\n  Same generic-class diagram as the '-2' and '-without-htmllabels' siblings,\n  but with no frontmatter, exercising the default config path.\n---\nclassDiagram\n  class Class01~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n
-a29146a245f79d5d	25797	random
+a48ab540cecb72c0	25812	random
 >>> ---\ndescription: >-\n  Same generic-class diagram as its numbered siblings, but written using the\n  `classDiagram-v2` alias and disabling HTML labels via the nested\n  `flowchart.htmlLabels: false` config key rather than the top-level\n  `htmlLabels` key.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nclassDiagram-v2\n  class Class01~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n
-2eed3291ca814c6d	26035	random
+80240fbb49d9be19	26027	random
 >>> ---\ndescription: >-\n  Generic classes combined with inheritance (`<|--`) and composition (`*--`)\n  relationships between generic types, plus a labeled bidirectional\n  association and an annotated service class; rendered with `htmlLabels:\n  true` set explicitly.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  Class01~T~ <|-- AveryLongClass : Cool\n  Class03~T~ *-- Class04~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n
-07a2acfd55274ef1	34712	random
+7af81a6fac3dea24	34723	random
 >>> ---\ndescription: >-\n  Same generic-class-with-relations diagram (generic inheritance,\n  composition, labeled association, annotated service class) as the '-2'\n  sibling, but with no frontmatter, exercising the default config path.\n---\nclassDiagram\n  Class01~T~ <|-- AveryLongClass : Cool\n  Class03~T~ *-- Class04~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n
-e05bcce122807713	34725	random
+c94aa20abd1adb4f	34693	random
 >>> ---\ndescription: >-\n  Same generic-class-with-relations diagram as its numbered siblings, but\n  written with the `classDiagram-v2` alias and HTML labels disabled via the\n  nested `flowchart.htmlLabels` config key.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nclassDiagram-v2\n  Class01~T~ <|-- AveryLongClass : Cool\n  Class03~T~ *-- Class04~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n
-7d6dc6c9a15dd951	34973	random
+18ead1b8b5b52c69	34962	random
 >>> ---\ndescription: >-\n  Same generic-class-with-relations diagram as the '8' series, with an\n  added `link` statement making Class01 clickable and carrying a tooltip;\n  rendered with `htmlLabels: true` set explicitly.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  Class01~T~ <|-- AveryLongClass : Cool\n  Class03~T~ *-- Class04~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n  link Class01 "google.com" "A Tooltip"\n
-7f07969bb3dd0a4b	34786	random
+9acccb5e3600888f	34743	random
 >>> ---\ndescription: >-\n  Same clickable-link generic-class diagram as the '-2' sibling, but with no\n  frontmatter, exercising the default config path.\n---\nclassDiagram\n  Class01~T~ <|-- AveryLongClass : Cool\n  Class03~T~ *-- Class04~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n  link Class01 "google.com" "A Tooltip"\n
-0fb8a5bc1842c6cc	34762	random
+8ec4bc1883d04968	34763	random
 >>> ---\ndescription: >-\n  Same clickable-link generic-class diagram as its numbered siblings, but\n  written with the `classDiagram-v2` alias and HTML labels disabled via the\n  nested `flowchart.htmlLabels` config key.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nclassDiagram-v2\n  Class01~T~ <|-- AveryLongClass : Cool\n  Class03~T~ *-- Class04~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n  link Class01 "google.com" "A Tooltip"\n
-e9080a49d829138d	35028	random
+4396eeca9e0b9950	35030	random
 >>> ---\ndescription: >-\n  Baseline class diagram under the dagre layout: four classes connected by\n  plain association links (`--`), one carrying an "Inheritance" label,\n  forming a small diamond-shaped graph.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n\n  classA -- classB : Inheritance\n  classA -- classC : link\n  classC -- classD : link\n  classB -- classD\n
-736db42eb32bfb8d	26568	random
+07ae10ac52ba074e	26574	random
 >>> ---\ndescription: >-\n  Generic classes with inheritance and composition relationships, a labeled\n  association, and an annotated service class under the dagre layout, with a\n  `callback` statement binding Class01 to a JS function call and tooltip\n  (as opposed to the `link` URL variant used in the non-dagre '9' series).\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  Class01~T~ <|-- AveryLongClass : Cool\n  Class03~T~ *-- Class04~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n  callback Class01 "functionCall" "A Tooltip"\n
-ed79a9940e4ecd83	35482	random
+661ce6d91678355e	35510	random
 >>> ---\ndescription: >-\n  Generic class with an array-typed attribute and methods that take and\n  return array types (e.g. `test(int[] ids) bool`, `testArray() bool[]`)\n  under the dagre layout, rendered with `htmlLabels: false` to confirm\n  array-type method signatures render correctly without HTML labels.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n  layout: dagre\n---\nclassDiagram\n  class Class10~T~ {\n  int[] id\n  test(int[] ids) bool\n  testArray() bool[]\n  }\n
-4b2640f2c7edbb21	16917	random
+963fbdfe11dc642d	16920	random
 >>> ---\ndescription: >-\n  Same array-typed-attribute and array-returning-method diagram as the\n  '-without-htmllabels' sibling, but with `htmlLabels: true` set\n  explicitly, under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  class Class10~T~ {\n  int[] id\n  test(int[] ids) bool\n  testArray() bool[]\n  }\n
-cbf72c9b0668a047	16316	random
+38fb9fff494a2963	16317	random
 >>> ---\ndescription: >-\n  Generic class whose members use generic collection types (`List~int~`,\n  `List~bool~`) alongside array types, under the dagre layout, rendered with\n  `htmlLabels: false` to confirm generic-type member signatures render\n  correctly without HTML labels.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n  layout: dagre\n---\nclassDiagram\n  class Class10~T~ {\n  int[] id\n  List~int~ ids\n  test(List~int~ ids) List~bool~\n  testArray() bool[]\n  }\n
-fb893c2da884d1cd	17334	random
+a92588e6c9eb9fcd	17331	random
 >>> ---\ndescription: >-\n  Same generic-collection-type member diagram (`List~int~`, `List~bool~`,\n  array types) as the '-without-htmllabels' sibling, but with `htmlLabels:\n  true` set explicitly, under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  class Class10~T~ {\n  int[] id\n  List~int~ ids\n  test(List~int~ ids) List~bool~\n  testArray() bool[]\n  }\n
-995ec8a4689dd6f0	16885	random
+c4b7cb1b6419699d	16884	random
 >>> ---\ndescription: >-\n  Class with generic-collection/array-typed members styled via the\n  `cssClass "Class10" exClass2` statement (CSS class applied by name to an\n  already-declared class) under the dagre layout, as opposed to the\n  inline `:::` shorthand used in the '-14' sibling.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  class Class10 {\n  int[] id\n  List~int~ ids\n  test(List~int~ ids) List~bool~\n  testArray() bool[]\n  }\n\n  cssClass "Class10" exClass2\n
-9ffc066ae2ec41d9	16847	random
+ffc2325dc1b7919c	16840	random
 >>> ---\ndescription: >-\n  Same generic-collection/array-typed class as the '-13' sibling, but the\n  CSS class is applied directly inline via the `class Class10:::exClass2`\n  shorthand rather than a separate `cssClass` statement, under the dagre\n  layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  class Class10:::exClass2 {\n  int[] id\n  List~int~ ids\n  test(List~int~ ids) List~bool~\n  testArray() bool[]\n  }\n
-c8112dc738390230	16840	random
+67501d8d4afa2c1f	16838	random
 >>> ---\ndescription: >-\n  Minimal smoke test: a single empty class declaration (`class Class10`)\n  with no members or relationships, under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  class Class10\n
-1a4f2781eed7dca1	15288	random
+74be093fcaaad275	15283	random
 >>> ---\ndescription: >-\n  Two empty classes with a single `cssClass "Class10, class20" exClass2`\n  statement applying the same CSS class to both by a comma-separated list of\n  names, under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  class Class10\n  class Class20\n\n  cssClass "Class10, class20" exClass2\n
-c5297b22645868a9	17769	random
+0aaaee15100300e1	17773	random
 >>> ---\ndescription: >-\n  Single class with a public static field (`+String bar$`) declared inside\n  a class member block, under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  class Foo {\n  +String bar$\n  }\n
-2010f0d2f8296e6b	15682	random
+8e41ed5ff24c5040	15675	random
 >>> ---\ndescription: >-\n  Student/IdCard/Bike composition diagram (`--o`) with the explicit\n  `direction TB` statement, under the dagre layout; one of four sibling\n  files ('16b'/'17a'/'17b'/'18a') exercising each of the four `direction`\n  values (TB/BT/RL/LR) on the same diagram.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  direction TB\n  class Student {\n  -idCard : IdCard\n  }\n  class IdCard{\n  -id : int\n  -name : string\n  }\n  class Bike{\n  -id : int\n  -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-ad287536013bbc30	25920	random
+39be17d069368424	25902	random
 >>> ---\ndescription: >-\n  Same Student/IdCard/Bike composition diagram as the '16b'/'17b'/'18a'\n  siblings, but with `direction BT`, under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  direction BT\n  class Student {\n  -idCard : IdCard\n  }\n  class IdCard{\n  -id : int\n  -name : string\n  }\n  class Bike{\n  -id : int\n  -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-63b71466b2a8ddfd	25912	random
+30dc7fd44869408a	25924	random
 >>> ---\ndescription: >-\n  Same Student/IdCard/Bike composition diagram as the '16b'/'17a'/'18a'\n  siblings, but with `direction RL`, under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  direction RL\n  class Student {\n  -idCard : IdCard\n  }\n  class IdCard{\n  -id : int\n  -name : string\n  }\n  class Bike{\n  -id : int\n  -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-bc0bc87fab667215	25863	random
+6a18b32e2de736c8	25866	random
 >>> ---\ndescription: >-\n  Same Student/IdCard/Bike composition diagram as the '16b'/'17a'/'17b'\n  siblings, but with `direction LR`, under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  direction LR\n  class Student {\n  -idCard : IdCard\n  }\n  class IdCard{\n  -id : int\n  -name : string\n  }\n  class Bike{\n  -id : int\n  -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-50f8b29c255d4f53	25862	random
+39fefb32713fb5e4	25856	random
 >>> ---\ndescription: >-\n  Standalone multi-line `note` statement plus a `note for Class10` attached\n  to a class with members, under the dagre layout, verifying both\n  freestanding and class-attached notes render with multi-line text.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  note "I love this diagram!\n  Do you love it?"\n  class Class10 {\n    int id\n  size()\n  }\n  note for Class10 "Cool class\n  I said it's very cool class!"\n
-6940bdcb2024b44f	20106	random
+f595b34e72162a73	20102	random
 >>> ---\ndescription: >-\n  Interface class showing all three member visibility markers\n  (`-` private, `+` public, `#` protected) on both methods and attributes,\n  under the dagre layout, rendered with `htmlLabels: true`.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  Class01 <|-- AveryLongClass : Cool\n  class Class01 {\n    &lt;&lt;interface&gt;&gt;\n  }\n  Class01 : -privateMethod()\n  Class01 : +publicMethod()\n  Class01 : #protectedMethod()\n  Class01 : -int privateChimp\n  Class01 : +int publicGorilla\n  Class01 : #int protectedMarmoset\n
-e8bbd476c1365cd2	21411	random
+ee912b61a4e95940	21420	random
 >>> ---\ndescription: >-\n  Same interface class with all three visibility markers (`-`/`+`/`#`) as\n  the '-2-2' sibling, but with `htmlLabels: false`, under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n  layout: dagre\n---\nclassDiagram\n  Class01 <|-- AveryLongClass : Cool\n  class Class01 {\n    &lt;&lt;interface&gt;&gt;\n  }\n  Class01 : -privateMethod()\n  Class01 : +publicMethod()\n  Class01 : #protectedMethod()\n  Class01 : -int privateChimp\n  Class01 : +int publicGorilla\n  Class01 : #int protectedMarmoset\n
-11353434dfc4b350	22771	random
+3242349a4b95e99f	22765	random
 >>> ---\ndescription: >-\n  Same all-relationship-types-with-cardinality diagram as the '-2-1'\n  sibling (inheritance, composition, aggregation, dependency, association,\n  realization, all labeled with cardinality), but with `htmlLabels: true`,\n  under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  Class01 "1" <|--|> "*" AveryLongClass : Cool\n  class Class01 {\n    &lt;&lt;interface&gt;&gt;\n  }\n  Class03 "1" *-- "*" Class04\n  Class05 "1" o-- "many" Class06\n  Class07 "1" .. "*" Class08\n  Class09 "1" --> "*" C2 : Where am i?\n  Class09 "*" --* "*" C3\n  Class09 "1" --|> "1" Class07\n  Class07  : equals()\n  Class07  : Object[] elementData\n  Class01  : size()\n  Class01  : int chimp\n  Class01  : int gorilla\n  Class08 "1" <--> "*" C2: Cool label\n  class Class10 {\n  &lt;&lt;service&gt;&gt;\n  int id\n  test()\n  }\n
-8e5ae4c9cf7275b5	60217	random
+83410d87225dc508	60174	random
 >>> ---\ndescription: >-\n  All relationship types without cardinality labels, preceded by a `%%`\n  comment line, under the dagre layout, verifying comments are stripped and\n  don't interfere with parsing.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  %% this is a comment\n  Class01 <|-- AveryLongClass : Cool\n  class Class01 {\n    &lt;&lt;interface&gt;&gt;\n  }\n  Class03 *-- Class04\n  Class05 o-- Class06\n  Class07 .. Class08\n  Class09 --> C2 : Where am i?\n  Class09 --* C3\n  Class09 --|> Class07\n  Class07 : equals()\n  Class07 : Object[] elementData\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10 {\n  &lt;&lt;service&gt;&gt;\n  int id\n  test()\n  }\n
-7248f0d4b6dfe02c	53885	random
+884e57b74f858a1a	53917	random
 >>> ---\ndescription: >-\n  Generalization relationship plus an abstract method declared with the\n  `*` suffix (`someMethod()*`), under the dagre layout, rendered with\n  `htmlLabels: false` to confirm the abstract-method marker renders\n  correctly without HTML labels.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n  layout: dagre\n---\nclassDiagram\n  Class01 <|-- AveryLongClass : Cool\n  Class01 : someMethod()*\n
-8f84ccd9ea544c3d	20367	random
+c6ddf23417b57f4e	20365	random
 >>> ---\ndescription: >-\n  Same generalization-plus-abstract-method (`*` suffix) diagram as the\n  '-without-htmllabels' sibling, but with `htmlLabels: true` set\n  explicitly, under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  Class01 <|-- AveryLongClass : Cool\n  Class01 : someMethod()*\n
-0028a1c2fbdf3702	19211	random
+cf7f24d4f82dae11	19213	random
 >>> ---\ndescription: >-\n  Generalization relationship plus a static method declared with the `$`\n  suffix (`someMethod()$`), under the dagre layout, rendered with\n  `htmlLabels: false` to confirm the static-method marker renders correctly\n  without HTML labels.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n  layout: dagre\n---\nclassDiagram\n  Class01 <|-- AveryLongClass : Cool\n  Class01 : someMethod()$\n
-ae1011e4949027e4	20375	random
+4c324c7e7d59a9e3	20368	random
 >>> ---\ndescription: >-\n  Same generalization-plus-static-method (`$` suffix) diagram as the\n  '-without-htmllabels' sibling, but with `htmlLabels: true` set\n  explicitly, under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  Class01 <|-- AveryLongClass : Cool\n  Class01 : someMethod()$\n
-08d7da21a18dc2e0	19229	random
+6fa7dd8fb92e1c26	19222	random
 >>> ---\ndescription: >-\n  Generic class (Class01~T~) with attributes/methods, a bidirectional\n  labeled association, and an annotated `service` generic class block,\n  under the dagre layout, rendered with `htmlLabels: false` to verify\n  generics render correctly without HTML labels.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n  layout: dagre\n---\nclassDiagram\n  class Class01~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n
-decc4382f93f9b52	28244	random
+8d78c6a8ad855b0d	28262	random
 >>> ---\ndescription: >-\n  Same generic-class diagram as the '-without-htmllabels' sibling, but with\n  `htmlLabels: true` set explicitly, under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  class Class01~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n
-3bf2053ee90d0064	25938	random
+633b5e84f053909e	25940	random
 >>> ---\ndescription: >-\n  Generic classes combined with inheritance (`<|--`) and composition (`*--`)\n  relationships between generic types, plus a labeled bidirectional\n  association and an annotated service class, under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  Class01~T~ <|-- AveryLongClass : Cool\n  Class03~T~ *-- Class04~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n
-c67a18b489489005	35452	random
+860127cd4630fa4c	35445	random
 >>> ---\ndescription: >-\n  Same generic-class-with-relations diagram as the 'dagre-8' sibling, with\n  an added `link` statement making Class01 clickable and carrying a\n  tooltip, under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  Class01~T~ <|-- AveryLongClass : Cool\n  Class03~T~ *-- Class04~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n  link Class01 "google.com" "A Tooltip"\n
-c49b09e1a7b15a7e	35512	random
+0d18269ce4fe265f	35502	random
 >>> ---\ndescription: >-\n  A `namespace` block grouping two classes (C1, C2) with an association\n  between them, alongside two classes (C3, C4) declared outside any\n  namespace, under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  namespace Namespace1 {\n  class C1\n  class C2\n  }\n  C1 --> C2\n  class C3\n  class C4\n
-ab1156bfa4ede2d2	24252	random
+71b0c0875c1fe092	24232	random
 >>> ---\ndescription: >-\n  A class with a custom quoted text label (`C1["Class 1 with text label"]`)\n  combined with an `interface` annotation and a member, plus an\n  association to an undeclared class, under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  class C1["Class 1 with text label"] {\n  &lt;&lt;interface&gt;&gt;\n  +member1\n  }\n  C1 -->  C2\n
-c28f9b9b9ca5c9cd	19432	random
+c1afb9c1bdefb0fa	19421	random
 >>> ---\ndescription: >-\n  Minimal version of the text-label case: a class with a custom quoted text\n  label (`C1["Class 1 with text label"]`) and an association, but without\n  the interface annotation or members that the sibling\n  '-members-and-annotation' file adds, under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  class C1["Class 1 with text label"]\n  C1 -->  C2\n
-4d6bf6c7380d354b	18489	random
+167a6445ef018180	18501	random
 >>> ---\ndescription: >-\n  Comprehensive kitchen-sink class diagram under the dagre layout: an\n  interface annotation, every relationship type (inheritance, composition,\n  aggregation, dependency, association, realization) with and without\n  cardinality, all three visibility markers, attributes and methods, a\n  service-annotated class, and both a standalone note and a class-attached\n  note.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  note "I love this diagram!\nDo you love it?"\n  Class01 <|-- AveryLongClass : Cool\n  class Class01 {\n    &lt;&lt;interface&gt;&gt;\n  }\n  Class03 "1" *-- "*" Class04\n  Class05 "1" o-- "many" Class06\n  Class07 "1" .. "*" Class08\n  Class09 "1" --> "*" C2 : Where am i?\n  Class09 "*" --* "*" C3\n  Class09 "1" --|> "1" Class07\n  Class12 <|.. Class08\n  Class11 ..>Class12\n  Class07 : equals()\n  Class07 : Object[] elementData\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class01 : -int privateChimp\n  Class01 : +int publicGorilla\n  Class01 : #int protectedMarmoset\n  Class08 <--> C2: Cool label\n  class Class10 {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n  note for Class10 "Cool class\nI said it's very cool class!"\n
-f4160ee3d2c51daa	71740	random
+eedc1b2a1ea9bfa8	71707	random
 >>> ---\ndescription: >-\n  A `namespace` block with a custom quoted display label\n  (`namespace Auth["Authentication Service"]`) grouping two classes with\n  methods and an association between them, under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  namespace Auth["Authentication Service"] {\n  class UserService {\n    +login()\n    +logout()\n  }\n  class TokenManager {\n    +generate()\n  }\n  }\n  UserService --> TokenManager : uses\n
-b1dbdf7a82e7593f	20621	random
+eae86d3e963f5d68	20609	random
 >>> ---\ndescription: >-\n  The full kitchen-sink relationship/visibility/annotation class diagram\n  (same content as 'dagre-should-render-a-full-class-diagram-using-dagre',\n  minus the notes) combined with a `%%{init: ...}%%` directive overriding\n  theme variables (base theme with custom primary/line/secondary colors),\n  under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\n%%{\n  init: {\n    'theme': 'base',\n    'themeVariables': {\n      'primaryColor': '#BB2528',\n      'primaryTextColor': '#fff',\n      'primaryBorderColor': '#7C0000',\n      'lineColor': '#F83d29',\n      'secondaryColor': '#006100',\n      'tertiaryColor': '#fff'\n    }\n  }\n  }%%\n  classDiagram\n  Class01 <|-- AveryLongClass : Cool\n  class Class01 {\n    &lt;&lt;interface&gt;&gt;\n  }\n  Class03 *-- Class04\n  Class05 o-- Class06\n  Class07 .. Class08\n  Class09 --> C2 : Where am i?\n  Class09 --* C3\n  Class09 --|> Class07\n  Class12 <|.. Class08\n  Class11 ..>Class12\n  Class07 : equals()\n  Class07 : Object[] elementData\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class01 : -int privateChimp\n  Class01 : +int publicGorilla\n  Class01 : #int protectedMarmoset\n  Class08 <--> C2: Cool label\n  class Class10 {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n
-434e20c5118b9aa8	58374	random
+84724cc22d145e25	58384	random
 >>> ---\ndescription: >-\n  Two `classDef` style-class definitions (pink fill, bold stroke) declared\n  but never applied to the single empty class, under the dagre layout,\n  verifying unused classDefs don't error or affect rendering.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  class Class10\n  classDef pink fill:#f9f\n  classDef bold stroke:#333,stroke-width:6px,color:#fff\n
-3e75b2f67eee30ab	15285	random
+bd466a096cada186	15288	random
 >>> ---\ndescription: >-\n  Both styling paths applied to `classDef`-defined styles on the same\n  class: inline `:::pink` shorthand and a separate `cssClass "Class10"\n  bold` statement, under the dagre layout, rendered with `htmlLabels:\n  false`.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n  layout: dagre\n---\nclassDiagram\n  class Class10:::pink\n  cssClass "Class10" bold\n  classDef pink fill:#f9f\n  classDef bold stroke:#333,stroke-width:6px,color:#fff\n
-83e4608175bb69ae	17052	random
+900f99e0521ba1b7	17057	random
 >>> ---\ndescription: >-\n  Same combined `:::pink` inline shorthand and `cssClass "Class10" bold`\n  styling diagram as the '-without-htmllabels' sibling, but with\n  `htmlLabels: true`, under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  class Class10:::pink\n  cssClass "Class10" bold\n  classDef pink fill:#f9f\n  classDef bold stroke:#333,stroke-width:6px,color:#fff\n
-745ac5719a09791e	15916	random
+162e0be6bc276218	15913	random
 >>> ---\ndescription: >-\n  A class whose attributes and methods use markdown-style emphasis markers\n  (single/double asterisk, single/double underscore) mixed with visibility\n  markers to exercise markdown-string parsing in member text, under the\n  dagre layout, rendered with `htmlLabels: false`.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n  layout: dagre\n---\nclassDiagram\n  class Class10 {\n  +attribute *italic**\n  ~attribute **bold***\n  _italicmethod_()\n  __boldmethod__()\n  _+_swim_()a_\n  __+quack() test__\n  }\n
-9d341e9dc6f88d1f	18434	random
+f44623f2dfc9004b	18446	random
 >>> ---\ndescription: >-\n  Same markdown-emphasis member-text diagram as the '-without-htmllabels'\n  sibling, but with `htmlLabels: true`, under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  class Class10 {\n  +attribute *italic**\n  ~attribute **bold***\n  _italicmethod_()\n  __boldmethod__()\n  _+_swim_()a_\n  __+quack() test__\n  }\n
-54f4613e08037b61	17618	random
+45058d3c33a9974c	17621	random
 >>> ---\ndescription: >-\n  A class (Duck) with only methods and no attributes, under the dagre\n  layout, verifying the members box renders correctly when one section is\n  empty.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  class Duck {\n  +swim()\n  +quack()\n  }\n
-21f93394a00072f6	16121	random
+964af7edb9b9b7f3	16121	random
 >>> ---\ndescription: >-\n  A single empty class rendered with `class.hideEmptyMembersBox: true` set\n  in config, under the dagre layout, verifying the members box is omitted\n  entirely rather than rendered empty (contrast with the plain 'no-members'\n  sibling where the empty box is shown).\nconfig:\n  logLevel: 1\n  class:\n    htmlLabels: true\n    hideEmptyMembersBox: true\n  layout: dagre\n---\nclassDiagram\n  class Class10\n
-4dea53471a84555e	14562	random
+bb51df42facc82cb	14558	random
 >>> ---\ndescription: >-\n  A single empty class with default config, under the dagre layout;\n  contrast with the 'hideemptymembersbox' sibling where the empty members\n  box is explicitly hidden.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  class Class10\n
-1c31669a967ac0fe	15287	random
+def7cef8e727225b	15283	random
 >>> ---\ndescription: >-\n  A class (Duck) with only attributes and no methods, under the dagre\n  layout, verifying the members box renders correctly when one section is\n  empty (complement of the 'no-attributes-only-methods' sibling).\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  class Duck {\n  +String beakColor\n  +int age\n  +float weight\n  }\n
-fe6416503c3bf2b1	16398	random
+b1d94f5cbc9345be	16404	random
 >>> ---\ndescription: >-\n  A single class styled with a direct inline `style` statement (fill,\n  stroke, stroke-width) rather than a classDef, under the dagre layout,\n  rendered with `htmlLabels: false`.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n  layout: dagre\n---\nclassDiagram\n  class Class10\n  style Class10 fill:#f9f,stroke:#333,stroke-width:4px\n
-0a51700289d99966	16771	random
+b06d773ddced8148	16771	random
 >>> ---\ndescription: >-\n  Same direct inline `style` statement diagram as the '-without-htmllabels'\n  sibling, but with `htmlLabels: true`, under the dagre layout.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  class Class10\n  style Class10 fill:#f9f,stroke:#333,stroke-width:4px\n
-817ad86b4c34956b	15754	random
+9ea0b064cbeb2fe8	15755	random
 >>> ---\ndescription: >-\n  Twelve classes each given a custom quoted text label covering a range of\n  edge-case characters (comma, brackets, braces, digits, period, dash,\n  underscore, single quote, symbols, and a foreign-language/accented\n  string), under the dagre layout, stress-testing label text parsing.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  class C1["OneWord"]\n  class C2["With, Comma"]\n  class C3["With (Brackets)"]\n  class C4["With [Brackets]"]\n  class C5["With {Brackets}"]\n  class C7["With 1 number"]\n  class C8["With . period..."]\n  class C9["With - dash"]\n  class C10["With _ underscore"]\n  class C11["With ' single quote"]\n  class C12["With ~!@#$%^&*()_+=-/?"]\n  class C13["With Città foreign language"]\n
-cf6d0fcd4f5f4765	42948	random
+c3d6d98c02b20ec5	42947	random
 >>> ---\ndescription: >-\n  Class diagram under the dagre layout where a class (Duck) is given a text\n  label via `class Duck["..."]` after it has already been referenced in an\n  inheritance relationship, verifying the label still applies to the\n  previously-declared node.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  Animal <|-- Duck\n  class Duck["Duck with text label"]\n
-fb6160121cc6c2f8	18745	random
+51c370d1818eb5e7	18762	random
 >>> ---\ndescription: >-\n  Class diagram under the dagre layout with `class.hierarchicalNamespaces`\n  set to false, testing compact (flat) namespace rendering instead of\n  nested namespace boxes, using dot-notation namespace names\n  (Company.Engineering.Backend, Company.Engineering.Frontend, Company) and\n  cross-namespace relationships from a CEO class.\nconfig:\n  layout: dagre\n  class:\n    hierarchicalNamespaces: false\n---\nclassDiagram\n  namespace Company.Engineering.Backend {\n  class Developer {\n    +writeCode()\n  }\n  }\n  namespace Company.Engineering.Frontend {\n  class Designer {\n    +createMockup()\n  }\n  }\n  namespace Company {\n  class CEO {\n    +makeDecisions()\n  }\n  }\n  CEO --> Developer : oversees\n  CEO --> Designer : oversees\n
-83b6ea05c51f44c0	25204	random
+b301a99a9c02a294	25208	random
 >>> ---\ndescription: >-\n  Dagre-layout class diagram with three distinct classes (C1, C2, C3) that\n  all share the identical text label "Class with text label", verifying\n  duplicate labels don't cause id collisions, plus a solid and a dashed\n  relationship into C2.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  class C1["Class with text label"]\n  class C2["Class with text label"]\n  class C3["Class with text label"]\n  C1 --> C2\n  C3 ..> C2\n
-d464c2dade619d55	22356	random
+2e5af85967b7a4de	22370	random
 >>> ---\ndescription: >-\n  Dagre-layout class diagram using dot-notation namespace names to express\n  nesting (Company.Engineering.Backend, Company.Engineering.Frontend,\n  Company.Engineering) with a TechLead class in the parent namespace\n  leading classes declared in the two child namespaces.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  namespace Company.Engineering.Backend {\n  class Developer {\n    +writeCode()\n  }\n  }\n  namespace Company.Engineering.Frontend {\n  class Designer {\n    +createMockup()\n  }\n  }\n  namespace Company.Engineering {\n  class TechLead {\n    +planSprint()\n  }\n  }\n  TechLead --> Developer : leads\n  TechLead --> Designer : leads\n
-35dff51708ca823a	25699	random
+85f8199093143ac6	25702	random
 >>> ---\ndescription: >-\n  Dagre-layout class diagram where namespaces are nested syntactically\n  (namespace blocks written inside another namespace block, e.g.\n  `namespace Platform { namespace Auth {...} namespace Data {...} }`)\n  rather than via dot-notation, with a Gateway class delegating to classes\n  in each nested namespace.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  namespace Platform {\n  namespace Auth {\n    class UserService {\n      +login()\n      +logout()\n    }\n  }\n  namespace Data {\n    class Repository {\n      +find()\n      +save()\n    }\n  }\n  class Gateway {\n    +route()\n  }\n  }\n  Gateway --> UserService : delegates\n  Gateway --> Repository : delegates\n
-ff3d686d865facbe	25876	random
+1889d9acfbaf934c	25856	random
 >>> ---\ndescription: >-\n  Dagre-layout class diagram with two classes given text labels via bracket\n  syntax, one label containing special characters ("Class 2 with chars\n  @?"), connected by a single relationship.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  class C1["Class 1 with text label"]\n  class C2["Class 2 with chars @?"]\n  C1 -->  C2\n
-96ffd77b1c8ae7cd	18602	random
+ce66d13c6b4e2571	18609	random
 >>> ---\ndescription: >-\n  Comprehensive class diagram smoke test rendered under the dagre layout\n  with the hand-drawn look, covering freestanding and class-attached notes,\n  an interface stereotype, all core relationship types (inheritance,\n  aggregation, composition, dependency, association, realization) with\n  multiplicity labels, visibility markers (+/-/#) on attributes and\n  methods, and reopening a class (Class10) to add a stereotype and members.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n  layout: dagre\n---\nclassDiagram\n  note "I love this diagram!\n  Do you love it?"\n  Class01 <|-- AveryLongClass : Cool\n  class Class01 {\n    &lt;&lt;interface&gt;&gt;\n  }\n  Class03 "1" *-- "*" Class04\n  Class05 "1" o-- "many" Class06\n  Class07 "1" .. "*" Class08\n  Class09 "1" --> "*" C2 : Where am i?\n  Class09 "*" --* "*" C3\n  Class09 "1" --|> "1" Class07\n  Class12 <|.. Class08\n  Class11 ..>Class12\n  Class07 : equals()\n  Class07 : Object[] elementData\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class01 : -int privateChimp\n  Class01 : +int publicGorilla\n  Class01 : #int protectedMarmoset\n  Class08 <--> C2: Cool label\n  class Class10 {\n  int id\n  test()\n  }\n class Class10 {\n    &lt;&lt;service&gt;&gt;\n  }\n  note for Class10 "Cool class\n  I said it's very cool class!"\n
-7800fa67d64471e4	443150	random
+37feffb102bf2d9a	443239	random
 >>> ---\ndescription: >-\n  Minimal dagre-layout, hand-drawn-look class diagram applying a direct\n  `style` statement (fill/stroke/stroke-width/color) to a single class,\n  with htmlLabels disabled to verify inline styling still renders with\n  SVG-only labels; the sibling without the "-without-htmllabels" suffix\n  repeats this with htmlLabels enabled.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n  look: handDrawn\n  layout: dagre\n---\nclassDiagram\n  class Class10\n  style Class10 fill:#f9f,stroke:#333,stroke-width:4px,color:white\n
-e1848f5b40207495	34230	random
+2a572ceb3f8a27fa	34277	random
 >>> ---\ndescription: >-\n  Minimal dagre-layout, hand-drawn-look class diagram applying a direct\n  `style` statement (fill/stroke/stroke-width/color) to a single class,\n  with htmlLabels enabled; the "-without-htmllabels" sibling repeats this\n  with htmlLabels disabled.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n  layout: dagre\n---\nclassDiagram\n  class Class10\n  style Class10 fill:#f9f,stroke:#333,stroke-width:4px,color:white\n
-111240f79898f1d6	34086	random
+4ea2f3205d686efa	34161	random
 >>> ---\ndescription: >-\n  Minimal smoke test rendering a single, otherwise empty class (Class10)\n  under the dagre layout with the hand-drawn look and htmlLabels enabled.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n  layout: dagre\n---\nclassDiagram\n  class Class10\n
-ffbec286110b3832	33577	random
+22467600ebc77ef3	33590	random
 >>> ---\ndescription: >-\n  Hand-drawn-look class diagram using plain undirected association arrows\n  (`--`) between four classes (classA-classD) forming a small link graph,\n  with one edge labeled "Inheritance" despite using a plain link rather\n  than an actual inheritance arrow.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n\n  classA -- classB : Inheritance\n  classA -- classC : link\n  classC -- classD : link\n  classB -- classD\n
-391a79705b2f1a21	101369	random
+1a707380ff0b3a53	101428	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram exercising generic type parameters (`~T~`)\n  alongside a `callback Class01 "functionCall" "A Tooltip"` interaction\n  directive that binds a class to a JS function with a tooltip, plus\n  inheritance and composition relationships.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  Class01~T~ <|-- AveryLongClass : Cool\n  Class03~T~ *-- Class04~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n  callback Class01 "functionCall" "A Tooltip"\n
-f891a073e6ddafb0	198129	random
+27eb06e6a05c695f	198017	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram focused on method return-type syntax — array\n  parameter/return types (`test(int[] ids) bool`, `testArray() bool[]`) on\n  a generic class — rendered with htmlLabels disabled; the "hd-11" sibling\n  repeats this with htmlLabels enabled.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n  look: handDrawn\n---\nclassDiagram\n  class Class10~T~ {\n  int[] id\n  test(int[] ids) bool\n  testArray() bool[]\n  }\n
-aa15f6cea3b5efe6	52221	random
+47fbc50ecfbc074c	52315	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram focused on method return-type syntax — array\n  parameter/return types (`test(int[] ids) bool`, `testArray() bool[]`) on\n  a generic class — rendered with htmlLabels enabled; the "hd-11-1" sibling\n  repeats this with htmlLabels disabled.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class Class10~T~ {\n  int[] id\n  test(int[] ids) bool\n  testArray() bool[]\n  }\n
-735498f42b458bac	53688	random
+122a3e584bf72961	53672	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram exercising nested generic type syntax\n  (`List~int~`, `List~bool~`) in attribute and method return types,\n  rendered with htmlLabels disabled; the "hd-12" sibling repeats this with\n  htmlLabels enabled.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n  look: handDrawn\n---\nclassDiagram\n  class Class10~T~ {\n  int[] id\n  List~int~ ids\n  test(List~int~ ids) List~bool~\n  testArray() bool[]\n  }\n
-c44ff5e6d96fa9ae	62831	random
+efaf68fabe215dba	62848	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram exercising nested generic type syntax\n  (`List~int~`, `List~bool~`) in attribute and method return types,\n  rendered with htmlLabels enabled; the "hd-12-1" sibling repeats this with\n  htmlLabels disabled.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class Class10~T~ {\n  int[] id\n  List~int~ ids\n  test(List~int~ ids) List~bool~\n  testArray() bool[]\n  }\n
-ff767cd9a5b072cd	64214	random
+edd6f49cad886332	64222	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram applying a CSS class to a node via the\n  standalone `cssClass "Class10" exClass2` statement (rather than the\n  inline `:::` shorthand), on a class with generic attribute/method\n  syntax.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class Class10 {\n  int[] id\n  List~int~ ids\n  test(List~int~ ids) List~bool~\n  testArray() bool[]\n  }\n\n  cssClass "Class10" exClass2\n
-db9f8555c3559380	62915	random
+c1c741265acdc4ee	62937	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram applying a CSS class directly via the inline\n  `:::exClass2` shorthand on the class declaration, contrasting with the\n  "hd-13" sibling which uses the standalone `cssClass` statement for the\n  same effect.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class Class10:::exClass2 {\n  int[] id\n  List~int~ ids\n  test(List~int~ ids) List~bool~\n  testArray() bool[]\n  }\n
-6ce4a8d1acd08876	62926	random
+d426b48113e9fcde	62978	random
 >>> ---\ndescription: >-\n  Minimal smoke test rendering a single, otherwise empty class (Class10)\n  with the hand-drawn look; despite the filename referencing a title, this\n  fixture contains no `title` frontmatter key or body content beyond the\n  bare class declaration.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class Class10\n
-62bb735803d7453d	33568	random
+94bfccc3710678a6	33592	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram applying a single CSS class to multiple classes\n  at once via a comma-separated selector list in the\n  `cssClass "Class10, class20" exClass2` statement.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class Class10\n  class Class20\n\n  cssClass "Class10, class20" exClass2\n
-e0c823c9229332e1	54131	random
+ece5c4f3407171d5	54074	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram testing the static-field marker (`$` suffix) on\n  a public String attribute of class Foo.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class Foo {\n  +String bar$\n  }\n
-9352ea21d1f1fcef	40694	random
+e25874b03ab7c309	40735	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram testing the `direction TB` statement\n  (top-to-bottom layout) with a Student class aggregating IdCard and Bike\n  via labeled composition arrows with cardinalities; one of four sibling\n  fixtures (TB/BT/RL/LR) that repeat the same diagram for each direction\n  value.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  direction TB\n  class Student {\n  -idCard : IdCard\n  }\n  class IdCard{\n  -id : int\n  -name : string\n  }\n  class Bike{\n  -id : int\n  -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-e0c5414c9aa41257	117420	random
+83c4e653d794545f	117423	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram testing the `direction BT` statement\n  (bottom-to-top layout) with a Student class aggregating IdCard and Bike\n  via labeled composition arrows with cardinalities; one of four sibling\n  fixtures (TB/BT/RL/LR) that repeat the same diagram for each direction\n  value.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  direction BT\n  class Student {\n  -idCard : IdCard\n  }\n  class IdCard{\n  -id : int\n  -name : string\n  }\n  class Bike{\n  -id : int\n  -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-885a6e1e01afadc9	117440	random
+3a3767b4b85e2c0c	117371	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram testing the `direction RL` statement\n  (right-to-left layout) with a Student class aggregating IdCard and Bike\n  via labeled composition arrows with cardinalities; one of four sibling\n  fixtures (TB/BT/RL/LR) that repeat the same diagram for each direction\n  value.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  direction RL\n  class Student {\n  -idCard : IdCard\n  }\n  class IdCard{\n  -id : int\n  -name : string\n  }\n  class Bike{\n  -id : int\n  -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-5967dd4ff5d255e7	117349	random
+c9918635b34fa6ef	117423	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram testing the `direction LR` statement\n  (left-to-right layout) with a Student class aggregating IdCard and Bike\n  via labeled composition arrows with cardinalities; one of four sibling\n  fixtures (TB/BT/RL/LR) that repeat the same diagram for each direction\n  value.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  direction LR\n  class Student {\n  -idCard : IdCard\n  }\n  class IdCard{\n  -id : int\n  -name : string\n  }\n  class Bike{\n  -id : int\n  -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-5955581b3be451e5	117368	random
+0bc60f624cba8a65	117509	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram testing both note forms: a freestanding\n  `note "..."` not attached to any class, and a `note for Class10 "..."`\n  attached to a specific class that has one attribute and one method.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  note "I love this diagram!\n  Do you love it?"\n  class Class10 {\n    int id\n  size()\n  }\n  note for Class10 "Cool class\n  I said it's very cool class!"\n
-ab9117e75c03eae7	91457	random
+48a48b512c46c4c9	91415	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram testing the abstract-method marker (`*` suffix,\n  e.g. `someMethod()*`), rendered with htmlLabels disabled; the "hd-5"\n  sibling repeats this with htmlLabels enabled.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n  look: handDrawn\n---\nclassDiagram\n  Class01 <|-- AveryLongClass : Cool\n  Class01 : someMethod()*\n
-91d847f5353a043d	72326	random
+ceb9f7ab737e62e2	72319	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram testing the abstract-method marker (`*` suffix,\n  e.g. `someMethod()*`), rendered with htmlLabels enabled; the "hd-5-1"\n  sibling repeats this with htmlLabels disabled.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  Class01 <|-- AveryLongClass : Cool\n  Class01 : someMethod()*\n
-be1c774ca2267bec	73618	random
+9dd2fbc3ece7a2a4	73595	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram testing the static-method marker (`$` suffix,\n  e.g. `someMethod()$`), rendered with htmlLabels disabled; the "hd-6"\n  sibling repeats this with htmlLabels enabled.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n  look: handDrawn\n---\nclassDiagram\n  Class01 <|-- AveryLongClass : Cool\n  Class01 : someMethod()$\n
-c0026439a4947218	72319	random
+67da83cd249f4dd1	72343	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram testing the static-method marker (`$` suffix,\n  e.g. `someMethod()$`), rendered with htmlLabels enabled; the "hd-6-1"\n  sibling repeats this with htmlLabels disabled.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  Class01 <|-- AveryLongClass : Cool\n  Class01 : someMethod()$\n
-0664058fb1991b0c	73684	random
+8744aa34c52d9142	73634	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram testing generic type parameter syntax (`~T~`)\n  on a class declared without a body (`class Class01~T~`) alongside one\n  declared with a body and stereotype, rendered with htmlLabels disabled;\n  the "hd-7" sibling repeats this with htmlLabels enabled.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n  look: handDrawn\n---\nclassDiagram\n  class Class01~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n
-0c64e9875a83a87d	117779	random
+c25ee1b5c0cb46fb	117773	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram testing generic type parameter syntax (`~T~`)\n  on a class declared without a body (`class Class01~T~`) alongside one\n  declared with a body and stereotype, rendered with htmlLabels enabled;\n  the "hd-7-1" sibling repeats this with htmlLabels disabled.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class Class01~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n
-65f2dba8d1d5bdc8	121609	random
+87b06a81fcd1c823	121616	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram testing the `link Class01 "google.com" "A\n  Tooltip"` interaction directive that makes a class clickable to an\n  external URL, alongside generic type parameters and inheritance/\n  composition relationships.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  Class01~T~ <|-- AveryLongClass : Cool\n  Class03~T~ *-- Class04~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n  link Class01 "google.com" "A Tooltip"\n
-f1546be92fd10368	198143	random
+3842d937d80f474a	198254	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram testing a namespace block containing two classes\n  (C1, C2) with a relationship between them, plus two classes (C3, C4)\n  declared outside any namespace to verify namespaced and global-scope\n  classes coexist.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  namespace Namespace1 {\n  class C1\n  class C2\n  }\n  C1 --> C2\n  class C3\n  class C4\n
-c55576f80bf769d5	120957	random
+d6839fd195135be4	120740	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram combining a bracket text label with a class body\n  that contains both an interface stereotype annotation and a member\n  (+member1), plus a relationship to an undeclared class C2; the sibling\n  "text-label" fixture omits the body.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class C1["Class 1 with text label"] {\n  &lt;&lt;interface&gt;&gt;\n  +member1\n  }\n  C1 -->  C2\n
-953e2869bcdbd243	69071	random
+d690c7af967abdaa	69090	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram with a class given a bracket text label but no\n  member body, related to an undeclared class C2; simpler counterpart of\n  the sibling fixture that also adds a stereotype annotation and members.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class C1["Class 1 with text label"]\n  C1 -->  C2\n
-48ce3640c484f1de	61532	random
+f6ff808398f7feda	61473	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram testing a namespace given a custom display label\n  via bracket syntax (`namespace Auth["Authentication Service"]`),\n  containing two classes with a relationship between them.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  namespace Auth["Authentication Service"] {\n  class UserService {\n    +login()\n    +logout()\n  }\n  class TokenManager {\n    +generate()\n  }\n  }\n  UserService --> TokenManager : uses\n
-a75019ad07c6754d	145889	random
+36ac4d45e48e1e27	145796	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram testing a self-referential relationship (a\n  class linked to itself) with a labeled association and multiplicity\n  annotations on both ends (`"1" --> "0..1"`).\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class SelfReferential{\n  +int id\n  +int self_referential_id\n  +SelfReferential referenced\n  }\n  SelfReferential "1" --> "0..1" SelfReferential : referenced\n
-3f0b162f16732bb0	64945	random
+ac87e953efc7b08d	64931	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram declaring two `classDef` style definitions\n  (pink, bold) without applying either to any class, verifying classDef\n  declarations alone don't error even when unused.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class Class10\n  classDef pink fill:#f9f\n  classDef bold stroke:#333,stroke-width:6px,color:#fff\n
-607638c4ea2bf34d	33575	random
+b819b14b93ea36c9	33562	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram applying two classDef styles to the same class\n  simultaneously — one via the inline `:::pink` shorthand and one via a\n  `cssClass "Class10" bold` statement — rendered with htmlLabels disabled;\n  the sibling without the "-without-htmllabels" suffix repeats this with\n  htmlLabels enabled.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n  look: handDrawn\n---\nclassDiagram\n  class Class10:::pink\n  cssClass "Class10" bold\n  classDef pink fill:#f9f\n  classDef bold stroke:#333,stroke-width:6px,color:#fff\n
-cdcd401108213135	34303	random
+acf6c47c082d9475	34319	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram applying two classDef styles to the same class\n  simultaneously — one via the inline `:::pink` shorthand and one via a\n  `cssClass "Class10" bold` statement — rendered with htmlLabels enabled;\n  the "-without-htmllabels" sibling repeats this with htmlLabels disabled.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class Class10:::pink\n  cssClass "Class10" bold\n  classDef pink fill:#f9f\n  classDef bold stroke:#333,stroke-width:6px,color:#fff\n
-5fc5e9063cc64666	34190	random
+7e1ccc75d8b20655	34160	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram testing markdown-style emphasis syntax\n  (single/double underscore and asterisk markers for italic/bold) embedded\n  in attribute and method text, rendered with htmlLabels disabled; the\n  sibling without the "-without-htmllabels" suffix repeats this with\n  htmlLabels enabled.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n  look: handDrawn\n---\nclassDiagram\n  class Class10 {\n  +attribute *italic**\n  ~attribute **bold***\n  _italicmethod_()\n  __boldmethod__()\n  _+_swim_()a_\n  __+quack() test__\n  }\n
-8c8b375b397735b9	55789	random
+265982b4c674b4bf	55776	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram testing markdown-style emphasis syntax\n  (single/double underscore and asterisk markers for italic/bold) embedded\n  in attribute and method text, rendered with htmlLabels enabled; the\n  "-without-htmllabels" sibling repeats this with htmlLabels disabled.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class Class10 {\n  +attribute *italic**\n  ~attribute **bold***\n  _italicmethod_()\n  __boldmethod__()\n  _+_swim_()a_\n  __+quack() test__\n  }\n
-c3c51dbd9940f7af	57623	random
+7257f80ddefa7225	57624	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram with a class (Duck) that declares only methods\n  (swim, quack) and no attributes, verifying the members box renders\n  correctly when one member kind is absent; the "no-methods-only-\n  attributes" sibling tests the opposite case.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class Duck {\n  +swim()\n  +quack()\n  }\n
-02a9c9a5a48197c7	42490	random
+2cee92664f61e6fd	42511	random
 >>> ---\ndescription: >-\n  Class diagram testing the `class.hideEmptyMembersBox` config option set\n  to true on an otherwise-empty class, verifying the members box is\n  omitted entirely rather than rendered empty, under the hand-drawn look.\nconfig:\n  logLevel: 1\n  class:\n    htmlLabels: true\n    hideEmptyMembersBox: true\n  look: handDrawn\n---\nclassDiagram\n  class Class10\n
-6e4046d7998258e6	28991	random
+39c59de4a53f49ca	28987	random
 >>> ---\ndescription: >-\n  Minimal hand-drawn class diagram with a single class that has no\n  members, using default config so the (empty) members box is still\n  rendered — contrasts with the "hideemptymembersbox" sibling where that\n  box is suppressed.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class Class10\n
-835fe03d29398423	33609	random
+74e088c808782aaa	33578	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram with a class (Duck) that declares only\n  attributes (beakColor, age, weight) and no methods, the attribute\n  counterpart to the "no-attributes-only-methods" sibling.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class Duck {\n  +String beakColor\n  +int age\n  +float weight\n  }\n
-5b57d37c28af8ffa	50915	random
+17988765151ce558	50952	random
 >>> ---\ndescription: >-\n  Hand-drawn class diagram applying a direct `style` statement (fill,\n  stroke, stroke-width) to a single class, rendered with htmlLabels\n  disabled.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n  look: handDrawn\n---\nclassDiagram\n  class Class10\n  style Class10 fill:#f9f,stroke:#333,stroke-width:4px\n
-10b7aff1947613f5	34049	random
+326c1f8bcf843718	34027	random
 >>> ---\ndescription: >-\n  Hand-drawn look classDiagram with a single class styled via a `style` statement (fill,\n  stroke, stroke-width, no color) and htmlLabels enabled.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class Class10\n  style Class10 fill:#f9f,stroke:#333,stroke-width:4px\n
-25347fddd2a3b378	34024	random
+a90c862ab27c19fc	34016	random
 >>> ---\ndescription: >-\n  Hand-drawn look classDiagram with a single class styled via a `style` statement (fill,\n  stroke, stroke-width, color) with htmlLabels disabled, verifying the handdrawn look\n  renders correctly without HTML labels.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n  look: handDrawn\n---\nclassDiagram\n  class Class10\n  style Class10 fill:#f9f,stroke:#333,stroke-width:4px,color:white\n
-eb7dbb1184ebfc47	34259	random
+212db2bae48b7c30	34255	random
 >>> ---\ndescription: >-\n  Hand-drawn look classDiagram with a single class styled via a `style` statement including\n  fill, stroke, stroke-width and color, with htmlLabels enabled.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class Class10\n  style Class10 fill:#f9f,stroke:#333,stroke-width:4px,color:white\n
-a7ad5d3bb3f2b9a2	34127	random
+aa75c9d1a35b2ad7	34108	random
 >>> ---\ndescription: >-\n  Minimal hand-drawn look classDiagram with a single unstyled class, htmlLabels enabled.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class Class10\n
-ec8ec2eef06b352b	33584	random
+834f9bfbb0c1b229	33559	random
 >>> ---\ndescription: >-\n  Hand-drawn look classDiagram exercising class text labels containing commas, brackets,\n  numbers, punctuation, and non-ASCII characters (Città) to verify label text escaping and\n  rendering.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class C1["OneWord"]\n  class C2["With, Comma"]\n  class C3["With (Brackets)"]\n  class C4["With [Brackets]"]\n  class C5["With {Brackets}"]\n  class C7["With 1 number"]\n  class C8["With . period..."]\n  class C9["With - dash"]\n  class C10["With _ underscore"]\n  class C11["With ' single quote"]\n  class C12["With ~!@#$%^&*()_+=-/?"]\n  class C13["With Città foreign language"]\n
-3b032c93a13ed6df	339483	random
+56b88b304be049d8	339598	random
 >>> ---\ndescription: >-\n  Hand-drawn look classDiagram where a class (Duck) is first referenced via a relationship,\n  then given a text label through a later `class` declaration, verifying the label applies\n  retroactively.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  Animal <|-- Duck\n  class Duck["Duck with text label"]\n
-8558f4475419b463	63070	random
+b6b38815ccd101c8	63065	random
 >>> ---\ndescription: >-\n  Hand-drawn look classDiagram with hierarchicalNamespaces disabled, rendering dot-notation\n  nested namespaces (Company.Engineering.Backend/Frontend) in compact/flat form rather than\n  as nested containers, with cross-namespace relationships.\nconfig:\n  class:\n    hierarchicalNamespaces: false\n---\nclassDiagram\n  namespace Company.Engineering.Backend {\n  class Developer {\n    +writeCode()\n  }\n  }\n  namespace Company.Engineering.Frontend {\n  class Designer {\n    +createMockup()\n  }\n  }\n  namespace Company {\n  class CEO {\n    +makeDecisions()\n  }\n  }\n  CEO --> Developer : oversees\n  CEO --> Designer : oversees\n
-6e8184dfa650d222	25245	random
+1cc8c10a8acbd68a	25241	random
 >>> ---\ndescription: >-\n  Hand-drawn look classDiagram with three classes sharing the identical text label ('Class\n  with text label') linked by both solid and dotted relationships, verifying duplicate\n  labels don't collide.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class C1["Class with text label"]\n  class C2["Class with text label"]\n  class C3["Class with text label"]\n  C1 --> C2\n  C3 ..> C2\n
-f803e7c7deedb829	107083	random
+e71af9b93a390912	107082	random
 >>> ---\ndescription: >-\n  Hand-drawn look classDiagram using dot-notation namespace names\n  (Company.Engineering.Backend/Frontend/Engineering) to express a nested namespace\n  hierarchy, with a class in the parent namespace relating to classes in the child\n  namespaces.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  namespace Company.Engineering.Backend {\n  class Developer {\n    +writeCode()\n  }\n  }\n  namespace Company.Engineering.Frontend {\n  class Designer {\n    +createMockup()\n  }\n  }\n  namespace Company.Engineering {\n  class TechLead {\n    +planSprint()\n  }\n  }\n  TechLead --> Developer : leads\n  TechLead --> Designer : leads\n
-4421a4e5a7acb6ff	440695	random
+8431a17e3ca9facc	440946	random
 >>> ---\ndescription: >-\n  Hand-drawn look classDiagram with namespaces nested via actual brace syntax (namespace\n  Platform containing namespace Auth and namespace Data) rather than dot notation, plus a\n  class relating into each nested namespace.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  namespace Platform {\n  namespace Auth {\n    class UserService {\n      +login()\n      +logout()\n    }\n  }\n  namespace Data {\n    class Repository {\n      +find()\n      +save()\n    }\n  }\n  class Gateway {\n    +route()\n  }\n  }\n  Gateway --> UserService : delegates\n  Gateway --> Repository : delegates\n
-607327cfeb8c1427	301975	random
+2e6ebb8c110dbcbe	300968	random
 >>> ---\ndescription: >-\n  Hand-drawn look classDiagram with two classes each given a custom text label (one\n  containing special characters @?) connected by a solid relationship.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class C1["Class 1 with text label"]\n  class C2["Class 2 with chars @?"]\n  C1 -->  C2\n
-60b563b06857b2fa	76438	random
+51be19cfcafba2ef	76449	random
 >>> ---\ndescription: >-\n  Hand-drawn look classDiagram with a single class styled via a `style` statement (fill,\n  stroke, stroke-width, color) with htmlLabels disabled.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n  look: handDrawn\n---\nclassDiagram\n  class Class10\n  style Class10 fill:#f9f,stroke:#333,stroke-width:4px,color:white\n
-e8b98f04411306ef	34283	random
+5f1566871b7a09f7	34278	random
 >>> ---\ndescription: >-\n  Hand-drawn look classDiagram with a single class styled via a `style` statement including\n  fill, stroke, stroke-width and color, with htmlLabels enabled.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class Class10\n  style Class10 fill:#f9f,stroke:#333,stroke-width:4px,color:white\n
-6d44c87ca2d65fc3	34152	random
+0dfc2f7c0d6ea833	34112	random
 >>> ---\ndescription: >-\n  Minimal hand-drawn look classDiagram with a single unstyled class, htmlLabels enabled.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  class Class10\n
-228edac2898a8459	33557	random
+36c1e21e4ec48c2f	33567	random
 >>> ---\ndescription: >-\n  Simple classDiagram with a single class (Person) whose attribute list exercises all four\n  visibility modifiers (public, private, protected, package/default) across different\n  attribute types.\n---\nclassDiagram\n  class Person {\n  +String name\n  -Int id\n  #double age\n  +Text demographicProfile\n  }\n
-22e6143b4fe152ec	16840	random
+cc1e3d6d1ea83a46	16843	random
 >>> ---\ndescription: >-\n  classDiagram-v2 with a generic class (GenericClass~T~) declared inside a namespace,\n  verifying generic type parameter syntax renders correctly within a namespace container.\n---\nclassDiagram-v2\nnamespace Company.Project.Module {\n  class GenericClass~T~ {\n    +addItem(item: T)\n    +getItem() T\n  }\n}\n
-bd816a867a0b9a13	17406	random
+54da66210666dc3d	17406	random
 >>> ---\ndescription: >-\n  classDiagram-v2 with three classes (User, Admin, Report) declared together inside a single\n  namespace block, with relationships between them declared afterward, outside the namespace\n  block.\n---\nclassDiagram-v2\nnamespace Company.Project.Module {\n  class User {\n    +login(username: String, password: String)\n    +logout()\n  }\n  class Admin {\n    +addUser(user: User)\n    +removeUser(user: User)\n    +generateReport()\n  }\n  class Report {\n    +generatePDF(reportData: List)\n    +generateCSV(reportData: List)\n  }\n}\nAdmin --> User : manages\nAdmin --> Report : generates\n
-e55d8d5846e531fd	26672	random
+7b56071fa9d5bdfe	26665	random
 >>> ---\ndescription: >-\n  classDiagram-v2 with two separate dot-notation namespace blocks at different nesting\n  depths (Module and Module.SubModule) each containing one class, connected by a\n  relationship that crosses the namespace boundary.\n---\nclassDiagram-v2\nnamespace Company.Project.Module.SubModule {\n  class Report {\n    +generatePDF(data: List)\n    +generateCSV(data: List)\n  }\n}\nnamespace Company.Project.Module {\n  class Admin {\n    +generateReport()\n  }\n}\nAdmin --> Report : generates\n
-dc3d84f8f8bc9d60	21529	random
+e116a033a329b5ee	21519	random
 >>> ---\ndescription: >-\n  classDiagram-v2 with a namespace given a custom display label (namespace\n  Auth["Authentication Service"]) distinct from its identifier, containing two classes\n  related by a labeled dependency.\n---\nclassDiagram-v2\n  namespace Auth["Authentication Service"] {\n  class UserService {\n    +login()\n    +logout()\n  }\n  class TokenManager {\n    +generate()\n  }\n  }\n  UserService --> TokenManager : uses\n
-dd0bd8f6e22a4a16	20364	random
+441ebe0501220f0b	20365	random
 >>> ---\ndescription: >-\n  classDiagram with hierarchicalNamespaces disabled, rendering dot-notation nested\n  namespaces (Company.Engineering.Backend/Frontend) in compact/flat form rather than as\n  nested containers, with cross-namespace relationships.\nconfig:\n  class:\n    hierarchicalNamespaces: false\n---\nclassDiagram\n  namespace Company.Engineering.Backend {\n  class Developer {\n    +writeCode()\n  }\n  }\n  namespace Company.Engineering.Frontend {\n  class Designer {\n    +createMockup()\n  }\n  }\n  namespace Company {\n  class CEO {\n    +makeDecisions()\n  }\n  }\n  CEO --> Developer : oversees\n  CEO --> Designer : oversees\n
-60480964099bf090	25239	random
+53f32dd40dcce34c	25229	random
 >>> ---\ndescription: >-\n  classDiagram-v2 using dot-notation namespace names to express a nested namespace\n  hierarchy, with a class in the parent namespace relating to classes in the child\n  namespaces.\n---\nclassDiagram-v2\n  namespace Company.Engineering.Backend {\n  class Developer {\n    +writeCode()\n  }\n  }\n  namespace Company.Engineering.Frontend {\n  class Designer {\n    +createMockup()\n  }\n  }\n  namespace Company.Engineering {\n  class TechLead {\n    +planSprint()\n  }\n  }\n  TechLead --> Developer : leads\n  TechLead --> Designer : leads\n
-70af42e5aefc2c60	25567	random
+5f95af83a352db8c	25561	random
 >>> ---\ndescription: >-\n  classDiagram-v2 with namespaces nested via brace syntax (namespace Platform containing\n  namespace Auth and namespace Data) rather than dot notation, plus a class relating into\n  each nested namespace.\n---\nclassDiagram-v2\n  namespace Platform {\n  namespace Auth {\n    class UserService {\n      +login()\n      +logout()\n    }\n  }\n  namespace Data {\n    class Repository {\n      +find()\n      +save()\n    }\n  }\n  class Gateway {\n    +route()\n  }\n  }\n  Gateway --> UserService : delegates\n  Gateway --> Repository : delegates\n
-85191f27082a4bac	25890	random
+67fa34f3b8de05fe	25881	random
 >>> ---\ndescription: >-\n  classDiagram with two classes (C1, C2) declared and related inside a namespace block, plus\n  two additional classes (C3, C4) declared separately outside any namespace.\n---\nclassDiagram\n  namespace Namespace1 {\n  class C1\n  class C2\n  }\n  C1 --> C2\n  class C3\n  class C4\n
-bbfe9e9294dfcbbb	23618	random
+61497585cd122c60	23647	random
 >>> ---\ndescription: >-\n  classDiagram testing free-standing and class-attached notes both outside and inside a\n  namespace block, verifying note placement works correctly in both scopes.\n---\nclassDiagram\n  note "This is a outer note"\n  note for C1 "This is a outer note for C1"\n  namespace Namespace1 {\n  note "This is a inner note"\n  note for C1 "This is a inner note for C1"\n  class C1\n  }\n
-5d5b316d7f026c23	24186	random
+67193f413769d6ac	24196	random
 >>> ---\ndescription: >-\n  classDiagram covering an empty class body declared with explicit empty braces on a generic\n  class (FooBase~T~ {}), alongside a normally-populated class, connected by an inheritance\n  relationship.\n---\nclassDiagram\n  class FooBase~T~ {}\n  class Bar {\n  +Zip\n  +Zap()\n  }\n  FooBase <|-- Ba\n
-e26f2a8bc526de06	21542	random
+abe5bd9211cd5201	21538	random
 >>> ---\ndescription: >-\n  classDiagram with backtick-quoted namespace and class identifiers containing special\n  characters (`A::B`, `IPC::Sender`), verifying backtick-escaped names parse correctly in\n  both namespace and relationship contexts.\n---\nclassDiagram\n  namespace `A::B` {\n  class `IPC::Sender`\n  }\n  RenderProcessHost --|> `IPC::Sender`\n
-32cebbd8f8ae84ac	18771	random
+9a7b6a8b7cee505e	18763	random
 >>> ---\ndescription: >-\n  classDiagram with class text labels (square-bracket string syntax) containing embedded\n  newlines, on one class with brace-declared members and another class with colon-syntax\n  method declarations, verifying multi-line label text renders correctly in both member\n  styles.\n---\nclassDiagram\n  class A["This has\n  a newline!"] {\n  +String boop\n  -Int beep\n  #double bop\n  }\n\n  class B["This title also has\n  a newline"]\n  B : +with(more)\n  B : -methods()\n
-70be71636354d3aa	19709	random
+6d937c334ed7fc4b	19705	random
 >>> ---\ndescription: >-\n  classDiagram with a backtick-quoted class name containing multiple embedded newlines,\n  declared inside a namespace block with member attributes and methods, verifying multi-line\n  titles render correctly inside namespaces.\n---\nclassDiagram\n  namespace testingNamespace {\n  class `This\n  Title\n  Has\n  Many\n  Newlines` {\n    +String Also\n    -String Many\n    #int Members\n    +And()\n    -Many()\n    #Methods()\n  }\n  }\n
-c319dbd038e30f0a	18076	random
+0e3a695a35fc8378	18074	random
 >>> ---\ndescription: >-\n  classDiagram with a class given a custom text label, an interface annotation\n  (interface), and a member, connected by a relationship to an implicitly-declared\n  class.\n---\nclassDiagram\n  class C1["Class 1 with text label"] {\n  &lt;&lt;interface&gt;&gt;\n  +member1\n  }\n  C1 -->  C2\n
-a31bc7725bdf3449	18959	random
+71eb542c2050006a	18961	random
 >>> ---\ndescription: >-\n  Minimal classDiagram with a single class given a custom text label, connected by a\n  relationship to an implicitly-declared class.\n---\nclassDiagram\n  class C1["Class 1 with text label"]\n  C1 -->  C2\n
-f080972ebe3f31f8	18039	random
+e2b8f98b87710dfb	18029	random
 >>> ---\ndescription: >-\n  classDiagram with a namespace given a custom display label (namespace Auth["Authentication\n  Service"]) distinct from its identifier, containing two classes related by a labeled\n  dependency.\n---\nclassDiagram\n  namespace Auth["Authentication Service"] {\n  class UserService {\n    +login()\n    +logout()\n  }\n  class TokenManager {\n    +generate()\n  }\n  }\n  UserService --> TokenManager : uses\n
-b7652ddde1b6584f	20366	random
+a8c964ac3e0c717a	20350	random
 >>> ---\ndescription: >-\n  Regression test (issue 7560) for a classDiagram where a class has a self-referential\n  relationship carrying multiplicity labels on both ends ("1" --> "0..1"), verifying self-\n  loops with multiplicities render without breaking.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  class SelfReferential{\n  +int id\n  +int self_referential_id\n  +SelfReferential referenced\n  }\n  SelfReferential "1" --> "0..1" SelfReferential : referenced\n
-4362afa755c07386	18303	random
+1799f1cce40951b3	18303	random
 >>> ---\ndescription: >-\n  classDiagram declaring two classDef style classes (pink, bold) that are never applied to\n  any class, verifying unused classDef declarations parse without error.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  class Class10\n  classDef pink fill:#f9f\n  classDef bold stroke:#333,stroke-width:6px,color:#fff\n
-69c6cb344188b975	15298	random
+956639b1eea7adf2	15288	random
 >>> ---\ndescription: >-\n  classDiagram with htmlLabels disabled, applying two classDef styles to the same class -\n  pink via the `:::` shorthand and bold via a separate `cssClass` statement - verifying both\n  styling paths combine correctly without HTML labels.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n---\nclassDiagram\n  class Class10:::pink\n  cssClass "Class10" bold\n  classDef pink fill:#f9f\n  classDef bold stroke:#333,stroke-width:6px,color:#fff\n
-818ef1aa0944ce57	17073	random
+174829e18bbe37ea	17068	random
 >>> ---\ndescription: >-\n  classDiagram applying two classDef styles to the same class - pink via the `:::` shorthand\n  and bold via a separate `cssClass` statement - with htmlLabels enabled, verifying both\n  styling paths combine correctly.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  class Class10:::pink\n  cssClass "Class10" bold\n  classDef pink fill:#f9f\n  classDef bold stroke:#333,stroke-width:6px,color:#fff\n
-81d17e4bb36e4eb5	15918	random
+24fade3f8990c5b2	15923	random
 >>> ---\ndescription: >-\n  classDiagram with htmlLabels disabled, exercising markdown-style emphasis markup\n  (single/double asterisks and underscores for italic/bold) inside class attribute and\n  method text.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n---\nclassDiagram\n  class Class10 {\n  +attribute *italic**\n  ~attribute **bold***\n  _italicmethod_()\n  __boldmethod__()\n  _+_swim_()a_\n  __+quack() test__\n  }\n
-6de4f4eaaa99c05c	18449	random
+2694790d3752be66	18448	random
 >>> ---\ndescription: >-\n  classDiagram exercising markdown-style emphasis markup (single/double asterisks and\n  underscores for italic/bold) inside class attribute and method text, with htmlLabels\n  enabled.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  class Class10 {\n  +attribute *italic**\n  ~attribute **bold***\n  _italicmethod_()\n  __boldmethod__()\n  _+_swim_()a_\n  __+quack() test__\n  }\n
-df631c32b59b5b15	17622	random
+158cefebeb9c7b44	17624	random
 >>> ---\ndescription: >-\n  classDiagram with a single class (Duck) that declares only methods and no attributes,\n  verifying the members box renders correctly when the attribute section is empty.\n---\nclassDiagram\n  class Duck {\n  +swim()\n  +quack()\n  }\n
-524dc8db220fce78	16130	random
+f74201a96c5b4ce1	16138	random
 >>> ---\ndescription: >-\n  classDiagram with a single class that has no members declared, htmlLabels enabled via a\n  top-level config key, verifying an empty members box renders correctly (compare to the\n  '-no-members' sibling, which disables htmlLabels via the flowchart config key and uses\n  classDiagram-v2).\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  class Class10\n
-e98b36283521ea79	15285	random
+a1b73ec856a7f42b	15288	random
 >>> ---\ndescription: >-\n  classDiagram with a single class that has no members, with hideEmptyMembersBox enabled in\n  the class config so the empty members box is omitted entirely rather than rendered empty.\nconfig:\n  logLevel: 1\n  class:\n    htmlLabels: true\n    hideEmptyMembersBox: true\n---\nclassDiagram\n  class Class10\n
-26589bcaf7d6ec89	14569	random
+3e2443f57a49ecde	14569	random
 >>> ---\ndescription: >-\n  classDiagram-v2 with a single class that has no members, with htmlLabels disabled via the\n  flowchart config key, verifying an empty members box renders correctly.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nclassDiagram-v2\n  class Class10\n
-f2357915c4b7ec44	15286	random
+4566eb843a9413bb	15291	random
 >>> ---\ndescription: >-\n  classDiagram with a single class (Duck) that declares only attributes and no methods,\n  verifying the members box renders correctly when the methods section is empty.\n---\nclassDiagram\n  class Duck {\n  +String beakColor\n  +int age\n  +float weight\n  }\n
-3a2320b82f3645ae	16405	random
+ea6e00e538684396	16404	random
 >>> ---\ndescription: >-\n  classDiagram with a single class styled via a `style` statement (fill, stroke, stroke-\n  width, no color) and htmlLabels enabled via a top-level config key.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  class Class10\n  style Class10 fill:#f9f,stroke:#333,stroke-width:4px\n
-7cbcd285c3aa98ce	15760	random
+a545fdcb2b5c36be	15769	random
 >>> ---\ndescription: >-\n  classDiagram with a single class styled via a `style` statement (fill, stroke, stroke-\n  width, no color) with htmlLabels disabled via a top-level config key.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n---\nclassDiagram\n  class Class10\n  style Class10 fill:#f9f,stroke:#333,stroke-width:4px\n
-ce4162894aa1ee15	16778	random
+a134626412287279	16774	random
 >>> ---\ndescription: >-\n  classDiagram-v2 with a single class styled via a `style` statement (fill, stroke, stroke-\n  width, no color), with htmlLabels disabled via the flowchart config key rather than a top-\n  level key.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nclassDiagram-v2\n  class Class10\n  style Class10 fill:#f9f,stroke:#333,stroke-width:4px\n
-62359059835d0ad0	16109	random
+18fb5c255fbf804b	16106	random
 >>> ---\ndescription: >-\n  classDiagram with a backtick-quoted class name spanning many embedded newlines, containing\n  attributes and methods across all visibility modifiers, verifying multi-line class titles\n  render correctly.\n---\nclassDiagram\n  class `This\n  Title\n  Has\n  Many\n  Newlines` {\n  +String Also\n  -String Many\n  #int Members\n  +And()\n  -Many()\n  #Methods()\n  }\n
-4904e72396fd0503	17633	random
+deca0e13b5c63227	17628	random
 >>> ---\ndescription: >-\n  classDiagram with an inheritance relationship where the child class name is a backtick-\n  quoted identifier containing an embedded newline (split across 'Du' / 'ck'), with both\n  parent and child classes carrying members.\n---\nclassDiagram\n  Animal <|-- `Du\n  ck`\n  Animal : +int age\n  Animal : +String gender\n  Animal: +isMammal()\n  Animal: +mate()\n  class `Du\n  ck` {\n  +String beakColor\n  +String featherColor\n  +swim()\n  +quack()\n  }\n
-94a9216096dc3e8f	21163	random
+742af3e24e684c3b	21171	random
 >>> ---\ndescription: >-\n  classDiagram exercising class text labels containing commas, brackets, numbers,\n  punctuation, and non-ASCII characters (Città) to verify label text escaping and rendering.\n---\nclassDiagram\n  class C1["OneWord"]\n  class C2["With, Comma"]\n  class C3["With (Brackets)"]\n  class C4["With [Brackets]"]\n  class C5["With {Brackets}"]\n  class C7["With 1 number"]\n  class C8["With . period..."]\n  class C9["With - dash"]\n  class C10["With _ underscore"]\n  class C11["With ' single quote"]\n  class C12["With ~!@#$%^&*()_+=-/?"]\n  class C13["With Città foreign language"]\n
-83d81f554c0b6709	42945	random
+a9b9313998582839	42954	random
 >>> ---\ndescription: >-\n  classDiagram where a class (Duck) is first referenced via a relationship, then given a\n  text label through a later `class` declaration, verifying the label applies retroactively.\n---\nclassDiagram\n  Animal <|-- Duck\n  class Duck["Duck with text label"]\n
-cedac735827bbf94	18274	random
+4a69b58a0a975bb6	18273	random
 >>> ---\ndescription: >-\n  classDiagram with hierarchicalNamespaces disabled, rendering dot-notation nested\n  namespaces (Company.Engineering.Backend/Frontend) in compact/flat form rather than as\n  nested containers, with cross-namespace relationships.\nconfig:\n  class:\n    hierarchicalNamespaces: false\n---\nclassDiagram\n  namespace Company.Engineering.Backend {\n  class Developer {\n    +writeCode()\n  }\n  }\n  namespace Company.Engineering.Frontend {\n  class Designer {\n    +createMockup()\n  }\n  }\n  namespace Company {\n  class CEO {\n    +makeDecisions()\n  }\n  }\n  CEO --> Developer : oversees\n  CEO --> Designer : oversees\n
-48e15460f7dabf71	25233	random
+25191ab17b2a9267	25250	random
 >>> ---\ndescription: >-\n  classDiagram with three classes sharing the identical text label ('Class with text label')\n  linked by both solid and dotted relationships, verifying duplicate labels don't collide.\n---\nclassDiagram\n  class C1["Class with text label"]\n  class C2["Class with text label"]\n  class C3["Class with text label"]\n  C1 --> C2\n  C3 ..> C2\n
-7b0d25d6f68bf48c	21894	random
+2f34d3e7baa8bcf2	21889	random
 >>> ---\ndescription: >-\n  classDiagram using dot-notation namespace names to express a nested namespace hierarchy,\n  with a class in the parent namespace relating to classes in the child namespaces.\n---\nclassDiagram\n  namespace Company.Engineering.Backend {\n  class Developer {\n    +writeCode()\n  }\n  }\n  namespace Company.Engineering.Frontend {\n  class Designer {\n    +createMockup()\n  }\n  }\n  namespace Company.Engineering {\n  class TechLead {\n    +planSprint()\n  }\n  }\n  TechLead --> Developer : leads\n  TechLead --> Designer : leads\n
-28bd95328e1d2881	25573	random
+aa72a146823f50b7	25572	random
 >>> ---\ndescription: >-\n  classDiagram with namespaces nested via brace syntax (namespace Platform containing\n  namespace Auth and namespace Data) rather than dot notation, plus a class relating into\n  each nested namespace.\n---\nclassDiagram\n  namespace Platform {\n  namespace Auth {\n    class UserService {\n      +login()\n      +logout()\n    }\n  }\n  namespace Data {\n    class Repository {\n      +find()\n      +save()\n    }\n  }\n  class Gateway {\n    +route()\n  }\n  }\n  Gateway --> UserService : delegates\n  Gateway --> Repository : delegates\n
-cdd1fba3a5809506	25877	random
+f3639e1acae4d80d	25877	random
 >>> ---\ndescription: >-\n  classDiagram with two classes each given a custom text label (one containing special\n  characters @?) connected by a solid relationship.\n---\nclassDiagram\n  class C1["Class 1 with text label"]\n  class C2["Class 2 with chars @?"]\n  C1 -->  C2\n
-7dfc9b4de7234d28	18145	random
+595cdaff79b948e3	18151	random
 >>> ---\ndescription: >-\n  Broad classDiagram-v2 smoke test covering inheritance, composition,\n  aggregation, dependency, link, and realization relationship arrows, an\n  interface stereotype, member visibility markers (+/-/#), and a\n  class body block with an entity-escaped stereotype (required so the\n  fixture survives the e2e harness's innerHTML round-trip). Rendered with\n  flowchart htmlLabels disabled.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nclassDiagram-v2\n  Class01 <|-- AveryLongClass : Cool\n \n  class Class01 {\n   &lt;&lt;interface&gt;&gt;\n  }\n\n  Class03 *-- Class04\n  Class05 o-- Class06\n  Class07 .. Class08\n  Class09 --> C2 : Where am i?\n  Class09 --* C3\n  Class09 --|> Class07\n  Class12 <|.. Class08\n  Class11 ..>Class12\n  Class07 : equals()\n  Class07 : Object[] elementData\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class01 : -int privateChimp\n  Class01 : +int publicGorilla\n  Class01 : #int protectedMarmoset\n  Class08 <--> C2: Cool label\n  class Class10 {\n  &lt;&lt;service&gt;&gt;\n  int id\n  test()\n  }\n
-b78d065fb7647c04	60313	random
+678d2efe002ad0d1	60308	random
 >>> ---\ndescription: >-\n  Verifies the `direction TB` statement in classDiagram: a Student class\n  aggregating IdCard and Bike via `--o` relations with cardinality labels.\n  This variant sets a top-level `htmlLabels: true` config key, unlike the\n  sibling "16b...tb.mmd" which scopes htmlLabels under `flowchart`.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  direction TB\n  class Student {\n  -idCard : IdCard\n  }\n  class IdCard{\n  -id : int\n  -name : string\n  }\n  class Bike{\n  -id : int\n  -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-20ab3ff0e205c5ef	26088	random
+3b7df17ff9ad4b40	26072	random
 >>> ---\ndescription: >-\n  Verifies the `direction TB` statement in classDiagram: a Student class\n  aggregating IdCard and Bike via `--o` relations with cardinality labels.\n  Uses `flowchart.htmlLabels: false`, unlike the sibling "16b...tb-2.mmd"\n  which sets a top-level `htmlLabels: true` key instead.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nclassDiagram\n  direction TB\n  class Student {\n  -idCard : IdCard\n  }\n  class IdCard{\n  -id : int\n  -name : string\n  }\n  class Bike{\n  -id : int\n  -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-e8a262b9885fd790	26472	random
+b26de9b157078f8d	26471	random
 >>> ---\ndescription: >-\n  Verifies the `direction RL` statement in classDiagram: a Student class\n  aggregating IdCard and Bike via `--o` relations with cardinality labels.\n  Sets a top-level `htmlLabels: true` config key (the "-2" suffix marks it\n  as an alternate-config variant of the base direction-RL test).\nconfig:\n  logLevel: 1\n  htmlLabels: true\n---\nclassDiagram\n  direction RL\n  class Student {\n  -idCard : IdCard\n  }\n  class IdCard{\n  -id : int\n  -name : string\n  }\n  class Bike{\n  -id : int\n  -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-492537bf70efcb02	26104	random
+2a77b451c2cadd30	26115	random
 >>> ---\ndescription: >-\n  classDiagram (v1 syntax) relationship smoke test where every relation\n  carries explicit cardinality labels on both ends (e.g. `"1" <|--|> "*"`,\n  `"1" o-- "many"`), across inheritance, composition, aggregation, link,\n  dependency, association, and bidirectional-association arrow types, plus\n  an inline interface stereotype and a class body block.\n---\nclassDiagram\n  Class01 "1" <|--|> "*" AveryLongClass : Cool\n   class Class01 {\n    &lt;&lt;interface&gt;&gt;\n  }\n  Class03 "1" *-- "*" Class04\n  Class05 "1" o-- "many" Class06\n  Class07 "1" .. "*" Class08\n  Class09 "1" --> "*" C2 : Where am i?\n  Class09 "*" --* "*" C3\n  Class09 "1" --|> "1" Class07\n  Class07  : equals()\n  Class07  : Object[] elementData\n  Class01  : size()\n  Class01  : int chimp\n  Class01  : int gorilla\n  Class08 "1" <--> "*" C2: Cool label\n  class Class10 {\n  &lt;&lt;service&gt;&gt;\n  int id\n  test()\n  }\n
-d3e5274f8c7ee860	59648	random
+675ba9c559999809	59654	random
 >>> ---\ndescription: >-\n  Renders an abstract method (`someMethod()*`, trailing asterisk) on a\n  class inheriting from another via `<|--`, with a top-level\n  `htmlLabels: false` config key to check the abstract-method marker\n  renders correctly without HTML labels.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n---\nclassDiagram\n  Class01 <|-- AveryLongClass : Cool\n  Class01 : someMethod()*\n
-fe09f36b3ff039e9	20232	random
+d0a45de7c1a72f9d	20249	random
 >>> ---\ndescription: >-\n  Renders a static method (`someMethod()$`, trailing dollar sign) on a\n  class inheriting from another via `<|--`, using classDiagram-v2 syntax\n  with `flowchart.htmlLabels: false`.\nconfig:\n  logLevel: 1\n  flowchart:\n    htmlLabels: false\n---\nclassDiagram-v2\n  Class01 <|-- AveryLongClass : Cool\n  Class01 : someMethod()$\n
-5e40d539f7930a60	19250	random
+aee745070f7f1eea	19249	random
 >>> ---\ndescription: >-\n  Broad classDiagram relationship smoke test (inheritance, composition,\n  aggregation, dependency, link, realization, an interface\n  stereotype, visibility markers, and a class body block) forced onto the\n  `dagre` layout engine with a top-level `htmlLabels: false` config key.\nconfig:\n  logLevel: 1\n  htmlLabels: false\n  layout: dagre\n---\nclassDiagram\n  Class01 <|-- AveryLongClass : Cool\n  class Class01 {\n    &lt;&lt;interface&gt;&gt;\n  }\n  Class03 *-- Class04\n  Class05 o-- Class06\n  Class07 .. Class08\n  Class09 --> C2 : Where am i?\n  Class09 --* C3\n  Class09 --|> Class07\n  Class12 <|.. Class08\n  Class11 ..>Class12\n  Class07 : equals()\n  Class07 : Object[] elementData\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class01 : -int privateChimp\n  Class01 : +int publicGorilla\n  Class01 : #int protectedMarmoset\n  Class08 <--> C2: Cool label\n  class Class10 {\n  &lt;&lt;service&gt;&gt;\n  int id\n  test()\n  }\n
-afc59f2e195a56a1	72635	random
+23906d479058e5d7	72665	random
 >>> ---\ndescription: >-\n  Broad classDiagram relationship smoke test (inheritance, composition,\n  aggregation, dependency, link, realization, an `&lt;&lt;interface&gt;&gt;`\n  stereotype, visibility markers, and a class body block) forced onto the\n  `dagre` layout engine with a top-level `htmlLabels: true` config key.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  layout: dagre\n---\nclassDiagram\n  Class01 <|-- AveryLongClass : Cool\n  class Class01 {\n    &lt;&lt;interface&gt;&gt;\n  }\n  Class03 *-- Class04\n  Class05 o-- Class06\n  Class07 .. Class08\n  Class09 --> C2 : Where am i?\n  Class09 --* C3\n  Class09 --|> Class07\n  Class12 <|.. Class08\n  Class11 ..>Class12\n  Class07 : equals()\n  Class07 : Object[] elementData\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class01 : -int privateChimp\n  Class01 : +int publicGorilla\n  Class01 : #int protectedMarmoset\n  Class08 <--> C2: Cool label\n  class Class10 {\n  &lt;&lt;service&gt;&gt;\n  int id\n  test()\n  }\n
-2e5d57b946b7bc5b	62337	random
+7d27a0132e1202af	62321	random
 >>> ---\ndescription: >-\n  Classes with generic type parameters (`Class01~T~`) linked by inheritance\n  and composition relations, plus a class body block with a\n  service stereotype, rendered with the `handDrawn` look.\nconfig:\n  logLevel: 1\n  htmlLabels: true\n  look: handDrawn\n---\nclassDiagram\n  Class01~T~ <|-- AveryLongClass : Cool\n  Class03~T~ *-- Class04~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n
-1477a79a3d83a376	198078	random
+e13ce8ed45c783b4	198056	random
+>>> ---\ndescription:\n  A class diagram under the layered layout, with relation markers, cardinality\n  labels at the edge ends, a relation label, a namespace, a note and a lollipop\n  interface.\nconfig:\n  layout: layered\n---\nclassDiagram\n  namespace Shop {\n    class Order {\n      +int id\n      +place()\n    }\n    class LineItem {\n      +int qty\n    }\n  }\n  class Customer {\n    +String name\n  }\n  class Payment {\n    +pay()\n  }\n  Customer "1" --> "*" Order : places\n  Order *-- "1..*" LineItem\n  Order o-- Payment\n  Payment <|.. CardPayment\n  CardPayment ..> Customer\n  Wallet ()-- Payment\n  note for Customer "Registered users only"\n
+06c65e21015b88be	36833	random
+>>> ---\ndescription: >-\n  A class with the same name as its namespace, and one named like an outer\n  namespace. Each namespace still draws as a box around its classes instead\n  of hanging the layout.\n---\nclassDiagram\n  namespace A {\n    class A\n    class B\n  }\n  namespace C {\n    namespace D {\n      class C\n    }\n  }\n  A --> B\n
+61db393e10cafd68	21670	random
 >>> ---\ndescription: >-\n  Class diagram covering\n  inheritance/composition/aggregation/association/link/dependency/realization\n  relationship types plus member annotations, with an accTitle/accDescr pair,\n  rendered under the "dark" theme via an in-body %%{init}%% directive.\n---\n%%{init: { 'logLevel': 0, 'theme': 'dark'} }%%\nclassDiagram\n  accTitle: This is a title\n  accDescr: This is a description\n\n  Animal "*" <|-- "1" Duck\n  Animal "1" <|-- "10" Fish\n  Animal <|-- Zebra\n  Animal : +int age\n  Animal : +String gender\n  Animal: +isMammal()\n  Animal: +mate()\n  class Duck{\n    +String beakColor\n    +swim()\n    +quack()\n  }\n  class Fish{\n    -int sizeInFeet\n    -canEat()\n  }\n  class Zebra{\n    +bool is_wild\n    +run()\n  }\nclassA <|-- classB\nclassC *-- classD\nclassE o-- classF\nclassG <-- classH\nclassI -- classJ\nclassK <.. classL\nclassM <|.. classN\nclassO .. classP\nclassA --|> classB : Inheritance\nclassC --* classD : Composition\nclassE --o classF : Aggregation\nclassG --> classH : Association\nclassI -- classJ : Link(Solid)\nclassK ..> classL : Dependency\nclassM ..|> classN : Realization\nclassO .. classP : Link(Dashed)\n
-0118899c8c6fa8ee	86355	random
+2a846a358db5541f	86328	random
 >>> ---\ndescription: >-\n  Class diagram covering\n  inheritance/composition/aggregation/association/link/dependency/realization\n  relationship types plus member annotations, with an accTitle/accDescr pair,\n  rendered under the "default" theme via an in-body %%{init}%% directive.\n---\n%%{init: { 'logLevel': 0, 'theme': 'default'} }%%\nclassDiagram\n  accTitle: This is a title\n  accDescr: This is a description\n\n  Animal "*" <|-- "1" Duck\n  Animal "1" <|-- "10" Fish\n  Animal <|-- Zebra\n  Animal : +int age\n  Animal : +String gender\n  Animal: +isMammal()\n  Animal: +mate()\n  class Duck{\n    +String beakColor\n    +swim()\n    +quack()\n  }\n  class Fish{\n    -int sizeInFeet\n    -canEat()\n  }\n  class Zebra{\n    +bool is_wild\n    +run()\n  }\nclassA <|-- classB\nclassC *-- classD\nclassE o-- classF\nclassG <-- classH\nclassI -- classJ\nclassK <.. classL\nclassM <|.. classN\nclassO .. classP\nclassA --|> classB : Inheritance\nclassC --* classD : Composition\nclassE --o classF : Aggregation\nclassG --> classH : Association\nclassI -- classJ : Link(Solid)\nclassK ..> classL : Dependency\nclassM ..|> classN : Realization\nclassO .. classP : Link(Dashed)\n
-7eb1dc192cd0caf0	86506	random
+eae03611278dcb95	86457	random
 >>> ---\ndescription: >-\n  Class diagram covering an explicit `direction TB` statement combined with\n  aggregation relationships, rendered under the "neo" look with the "neo-dark"\n  theme.\nconfig:\n  htmlLabels: true\n  look: neo\n  theme: neo-dark\n---\nclassDiagram\n  direction TB\n  class Student {\n    -idCard : IdCard\n  }\n  class IdCard{\n    -id : int\n    -name : string\n  }\n  class Bike{\n    -id : int\n    -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-33832c9249fb9d78	24551	random
+952f5981cae501f2	24548	random
 >>> ---\ndescription: >-\n  Class diagram covering an explicit `direction TB` statement combined with\n  aggregation relationships, rendered under the "neo" look with the "neo" theme.\nconfig:\n  htmlLabels: true\n  look: neo\n  theme: neo\n---\nclassDiagram\n  direction TB\n  class Student {\n    -idCard : IdCard\n  }\n  class IdCard{\n    -id : int\n    -name : string\n  }\n  class Bike{\n    -id : int\n    -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-ceee986b1f10f232	24180	random
+62dac3655c0eb1af	24178	random
 >>> ---\ndescription: >-\n  Class diagram covering an explicit `direction TB` statement combined with\n  aggregation relationships, rendered under the "neo" look with the\n  "redux-color" theme.\nconfig:\n  htmlLabels: true\n  look: neo\n  theme: redux-color\n---\nclassDiagram\n  direction TB\n  class Student {\n    -idCard : IdCard\n  }\n  class IdCard{\n    -id : int\n    -name : string\n  }\n  class Bike{\n    -id : int\n    -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-270158c28a349885	26097	random
+c15ceb9bed157994	26095	random
 >>> ---\ndescription: >-\n  Class diagram covering an explicit `direction TB` statement combined with\n  aggregation relationships, rendered under the "neo" look with the\n  "redux-dark-color" theme.\nconfig:\n  htmlLabels: true\n  look: neo\n  theme: redux-dark-color\n---\nclassDiagram\n  direction TB\n  class Student {\n    -idCard : IdCard\n  }\n  class IdCard{\n    -id : int\n    -name : string\n  }\n  class Bike{\n    -id : int\n    -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-b9574eced510c571	26303	random
+51fe98379291dbf1	26311	random
 >>> ---\ndescription: >-\n  Class diagram covering an explicit `direction TB` statement combined with\n  aggregation relationships, rendered under the "neo" look with the "redux-dark"\n  theme.\nconfig:\n  htmlLabels: true\n  look: neo\n  theme: redux-dark\n---\nclassDiagram\n  direction TB\n  class Student {\n    -idCard : IdCard\n  }\n  class IdCard{\n    -id : int\n    -name : string\n  }\n  class Bike{\n    -id : int\n    -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-55bed4a76d146576	24245	random
+1dd6b89b08b592ae	24250	random
 >>> ---\ndescription: >-\n  Class diagram covering an explicit `direction TB` statement combined with\n  aggregation relationships, rendered under the "neo" look with the "redux"\n  theme.\nconfig:\n  htmlLabels: true\n  look: neo\n  theme: redux\n---\nclassDiagram\n  direction TB\n  class Student {\n    -idCard : IdCard\n  }\n  class IdCard{\n    -id : int\n    -name : string\n  }\n  class Bike{\n    -id : int\n    -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
-72e46b3d97782c1e	23879	random
+7d42c8a51e10338f	23881	random
 >>> ---\ndescription: >-\n  Class diagram covering\n  inheritance/composition/aggregation/association/link/dependency/realization\n  relationship types plus member annotations, with an accTitle/accDescr pair,\n  rendered under the "forest" theme via an in-body %%{init}%% directive.\n---\n%%{init: { 'logLevel': 0, 'theme': 'forest'} }%%\nclassDiagram\n  accTitle: This is a title\n  accDescr: This is a description\n\n  Animal "*" <|-- "1" Duck\n  Animal "1" <|-- "10" Fish\n  Animal <|-- Zebra\n  Animal : +int age\n  Animal : +String gender\n  Animal: +isMammal()\n  Animal: +mate()\n  class Duck{\n    +String beakColor\n    +swim()\n    +quack()\n  }\n  class Fish{\n    -int sizeInFeet\n    -canEat()\n  }\n  class Zebra{\n    +bool is_wild\n    +run()\n  }\nclassA <|-- classB\nclassC *-- classD\nclassE o-- classF\nclassG <-- classH\nclassI -- classJ\nclassK <.. classL\nclassM <|.. classN\nclassO .. classP\nclassA --|> classB : Inheritance\nclassC --* classD : Composition\nclassE --o classF : Aggregation\nclassG --> classH : Association\nclassI -- classJ : Link(Solid)\nclassK ..> classL : Dependency\nclassM ..|> classN : Realization\nclassO .. classP : Link(Dashed)\n
-1b252b594357492b	86381	random
+679f2a332279e529	86426	random
 >>> ---\ndescription: >-\n  Class diagram covering generic type parameters (~T~) on class names, rendered\n  under the "neo" look with the "neo-dark" theme.\nconfig:\n  htmlLabels: true\n  look: neo\n  theme: neo-dark\n---\nclassDiagram\n  class Class01~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n
-8e97775b5c96964e	24212	random
+baab45a30a61385e	24211	random
 >>> ---\ndescription: >-\n  Class diagram covering generic type parameters (~T~) on class names, rendered\n  under the "neo" look with the "neo" theme.\nconfig:\n  htmlLabels: true\n  look: neo\n  theme: neo\n---\nclassDiagram\n  class Class01~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n
-abc7c668b3f80183	23851	random
+2a9a7c9243ce7d75	23828	random
 >>> ---\ndescription: >-\n  Class diagram covering generic type parameters (~T~) on class names, rendered\n  under the "neo" look with the "redux-color" theme.\nconfig:\n  htmlLabels: true\n  look: neo\n  theme: redux-color\n---\nclassDiagram\n  class Class01~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n
-49d5aeef7345cd44	25795	random
+3cb0e4fc618ab1f7	25793	random
 >>> ---\ndescription: >-\n  Class diagram covering generic type parameters (~T~) on class names, rendered\n  under the "neo" look with the "redux-dark-color" theme.\nconfig:\n  htmlLabels: true\n  look: neo\n  theme: redux-dark-color\n---\nclassDiagram\n  class Class01~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n
-d9334fac75db4d70	25999	random
+cea33c821e36d093	26013	random
 >>> ---\ndescription: >-\n  Class diagram covering generic type parameters (~T~) on class names, rendered\n  under the "neo" look with the "redux-dark" theme.\nconfig:\n  htmlLabels: true\n  look: neo\n  theme: redux-dark\n---\nclassDiagram\n  class Class01~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n
-182176c7f20df985	23927	random
+58ff12f5268f1ff8	23935	random
 >>> ---\ndescription: >-\n  Class diagram covering generic type parameters (~T~) on class names, rendered\n  under the "neo" look with the "redux" theme.\nconfig:\n  htmlLabels: true\n  look: neo\n  theme: redux\n---\nclassDiagram\n  class Class01~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n
-4e69bcd3d39d2203	23558	random
+c0e9a093d575c591	23561	random
 >>> ---\ndescription: >-\n  Class diagram covering\n  inheritance/composition/aggregation/association/link/dependency/realization\n  relationship types plus member annotations, with an accTitle/accDescr pair,\n  rendered under the "neutral" theme via an in-body %%{init}%% directive.\n---\n%%{init: { 'logLevel': 0, 'theme': 'neutral'} }%%\nclassDiagram\n  accTitle: This is a title\n  accDescr: This is a description\n\n  Animal "*" <|-- "1" Duck\n  Animal "1" <|-- "10" Fish\n  Animal <|-- Zebra\n  Animal : +int age\n  Animal : +String gender\n  Animal: +isMammal()\n  Animal: +mate()\n  class Duck{\n    +String beakColor\n    +swim()\n    +quack()\n  }\n  class Fish{\n    -int sizeInFeet\n    -canEat()\n  }\n  class Zebra{\n    +bool is_wild\n    +run()\n  }\nclassA <|-- classB\nclassC *-- classD\nclassE o-- classF\nclassG <-- classH\nclassI -- classJ\nclassK <.. classL\nclassM <|.. classN\nclassO .. classP\nclassA --|> classB : Inheritance\nclassC --* classD : Composition\nclassE --o classF : Aggregation\nclassG --> classH : Association\nclassI -- classJ : Link(Solid)\nclassK ..> classL : Dependency\nclassM ..|> classN : Realization\nclassO .. classP : Link(Dashed)\n
-8277fbefd20a8d17	86028	random
+0decd182c114a173	86033	random
