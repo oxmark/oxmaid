@@ -27,8 +27,14 @@ impl Hd {
         if fc.config.look.as_deref() != Some("handDrawn") {
             return None;
         }
+        Some(Hd::any_look(fc))
+    }
+
+    /// The same values whatever the look: the neo look draws a few shapes
+    /// with rough.js too.
+    pub(crate) fn any_look(fc: &Flowchart) -> Hd {
         let theme = crate::theme::Theme::resolve(&fc.config, "flowchart");
-        Some(Hd {
+        Hd {
             seed: fc.config.hand_drawn_seed(),
             main_bkg: theme.s("mainBkg"),
             node_border: theme.s("nodeBorder"),
@@ -40,7 +46,7 @@ impl Hd {
                     r.to_num()
                 }
             },
-        })
+        }
     }
 }
 
@@ -182,6 +188,26 @@ pub(crate) fn write_sets(out: &mut String, shape: &rough::Drawable, p: &Paint) {
             }
         }
     }
+}
+
+/// The neo look's stadium (`stadium.ts`): rough.js with no roughness and a
+/// solid fill, each `<path>` styled with the node's styles.
+pub(crate) fn neo_stadium(w: f64, h: f64, st: &NodeStyles, hd: &Hd, style: &str) -> String {
+    let p = Paint::new(st, hd);
+    let sw: f64 = p.stroke_width.trim().parse().unwrap_or(1.3);
+    let mut o = rough::Options::mermaid_classic(sw, hd.seed);
+    o.stroke = p.stroke != "none";
+    if p.fill == "none" || p.fill == "transparent" {
+        o.fill = false;
+    }
+    let d = rough::path(&points_path(&stadium_points(w, h)), &o);
+    let mut sets = String::new();
+    write_sets(&mut sets, &d, &p);
+    let style = format!(r#" style="{}"></path>"#, esc(style));
+    format!(
+        r#"<g class="basic label-container outer-path">{}</g>"#,
+        sets.replace("></path>", &style)
+    )
 }
 
 /// A `<g>` holding a rough.js drawing, with the given attributes.

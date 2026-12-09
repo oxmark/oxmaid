@@ -1599,6 +1599,7 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
             build_label(&n.label, n.label_type, NODE_WRAP, min)
         })
         .collect();
+    let mut neo_rough = None;
     let shapes: Vec<Shape> = fc
         .nodes
         .iter()
@@ -1608,6 +1609,13 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
             Some(hd) => {
                 let st = super::hand_drawn::NodeStyles::new(fc, n, s);
                 super::hand_drawn::shape(n.shape, l, &st, hd)
+            }
+            None if n.shape == NodeShape::Stadium => {
+                let mut sh = shape(n.shape, l, s);
+                let st = super::hand_drawn::NodeStyles::new(fc, n, s);
+                let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
+                sh.svg = super::hand_drawn::neo_stadium(sh.w, sh.h, &st, any, s);
+                sh
             }
             None => shape(n.shape, l, s),
         })
