@@ -3022,6 +3022,9 @@ fn reduce_crossings(g: &mut Graph, nodes: &[LNode]) -> (i64, i64) {
     (best, declared)
 }
 
+/// Reorders one rank's movable nodes by their barycentres.
+type Arrange<'a> = dyn FnMut(&mut [i32], &mut [i32], usize, &[f64]) + 'a;
+
 #[allow(clippy::too_many_arguments)]
 fn sweep(
     g: &mut Graph,
@@ -3031,7 +3034,7 @@ fn sweep(
     bary: &mut [f64],
     moving: &mut [i32],
     spare: &mut [i32],
-    arrange: &mut dyn FnMut(&mut [i32], &mut [i32], usize, &[f64]),
+    arrange: &mut Arrange,
 ) {
     let max_rank = g.max_rank;
     let real = g.real;
