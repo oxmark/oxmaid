@@ -79,11 +79,11 @@ rewrites it).
 | architecture | 20 | 10 | 0 | 0 | 10 |
 | block | 58 | 41 | 6 | 0 | 11 |
 | c4 | 32 | 32 | 0 | 0 | 0 |
-| class | 229 | 0 | 189 | 40 | 0 |
+| class | 229 | 0 | 190 | 39 | 0 |
 | cynefin | 12 | 12 | 0 | 0 | 0 |
 | er | 208 | 81 | 77 | 50 | 0 |
 | event modeling | 6 | 6 | 0 | 0 | 0 |
-| flowchart | 745 | 243 | 32 | 470 | 0 |
+| flowchart | 745 | 433 | 59 | 253 | 0 |
 | gantt | 52 | 2 | 0 | 0 | 50 |
 | gitgraph | 135 | 72 | 0 | 1 | 62 |
 | info | 2 | 2 | 0 | 0 | 0 |
@@ -96,10 +96,10 @@ rewrites it).
 | quadrant chart | 14 | 14 | 0 | 0 | 0 |
 | radar | 6 | 6 | 0 | 0 | 0 |
 | railroad | 9 | 9 | 0 | 0 | 0 |
-| requirement | 171 | 0 | 149 | 22 | 0 |
+| requirement | 171 | 0 | 150 | 21 | 0 |
 | sankey | 18 | 18 | 0 | 0 | 0 |
 | sequence | 193 | 190 | 0 | 3 | 0 |
-| state | 147 | 90 | 23 | 5 | 29 |
+| state | 147 | 90 | 24 | 4 | 29 |
 | swimlane | 50 | 19 | 0 | 31 | 0 |
 | timeline | 30 | 30 | 0 | 0 | 0 |
 | tree view | 15 | 15 | 0 | 0 | 0 |
@@ -108,7 +108,7 @@ rewrites it).
 | venn | 21 | 14 | 0 | 7 | 0 |
 | wardley | 10 | 10 | 0 | 0 | 0 |
 | xychart | 48 | 47 | 0 | 1 | 0 |
-| **total** | **2430** | **1123** | **486** | **659** | **162** |
+| **total** | **2430** | **1313** | **516** | **439** | **162** |
 <!-- conformance:end -->
 
 The flowchart, sequence and class parsers are also checked against Mermaid's
