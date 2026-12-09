@@ -9,7 +9,8 @@
 //! the JS engine received and returned. Each case is rendered with the
 //! recorded model standing in for the engine; the graph handed to it must be
 //! the recorded one, and the SVG must be `<oracle-dir>/<key>.svg` (Mermaid's,
-//! for `<key>.mmd`). `LAYERED_OUT=dir` writes oxmaid's SVGs there.
+//! for `<key>.mmd`). `LAYERED_OUT=dir` writes oxmaid's SVGs there, and
+//! `LAYERED_ENGINE=1` runs the engine instead of replaying the models.
 
 use std::collections::HashMap;
 
@@ -274,10 +275,16 @@ fn layered_glue_matches_mermaid() {
         let theirs = call.get("graph").unwrap().clone();
         let seen = std::rc::Rc::new(std::cell::RefCell::new(None));
         let seen2 = seen.clone();
+        // `LAYERED_ENGINE=1`: the port's engine, not the recorded model.
+        let real = std::env::var_os("LAYERED_ENGINE").is_some();
         mermaid::ENGINE.with(|e| {
             *e.borrow_mut() = Some(Box::new(move |g: &LayoutGraph| {
                 *seen2.borrow_mut() = Some(graph_json(g));
-                Ok(model.clone())
+                if real {
+                    super::layered(g)
+                } else {
+                    Ok(model.clone())
+                }
             }))
         });
         let svg = std::panic::catch_unwind(|| crate::render_with(&src, &options));
