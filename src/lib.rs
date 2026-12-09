@@ -44,6 +44,7 @@ mod jison;
 pub mod journey;
 mod jsmath;
 pub mod kanban;
+mod layered;
 pub mod layout;
 mod libm32;
 pub mod mindmap;
