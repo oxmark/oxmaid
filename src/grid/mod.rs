@@ -8,6 +8,8 @@
 //! [`crate::elk::mermaid`], with measured sizes, after
 //! [`prepare_grid_layout`] turned the edge labels into helper nodes.
 
+mod edge_labels;
+mod geom;
 mod groups;
 mod label_spacing;
 mod layout_core;

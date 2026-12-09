@@ -313,3 +313,67 @@ fn grid_placement_matches_mermaid() {
     }
     println!("grid placement: {ok}/{total} match");
 }
+
+/// Replays `positionGridEdgeLabels` on the recorded routes.
+#[test]
+fn grid_edge_labels_match_mermaid() {
+    let Some(rec) = records() else {
+        return;
+    };
+    let (mut ok, mut total) = (0, 0);
+    for case in rec.as_arr() {
+        let file = case.get("file").and_then(Json::as_str).unwrap();
+        let calls = case.get("calls").unwrap().as_arr();
+        let core = calls
+            .iter()
+            .find(|c| c.get("kind").and_then(Json::as_str) == Some("core"));
+        let route = calls
+            .iter()
+            .find(|c| c.get("kind").and_then(Json::as_str) == Some("route"));
+        let (Some(core), Some(route)) = (core, route) else {
+            continue;
+        };
+        let Some(output) = route.get("output") else {
+            continue;
+        };
+        total += 1;
+        let mut data = data_from(output.get("layout").unwrap());
+        let theirs = data_from(core.get("output").unwrap());
+        let mut diffs = Vec::new();
+        if let Err(e) = super::edge_labels::position_grid_edge_labels(&mut data) {
+            diffs.push(format!("error {e}"));
+        }
+        for (a, b) in data.nodes.iter().zip(&theirs.nodes) {
+            if !close(a.x, b.x) || !close(a.y, b.y) {
+                diffs.push(format!(
+                    "{}: {:?},{:?} vs {:?},{:?}",
+                    a.id, a.x, a.y, b.x, b.y
+                ));
+            }
+        }
+        for (a, b) in data.edges.iter().zip(&theirs.edges) {
+            let same = match (&a.points, &b.points) {
+                (Some(p), Some(q)) => {
+                    p.len() == q.len()
+                        && p.iter().zip(q).all(|(p, q)| {
+                            close(Some(p.x), Some(q.x)) && close(Some(p.y), Some(q.y))
+                        })
+                }
+                (None, None) => true,
+                _ => false,
+            };
+            if !same {
+                diffs.push(format!("{}: {:?} vs {:?}", a.id, a.points, b.points));
+            }
+        }
+        if diffs.is_empty() {
+            ok += 1;
+        } else {
+            println!("{file}: {} differences", diffs.len());
+            for d in diffs.iter().take(6) {
+                println!("    {d}");
+            }
+        }
+    }
+    println!("grid edge labels: {ok}/{total} match");
+}
