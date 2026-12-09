@@ -1,4 +1,4 @@
-// Dumps Mermaid 12.3 flowDb results as JSON. usage: node oracle.js inputs.json oracle.json
+// Dumps Mermaid 12.4.1 flowDb results as JSON. usage: node oracle.js inputs.json oracle.json
 const { chromium } = require('playwright'); const fs = require('fs');
 (async () => {
   const [inp, out] = process.argv.slice(2);

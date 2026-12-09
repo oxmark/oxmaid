@@ -664,6 +664,34 @@ fn compile_uncached(namespace: &str, css: &str) -> String {
     st.stringify(root, namespace)
 }
 
+/// `#` and the SVG id as `CSS.escape` writes it (Mermaid 12.4 scopes its
+/// stylesheets with `#${escapeCssIdentifier(id)}`, so an id that starts with
+/// a digit still selects its diagram).
+pub(crate) fn id_selector(id: &str) -> String {
+    let mut out = String::with_capacity(id.len() + 1);
+    out.push('#');
+    let first_dash = id.starts_with('-');
+    for (i, c) in id.chars().enumerate() {
+        let code = c as u32;
+        if code == 0 {
+            out.push('\u{FFFD}');
+        } else if code <= 0x1f
+            || code == 0x7f
+            || (c.is_ascii_digit() && (i == 0 || (i == 1 && first_dash)))
+        {
+            out.push_str(&format!("\\{code:x} "));
+        } else if i == 0 && c == '-' && id.len() == 1 {
+            out.push_str("\\-");
+        } else if code >= 0x80 || c == '-' || c == '_' || c.is_ascii_alphanumeric() {
+            out.push(c);
+        } else {
+            out.push('\\');
+            out.push(c);
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::compile;

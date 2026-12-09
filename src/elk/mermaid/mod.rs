@@ -53,6 +53,7 @@ pub(crate) mod line_jump;
 pub(crate) mod line_with_offset;
 pub(crate) mod nested_edge_order;
 pub(crate) mod render;
+pub(crate) mod spread_arrowheads;
 pub(crate) mod subgraph_feedback_edges;
 #[cfg(test)]
 pub(crate) mod tests;
@@ -284,6 +285,9 @@ pub(crate) struct Edge {
     pub height: Option<f64>,
     pub arrow_type_start: Option<String>,
     pub arrow_type_end: Option<String>,
+    /// `drawsMarginMarkers`: the neo look draws the margin variant of the
+    /// markers, unless the edge animates.
+    pub margin_markers: bool,
     pub start_label_left: Option<String>,
     pub start_label_right: Option<String>,
     pub end_label_left: Option<String>,

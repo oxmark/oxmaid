@@ -2,7 +2,7 @@
 
 ## Project Structure
 
-Oxmaid is a dependency-free Rust library that renders Mermaid 12.3 diagrams as SVG. The public API (`detect`, `parse`, `render`, and `render_with`) lives in `src/lib.rs`. Each diagram type has a model, parser, and renderer in `src/flowchart/`, `src/sequence/`, or `src/class/`. Embedded stylesheets and SVG assets live alongside their renderers. Shared layout, text metrics, configuration, and SVG helpers live directly under `src/`.
+Oxmaid is a dependency-free Rust library that renders Mermaid 12.4.1 diagrams as SVG. The public API (`detect`, `parse`, `render`, and `render_with`) lives in `src/lib.rs`. Each diagram type has a model, parser, and renderer in `src/flowchart/`, `src/sequence/`, or `src/class/`. Embedded stylesheets and SVG assets live alongside their renderers. Shared layout, text metrics, configuration, and SVG helpers live directly under `src/`.
 
 Integration tests live in `tests/`, Mermaid reference data in `tests/fixtures/`, and fixture generators in `tools/conformance/`. The example renderer is `examples/render.rs`, with sample inputs in `examples/diagrams/`.
 
@@ -23,7 +23,7 @@ Use Rust 2021 and keep changes compatible with the declared minimum Rust version
 
 ## Testing
 
-Use Rust’s built-in `#[test]` framework and name tests for the behavior they cover, such as `class_parser_matches_mermaid`. Put public API regressions in the relevant integration suite. Run a focused suite with `cargo test --test sequence_svg`. When updating reference data, use the Mermaid 12.3 oracle tooling described in `tools/conformance/README.md` and the diagram-specific scripts under `tools/conformance/`. `tests/svg_conformance.rs` checks rendered SVGs byte for byte against Mermaid's e2e corpus: a case marked `ok` must keep matching, and after a renderer change run `OXMAID_SVG_RESTATUS=1 cargo test --test svg_conformance` to record the cases that now match.
+Use Rust’s built-in `#[test]` framework and name tests for the behavior they cover, such as `class_parser_matches_mermaid`. Put public API regressions in the relevant integration suite. Run a focused suite with `cargo test --test sequence_svg`. When updating reference data, use the Mermaid 12.4.1 oracle tooling described in `tools/conformance/README.md` and the diagram-specific scripts under `tools/conformance/`. `tests/svg_conformance.rs` checks rendered SVGs byte for byte against Mermaid's e2e corpus: a case marked `ok` must keep matching, and after a renderer change run `OXMAID_SVG_RESTATUS=1 cargo test --test svg_conformance` to record the cases that now match.
 
 ## Commits and Pull Requests
 

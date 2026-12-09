@@ -113,7 +113,7 @@ pub fn render(chart: &Railroad, options: &RenderOptions) -> String {
         Dialect::Peg => "railroadPeg",
     };
     let id = options.id_prefix.as_str();
-    let svg_id = format!("#{id}");
+    let svg_id = crate::css::id_selector(id);
     let style_options = StyleOptions {
         theme: &theme,
         look: chart.config.look.as_deref().unwrap_or("classic"),

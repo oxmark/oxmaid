@@ -835,6 +835,8 @@ pub(crate) fn class_props<'a>(
 }
 
 pub(crate) fn class_css(fc: &Flowchart, id: &str) -> String {
+    // `idSelector`: the id as `CSS.escape` writes it.
+    let id = &crate::css::id_selector(id)[1..];
     let html = html_labels(fc);
     let mut out = String::new();
     for def in &fc.class_defs {
@@ -2413,7 +2415,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
     let header_len = out.len();
     super::finish_svg_header(&mut out, fc, &id);
     out.push_str("<style>");
-    let svg_id = format!("#{id}");
+    let svg_id = crate::css::id_selector(&id);
     let style_options = crate::styles::StyleOptions {
         theme,
         look: fc.config.look.as_deref().unwrap_or("neo"),

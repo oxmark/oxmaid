@@ -1609,7 +1609,7 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
     let raw = config.raw.as_ref();
     let theme = Theme::resolve(config, "requirement");
     let id = options.id_prefix.as_str();
-    let svg_id = format!("#{id}");
+    let svg_id = crate::css::id_selector(id);
     let look = config.look.clone().unwrap_or_else(|| "neo".into());
     let look = look.as_str();
     let style_options = StyleOptions {

@@ -69,14 +69,17 @@ pub(super) fn layout_data(
     titles: &[(f64, f64)],
     edge_labels: &[Option<(f64, f64)>],
 ) -> LayoutData {
-    // The first subgraph listing a name is its parent.
-    let parent = |name: &str| {
-        chart
-            .subgraphs
-            .iter()
-            .find(|g| g.members.iter().any(|m| m == name))
-            .map(|g| g.id.clone())
-    };
+    // `getData`: the first subgraph listing a name is its parent, unless
+    // that would nest a subgraph inside itself.
+    let mut parents: std::collections::HashMap<String, String> = Default::default();
+    for g in chart.subgraphs.iter().rev() {
+        for m in &g.members {
+            if !crate::containment::would_create_cycle(m, &g.id, &parents) {
+                parents.insert(m.clone(), g.id.clone());
+            }
+        }
+    }
+    let parent = |name: &str| parents.get(name).cloned();
     let mut nodes = Vec::new();
     for (i, group) in chart.subgraphs.iter().enumerate().rev() {
         nodes.push(Node {

@@ -83,7 +83,7 @@ pub fn render(diagram: &Sankey, options: &RenderOptions) -> String {
 
     let id = options.id_prefix.as_str();
     let theme = Theme::resolve(config, "sankey");
-    let svg_id = format!("#{id}");
+    let svg_id = crate::css::id_selector(id);
     let style_options = StyleOptions {
         theme: &theme,
         look: config.look.as_deref().unwrap_or("classic"),

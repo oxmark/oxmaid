@@ -16,7 +16,7 @@ fn renders_the_mermaid_version() {
         assert!(matches!(parse(source).unwrap(), Diagram::Info(_)));
         let svg = render_with(source, &options).unwrap();
         assert!(svg.contains("id=\"info &amp; version\""));
-        assert!(svg.contains(">v12.3.0</text>"));
+        assert!(svg.contains(">v12.4.1</text>"));
     }
 }
 

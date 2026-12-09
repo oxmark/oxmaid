@@ -17,7 +17,7 @@ a1e168ca9889356a	4188	ok
 >>> ---\ndescription: >-\n  Edge case with only the effect/root node (Problem) and zero cause\n  branches, verifying the diagram still renders with an empty spine.\n---\nishikawa-beta\n  Problem\n
 a0fa150fa307311d	3633	ok
 >>> ---\ndescription: >-\n  Same simple two-branch ishikawa fixture as the baseline PR diagram (effect\n  Blurry Photo, causes Process/Out of focus and User/Shaky hands), rendered\n  with `look: handDrawn` to verify the hand-drawn sketch style applies\n  correctly to fishbone diagrams.\nconfig:\n  look: handDrawn\n---\nishikawa-beta\n  Blurry Photo\n  Process\n      Out of focus\n  User\n      Shaky hands\n
-a38098d1ff689de3	31685	random
+d3d68b07d12c104a	31698	random
 >>> ---\ndescription: >-\n  Same baseline two-branch fishbone diagram as the core PR fixture (Blurry\n  Photo effect, Process/User causes), rendered under the `forest` theme to\n  verify theme colors apply correctly to ishikawa diagrams.\nconfig:\n  theme: forest\n---\nishikawa-beta\n  Blurry Photo\n  Process\n      Out of focus\n  User\n      Shaky hands\n
 c8c95a9fcfda8499	5509	ok
 >>> ---\ndescription: >-\n  Same baseline two-branch fishbone diagram as the core PR fixture (Blurry\n  Photo effect, Process/User causes), rendered under the `dark` theme to\n  verify dark-theme styling applies correctly to ishikawa diagrams.\nconfig:\n  theme: dark\n---\nishikawa-beta\n  Blurry Photo\n  Process\n      Out of focus\n  User\n      Shaky hands\n

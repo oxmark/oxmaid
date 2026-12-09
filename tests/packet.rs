@@ -120,7 +120,9 @@ accDescr {
     assert!(svg.contains(">&lt;svg onload=alert(1)&gt; &amp; \"</text>"));
     assert!(svg.contains(">Front &amp; title</text>"));
     assert!(!svg.contains("<svg onload="));
-    assert!(!svg.contains("url("));
+    // The only url() left is Mermaid's own neo gradient, now that the id is
+    // escaped and the stylesheet compiles.
+    assert!(!svg.contains("example.test"));
 
     // Mermaid drops `blockFillColor`, which is not one of its config keys.
     let svg = oxmaid::render(

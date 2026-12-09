@@ -100,7 +100,7 @@ pub fn render(_: &Info, options: &RenderOptions) -> String {
     let config = crate::config::DiagramConfig::default();
     let theme = Theme::resolve(&config, "info");
     let id = options.id_prefix.as_str();
-    let svg_id = format!("#{id}");
+    let svg_id = crate::css::id_selector(id);
     let style = StyleOptions {
         theme: &theme,
         look: "classic",
@@ -117,6 +117,6 @@ pub fn render(_: &Info, options: &RenderOptions) -> String {
         .attr(text, "class", "version")
         .attr(text, "font-size", "32")
         .style(text, "text-anchor", "middle")
-        .text(text, "v12.3.0");
+        .text(text, "v12.4.1");
     doc::finish(dom, id, "info", None, None, css)
 }

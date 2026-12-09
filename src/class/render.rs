@@ -2711,7 +2711,7 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
         let _ = write!(out, r#"<desc id="chart-desc-{id}">{}</desc>"#, esc(t));
     }
     out.push_str("<style>");
-    let svg_id = format!("#{id}");
+    let svg_id = crate::css::id_selector(&id);
     let style_options = StyleOptions {
         theme,
         look,

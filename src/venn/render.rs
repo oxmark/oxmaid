@@ -47,7 +47,7 @@ pub fn render(diagram: &Venn, options: &RenderOptions) -> String {
     let cfg = &diagram.config;
     let theme = Theme::resolve(cfg, "venn");
     let id = options.id_prefix.as_str();
-    let svg_id = format!("#{id}");
+    let svg_id = crate::css::id_selector(id);
     let look = cfg.look.as_deref().unwrap_or("classic");
     let style_options = StyleOptions {
         theme: &theme,

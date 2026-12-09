@@ -3,7 +3,7 @@
 //! A Rust port of [Mermaid](https://mermaid.js.org): text to SVG diagrams,
 //! without a browser or JavaScript.
 //!
-//! Oxmaid targets Mermaid 12.3.0. [`detect`] recognizes diagram headers,
+//! Oxmaid targets Mermaid 12.4.1. [`detect`] recognizes diagram headers,
 //! [`parse`] exposes typed models, and [`render`] produces SVG. Native
 //! layouts and text measurement can differ from Mermaid's browser output.
 //!
@@ -22,6 +22,7 @@ pub mod class;
 mod color;
 pub mod config;
 mod config_keys;
+mod containment;
 mod css;
 pub mod cynefin;
 mod dagre;
@@ -288,8 +289,8 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
         k if k.starts_with("zenuml") => Ok(DiagramKind::ZenUml),
         k if k.starts_with("wardley-beta") => Ok(DiagramKind::Wardley),
         k if k.starts_with("mindmap") => Ok(DiagramKind::Mindmap),
-        "agentflow-beta" => Ok(DiagramKind::Agentflow),
-        k if k.starts_with("agentflow-beta%%") => Ok(DiagramKind::Agentflow),
+        // Mermaid 12.4 accepts `agentflow`; `agentflow-beta` stays an alias.
+        "agentflow" | "agentflow-beta" => Ok(DiagramKind::Agentflow),
         "eventmodeling" => Ok(DiagramKind::EventModeling),
         k if k.starts_with("eventmodeling%%") => Ok(DiagramKind::EventModeling),
         "block" | "block-beta" => Ok(DiagramKind::Block),

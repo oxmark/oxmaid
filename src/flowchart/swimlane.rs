@@ -682,6 +682,8 @@ fn svg_text(text: &str) -> (String, f64, f64) {
 /// `classDef` rules without HTML labels: on the shapes, and the text color
 /// on `<tspan>`s.
 fn shape_class_css(fc: &Flowchart, id: &str) -> String {
+    // `idSelector`: the id as `CSS.escape` writes it.
+    let id = &crate::css::id_selector(id)[1..];
     let mut out = String::new();
     for def in &fc.class_defs {
         if !def

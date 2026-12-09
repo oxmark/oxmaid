@@ -479,7 +479,7 @@ pub fn render(diagram: &EventModeling, options: &RenderOptions) -> String {
     let config = &diagram.config;
     let theme = Theme::resolve(config, "eventmodeling");
     let id = options.id_prefix.as_str();
-    let svg_id = format!("#{id}");
+    let svg_id = crate::css::id_selector(id);
     let style = StyleOptions {
         theme: &theme,
         look: config.look.as_deref().unwrap_or("classic"),

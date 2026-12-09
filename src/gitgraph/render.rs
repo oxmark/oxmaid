@@ -1666,7 +1666,7 @@ pub fn render(chart: &GitGraph, options: &RenderOptions) -> String {
     let flag = |k: &str, d: bool| setting(k).and_then(Value::as_bool).unwrap_or(d);
     let number = |k: &str, d: f64| setting(k).and_then(Value::as_f64).unwrap_or(d);
     let id = options.id_prefix.as_str();
-    let svg_id = format!("#{id}");
+    let svg_id = crate::css::id_selector(id);
     let theme = Theme::resolve(&chart.config, "gitGraph");
     let look = chart.config.look.as_deref().unwrap_or("classic");
     let style_options = StyleOptions {

@@ -966,7 +966,7 @@ pub fn render(map: &Mindmap, options: &RenderOptions) -> String {
     let theme = Theme::resolve(config, "mindmap");
     let look = config.look.clone().unwrap_or_else(|| "classic".to_string());
     let id = options.id_prefix.as_str();
-    let svg_id = format!("#{id}");
+    let svg_id = crate::css::id_selector(id);
     let style_options = StyleOptions {
         theme: &theme,
         look: &look,

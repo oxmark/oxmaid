@@ -82,7 +82,7 @@ pub fn render(pie: &Pie, options: &RenderOptions) -> String {
     let setting = |name: &str| raw.and_then(|r| r.path(&format!("pie.{name}")));
     let theme = Theme::resolve(&pie.config, "pie");
     let id = options.id_prefix.as_str();
-    let svg_id = format!("#{id}");
+    let svg_id = crate::css::id_selector(id);
     let style_options = StyleOptions {
         theme: &theme,
         look: pie.config.look.as_deref().unwrap_or("classic"),

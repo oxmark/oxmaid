@@ -1,4 +1,4 @@
-# Converts the Mermaid 12.3 flowDb dump (oracle.json) into the fixture text format read by tests/conformance.rs.
+# Converts the Mermaid 12.4.1 flowDb dump (oracle.json) into the fixture text format read by tests/conformance.rs.
 import json, re, html, sys
 d = json.load(open(sys.argv[1]))
 def esc(s):

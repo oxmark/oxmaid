@@ -1162,7 +1162,7 @@ fn outline(n: &Node, collapsed: bool, s: &Shape, label: &Label) -> Outline {
 
 /// Mermaid's agentflow `getStyles` (`styles.ts`), with the shared base rules.
 fn stylesheet(fc: &Flowchart, theme: &Theme, options: &RenderOptions) -> String {
-    let svg_id = format!("#{}", options.id_prefix);
+    let svg_id = crate::css::id_selector(&options.id_prefix);
     let look = fc.config.look.as_deref().unwrap_or("neo");
     let o = StyleOptions {
         theme,
