@@ -258,7 +258,6 @@ struct EdgeGeometry {
 
 /// `EdgeLabelContext`.
 struct Context {
-    edge_by_id: HashMap<String, usize>,
     geometry: Vec<Option<EdgeGeometry>>,
     obstacles: BoundsIndex<Obstacle>,
     placed_labels: BoundsIndex<Obstacle>,
@@ -855,10 +854,6 @@ fn reroute_lane(
 }
 
 impl State<'_> {
-    fn edge_by_id(&self, id: &str) -> Option<usize> {
-        self.ctx.edge_by_id.get(id).copied()
-    }
-
     /// `pointsForEdge`.
     fn points_for_edge(&self, edge: usize, overrides: Option<&Overrides>) -> Vec<P> {
         if let Some(p) = overrides.and_then(|o| o.get(edge)) {
@@ -1696,7 +1691,6 @@ fn reroute_line_query_bounds(s: &Segment, search: &Bounds) -> Bounds {
 fn create_context(data: &LayoutData, budget: &mut WorkBudget) -> Context {
     let _ = budget;
     let mut ctx = Context {
-        edge_by_id: HashMap::with_capacity(data.edges.len()),
         geometry: (0..data.edges.len()).map(|_| None).collect(),
         obstacles: BoundsIndex::new(),
         placed_labels: BoundsIndex::new(),
@@ -1755,7 +1749,6 @@ fn create_context(data: &LayoutData, budget: &mut WorkBudget) -> Context {
     }
     let mut segment_bounds = Vec::new();
     for (k, edge) in data.edges.iter().enumerate() {
-        ctx.edge_by_id.insert(edge.id.clone(), k);
         let g = build_edge_geometry(edge, edge_points(edge));
         if let Some(b) = bounds_for_points(&g.points) {
             segment_bounds.push(b);

@@ -2095,7 +2095,9 @@ fn apply_line_hops(
     fc: &Flowchart,
     polylines: &[Option<Vec<Point>>],
     paths: &mut [(usize, String, String, String, String)],
+    grid: bool,
 ) {
+    use crate::elk::mermaid::line_hops::{apply_elk_line_jumps, apply_grid_line_jumps};
     use crate::elk::mermaid::line_jump::{rewrite_dasharray_style, RenderedEdgePath};
     let rendered: Vec<RenderedEdgePath> = paths
         .iter()
@@ -2110,10 +2112,19 @@ fn apply_line_hops(
             style: style.clone(),
         })
         .collect();
-    for rw in crate::elk::mermaid::line_hops::apply_elk_line_jumps(data, &rendered) {
+    let rewrites = if grid {
+        apply_grid_line_jumps(data, &rendered)
+    } else {
+        apply_elk_line_jumps(data, &rendered)
+    };
+    for rw in rewrites {
         let path = &mut paths[rw.path];
         if let Some((s, e)) = rw.dasharray {
-            let len = f64::from(super::path_length::total_length(&rw.d));
+            let len = f64::from(if grid {
+                super::path_length::chromium_length(&rw.d)
+            } else {
+                super::path_length::total_length(&rw.d)
+            });
             path.3 = rewrite_dasharray_style(&path.3, len, s, e);
         }
         path.1 = rw.d;
@@ -2290,8 +2301,35 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
                 .map(|l| ((l.width + 16.0).max(80.0), l.height + 8.0 + 20.0 + 16.0))
         })
         .collect();
+    let grid = fc.config.layout.as_deref() == Some("grid");
+    // grid: the edge labels are helper nodes, measured as node labels.
+    let edge_labels: Vec<Option<Label>> = if grid {
+        fc.edges
+            .iter()
+            .map(|e| {
+                e.label
+                    .as_deref()
+                    .filter(|t| !t.is_empty())
+                    .map(|t| build_label(t, e.label_type, NODE_WRAP, 0.0))
+            })
+            .collect()
+    } else {
+        edge_labels
+    };
     let placement = if swimlane {
         None
+    } else if grid {
+        let measured_clusters = measured_cluster_labels(fc, &cluster_labels);
+        let data = super::elk_layout::layout_data(
+            fc,
+            "grid",
+            &shapes,
+            node_outlines(fc, &node_labels, &shapes),
+            &edge_labels,
+            &measured_clusters,
+            &collapsed_sizes,
+        );
+        super::elk_layout::place_grid(data, fc, &edge_labels).ok()
     } else if fc.config.layout.as_deref() == Some("dagre") {
         let measured_clusters = measured_cluster_labels(fc, &cluster_labels);
         let data = super::elk_layout::layout_data(
@@ -2650,7 +2688,13 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         } else {
             None
         };
-        let (d, len) = if let Some(d) = hopped {
+        let grid_path = placement
+            .as_ref()
+            .and_then(|pl| pl.grid_paths.as_ref())
+            .and_then(|p| p[k].clone());
+        let (d, len) = if let Some(d) = grid_path {
+            (d, 1.0)
+        } else if let Some(d) = hopped {
             (d, rounded_length(&pts))
         } else {
             match curve.as_deref() {
@@ -2691,7 +2735,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             }
         }
         // Mermaid measures the drawn path with `getTotalLength()`.
-        let len = if len > 0.0 && dg.is_some() {
+        let len = if len > 0.0 && (dg.is_some() || grid) {
             f64::from(super::path_length::chromium_length(&d))
         } else if len > 0.0 {
             f64::from(super::path_length::total_length(&d))
@@ -2813,7 +2857,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         paths.push((k, d, head, style, tail));
     }
     if let (Some(pl), None) = (&placement, hd_seed) {
-        apply_line_hops(&pl.data, fc, &polylines, &mut paths);
+        apply_line_hops(&pl.data, fc, &polylines, &mut paths, grid);
     }
     if !hd_bounds.is_empty() {
         let (mut x1, mut y1) = (x1, y1);
@@ -2836,7 +2880,32 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         );
     }
     let mut label_svg = vec![String::new(); fc.edges.len()];
+    // grid: the label helper nodes, painted after the nodes.
+    let mut label_nodes_svg = String::new();
     for (k, e) in edge_order.iter().map(|&k| (k, &fc.edges[k])) {
+        if grid {
+            if let (Some(l), Some(c), Some(pl)) = (&edge_labels[k], label_centers[k], &placement) {
+                let helper = pl
+                    .data
+                    .edges
+                    .get(k)
+                    .and_then(|e| e.label_node_id.as_deref());
+                let _ = write!(
+                    label_nodes_svg,
+                    r#"<g class="label edgeLabel" id="{}" transform="translate({}, {})"><rect width="0.1" height="0.1"></rect><g class="label" transform="translate({}, {})"><rect></rect><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
+                    esc(helper.unwrap_or_default()),
+                    js(c.x),
+                    js(c.y),
+                    js(-l.width / 2.0),
+                    js(-l.height / 2.0),
+                    js(l.width),
+                    js(l.height),
+                    label_div(l, Some(NODE_WRAP), 0.0, "", "nodeLabel")
+                );
+            }
+            let _ = e;
+            continue;
+        }
         let out = &mut label_svg[k];
         if dagre.is_some() && polylines[k].is_some() && edge_labels[k].is_none() {
             // The dagre renderer inserts every link's label, empty or not.
@@ -2982,6 +3051,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             for n in &node_svg {
                 out.push_str(n);
             }
+            out.push_str(&label_nodes_svg);
             out.push_str("</g></g>");
         }
     }

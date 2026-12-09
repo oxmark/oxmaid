@@ -119,7 +119,6 @@ pub(crate) fn build_grid_forest(nodes: &[Node]) -> Result<GridForest, GridError>
     }
     Ok(GridForest {
         node_by_id,
-        groups,
         children,
         post_order_groups: post_order,
         helper,

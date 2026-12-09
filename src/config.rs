@@ -153,7 +153,7 @@ impl DiagramConfig {
             }
         }
         raw.merge(init);
-        sanitize_directive(&mut raw);
+        sanitize_directive(&mut raw, None);
         let pick = |key: &str| {
             raw.path(&format!("{diagram}.{key}"))
                 .or_else(|| raw.get(key))
@@ -205,8 +205,17 @@ fn has_trailing_comma(d: &str) -> bool {
 /// blanks theme variables with characters outside
 /// `[\d "#%(),.;A-Za-z]`, and replaces unbalanced `themeCSS`/`fontFamily`
 /// values.
-fn sanitize_directive(v: &mut Value) {
-    let Value::Map(m) = v else { return };
+fn sanitize_directive(v: &mut Value, parent: Option<&str>) {
+    let m = match v {
+        Value::List(items) => {
+            for item in items {
+                sanitize_directive(item, parent);
+            }
+            return;
+        }
+        Value::Map(m) => m,
+        _ => return,
+    };
     m.retain(|k, v| {
         !(k.starts_with("__") || k.contains("proto") || k.contains("constr"))
             && crate::config_keys::CONFIG_KEYS
@@ -256,8 +265,10 @@ fn sanitize_directive(v: &mut Value) {
                         && matches!(dv, Value::Str(s) if if nodes { color(s) } else { icon(s) })
                 });
             }
-            Value::Map(_) => sanitize_directive(v),
-            Value::List(items) => items.iter_mut().for_each(sanitize_directive),
+            Value::Map(_) | Value::List(_) if parent == Some("grid") && k == "placements" => {
+                sanitize_grid_placements(v);
+            }
+            Value::Map(_) | Value::List(_) => sanitize_directive(v, Some(k)),
             Value::Str(s)
                 if ["themeCSS", "fontFamily", "altFontFamily"]
                     .iter()
@@ -280,6 +291,47 @@ fn sanitize_directive(v: &mut Value) {
             }
         }
     }
+}
+
+/// `sanitizeGridPlacements`: keeps the placement maps (or lists of them)
+/// of `grid.placements`, with their coordinates and valid alignments.
+fn sanitize_grid_placements(v: &mut Value) {
+    let m = match v {
+        Value::List(items) => {
+            items.clear();
+            return;
+        }
+        Value::Map(m) => m,
+        _ => return,
+    };
+    m.retain(|k, v| {
+        if matches!(k.as_str(), "__proto__" | "constructor" | "prototype") {
+            return false;
+        }
+        let placements: Vec<&mut Value> = match v {
+            Value::Map(_) => vec![v],
+            Value::List(items) if !items.is_empty() => {
+                if !items.iter().all(|p| matches!(p, Value::Map(_))) {
+                    return false;
+                }
+                items.iter_mut().collect()
+            }
+            _ => return false,
+        };
+        for p in placements {
+            if let Value::Map(p) = p {
+                p.retain(|pk, pv| match pk.as_str() {
+                    "row" | "column" => true,
+                    "horizontalAlign" => {
+                        matches!(pv.as_str(), Some("left" | "center" | "right"))
+                    }
+                    "verticalAlign" => matches!(pv.as_str(), Some("top" | "center" | "bottom")),
+                    _ => false,
+                });
+            }
+        }
+        true
+    });
 }
 
 /// Mermaid's `sanitizeCss`: CSS with unbalanced braces is replaced.

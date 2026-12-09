@@ -144,10 +144,6 @@ impl GridItemMeta {
         }
         meta
     }
-
-    pub(crate) fn is_empty(&self) -> bool {
-        *self == GridItemMeta::default()
-    }
 }
 
 /// An axis-aligned rectangle given by its edges (`groupTitleRect`).
@@ -236,8 +232,6 @@ pub(crate) struct GridContainerLayoutMeta {
 #[derive(Clone, Debug, Default)]
 pub(crate) struct GridForest {
     pub node_by_id: HashMap<String, usize>,
-    /// `groupById`, in insertion order.
-    pub groups: Vec<usize>,
     /// `childrenByParent`, by container (the root is `nodes.len()`).
     pub children: Vec<Vec<usize>>,
     /// Children-first ordering of the groups.
@@ -260,7 +254,6 @@ pub(crate) enum GridErrorCode {
     CellAlignmentConflict,
     InvalidContainment,
     MissingMeasurement,
-    MissingEndpoint,
     RouteNotFound,
 }
 
@@ -271,7 +264,6 @@ impl GridErrorCode {
             GridErrorCode::CellAlignmentConflict => "GRID_CELL_ALIGNMENT_CONFLICT",
             GridErrorCode::InvalidContainment => "GRID_INVALID_CONTAINMENT",
             GridErrorCode::MissingMeasurement => "GRID_MISSING_MEASUREMENT",
-            GridErrorCode::MissingEndpoint => "GRID_MISSING_ENDPOINT",
             GridErrorCode::RouteNotFound => "GRID_ROUTE_NOT_FOUND",
         }
     }

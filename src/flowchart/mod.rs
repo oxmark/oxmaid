@@ -279,6 +279,9 @@ pub struct Node {
     /// Mermaid's vertex counter when the node was created, used in SVG ids
     /// (`flowchart-A-0`).
     pub dom_index: usize,
+    /// The layout keys of the node's `@{ ... }` data (`row`, `column`,
+    /// `horizontalAlign`, `verticalAlign`), as a map; `None` without any.
+    pub layout_metadata: Option<crate::config::Value>,
 }
 
 /// Line style of a link.
@@ -365,6 +368,9 @@ pub struct Subgraph {
     pub algorithm: Option<String>,
     /// `id@{ view: collapsed }`: drawn as one compact node.
     pub collapsed: bool,
+    /// The layout keys of the subgraph's `id@{ ... }` data (`row`, `column`,
+    /// `horizontalAlign`, `verticalAlign`), as a map; `None` without any.
+    pub layout_metadata: Option<crate::config::Value>,
 }
 
 /// A `classDef` statement.
