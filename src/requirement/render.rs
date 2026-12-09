@@ -1342,8 +1342,12 @@ struct Placement {
     data: Option<LayoutData>,
     /// grid: each edge as `insertEdge` draws it, and its label helper node
     /// (id and center).
-    grid: Option<Vec<(Option<crate::grid::GridEdgePaint>, Option<(String, Point)>)>>,
+    grid: Option<Vec<GridEdge>>,
 }
+
+/// A grid edge as `insertEdge` draws it, and its label helper node (id and
+/// center).
+type GridEdge = (Option<crate::grid::GridEdgePaint>, Option<(String, Point)>);
 
 /// The `LayoutData` Mermaid's ELK layout of a requirement diagram receives:
 /// `requirementDb.getData()` (requirements, then elements, all

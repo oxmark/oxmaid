@@ -815,10 +815,13 @@ enum Side {
     Right,
 }
 
+/// A lane's identity: the edges sharing it, its orientation and side.
+type LaneKey = (Vec<usize>, Ori, Side);
+
 /// `RerouteLane`.
 #[derive(Clone)]
 struct Lane {
-    key: (Vec<usize>, Ori, Side),
+    key: LaneKey,
     orientation: Ori,
     side: Side,
 }
@@ -2093,12 +2096,12 @@ fn run_pass(state: &mut State, work: &[(usize, usize)], pass: usize) -> Res<()> 
 
     let frozen: Vec<PlacedLabel> = state.placed.clone();
     let mut proposed = Overrides::default();
-    for e in 0..n_edges {
+    for (e, start) in pass_start.iter().enumerate() {
         let now = state.points_for_edge(e, None);
-        if !same_points(&now, &pass_start[e]) {
+        if !same_points(&now, start) {
             proposed.set(e, now);
         }
-        state.set_edge_points(e, &pass_start[e]);
+        state.set_edge_points(e, start);
     }
     for (e, points) in &proposed.0 {
         if state.placed_for(*e).is_none() {
@@ -2110,25 +2113,22 @@ fn run_pass(state: &mut State, work: &[(usize, usize)], pass: usize) -> Res<()> 
     for (e, _) in &proposed.0 {
         impacted[*e] = true;
     }
-    for e in 0..n_edges {
+    for (e, hit) in impacted.iter_mut().enumerate() {
         let points = state.points_for_edge(e, None);
         if frozen
             .iter()
             .any(|r| r.edge != e && polyline_intersects_rect(&points, &r.rect))
         {
-            impacted[e] = true;
+            *hit = true;
         }
         if state.placed_for(e).is_some() && !state.label_still_anchored(e, &points) {
-            impacted[e] = true;
+            *hit = true;
         }
     }
 
-    let mut lane_ordinals: Vec<((Vec<usize>, Ori, Side), usize)> = Vec::new();
+    let mut lane_ordinals: Vec<(LaneKey, usize)> = Vec::new();
     let mut allowed: Vec<(usize, Vec<usize>)> = Vec::new();
-    for e in 0..n_edges {
-        if !impacted[e] {
-            continue;
-        }
+    for (e, _) in impacted.iter().enumerate().filter(|(_, hit)| **hit) {
         let mut points = state.points_for_edge(e, None);
         let mut overrides = Overrides(vec![(e, points.clone())]);
         let blocking: Vec<PlacedLabel> = frozen

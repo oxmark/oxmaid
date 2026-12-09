@@ -201,13 +201,22 @@ pub(crate) fn edge_path(
     arrow_end: Option<&str>,
 ) -> String {
     let line: Vec<P> = points.iter().copied().filter(|p| !p.y.is_nan()).collect();
-    let curve = match curve {
-        Some(
-            c @ ("linear" | "basis" | "cardinal" | "bumpX" | "bumpY" | "catmullRom" | "monotoneX"
-            | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded"),
-        ) => c,
-        _ => "basis",
-    };
+    const CURVES: [&str; 13] = [
+        "linear",
+        "basis",
+        "cardinal",
+        "bumpX",
+        "bumpY",
+        "catmullRom",
+        "monotoneX",
+        "monotoneY",
+        "natural",
+        "step",
+        "stepAfter",
+        "stepBefore",
+        "rounded",
+    ];
+    let curve = curve.filter(|c| CURVES.contains(c)).unwrap_or("basis");
     if curve == "rounded" {
         let pts = apply_marker_offsets(&line, arrow_start, arrow_end);
         return rounded_path(&pts, resolve_edge_corner_radius(corner_radius));
@@ -532,24 +541,6 @@ fn basis(p: &mut D3Path, points: &[P]) {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn step_matches_d3() {
-        let pts = [
-            P::new(108.0, 99.0),
-            P::new(207.5, 99.0),
-            P::new(207.5, 22.5),
-        ];
-        assert_eq!(
-            d3_line(&pts, "step"),
-            "M108,99L157.75,99L157.75,99L207.5,99L207.5,22.5L207.5,22.5"
-        );
-    }
-}
-
 /// The bounding box (left, top, right, bottom) of an absolute path made of
 /// `M`, `L`, `Q` and line hop `A` commands: the points, the extrema of the
 /// quadratic curves, and the far point of each semicircle hop.
@@ -636,4 +627,22 @@ pub(crate) fn path_bounds(d: &str) -> Option<(f64, f64, f64, f64)> {
         }
     }
     b.0.is_finite().then_some(b)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn step_matches_d3() {
+        let pts = [
+            P::new(108.0, 99.0),
+            P::new(207.5, 99.0),
+            P::new(207.5, 22.5),
+        ];
+        assert_eq!(
+            d3_line(&pts, "step"),
+            "M108,99L157.75,99L157.75,99L207.5,99L207.5,22.5L207.5,22.5"
+        );
+    }
 }

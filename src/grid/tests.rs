@@ -136,7 +136,7 @@ fn close(a: Option<f64>, b: Option<f64>) -> bool {
     }
 }
 
-fn map_entries<'a>(j: &'a Json) -> Vec<(&'a Json, &'a Json)> {
+fn map_entries(j: &Json) -> Vec<(&Json, &Json)> {
     j.get("$map")
         .map(|m| {
             m.as_arr()

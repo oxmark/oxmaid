@@ -255,8 +255,7 @@ pub(crate) fn resolve_grid_placements(
     let mut next_auto: i64 = 0;
     let mut next_column_by_row: HashMap<i64, i64> = HashMap::new();
     let mut next_row_by_column: HashMap<i64, i64> = HashMap::new();
-    for k in 0..resolved.len() {
-        let p = &mut resolved[k];
+    for (k, p) in resolved.iter_mut().enumerate() {
         if p.explicit_cell {
             continue;
         }

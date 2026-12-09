@@ -527,13 +527,13 @@ fn f(v: f64) -> f32 {
 }
 
 /// Draws one node into `g` and returns its bounding box (`getBBox`).
-#[allow(clippy::too_many_arguments)]
 /// The radius of a circle node.
 fn circle_radius(label: &Label, neo: bool) -> f64 {
     let label_radius = (label.width.powi(2) + label.height.powi(2)).sqrt() / 2.0;
     label_radius + if neo { 16.0 } else { 10.0 }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn draw_node(
     dom: &mut Dom,
     g: NodeId,
