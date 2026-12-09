@@ -3,8 +3,7 @@
 usage: python3 grid-router-fixture.py out.json calls.json [calls.json ...]
 
 Each input is a list of {file, input: {layout, result}, output|error} as
-recorded by patching Mermaid 12.4.1's `routeGridEdges` (see
-tests/fixtures/grid/README.md). The output keeps only what the router reads.
+recorded with a bundle patched by `grid-router-patch.py`. The output keeps only what the router reads.
 """
 import json
 import sys
