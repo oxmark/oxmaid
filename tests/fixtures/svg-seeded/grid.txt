@@ -5,4 +5,4 @@
 >>> ---\ndescription:\n  A class diagram placed with a grid placement map, with labelled relations\n  across rows and columns.\nconfig:\n  layout: grid\n  grid:\n    columnGap: 100\n    rowGap: 100\n    placements:\n      Customer: { row: 1, column: 1 }\n      Order: { row: 1, column: 2 }\n      Payment: { row: 2, column: 2 }\n      Shipment: { row: 1, column: 3 }\n---\n%%{init: {"handDrawnSeed": 1}}%%\nclassDiagram\n  Customer --> Order : places\n  Customer --> Payment : makes\n  Order --> Payment : pays with\n  Order --> Shipment : creates\n
 ef139274971ba973	26993	b5a4a407b24e46bf	ok
 >>> ---\ndescription:\n  Several parallel edges and one reverse edge between two nodes, each on its\n  own route.\nconfig:\n  layout: grid\n  securityLevel: loose\n  grid:\n    rowGap: 72\n    columnGap: 96\n---\n%%{init: {"handDrawnSeed": 1}}%%\nflowchart LR\n  Source([Source])@{ row: 2, column: 5 }\n  Target([Target])@{ row: 2, column: 6 }\n\n  Source --> Target\n  Source --> Target\n  Source --> Target\n  Target --> Source\n
-37cd05fd43a3c728	114575	098e08005dec8856	gap
+37cd05fd43a3c728	114575	098e08005dec8856	ok

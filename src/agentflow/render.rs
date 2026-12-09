@@ -1026,6 +1026,7 @@ fn collapsed_shape(label: &Label, style: &str, stroke: &str) -> Shape {
         label_dy: -(SEPARATOR_GAP + INDICATOR_ROW_HEIGHT) / 2.0,
         bbox: None,
         draw: None,
+        rough_at: None,
     }
 }
 
@@ -1122,6 +1123,7 @@ fn refdoc_shape(label: &Label, style: &str, theme: &Theme) -> Shape {
         label_dy: -h / 2.0 + 15.0 - wave + bh / 2.0,
         bbox: None,
         draw: None,
+        rough_at: None,
     }
 }
 

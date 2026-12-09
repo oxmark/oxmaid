@@ -939,6 +939,9 @@ pub(crate) struct Shape {
     pub(crate) bbox: Option<(f64, f64, f64, f64)>,
     /// Hand-drawn look: the size the outline is drawn at.
     pub(crate) draw: Option<(f64, f64)>,
+    /// A rough.js outline of the neo look (`roughness: 0`): the size its
+    /// points are drawn at, which `w` and `h` (its `getBBox`) round off.
+    pub(crate) rough_at: Option<(f64, f64)>,
 }
 
 fn points_attr(points: &[(f64, f64)]) -> String {
@@ -1000,6 +1003,7 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
         label_dy: 0.0,
         bbox: None,
         draw: None,
+        rough_at: None,
     };
     match kind {
         NodeShape::Rounded => {
@@ -1078,6 +1082,7 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
                 label_dy: NODE_PADDING / 1.5,
                 bbox: None,
                 draw: None,
+                rough_at: None,
             }
         }
         NodeShape::Circle
@@ -1178,6 +1183,7 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
                 label_dy: 0.0,
                 bbox: None,
                 draw: None,
+                rough_at: None,
             }
         }
         NodeShape::LeanRight | NodeShape::LeanLeft | NodeShape::TrapezoidBottom => {
@@ -1609,6 +1615,10 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
                 let st = super::hand_drawn::NodeStyles::new(fc, n, s);
                 super::hand_drawn::shape(n.shape, l, &st, hd)
             }
+            None if n.shape == NodeShape::Stadium => {
+                let st = super::hand_drawn::NodeStyles::new(fc, n, s);
+                super::hand_drawn::neo_stadium(l, &st, &super::hand_drawn::Hd::rough(fc))
+            }
             None => shape(n.shape, l, s),
         })
         .collect();
@@ -1863,6 +1873,13 @@ fn elk_geometry(
             let (tx, ty) = (c.x + o.x, c.y + o.y);
             // (`AffineTransform::MapRect`: the origin moves, in floats.)
             let f = |v: f64| f64::from(v as f32);
+            if shapes[i].rough_at.is_some() {
+                // A neo-look rough.js outline: its box moves in double
+                // precision.
+                let (x, y) = (bx + tx, by + ty);
+                add(f(x), f(y), f(x + bw), f(y + bh));
+                continue;
+            }
             let (x, y) = (f(bx + f(tx)), f(by + f(ty)));
             add(x, y, f(x + bw), f(y + bh));
             continue;
