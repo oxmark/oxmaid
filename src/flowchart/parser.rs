@@ -327,6 +327,9 @@ fn is_unclosed(text: &[char]) -> bool {
     }
     let mut quoted = false;
     let mut data = false;
+    // A `|text|` link label may span lines, as Mermaid's `text` lexer state.
+    let mut piped = false;
+    let mut depth = 0i32;
     let mut i = 0;
     while i < text.len() {
         let c = text[i];
@@ -336,10 +339,17 @@ fn is_unclosed(text: &[char]) -> bool {
             data = true;
         } else if !quoted && data && c == '}' {
             data = false;
+        } else if !quoted && !data {
+            match c {
+                '[' | '(' | '{' if !piped => depth += 1,
+                ']' | ')' | '}' if !piped => depth = (depth - 1).max(0),
+                '|' if depth == 0 => piped = !piped,
+                _ => {}
+            }
         }
         i += 1;
     }
-    quoted || data
+    quoted || data || piped
 }
 
 /// Splits a chunk on `;` outside strings, brackets, `|text|` and `@{ }`.

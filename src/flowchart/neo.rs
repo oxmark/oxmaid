@@ -2307,10 +2307,14 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         fc.edges
             .iter()
             .map(|e| {
-                e.label
-                    .as_deref()
-                    .filter(|t| !t.is_empty())
-                    .map(|t| build_label(t, e.label_type, NODE_WRAP, 0.0))
+                e.label.as_deref().filter(|t| !t.is_empty()).map(|t| {
+                    if node_html_labels(fc) {
+                        build_label(t, e.label_type, NODE_WRAP, 0.0)
+                    } else {
+                        // `labelRect` passes no label type: plain text.
+                        build_svg_label(t, LabelType::Text, NODE_WRAP, false, false)
+                    }
+                })
             })
             .collect()
     } else {
@@ -2890,6 +2894,19 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
                     .edges
                     .get(k)
                     .and_then(|e| e.label_node_id.as_deref());
+                if let Some(t) = &l.svg {
+                    let _ = write!(
+                        label_nodes_svg,
+                        r#"<g class="label edgeLabel" id="{}" transform="translate({}, {})"><rect width="0.1" height="0.1"></rect><g class="label" transform="translate({}, {})"><rect></rect>{}</g></g>"#,
+                        esc(helper.unwrap_or_default()),
+                        js(c.x),
+                        js(c.y),
+                        js(-(l.width / 2.0) - t.bbox.x),
+                        js(-(l.height / 2.0) - t.bbox.y),
+                        svg_text_group(t, false, r#" style="stroke: none""#, "")
+                    );
+                    continue;
+                }
                 let _ = write!(
                     label_nodes_svg,
                     r#"<g class="label edgeLabel" id="{}" transform="translate({}, {})"><rect width="0.1" height="0.1"></rect><g class="label" transform="translate({}, {})"><rect></rect><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
