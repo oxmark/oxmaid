@@ -32,6 +32,32 @@ text wrapping, available themes and hand-drawn effects can differ from
 Mermaid's browser output. Icon rendering depends on built-in assets and the
 fonts available to the SVG viewer.
 
+## Performance
+
+oxmaid renders the example diagrams **40 to 66 times faster than Mermaid
+12.3** in Chromium, before counting the browser start that a tool such as
+mermaid-cli adds on top. Best of 20 renders after 3 warm-up renders, same
+machine (4 vCPU cloud container):
+
+| Diagram | oxmaid before 2026-12-08 | oxmaid (main) | Mermaid 12.3 in Chromium | Speedup |
+| --- | ---: | ---: | ---: | ---: |
+| `basic.mmd` (flowchart) | 1.06 ms | 0.71 ms | 37.8 ms | 53× |
+| `class.mmd` | 1.41 ms | 1.01 ms | 66.8 ms | 66× |
+| `links.mmd` (flowchart) | 1.37 ms | 1.07 ms | 50.3 ms | 47× |
+| `nested.mmd` (flowchart) | 1.18 ms | 0.84 ms | 38.0 ms | 45× |
+| `sequence.mmd` | 0.76 ms | 0.36 ms | 15.9 ms | 45× |
+| `shapes.mmd` (flowchart) | 1.28 ms | 0.96 ms | 49.5 ms | 52× |
+| `subgraphs.mmd` (flowchart) | 1.30 ms | 0.95 ms | 38.4 ms | 40× |
+
+**Gains of the 2026-12-08 optimizations** (#73: no exact decimal expansion
+when a number cannot be a tie, built-in themes and compiled stylesheets
+cached). On the 2,077 diagram sources of the SVG fixtures, rendering all of
+them takes 1.65 s instead of 3.16 s (×1.9), with the same SVG on every
+deterministic fixture. Sequence diagrams gained the most (×2.1 on `sequence.mmd`). The
+[comparison](docs/performance.md#comparison-with-mermaid) and the
+[2026-12-08 measurement](docs/performance.md#before-and-after-the-2026-12-08-optimizations)
+have the commands to rerun them.
+
 ## Conformance
 
 Each diagram type is checked against the SVGs that Mermaid 12.3 renders in
@@ -279,9 +305,8 @@ Layout and text measurement are shared.
 
 Run `cargo bench --bench performance` for Oxmaid's performance suite. See
 [the performance report](docs/performance.md) for workloads, results, and
-instructions to compare revisions. On the example diagrams, oxmaid renders 23
-to 62 times faster than Mermaid 12.3 in Chromium, not counting the browser
-start ([comparison](docs/performance.md#comparison-with-mermaid)).
+instructions to compare revisions, and [Performance](#performance) above for
+the comparison with Mermaid.
 
 ## Contributing
 
