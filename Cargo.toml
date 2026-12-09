@@ -8,7 +8,7 @@ description = "A dependency-free Rust renderer for Mermaid 12.3 diagrams."
 repository = "https://github.com/oxmark/oxmaid"
 keywords = ["mermaid", "diagram", "flowchart", "sequence", "svg"]
 categories = ["visualization", "parser-implementations"]
-exclude = ["/fuzz"]
+exclude = ["/fuzz", "/.github"]
 
 [dependencies]
 
