@@ -2,7 +2,7 @@
 
 mod elk_emit;
 mod elk_layout;
-mod emit;
+pub(crate) mod emit;
 mod geometry;
 
 mod parser;

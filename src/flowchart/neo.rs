@@ -1229,6 +1229,67 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
     }
 }
 
+/// `stateStart.ts` and `stateEnd.ts` (`sm-circ` and `fr-circ`): fixed
+/// circles with no label. `\u{1}` stands for the diagram id.
+fn state_circle(kind: NodeShape, theme: &crate::theme::Theme) -> Shape {
+    let shadow = if theme.get("nodeShadow").truthy() {
+        " style=\"filter:url(#\u{1}-drop-shadow-small)\""
+    } else {
+        ""
+    };
+    if kind == NodeShape::SmallCircle {
+        return Shape {
+            w: 14.0,
+            h: 14.0,
+            svg: format!(
+                r#"<circle class="state-start" r="7" width="14" height="14"{shadow}></circle>"#
+            ),
+            label_dx: 0.0,
+            label_dy: 0.0,
+            bbox: None,
+            draw: None,
+        };
+    }
+    let (outer, inner) = (crate::state::emit::END_OUTER, crate::state::emit::END_INNER);
+    let fill = theme.s("mainBkg");
+    // The rough circle's `getBBox`, which reaches past its right edge.
+    const W: f64 = 14.013_293_266_296_387;
+    if kind == NodeShape::FilledCircle {
+        let border = theme.s("nodeBorder");
+        return Shape {
+            w: W,
+            h: 14.0,
+            svg: format!(
+                r#"<g><path d="{outer}" stroke="none" stroke-width="0" fill="{fill}" style="fill: {border} !important;"></path><path d="{outer}" stroke="{border}" stroke-width="1.3" fill="none" stroke-dasharray="0 0" style="fill: {border} !important;"></path></g>"#
+            ),
+            label_dx: 0.0,
+            label_dy: 0.0,
+            bbox: Some((-7.0, -7.0, W, 14.0)),
+            draw: None,
+        };
+    }
+    let stroke = theme.s("lineColor");
+    let inner_fill = {
+        let v = theme.get("stateBorder");
+        if v.truthy() {
+            v.to_js_string()
+        } else {
+            theme.s("nodeBorder")
+        }
+    };
+    Shape {
+        w: W,
+        h: 14.0,
+        svg: format!(
+            r#"<g class="outer-path"{shadow}><path d="{outer}" stroke="none" stroke-width="0" fill="{fill}" style=""></path><path d="{outer}" stroke="{stroke}" stroke-width="2" fill="none" stroke-dasharray="0 0" style=""></path><g><path d="{inner}" stroke="none" stroke-width="0" fill="{inner_fill}" style=""></path><path d="{inner}" stroke="{inner_fill}" stroke-width="2" fill="none" stroke-dasharray="0 0" style=""></path></g></g>"#
+        ),
+        label_dx: 0.0,
+        label_dy: 0.0,
+        bbox: Some((-7.0, -7.0, W, 14.0)),
+        draw: None,
+    }
+}
+
 /// `card.ts`: a rectangle with its top left corner cut off.
 pub(crate) fn card_points(w: f64, h: f64) -> [(f64, f64); 6] {
     const NOTCH: f64 = 12.0;
@@ -1634,6 +1695,12 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
                 let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
                 sh.svg = super::hand_drawn::neo_stadium(sh.w, sh.h, &st, any, s);
                 sh
+            }
+            None if matches!(n.shape, NodeShape::SmallCircle | NodeShape::FramedCircle)
+                || (n.shape == NodeShape::FilledCircle && s.is_empty()) =>
+            {
+                let theme = crate::theme::Theme::resolve(&fc.config, "flowchart");
+                state_circle(n.shape, &theme)
             }
             None => shape(n.shape, l, s),
         })
@@ -3200,8 +3267,17 @@ pub(crate) fn write_node(
             n.dom_index,
         );
     }
-    out.push_str(&shape.svg);
-    if n.shape == NodeShape::Choice {
+    if shape.svg.contains('\u{1}') {
+        out.push_str(&shape.svg.replace('\u{1}', id));
+    } else {
+        out.push_str(&shape.svg);
+    }
+    let unlabeled = matches!(
+        n.shape,
+        NodeShape::SmallCircle | NodeShape::FramedCircle | NodeShape::FilledCircle
+    ) && shape.draw.is_none()
+        && shape.w < 15.0;
+    if n.shape == NodeShape::Choice || unlabeled {
         out.push_str("</g>");
         if linked {
             out.push_str("</a>");
