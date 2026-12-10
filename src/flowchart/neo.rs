@@ -1735,9 +1735,59 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
                 Shape {
                     w: 30.0,
                     h: 30.0,
-                    svg: super::hand_drawn::neo_path(&d, "translate(-15, -15)", &st, any, s),
+                    svg: super::hand_drawn::neo_path(
+                        &d,
+                        r#" class="basic label-container outer-path" transform="translate(-15, -15)""#,
+                        &st,
+                        any,
+                        s,
+                    ),
                     label_dx: 0.0,
                     label_dy: 0.0,
+                    bbox: None,
+                    draw: None,
+                }
+            }
+            None if n.shape == NodeShape::WindowPane => {
+                let st = super::hand_drawn::NodeStyles::new(fc, n, s);
+                let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
+                // `windowPane.ts`: a frame of `RO` on the top and left.
+                const RO: f64 = 10.0;
+                let (w, h) = (l.width + 32.0, l.height + 24.0);
+                let (x, y) = (-w / 2.0, -h / 2.0);
+                let d = format!(
+                    "M{},{} L{},{} L{},{} L{},{} L{},{} M{},{} L{},{} M{},{} L{},{}",
+                    js(x - RO),
+                    js(y - RO),
+                    js(x + w),
+                    js(y - RO),
+                    js(x + w),
+                    js(y + h),
+                    js(x - RO),
+                    js(y + h),
+                    js(x - RO),
+                    js(y - RO),
+                    js(x - RO),
+                    js(y),
+                    js(x + w),
+                    js(y),
+                    js(x),
+                    js(y - RO),
+                    js(x),
+                    js(y + h),
+                );
+                Shape {
+                    w: w + RO,
+                    h: h + RO,
+                    svg: super::hand_drawn::neo_path(
+                        &d,
+                        r#" transform="translate(5, 5)" class="basic label-container outer-path""#,
+                        &st,
+                        any,
+                        s,
+                    ),
+                    label_dx: RO / 2.0,
+                    label_dy: RO / 2.0,
                     bbox: None,
                     draw: None,
                 }
