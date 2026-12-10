@@ -83,7 +83,7 @@ rewrites it).
 | cynefin | 12 | 12 | 0 | 0 | 0 |
 | er | 208 | 81 | 78 | 49 | 0 |
 | event modeling | 6 | 6 | 0 | 0 | 0 |
-| flowchart | 745 | 445 | 68 | 232 | 0 |
+| flowchart | 745 | 445 | 70 | 230 | 0 |
 | gantt | 52 | 2 | 0 | 0 | 50 |
 | gitgraph | 135 | 72 | 0 | 1 | 62 |
 | info | 2 | 2 | 0 | 0 | 0 |
@@ -108,7 +108,7 @@ rewrites it).
 | venn | 21 | 14 | 0 | 7 | 0 |
 | wardley | 10 | 10 | 0 | 0 | 0 |
 | xychart | 48 | 47 | 0 | 1 | 0 |
-| **total** | **2430** | **1326** | **526** | **416** | **162** |
+| **total** | **2430** | **1326** | **528** | **414** | **162** |
 <!-- conformance:end -->
 
 The flowchart, sequence and class parsers are also checked against Mermaid's

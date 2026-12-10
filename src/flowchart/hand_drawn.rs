@@ -160,6 +160,17 @@ impl Paint {
 
 /// The `<path>`s of a rough.js drawing, as `rc.draw` writes them.
 pub(crate) fn write_sets(out: &mut String, shape: &rough::Drawable, p: &Paint) {
+    write_sets_with(out, shape, p, false);
+}
+
+/// `write_sets`, for `rc.polygon` and `rc.curve` when `even_odd`: their
+/// fills get `fill-rule="evenodd"`.
+fn write_sets_with(out: &mut String, shape: &rough::Drawable, p: &Paint, even_odd: bool) {
+    let rule = if even_odd {
+        r#" fill-rule="evenodd""#
+    } else {
+        ""
+    };
     for set in &shape.sets {
         let d = set.to_path();
         match set.kind {
@@ -173,7 +184,7 @@ pub(crate) fn write_sets(out: &mut String, shape: &rough::Drawable, p: &Paint) {
             rough::SetKind::FillPath => {
                 let _ = write!(
                     out,
-                    r#"<path d="{d}" stroke="none" stroke-width="0" fill="{}"></path>"#,
+                    r#"<path d="{d}" stroke="none" stroke-width="0" fill="{}"{rule}></path>"#,
                     esc(&p.fill),
                 );
             }
@@ -207,6 +218,36 @@ pub(crate) fn neo_stadium(w: f64, h: f64, st: &NodeStyles, hd: &Hd, style: &str)
     format!(
         r#"<g class="basic label-container outer-path">{}</g>"#,
         sets.replace("></path>", &style)
+    )
+}
+
+/// The neo look's shaded process (`shadedProcess.ts`, `lin-rect`): an
+/// `rc.polygon` with no roughness, framed on the left. `w` is the full width.
+pub(crate) fn neo_lined_rect(w: f64, h: f64, st: &NodeStyles, hd: &Hd, style: &str) -> String {
+    const FRAME: f64 = 8.0;
+    let p = Paint::new(st, hd);
+    let sw: f64 = p.stroke_width.trim().parse().unwrap_or(1.3);
+    let mut o = rough::Options::mermaid_classic(sw, hd.seed);
+    o.stroke = p.stroke != "none";
+    let (x, y, iw) = (FRAME - w / 2.0, -h / 2.0, w - FRAME);
+    let pts = [
+        (x, y),
+        (x + iw, y),
+        (x + iw, y + h),
+        (x - FRAME, y + h),
+        (x - FRAME, y),
+        (x, y),
+        (x, y + h),
+    ]
+    .map(|(x, y)| [x, y]);
+    let d = rough::polygon(&pts, &o);
+    let mut sets = String::new();
+    write_sets_with(&mut sets, &d, &p, true);
+    let path_style = format!(r#" style="{}"></path>"#, esc(style));
+    format!(
+        r#"<g class="basic label-container outer-path"{}>{}</g>"#,
+        style_attr(&st.css_styles),
+        sets.replace("></path>", &path_style)
     )
 }
 

@@ -1202,6 +1202,14 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
             let (w, h) = (lw + 56.0, lh + 48.0);
             plain(w, h, polygon(&card_points(w, h), w, h, style))
         }
+        NodeShape::LinedRect => {
+            // `shadedProcess.ts`: drawn by `hand_drawn::neo_lined_rect`.
+            let (w, h) = (lw + 2.0 * 16.0 + 8.0, lh + 2.0 * 12.0);
+            Shape {
+                label_dx: 4.0,
+                ..plain(w, h, String::new())
+            }
+        }
         NodeShape::Choice => {
             let d = "M0 14 L14 0 L0 -14 L-14 0 L0 14";
             let svg = format!(
@@ -1694,6 +1702,13 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
                 let st = super::hand_drawn::NodeStyles::new(fc, n, s);
                 let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
                 sh.svg = super::hand_drawn::neo_stadium(sh.w, sh.h, &st, any, s);
+                sh
+            }
+            None if n.shape == NodeShape::LinedRect => {
+                let mut sh = shape(n.shape, l, s);
+                let st = super::hand_drawn::NodeStyles::new(fc, n, s);
+                let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
+                sh.svg = super::hand_drawn::neo_lined_rect(sh.w, sh.h, &st, any, s);
                 sh
             }
             None if matches!(n.shape, NodeShape::SmallCircle | NodeShape::FramedCircle)
