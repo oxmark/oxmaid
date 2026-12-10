@@ -1,4 +1,9 @@
-# oxmaid
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/oxmark/oxmaid/main/.github/assets/banner-dark.png">
+    <img alt="oxmaid" src="https://raw.githubusercontent.com/oxmark/oxmaid/main/.github/assets/banner-light.png" width="100%">
+  </picture>
+</h1>
 
 A Rust port of [Mermaid](https://mermaid.js.org), the text-to-diagram library.
 oxmaid turns Mermaid source into SVG without a browser, a DOM or JavaScript.
@@ -332,3 +337,7 @@ Mermaid's output and sources,
 © Knut Sveidqvist and contributors, under the MIT license.
 License notices for the adapted Railroad, Sankey and Treemap layout code
 live beside those implementations.
+
+---
+
+Oxmark is maintained by [Cigalis](https://cigalis.fr).
