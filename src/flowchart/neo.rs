@@ -1869,6 +1869,33 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
                     draw: None,
                 }
             }
+            None if n.shape == NodeShape::SlopedRect => {
+                let st = super::hand_drawn::NodeStyles::new(fc, n, s);
+                let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
+                // `slopedRect.ts`: the top rises by half the height.
+                let padding = fc
+                    .config
+                    .lookup("flowchart", "padding")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(15.0);
+                let (w, h) = (l.width + 32.0, l.height + 24.0);
+                let (x, y) = (-w / 2.0, -h / 2.0);
+                let pts = [(x, y), (x, y + h), (x + w, y + h), (x + w, y - h / 2.0)];
+                let d = super::hand_drawn::neo_points_path(&pts);
+                let attrs = format!(
+                    r#" class="basic label-container  outer-path" transform="translate(0, {})""#,
+                    js(h / 4.0)
+                );
+                Shape {
+                    w,
+                    h: h * 1.5,
+                    svg: super::hand_drawn::neo_path(&d, &attrs, &st, any, s),
+                    label_dx: -w / 2.0 + padding + l.width / 2.0,
+                    label_dy: -h / 4.0 + padding + l.height / 2.0,
+                    bbox: None,
+                    draw: None,
+                }
+            }
             None if n.shape == NodeShape::LinedRect => {
                 let mut sh = shape(n.shape, l, s);
                 let st = super::hand_drawn::NodeStyles::new(fc, n, s);
