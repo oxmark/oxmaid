@@ -54,6 +54,10 @@ pub(crate) enum SetKind {
 pub(crate) struct OpSet {
     pub(crate) kind: SetKind,
     pub(crate) ops: Vec<Op>,
+    /// The `d` of [`OpSet::to_path`], spelled once and shared with the
+    /// bounding box, which reads its numbers back as Blink parses them.
+    /// Filled on first use, so `ops` must not change afterwards.
+    path: std::cell::OnceCell<String>,
 }
 
 impl OpSet {
@@ -61,11 +65,21 @@ impl OpSet {
         OpSet {
             kind: SetKind::Path,
             ops,
+            path: Default::default(),
         }
     }
 
     /// `opsToPath`: the `d` attribute of the set.
     pub(crate) fn to_path(&self) -> String {
+        self.d().to_owned()
+    }
+
+    /// The path data, spelled on first use.
+    pub(crate) fn d(&self) -> &str {
+        self.path.get_or_init(|| self.spell())
+    }
+
+    fn spell(&self) -> String {
         let mut path = String::new();
         for op in &self.ops {
             match *op {
@@ -368,7 +382,13 @@ impl RectF {
 /// Skia's `computeTightBounds` of one operation set, in single precision,
 /// with the coordinates read back from the `d` as Blink parses them.
 fn set_bounds(set: &OpSet) -> Option<(f32, f32, f32, f32)> {
-    let f = blink_coordinate;
+    // The numbers of the `d`, in op order: `M x y`, `C x y, x y, x y`, `L x y`.
+    let mut nums = set
+        .d()
+        .split([' ', ',', 'M', 'C', 'L'])
+        .filter(|t| !t.is_empty())
+        .map(crate::flowchart::path_length::blink_number);
+    let mut f = |_: f64| nums.next().unwrap_or(0.0);
     let mut b: Option<(f32, f32, f32, f32)> = None;
     let mut add = |x: f32, y: f32| {
         b = Some(match b {
@@ -409,29 +429,6 @@ fn set_bounds(set: &OpSet) -> Option<(f32, f32, f32, f32)> {
         }
     }
     b
-}
-
-/// `v` as Blink reads it back from the `d` it is written in (`js_num`),
-/// without building the string where Rust's shortest spelling is the same.
-fn blink_coordinate(v: f64) -> f32 {
-    use std::io::Write;
-    let a = v.abs();
-    if v != 0.0 && (1e-6..1e21).contains(&a) {
-        let mut buf = [0u8; 64];
-        let mut w = &mut buf[..];
-        if write!(w, "{v}").is_ok() {
-            let len = 64 - w.len();
-            if let Ok(s) = std::str::from_utf8(&buf[..len]) {
-                // An odd last digit may be a tie JavaScript spells with the
-                // even one.
-                let odd = s.as_bytes()[len - 1] % 2 == 1;
-                if !odd || !crate::svg::may_be_tie(v, crate::svg::decimals(s)) {
-                    return crate::flowchart::path_length::blink_number(s);
-                }
-            }
-        }
-    }
-    crate::flowchart::path_length::blink_number(&js_num(v))
 }
 
 /// Skia's `SkFindCubicExtrema`: the parameters in (0, 1) where one
@@ -620,6 +617,7 @@ pub(crate) fn path(d: &str, options: &Options) -> Drawable {
                 sets.push(OpSet {
                     kind: SetKind::FillPath,
                     ops: merged_shape(fill_shape.ops),
+                    path: Default::default(),
                 });
             } else {
                 sets.push(solid_fill_polygon(&point_sets, &mut o));
@@ -652,6 +650,7 @@ pub(crate) fn curve_shape(points: &[Point], options: &Options) -> Drawable {
             sets.push(OpSet {
                 kind: SetKind::FillPath,
                 ops: merged_shape(fill_shape.ops),
+                path: Default::default(),
             });
         } else {
             let mut poly = Vec::new();
@@ -989,6 +988,7 @@ fn solid_fill_polygon(polygons: &[Vec<Point>], o: &mut Options) -> OpSet {
     OpSet {
         kind: SetKind::FillPath,
         ops,
+        path: Default::default(),
     }
 }
 

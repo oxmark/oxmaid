@@ -73,6 +73,7 @@ fn hachure_fill(polygons: &mut [Vec<Point>], o: &mut Options) -> OpSet {
     OpSet {
         kind: SetKind::FillSketch,
         ops,
+        path: Default::default(),
     }
 }
 
