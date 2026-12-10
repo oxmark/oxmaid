@@ -489,11 +489,15 @@ pub(crate) fn place_grid(
         .map(|(i, s)| (s.id.as_str(), i))
         .collect();
     let mut clusters = vec![None; fc.subgraphs.len()];
+    let mut collapsed = vec![None; fc.subgraphs.len()];
     let mut cluster_order = Vec::new();
     for d in &data.nodes {
         let Some(&s) = sg_index.get(d.id.as_str()) else {
             continue;
         };
+        if !d.is_group && d.shape.as_deref() == Some("collapsedGroup") {
+            collapsed[s] = p(d.x, d.y);
+        }
         if let (true, Some(c), Some(w), Some(h)) = (d.is_group, p(d.x, d.y), d.width, d.height) {
             clusters[s] = Some((c, w, h));
             cluster_order.push(s);
@@ -537,7 +541,7 @@ pub(crate) fn place_grid(
     Ok(Placement {
         nodes,
         clusters,
-        collapsed: vec![None; fc.subgraphs.len()],
+        collapsed,
         cluster_order,
         labels: labels_at,
         points,
