@@ -1792,6 +1792,45 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
                     draw: None,
                 }
             }
+            None if n.shape == NodeShape::DividedRect => {
+                let st = super::hand_drawn::NodeStyles::new(fc, n, s);
+                let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
+                // `dividedRect.ts`: a band of a fifth of the height on top.
+                let padding = fc
+                    .config
+                    .lookup("flowchart", "padding")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(15.0);
+                let (w, h) = (l.width + 16.0, l.height + 16.0);
+                let ro = h * 0.2;
+                let (x, y) = (-w / 2.0, -h / 2.0 - ro / 2.0);
+                let pts = [
+                    [x, y + ro],
+                    [-x, y + ro],
+                    [-x, -y],
+                    [x, -y],
+                    [x, y],
+                    [-x, y],
+                    [-x, y + ro],
+                ];
+                // `getBBox` measures in floats.
+                let f = |v: f64| f64::from(v as f32);
+                Shape {
+                    w: f(w),
+                    h: f(-y - y),
+                    svg: super::hand_drawn::neo_polygon(
+                        &pts,
+                        r#" class="basic label-container outer-path""#,
+                        &st,
+                        any,
+                        s,
+                    ),
+                    label_dx: x + padding / 2.0 + l.width / 2.0,
+                    label_dy: y + ro + padding / 2.0 + l.height / 2.0,
+                    bbox: None,
+                    draw: None,
+                }
+            }
             None if n.shape == NodeShape::LinedRect => {
                 let mut sh = shape(n.shape, l, s);
                 let st = super::hand_drawn::NodeStyles::new(fc, n, s);

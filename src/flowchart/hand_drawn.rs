@@ -225,10 +225,6 @@ pub(crate) fn neo_stadium(w: f64, h: f64, st: &NodeStyles, hd: &Hd, style: &str)
 /// `rc.polygon` with no roughness, framed on the left. `w` is the full width.
 pub(crate) fn neo_lined_rect(w: f64, h: f64, st: &NodeStyles, hd: &Hd, style: &str) -> String {
     const FRAME: f64 = 8.0;
-    let p = Paint::new(st, hd);
-    let sw: f64 = p.stroke_width.trim().parse().unwrap_or(1.3);
-    let mut o = rough::Options::mermaid_classic(sw, hd.seed);
-    o.stroke = p.stroke != "none";
     let (x, y, iw) = (FRAME - w / 2.0, -h / 2.0, w - FRAME);
     let pts = [
         (x, y),
@@ -240,15 +236,31 @@ pub(crate) fn neo_lined_rect(w: f64, h: f64, st: &NodeStyles, hd: &Hd, style: &s
         (x, y + h),
     ]
     .map(|(x, y)| [x, y]);
-    let d = rough::polygon(&pts, &o);
+    let attrs = format!(
+        r#" class="basic label-container outer-path"{}"#,
+        style_attr(&st.css_styles)
+    );
+    neo_polygon(&pts, &attrs, st, hd, style)
+}
+
+/// A neo-look shape drawn with `rc.polygon` and no roughness, in a `<g>`
+/// with the given attributes.
+pub(crate) fn neo_polygon(
+    pts: &[rough::Point],
+    attrs: &str,
+    st: &NodeStyles,
+    hd: &Hd,
+    style: &str,
+) -> String {
+    let p = Paint::new(st, hd);
+    let sw: f64 = p.stroke_width.trim().parse().unwrap_or(1.3);
+    let mut o = rough::Options::mermaid_classic(sw, hd.seed);
+    o.stroke = p.stroke != "none";
+    let d = rough::polygon(pts, &o);
     let mut sets = String::new();
     write_sets_with(&mut sets, &d, &p, true);
     let path_style = format!(r#" style="{}"></path>"#, esc(style));
-    format!(
-        r#"<g class="basic label-container outer-path"{}>{}</g>"#,
-        style_attr(&st.css_styles),
-        sets.replace("></path>", &path_style)
-    )
+    format!("<g{attrs}>{}</g>", sets.replace("></path>", &path_style))
 }
 
 /// The neo look's fork and join bars (`forkJoin.ts`): an `rc.rectangle` in
