@@ -452,8 +452,17 @@ pub(crate) fn place_grid(
     fc: &Flowchart,
     labels: &[Option<Label>],
 ) -> Result<Placement, crate::grid::GridError> {
+    // The laid-out edges are the flowchart's less those a collapsed
+    // subgraph hides: the flowchart index of each.
+    let collapse = Collapse::new(fc);
+    let fc_index: Vec<usize> = (0..fc.edges.len())
+        .filter(|&i| collapse.edge(fc, &fc.edges[i]).is_some())
+        .collect();
     let painted = crate::grid::lay_out(&mut data, |k| {
-        labels.get(k)?.as_ref().map(|l| (l.width, l.height))
+        labels
+            .get(*fc_index.get(k)?)?
+            .as_ref()
+            .map(|l| (l.width, l.height))
     })?;
     let p = |x: Option<f64>, y: Option<f64>| Some(Point { x: x?, y: y? });
     let by_id: HashMap<&str, usize> = data
@@ -494,7 +503,15 @@ pub(crate) fn place_grid(
     let mut points = Vec::with_capacity(fc.edges.len());
     let mut curves = Vec::with_capacity(fc.edges.len());
     let mut paths = Vec::with_capacity(fc.edges.len());
-    for (e, painted) in data.edges.iter().zip(painted) {
+    let mut laid_out = data.edges.iter().zip(painted);
+    for e in &fc.edges {
+        let Some((e, painted)) = collapse.edge(fc, e).and_then(|_| laid_out.next()) else {
+            labels_at.push(None);
+            points.push(None);
+            curves.push(None);
+            paths.push(None);
+            continue;
+        };
         labels_at.push(
             e.label_node_id
                 .as_deref()
