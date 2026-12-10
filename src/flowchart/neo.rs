@@ -1896,6 +1896,35 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
                     draw: None,
                 }
             }
+            None if n.shape == NodeShape::Bolt => {
+                let st = super::hand_drawn::NodeStyles::new(fc, n, s);
+                let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
+                // `lightningBolt.ts`: a fixed bolt with no label.
+                let (w, h, gap) = (35.0, 35.0, 7.0);
+                let pts = [
+                    (w, 0.0),
+                    (0.0, h + gap / 2.0),
+                    (w - 2.0 * gap, h + gap / 2.0),
+                    (0.0, 2.0 * h),
+                    (w, h - gap / 2.0),
+                    (2.0 * gap, h - gap / 2.0),
+                ];
+                let d = super::hand_drawn::neo_points_path(&pts);
+                let attrs = format!(
+                    r#" class="outer-path" transform="translate(-{},{})""#,
+                    js(w / 2.0),
+                    js(-h)
+                );
+                Shape {
+                    w,
+                    h: 2.0 * h,
+                    svg: super::hand_drawn::neo_path(&d, &attrs, &st, any, s),
+                    label_dx: 0.0,
+                    label_dy: 0.0,
+                    bbox: None,
+                    draw: None,
+                }
+            }
             None if n.shape == NodeShape::LinedRect => {
                 let mut sh = shape(n.shape, l, s);
                 let st = super::hand_drawn::NodeStyles::new(fc, n, s);
@@ -3484,7 +3513,11 @@ pub(crate) fn write_node(
         NodeShape::SmallCircle | NodeShape::FramedCircle | NodeShape::FilledCircle
     ) && shape.draw.is_none()
         && shape.w < 15.0;
-    if matches!(n.shape, NodeShape::Choice | NodeShape::Fork) || unlabeled {
+    if matches!(
+        n.shape,
+        NodeShape::Choice | NodeShape::Fork | NodeShape::Bolt
+    ) || unlabeled
+    {
         out.push_str("</g>");
         if linked {
             out.push_str("</a>");
