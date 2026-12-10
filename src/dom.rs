@@ -369,7 +369,7 @@ mod tests {
     #[test]
     fn push_js_num_spells_like_js_num() {
         let mut state = 0x9e37_79b9_7f4a_7c15_u64;
-        let mut values = vec![0.0, -0.0, 1e-7, 1e21, 1.5e20, 82.555_084_228_515_625];
+        let mut values = vec![0.0, -0.0, 1e-7, 1e21, 1.5e20, 82.5 + 0.055_084_228_515_625];
         for _ in 0..20_000 {
             state = state
                 .wrapping_mul(6_364_136_223_846_793_005)
