@@ -614,7 +614,12 @@ fn placement(
     let mut clusters = vec![None; fc.subgraphs.len()];
     let mut collapsed = vec![None; fc.subgraphs.len()];
     let mut cluster_order = Vec::new();
-    for d in &data.nodes {
+    // `render.ts` `paintOrder`: every subgraph before the ones inside it.
+    let order: Vec<usize> = match routes {
+        Some(_) => crate::layered::mermaid::paint_order(&data.nodes),
+        None => (0..data.nodes.len()).collect(),
+    };
+    for d in order.into_iter().map(|i| &data.nodes[i]) {
         let Some(&s) = sg_index.get(d.id.as_str()) else {
             continue;
         };
@@ -628,27 +633,6 @@ fn placement(
             clusters[s] = Some((c, w, h));
             cluster_order.push(s);
         }
-    }
-    if routes.is_some() {
-        // `render.ts` `paintOrder`: every subgraph before the ones inside it.
-        let parent_of: HashMap<&str, Option<&str>> = data
-            .nodes
-            .iter()
-            .filter(|n| n.is_group)
-            .map(|n| (n.id.as_str(), n.parent_id.as_deref()))
-            .collect();
-        let depth = |id: &str| {
-            let mut seen = vec![id];
-            let mut d = 0;
-            let mut p = parent_of.get(id).copied().flatten();
-            while let Some(q) = p.filter(|q| parent_of.contains_key(q) && !seen.contains(q)) {
-                seen.push(q);
-                d += 1;
-                p = parent_of.get(q).copied().flatten();
-            }
-            d
-        };
-        cluster_order.sort_by_cached_key(|&s| depth(&fc.subgraphs[s].id));
     }
     let mut labels = Vec::new();
     let mut points = Vec::new();
