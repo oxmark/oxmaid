@@ -242,17 +242,35 @@ fn check_nesting(groups: &[LayoutGroup]) -> Result<(), String> {
         .iter()
         .map(|g| (g.id.as_str(), g.parent.as_deref()))
         .collect();
-    let mut seen = Vec::new();
+    // Each id is walked once: `Done` ids end in a root, `Path` ids are on the
+    // walk in progress, so meeting one again is the first repeated id.
+    #[derive(Clone, Copy, PartialEq)]
+    enum Mark {
+        Path,
+        Done,
+    }
+    let mut mark: HashMap<&str, Mark> = HashMap::with_capacity(parent_of.len());
+    let mut path = Vec::new();
     for g in groups {
-        seen.clear();
-        seen.push(g.id.as_str());
-        let mut p = parent_of.get(g.id.as_str()).copied().flatten();
+        if mark.contains_key(g.id.as_str()) {
+            continue;
+        }
+        path.clear();
+        let mut p = Some(g.id.as_str());
         while let Some(id) = p {
-            if seen.contains(&id) {
-                return Err(format!("layered: subgraph '{id}' is nested inside itself"));
+            match mark.get(id) {
+                Some(Mark::Path) => {
+                    return Err(format!("layered: subgraph '{id}' is nested inside itself"));
+                }
+                Some(Mark::Done) => break,
+                None => {}
             }
-            seen.push(id);
+            mark.insert(id, Mark::Path);
+            path.push(id);
             p = parent_of.get(id).copied().flatten();
+        }
+        for id in &path {
+            mark.insert(id, Mark::Done);
         }
     }
     Ok(())
@@ -663,23 +681,135 @@ pub(crate) fn paint_order(nodes: &[Node]) -> Vec<usize> {
         .filter(|n| n.is_group)
         .map(|n| (n.id.as_str(), n.parent_id.as_deref()))
         .collect();
-    let mut seen: Vec<&str> = Vec::new();
-    let mut groups: Vec<(usize, usize)> = Vec::new();
-    for (i, n) in nodes.iter().enumerate().filter(|(_, n)| n.is_group) {
-        seen.clear();
-        seen.push(&n.id);
-        let mut d = 0usize;
-        let mut p = parent_of.get(n.id.as_str()).copied().flatten();
-        while let Some(q) = p.filter(|q| parent_of.contains_key(q) && !seen.contains(q)) {
-            seen.push(q);
-            d += 1;
-            p = parent_of.get(q).copied().flatten();
-        }
-        groups.push((d, i));
-    }
+    let depth = group_depths(&parent_of);
+    let mut groups: Vec<(usize, usize)> = nodes
+        .iter()
+        .enumerate()
+        .filter(|(_, n)| n.is_group)
+        .map(|(i, n)| (depth[n.id.as_str()], i))
+        .collect();
     groups.sort_unstable();
     let mut order: Vec<usize> = Vec::with_capacity(nodes.len());
     order.extend(groups.into_iter().map(|(_, i)| i));
     order.extend((0..nodes.len()).filter(|&i| !nodes[i].is_group));
     order
+}
+
+/// How many distinct subgraphs lie above each subgraph: its parent chain
+/// followed while the parent is a subgraph, stopping before the first id met
+/// twice (a subgraph nested inside itself). Each id is walked once.
+fn group_depths<'a>(parent_of: &HashMap<&'a str, Option<&'a str>>) -> HashMap<&'a str, usize> {
+    let mut depth: HashMap<&str, usize> = HashMap::with_capacity(parent_of.len());
+    // Where each id of the walk in progress sits on it.
+    let mut on_path: HashMap<&str, usize> = HashMap::new();
+    let mut path: Vec<&str> = Vec::new();
+    for &start in parent_of.keys() {
+        if depth.contains_key(start) {
+            continue;
+        }
+        path.clear();
+        on_path.clear();
+        let mut p = Some(start);
+        // The depth of the id the walk ended on, or the first id of a cycle.
+        let mut below = None;
+        let mut cycle_at = None;
+        while let Some(id) = p.filter(|q| parent_of.contains_key(q)) {
+            if let Some(&d) = depth.get(id) {
+                below = Some(d);
+                break;
+            }
+            if let Some(&at) = on_path.get(id) {
+                cycle_at = Some(at);
+                break;
+            }
+            on_path.insert(id, path.len());
+            path.push(id);
+            p = parent_of.get(id).copied().flatten();
+        }
+        let mut end = path.len();
+        if let Some(at) = cycle_at {
+            // Every subgraph on the cycle sees the whole cycle above it.
+            for &id in &path[at..] {
+                depth.insert(id, end - at - 1);
+            }
+            below = Some(end - at - 1);
+            end = at;
+        }
+        let first = below.map_or(0, |d| d + 1);
+        for (d, &id) in (first..).zip(path[..end].iter().rev()) {
+            depth.insert(id, d);
+        }
+    }
+    depth
+}
+
+#[cfg(test)]
+mod nesting_tests {
+    use super::*;
+
+    #[test]
+    fn group_depths_stop_before_a_repeated_subgraph() {
+        // a <- b <- c, a cycle d -> e -> f -> d with g below f, and h whose
+        // parent is not a subgraph.
+        let parent_of: HashMap<&str, Option<&str>> = [
+            ("a", None),
+            ("b", Some("a")),
+            ("c", Some("b")),
+            ("d", Some("e")),
+            ("e", Some("f")),
+            ("f", Some("d")),
+            ("g", Some("f")),
+            ("h", Some("node")),
+            ("s", Some("s")),
+        ]
+        .into_iter()
+        .collect();
+        let depth = group_depths(&parent_of);
+        let want = [
+            ("a", 0),
+            ("b", 1),
+            ("c", 2),
+            ("d", 2),
+            ("e", 2),
+            ("f", 2),
+            ("g", 3),
+            ("h", 0),
+            ("s", 0),
+        ];
+        for (id, d) in want {
+            assert_eq!(depth[id], d, "{id}");
+        }
+    }
+
+    #[test]
+    fn check_nesting_names_the_first_repeated_subgraph() {
+        let group = |id: &str, parent: Option<&str>| LayoutGroup {
+            id: id.into(),
+            parent: parent.map(Into::into),
+            direction: None,
+            padding: Pad {
+                top: 0.0,
+                right: 0.0,
+                bottom: 0.0,
+                left: 0.0,
+            },
+            title: None,
+        };
+        let ok = [
+            group("a", None),
+            group("b", Some("a")),
+            group("c", Some("b")),
+        ];
+        assert_eq!(check_nesting(&ok), Ok(()));
+        let looped = [
+            group("a", None),
+            group("x", Some("y")),
+            group("y", Some("z")),
+            group("z", Some("y")),
+        ];
+        assert_eq!(
+            check_nesting(&looped),
+            Err("layered: subgraph 'y' is nested inside itself".to_string())
+        );
+    }
 }
