@@ -1,5 +1,4 @@
 use std::fmt::{self, Display, Write};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 pub(super) const DAY: i64 = 86_400_000;
 pub(super) const WEEKDAYS: [&str; 7] = [
@@ -46,10 +45,7 @@ impl DateTime {
     }
 
     pub(super) fn now() -> Self {
-        let time = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| d.as_millis() as i64);
-        Self(time)
+        Self(now_millis())
     }
 
     pub(super) fn midnight(self) -> Self {
@@ -531,4 +527,29 @@ fn parse_offset(input: &mut &str) -> Option<i64> {
     *input = input.strip_prefix(':').unwrap_or(input);
     let minutes = digits(input, 2, 2)?;
     (hours <= 23 && minutes <= 59).then_some(sign * (hours * 60 + minutes) * 60_000)
+}
+
+/// Milliseconds since the Unix epoch. `SystemTime::now` panics on
+/// wasm32-unknown-unknown, which has no clock: there the time comes from
+/// JavaScript with the `js-date` feature, and is the epoch without it.
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+fn now_millis() -> i64 {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64)
+}
+
+#[cfg(all(target_arch = "wasm32", target_os = "unknown", feature = "js-date"))]
+fn now_millis() -> i64 {
+    js_sys::Date::now() as i64
+}
+
+#[cfg(all(
+    target_arch = "wasm32",
+    target_os = "unknown",
+    not(feature = "js-date")
+))]
+fn now_millis() -> i64 {
+    0
 }

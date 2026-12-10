@@ -12,6 +12,15 @@ exclude = ["/fuzz", "/.github"]
 
 [dependencies]
 
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+js-sys = { version = "0.3", optional = true }
+
+[features]
+# On wasm32-unknown-unknown, which has no clock, read the time from the
+# JavaScript `Date` (Gantt charts use today's date). Without it, today is
+# the Unix epoch there.
+js-date = ["dep:js-sys"]
+
 [[bench]]
 name = "performance"
 harness = false
