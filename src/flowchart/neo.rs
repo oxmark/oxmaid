@@ -3272,13 +3272,23 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
     let mut label_svg = vec![String::new(); fc.edges.len()];
     // grid: the label helper nodes, painted after the nodes.
     let mut label_nodes_svg = String::new();
+    // The laid-out edge of each flowchart edge: none where a collapsed
+    // subgraph hides it.
+    let mut laid_out = 0;
+    let data_edge: Vec<Option<usize>> = fc
+        .edges
+        .iter()
+        .map(|e| {
+            collapse.edge(fc, e)?;
+            laid_out += 1;
+            Some(laid_out - 1)
+        })
+        .collect();
     for (k, e) in edge_order.iter().map(|&k| (k, &fc.edges[k])) {
         if grid {
             if let (Some(l), Some(c), Some(pl)) = (&edge_labels[k], label_centers[k], &placement) {
-                let helper = pl
-                    .data
-                    .edges
-                    .get(k)
+                let helper = data_edge[k]
+                    .and_then(|i| pl.data.edges.get(i))
                     .and_then(|e| e.label_node_id.as_deref());
                 if let Some(t) = &l.svg {
                     let _ = write!(
