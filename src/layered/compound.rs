@@ -922,17 +922,10 @@ impl Ctx<'_> {
             let flip = matches!(dir, Dir::BT | Dir::RL);
             let (blnodes, bledges, dummies) = self.build(q, true);
             let laid = self.lay_out(id, blnodes, bledges);
-            let laid_ref: &Laid;
-            let fresh;
-            match &laid {
-                Ok((id, i)) => {
-                    laid_ref = &self.laid[id][*i];
-                }
-                Err(l) => {
-                    fresh = l;
-                    laid_ref = fresh;
-                }
-            }
+            let laid_ref: &Laid = match &laid {
+                Ok((id, i)) => &self.laid[id][*i],
+                Err(l) => l,
+            };
             // `self.laid` is not touched below, so the borrow is split by hand.
             let (lnodes, ledges, size) = (&laid_ref.lnodes, &laid_ref.ledges, laid_ref.size);
             let nodes = &mut *self.nodes;
