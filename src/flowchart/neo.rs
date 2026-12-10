@@ -1831,6 +1831,44 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
                     draw: None,
                 }
             }
+            None if matches!(n.shape, NodeShape::Triangle | NodeShape::FlippedTriangle) => {
+                let st = super::hand_drawn::NodeStyles::new(fc, n, s);
+                let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
+                // `triangle.ts` and `flippedTriangle.ts`: as tall as wide.
+                let padding = fc
+                    .config
+                    .lookup("flowchart", "padding")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(15.0);
+                let h = l.width + 2.0 * padding + l.height;
+                let flipped = n.shape == NodeShape::FlippedTriangle;
+                let pts = if flipped {
+                    [(0.0, -h), (h, -h), (h / 2.0, 0.0)]
+                } else {
+                    [(0.0, 0.0), (h, 0.0), (h / 2.0, -h)]
+                };
+                let d = super::hand_drawn::neo_points_path(&pts);
+                let attrs = format!(
+                    r#" transform="translate({}, {})" class="outer-path""#,
+                    js(-h / 2.0),
+                    js(h / 2.0)
+                );
+                let label_top = if flipped {
+                    -h / 2.0 + padding / 2.0
+                } else {
+                    let p = if node_html { padding / 2.0 } else { padding };
+                    h / 2.0 - (l.height + p)
+                };
+                Shape {
+                    w: h,
+                    h,
+                    svg: super::hand_drawn::neo_path(&d, &attrs, &st, any, s),
+                    label_dx: 0.0,
+                    label_dy: label_top + l.height / 2.0,
+                    bbox: None,
+                    draw: None,
+                }
+            }
             None if n.shape == NodeShape::LinedRect => {
                 let mut sh = shape(n.shape, l, s);
                 let st = super::hand_drawn::NodeStyles::new(fc, n, s);
