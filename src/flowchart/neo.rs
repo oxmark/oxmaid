@@ -1669,6 +1669,18 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
         .nodes
         .iter()
         .map(|n| {
+            if n.shape == NodeShape::Hourglass {
+                // `hourglass.ts` empties the label.
+                return if node_html {
+                    let mut l = build_label("", n.label_type, NODE_WRAP, 0.0);
+                    l.html.clear();
+                    // Mermaid sets no text: no `<p>` either.
+                    l.raw_block = true;
+                    l
+                } else {
+                    build_svg_label("", n.label_type, NODE_WRAP, true, false)
+                };
+            }
             if !node_html {
                 let round = matches!(n.shape, NodeShape::Circle | NodeShape::DoubleCircle);
                 let mut l = build_svg_label(&n.label, n.label_type, NODE_WRAP, true, false);
@@ -1713,6 +1725,22 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
                     super::Direction::LeftRight | super::Direction::RightLeft
                 );
                 super::hand_drawn::neo_fork(vertical, &st, any, &theme.s("lineColor"))
+            }
+            None if n.shape == NodeShape::Hourglass => {
+                let st = super::hand_drawn::NodeStyles::new(fc, n, s);
+                let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
+                // `hourglass.ts`: a fixed 30 by 30 bow tie with no label.
+                let pts = [(0.0, 0.0), (30.0, 0.0), (0.0, 30.0), (30.0, 30.0)];
+                let d = super::hand_drawn::neo_points_path(&pts);
+                Shape {
+                    w: 30.0,
+                    h: 30.0,
+                    svg: super::hand_drawn::neo_path(&d, "translate(-15, -15)", &st, any, s),
+                    label_dx: 0.0,
+                    label_dy: 0.0,
+                    bbox: None,
+                    draw: None,
+                }
             }
             None if n.shape == NodeShape::LinedRect => {
                 let mut sh = shape(n.shape, l, s);

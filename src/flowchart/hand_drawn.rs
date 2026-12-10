@@ -275,6 +275,36 @@ pub(crate) fn neo_fork(vertical: bool, st: &NodeStyles, hd: &Hd, line_color: &st
     }
 }
 
+/// A neo-look shape drawn with `rc.path` and no roughness: the paths styled
+/// with the node's styles, in a `<g>` with the given transform.
+pub(crate) fn neo_path(d: &str, transform: &str, st: &NodeStyles, hd: &Hd, style: &str) -> String {
+    let p = Paint::new(st, hd);
+    let sw: f64 = p.stroke_width.trim().parse().unwrap_or(1.3);
+    let mut o = rough::Options::mermaid_classic(sw, hd.seed);
+    o.stroke = p.stroke != "none";
+    if p.fill == "none" || p.fill == "transparent" {
+        o.fill = false;
+    }
+    let drawing = rough::path(d, &o);
+    let mut sets = String::new();
+    write_sets(&mut sets, &drawing, &p);
+    let path_style = format!(r#" style="{}"></path>"#, esc(style));
+    let transform = if transform.is_empty() {
+        String::new()
+    } else {
+        format!(r#" transform="{transform}""#)
+    };
+    format!(
+        r#"<g class="basic label-container outer-path"{transform}>{}</g>"#,
+        sets.replace("></path>", &path_style)
+    )
+}
+
+/// `createPathFromPoints`, for the neo look's shapes.
+pub(crate) fn neo_points_path(points: &[(f64, f64)]) -> String {
+    points_path(points)
+}
+
 /// A `<g>` holding a rough.js drawing, with the given attributes.
 fn group(shape: &rough::Drawable, p: &Paint, attrs: &str) -> String {
     let mut out = format!("<g{attrs}>");
