@@ -66,3 +66,9 @@ dbbdf69e50bedf2c	30918	ok
 7f3400c74fb221c3	19576	ok
 >>> ---\ndescription:\n  Several parallel edges and one reverse edge between two nodes, each on its\n  own route.\nconfig:\n  layout: grid\n  securityLevel: loose\n  grid:\n    rowGap: 72\n    columnGap: 96\n---\nflowchart LR\n  Source([Source])@{ row: 2, column: 5 }\n  Target([Target])@{ row: 2, column: 6 }\n\n  Source --> Target\n  Source --> Target\n  Source --> Target\n  Target --> Source\n
 5ba37e92777b2eea	114641	random
+>>> ---\ndescription:\n  A collapsed subgraph hiding two edges between its nodes, with an edge into\n  it.\nconfig:\n  layout: grid\n---\nflowchart TD\n  subgraph grp [Group]\n    P --> Q\n    Q --> P\n  end\n  X --> grp\n  grp@{ view: collapsed }\n
+045dd7ef6c62f252	28136	gap
+>>> ---\ndescription:\n  A collapsed subgraph hiding a labelled edge, with labelled edges after it,\n  one of them into the collapsed subgraph.\nconfig:\n  layout: grid\n---\nflowchart TD\n  subgraph grp [Group]\n    P -->|hidden label that is long| Q\n  end\n  X -->|first| grp\n  X -->|second| Y\n  grp@{ view: collapsed }\n
+79f0f9dc3043bc6c	30091	gap
+>>> ---\ndescription:\n  A collapsed subgraph hiding the diagram's only edge.\nconfig:\n  layout: grid\n---\nflowchart TD\n  subgraph grp\n    P --> Q\n  end\n  grp@{ view: collapsed }\n
+4aa1d0bd8934e2af	27205	gap

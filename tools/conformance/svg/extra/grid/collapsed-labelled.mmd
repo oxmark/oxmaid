@@ -1,0 +1,14 @@
+---
+description:
+  A collapsed subgraph hiding a labelled edge, with labelled edges after it,
+  one of them into the collapsed subgraph.
+config:
+  layout: grid
+---
+flowchart TD
+  subgraph grp [Group]
+    P -->|hidden label that is long| Q
+  end
+  X -->|first| grp
+  X -->|second| Y
+  grp@{ view: collapsed }
