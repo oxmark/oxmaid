@@ -9,7 +9,7 @@ use super::planning::*;
 use super::topology::*;
 use super::types::*;
 use super::{LimitReason, RouteErr};
-use std::collections::HashMap;
+use crate::grid::hash::HashMap;
 
 const ROOT_OUTER_MARGIN: f64 = 24.0;
 pub(crate) const SELF_LOOP_PORT_GAP: f64 = 18.0;

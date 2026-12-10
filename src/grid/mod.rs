@@ -11,6 +11,7 @@
 mod edge_labels;
 mod geom;
 mod groups;
+mod hash;
 mod label_spacing;
 mod layout_core;
 pub(crate) mod paint;

@@ -5,7 +5,7 @@ use super::constraint::{nonterminal_segments, nonterminal_segments_into, OSeg};
 use super::geom::{js_max, js_min, num_key, ord};
 use super::topology::EDGE_CLEARANCE_PX;
 use super::types::Point;
-use std::collections::HashMap;
+use crate::grid::hash::HashMap;
 
 #[inline]
 fn segments_too_close(candidate: &OSeg, committed: &OSeg) -> bool {

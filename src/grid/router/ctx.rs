@@ -3,7 +3,7 @@
 
 use super::geom::{rect_for, Rect};
 use super::types::*;
-use std::collections::HashMap;
+use crate::grid::hash::HashMap;
 
 /// A container: a group's node index, or [`Ctx::root`].
 pub(crate) type Cid = usize;
@@ -61,7 +61,7 @@ impl<'a> Ctx<'a> {
         self_loop_labels: &'a [(String, GridLabelSpanRequirement)],
     ) -> Ctx<'a> {
         let n = nodes.len();
-        let mut by_id = HashMap::with_capacity(n);
+        let mut by_id = HashMap::with_capacity_and_hasher(n, Default::default());
         for (i, node) in nodes.iter().enumerate() {
             by_id.entry(node.id.as_str()).or_insert(i);
         }
@@ -122,7 +122,7 @@ impl<'a> Ctx<'a> {
                 bottom_corridor_y: item.bottom_corridor_y,
             });
         }
-        let mut labels = HashMap::new();
+        let mut labels = HashMap::default();
         for (id, req) in self_loop_labels {
             labels.insert(id.as_str(), *req);
         }

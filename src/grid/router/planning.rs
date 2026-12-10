@@ -6,7 +6,7 @@ use super::geom::*;
 use super::topology::{EDGE_CLEARANCE_PX, ROUTE_CLEARANCE_PX};
 use super::types::{GridErrorCode, GridSide, Point};
 use super::RouteErr;
-use std::collections::HashMap;
+use crate::grid::hash::HashMap;
 
 const MIN_PORT_SEPARATION_PX: f64 = 4.0;
 pub(crate) const TERMINAL_APPROACH_PX: f64 = 20.0;
@@ -344,7 +344,7 @@ pub(crate) fn side_interval(ctx: &Ctx, owner: usize, side: GridSide) -> Option<(
 }
 
 fn resolve_ambiguous_sides(ctx: &Ctx, plans: &mut [Plan], edge_ids: &[&str]) {
-    let mut reserved: HashMap<(usize, GridSide), usize> = HashMap::new();
+    let mut reserved: HashMap<(usize, GridSide), usize> = HashMap::default();
     for plan in plans.iter() {
         for e in plan.source.chain.iter().chain(&plan.target.chain) {
             if e.ambiguous_sides.is_none() {
@@ -424,7 +424,7 @@ fn collect_route_plans(
 ) -> Result<Vec<Plan>, RouteErr> {
     // buildPairLanes
     let mut by_pair: Vec<(String, Vec<usize>)> = Vec::new();
-    let mut by_pair_index: HashMap<String, usize> = HashMap::new();
+    let mut by_pair_index: HashMap<String, usize> = HashMap::default();
     for (i, edge) in edges.iter().enumerate() {
         let (Some(s), Some(e)) = (edge.start.as_deref(), edge.end.as_deref()) else {
             continue;
@@ -441,7 +441,7 @@ fn collect_route_plans(
             }
         }
     }
-    let mut lanes: HashMap<&str, (f64, usize, f64, u32)> = HashMap::new();
+    let mut lanes: HashMap<&str, (f64, usize, f64, u32)> = HashMap::default();
     for (key, mut entries) in by_pair {
         let directed = |i: usize| {
             format!(
@@ -570,7 +570,7 @@ fn assign_demand_coordinates(
     incident: &HashMap<usize, usize>,
     edge_ids: &[&str],
 ) -> HashMap<DemandKey, f64> {
-    let mut demand_by_key: HashMap<DemandKey, usize> = HashMap::new();
+    let mut demand_by_key: HashMap<DemandKey, usize> = HashMap::default();
     let mut demands_list: Vec<Demand> = Vec::new();
     for &pi in ordered {
         let plan = &plans[pi];
@@ -599,7 +599,7 @@ fn assign_demand_coordinates(
         }
     }
     let mut groups: Vec<(usize, GridSide, Vec<usize>)> = Vec::new();
-    let mut group_index: HashMap<(usize, GridSide), usize> = HashMap::new();
+    let mut group_index: HashMap<(usize, GridSide), usize> = HashMap::default();
     for (di, d) in demands_list.iter().enumerate() {
         match group_index.get(&(d.owner, d.side)) {
             Some(&g) => groups[g].2.push(di),
@@ -618,7 +618,7 @@ fn assign_demand_coordinates(
             || depth_of(b.0) - depth_of(a.0),
         ))
     });
-    let mut assigned: HashMap<DemandKey, f64> = HashMap::new();
+    let mut assigned: HashMap<DemandKey, f64> = HashMap::default();
     for (owner, side, mut demands) in groups {
         let rect = ctx.rect(owner);
         let title = ctx.title(owner);
@@ -1049,7 +1049,7 @@ fn allocate_endpoint_slots(
             record(&mut assigned_by_side, *d, side);
         }
     }
-    let mut assignments = HashMap::new();
+    let mut assignments = HashMap::default();
     for (side, assigned) in &assigned_by_side {
         let Some((low, high)) = side_interval(ctx, owner, *side) else {
             continue;
@@ -1228,8 +1228,8 @@ pub(crate) fn prepare_edge_routes(
             })
             .collect(),
     };
-    let mut pair_counts: HashMap<&str, usize> = HashMap::new();
-    let mut incident: HashMap<usize, usize> = HashMap::new();
+    let mut pair_counts: HashMap<&str, usize> = HashMap::default();
+    let mut incident: HashMap<usize, usize> = HashMap::default();
     for plan in &plans {
         *pair_counts
             .entry(strings.pair_keys[plan.edge].as_str())
@@ -1250,7 +1250,7 @@ pub(crate) fn prepare_edge_routes(
         })
         .collect();
     let mut demands_by_owner: Vec<(usize, Vec<EDemand>)> = Vec::new();
-    let mut owner_index: HashMap<usize, usize> = HashMap::new();
+    let mut owner_index: HashMap<usize, usize> = HashMap::default();
     let mut push = |owner: usize, d: EDemand| match owner_index.get(&owner) {
         Some(&i) => demands_by_owner[i].1.push(d),
         None => {
@@ -1279,7 +1279,7 @@ pub(crate) fn prepare_edge_routes(
             },
         );
     }
-    let mut assignments: HashMap<(usize, u8), (GridSide, f64)> = HashMap::new();
+    let mut assignments: HashMap<(usize, u8), (GridSide, f64)> = HashMap::default();
     let mut coordinated_owner = vec![false; ctx.nodes.len()];
     let mut coordinated = vec![false; plans.len()];
     for (owner, demands) in &demands_by_owner {
@@ -1297,7 +1297,7 @@ pub(crate) fn prepare_edge_routes(
             }
         }
     }
-    let mut owner_coordinates = HashMap::new();
+    let mut owner_coordinates = HashMap::default();
     let mut candidates: Vec<Option<(Vec<EndpointCandidate>, Vec<EndpointCandidate>)>> =
         Vec::with_capacity(plans.len());
     for (pi, plan) in plans.iter().enumerate() {

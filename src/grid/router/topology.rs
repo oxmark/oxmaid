@@ -4,7 +4,7 @@
 use super::geom::*;
 use super::types::{GridSide, Point, RouterRect};
 use super::{LimitReason, RouteErr};
-use std::collections::HashMap;
+use crate::grid::hash::HashMap;
 
 pub(crate) const ROUTE_CLEARANCE_PX: f64 = 6.0;
 pub(crate) const EDGE_CLEARANCE_PX: f64 = 24.0;
@@ -273,7 +273,7 @@ fn merge_intervals(intervals: &mut [(f64, f64)], out: &mut Vec<(f64, f64)>) {
 /// `unionObstacles`.
 fn union_obstacles(obstacles: &[RouterRect]) -> Vec<RouterRect> {
     let mut xs: Vec<f64> = Vec::with_capacity(obstacles.len() * 2);
-    let mut seen: HashMap<u64, ()> = HashMap::new();
+    let mut seen: HashMap<u64, ()> = HashMap::default();
     for o in obstacles {
         for x in [o.left, o.right] {
             if seen.insert(num_key(x), ()).is_none() {
@@ -284,8 +284,8 @@ fn union_obstacles(obstacles: &[RouterRect]) -> Vec<RouterRect> {
     sort_numbers(&mut xs);
     let mut active: Vec<usize> = Vec::new();
     let mut slabs: Vec<RouterRect> = Vec::new();
-    let mut previous: HashMap<(u64, u64), usize> = HashMap::new();
-    let mut next: HashMap<(u64, u64), usize> = HashMap::new();
+    let mut previous: HashMap<(u64, u64), usize> = HashMap::default();
+    let mut next: HashMap<(u64, u64), usize> = HashMap::default();
     let mut ivs = Vec::new();
     let mut merged = Vec::new();
     for index in 0..xs.len().saturating_sub(1) {
@@ -369,7 +369,8 @@ fn rec_order(a: &Rec, b: &Rec) -> std::cmp::Ordering {
 /// `canonicalRecords`: sorted, normalized, first record per point.
 fn canonical_records(records: &mut [Rec]) -> Vec<Rec> {
     records.sort_by(rec_order);
-    let mut seen: HashMap<(u64, u64), ()> = HashMap::with_capacity(records.len());
+    let mut seen: HashMap<(u64, u64), ()> =
+        HashMap::with_capacity_and_hasher(records.len(), Default::default());
     let mut out = Vec::with_capacity(records.len());
     for r in records.iter() {
         let p = Point::new(normalize_coordinate(r.p.x), normalize_coordinate(r.p.y));
@@ -482,7 +483,7 @@ fn create_interval_index(
         (|o| o.left, |o| o.right, |o| o.top, |o| o.bottom)
     };
     let mut coordinates: Vec<f64> = Vec::new();
-    let mut seen: HashMap<u64, ()> = HashMap::new();
+    let mut seen: HashMap<u64, ()> = HashMap::default();
     for o in obstacles {
         for c in [start_of(o), end_of(o)] {
             if seen.insert(num_key(c), ()).is_none() {
@@ -556,7 +557,7 @@ fn create_interval_index(
 }
 
 fn index_lines(points: &[Point], horizontal: bool) -> HashMap<u64, Vec<u32>> {
-    let mut lines: HashMap<u64, Vec<u32>> = HashMap::new();
+    let mut lines: HashMap<u64, Vec<u32>> = HashMap::default();
     for (id, p) in points.iter().enumerate() {
         let fixed = if horizontal { p.y } else { p.x };
         lines.entry(num_key(fixed)).or_default().push(id as u32);
@@ -796,7 +797,7 @@ pub(crate) fn build_container_topology(
         h_intervals.interval_count + v_intervals.interval_count,
     );
     enforce_cap(estimated_bytes, max_bytes, LimitReason::EstimatedMemory)?;
-    let mut point_ids = HashMap::with_capacity(n);
+    let mut point_ids = HashMap::with_capacity_and_hasher(n, Default::default());
     for (id, p) in points.iter().enumerate() {
         point_ids.insert(point_key(*p), id as u32);
     }

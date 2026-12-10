@@ -11,7 +11,7 @@ use super::search::*;
 use super::topology::*;
 use super::types::*;
 use super::{GridRouteInput, RouteErr};
-use std::collections::HashMap;
+use crate::grid::hash::HashMap;
 
 /// `legacyRoute`: the corridor route of a segment.
 #[derive(Clone, Copy)]
@@ -92,8 +92,8 @@ pub(super) fn route(input: GridRouteInput) -> Result<Vec<Vec<Point>>, RouteErr> 
         .iter()
         .map(|t| t.as_ref().map(|_| Overlay::default()))
         .collect();
-    let mut owner_side_counts = HashMap::new();
-    let mut counted: std::collections::HashSet<DemandKey> = std::collections::HashSet::new();
+    let mut owner_side_counts = HashMap::default();
+    let mut counted: crate::grid::hash::HashSet<DemandKey> = Default::default();
     for &pi in &prepared.ordered {
         let plan = &prepared.plans[pi];
         if plan.is_self_loop() {
@@ -118,13 +118,13 @@ pub(super) fn route(input: GridRouteInput) -> Result<Vec<Vec<Point>>, RouteErr> 
         ws: Workspace::default(),
         memo: ArcMemo::default(),
         overlays,
-        portals: HashMap::new(),
+        portals: HashMap::default(),
         owner_side_counts,
-        self_loop_counts: HashMap::new(),
-        pair_routes: HashMap::new(),
+        self_loop_counts: HashMap::default(),
+        pair_routes: HashMap::default(),
     };
     let mut by_pair: Vec<(u32, Vec<usize>)> = Vec::new();
-    let mut pair_index: HashMap<u32, usize> = HashMap::new();
+    let mut pair_index: HashMap<u32, usize> = HashMap::default();
     for &pi in &session.prepared.ordered {
         let pair = session.prepared.plans[pi].pair;
         match pair_index.get(&pair) {
