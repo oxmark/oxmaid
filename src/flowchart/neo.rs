@@ -1704,6 +1704,16 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
                 sh.svg = super::hand_drawn::neo_stadium(sh.w, sh.h, &st, any, s);
                 sh
             }
+            None if n.shape == NodeShape::Fork => {
+                let st = super::hand_drawn::NodeStyles::new(fc, n, s);
+                let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
+                let theme = crate::theme::Theme::resolve(&fc.config, "flowchart");
+                let vertical = matches!(
+                    fc.direction,
+                    super::Direction::LeftRight | super::Direction::RightLeft
+                );
+                super::hand_drawn::neo_fork(vertical, &st, any, &theme.s("lineColor"))
+            }
             None if n.shape == NodeShape::LinedRect => {
                 let mut sh = shape(n.shape, l, s);
                 let st = super::hand_drawn::NodeStyles::new(fc, n, s);
@@ -3292,7 +3302,7 @@ pub(crate) fn write_node(
         NodeShape::SmallCircle | NodeShape::FramedCircle | NodeShape::FilledCircle
     ) && shape.draw.is_none()
         && shape.w < 15.0;
-    if n.shape == NodeShape::Choice || unlabeled {
+    if matches!(n.shape, NodeShape::Choice | NodeShape::Fork) || unlabeled {
         out.push_str("</g>");
         if linked {
             out.push_str("</a>");

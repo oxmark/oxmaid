@@ -251,6 +251,30 @@ pub(crate) fn neo_lined_rect(w: f64, h: f64, st: &NodeStyles, hd: &Hd, style: &s
     )
 }
 
+/// The neo look's fork and join bars (`forkJoin.ts`): an `rc.rectangle` in
+/// the line color, across the flow.
+pub(crate) fn neo_fork(vertical: bool, st: &NodeStyles, hd: &Hd, line_color: &str) -> Shape {
+    let (w, h) = if vertical { (10.0, 70.0) } else { (70.0, 10.0) };
+    let mut p = Paint::new(st, hd);
+    p.fill = line_color.to_string();
+    p.stroke = line_color.to_string();
+    let sw: f64 = p.stroke_width.trim().parse().unwrap_or(1.3);
+    let o = rough::Options::mermaid_classic(sw, hd.seed);
+    let d = rough::rectangle(-w / 2.0, -h / 2.0, w, h, &o);
+    let mut sets = String::new();
+    write_sets(&mut sets, &d, &p);
+    let path_style = format!(r#" style="{}"></path>"#, esc(&st.node_styles));
+    Shape {
+        w,
+        h,
+        svg: format!("<g>{}</g>", sets.replace("></path>", &path_style)),
+        label_dx: 0.0,
+        label_dy: 0.0,
+        bbox: None,
+        draw: None,
+    }
+}
+
 /// A `<g>` holding a rough.js drawing, with the given attributes.
 fn group(shape: &rough::Drawable, p: &Paint, attrs: &str) -> String {
     let mut out = format!("<g{attrs}>");
