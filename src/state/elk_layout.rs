@@ -9,6 +9,7 @@ use super::{NoteSide, State, StateKind, Step};
 use crate::config::Value;
 use crate::elk::mermaid::{self, ElkConfig, LayoutData, OptValue, Outline, Size, P};
 use crate::flowchart::Direction;
+use crate::layered::route_path::RoutedEdge;
 
 /// What a layout node stands for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,6 +49,8 @@ pub(super) struct Laid {
     pub sizes: HashMap<String, (f64, f64)>,
     /// grid: each edge as `insertEdge` draws it, by `data.edges` index.
     pub grid_paint: Option<Vec<Option<crate::grid::GridEdgePaint>>>,
+    /// `layered`: the routed edges, by `data.edges` index.
+    pub routed: Option<Vec<Option<RoutedEdge>>>,
 }
 
 /// The ELK algorithm Mermaid lays the diagram out with, when `layout` names
@@ -62,9 +65,15 @@ pub(super) fn elk_algorithm(chart: &State) -> Option<&'static str> {
     }
 }
 
-/// Whether the diagram is laid out with the ELK port.
+/// Whether the diagram asks for Mermaid's own `layered` layout.
+fn layered(chart: &State) -> bool {
+    chart.config.layout.as_deref() == Some("layered")
+}
+
+/// Whether the diagram is laid out with the ELK port (or the `layered`
+/// layout, which shares its drawing).
 pub(super) fn uses_elk(chart: &State) -> bool {
-    elk_algorithm(chart).is_some()
+    elk_algorithm(chart).is_some() || layered(chart)
 }
 
 fn dir_name(d: Direction) -> &'static str {
@@ -421,6 +430,7 @@ pub(super) fn layout(chart: &State, m: &Measures) -> Option<Laid> {
             )
         })
         .collect();
+    let mut routed = None;
     let grid_paint = if grid {
         let label_sizes: Vec<Option<(f64, f64)>> = data
             .edges
@@ -434,6 +444,25 @@ pub(super) fn layout(chart: &State, m: &Measures) -> Option<Laid> {
             })
             .collect();
         Some(crate::grid::lay_out(&mut data, |k| label_sizes[k]).ok()?)
+    } else if layered(chart) {
+        let raw = chart.config.raw.as_ref();
+        // `stateRenderer-v3-unified.ts`: `state.nodeSpacing || 50`.
+        let settings = crate::layered::mermaid::Settings::from_config(
+            raw,
+            crate::layered::mermaid::or_50(raw, "state.nodeSpacing"),
+            crate::layered::mermaid::or_50(raw, "state.rankSpacing"),
+        );
+        data.elk = Some(crate::layered::mermaid::line_hops_config(raw));
+        let routes = crate::layered::mermaid::run(&mut data, &settings).ok()?;
+        // `render.ts` `paintOrder`.
+        let order = crate::layered::mermaid::paint_order(&data.nodes);
+        let mut nodes: Vec<Option<mermaid::Node>> = std::mem::take(&mut data.nodes)
+            .into_iter()
+            .map(Some)
+            .collect();
+        data.nodes = order.iter().filter_map(|&k| nodes[k].take()).collect();
+        routed = Some(crate::layered::mermaid::routed_edges(&data, routes));
+        None
     } else {
         mermaid::layout(&mut data).ok()?;
         None
@@ -446,6 +475,7 @@ pub(super) fn layout(chart: &State, m: &Measures) -> Option<Laid> {
         dom_ids,
         sizes,
         grid_paint,
+        routed,
     })
 }
 

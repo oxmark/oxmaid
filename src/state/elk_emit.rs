@@ -17,7 +17,7 @@ use crate::elk::mermaid::line_hops::apply_elk_line_jumps;
 use crate::elk::mermaid::line_jump::{rewrite_dasharray_style, RenderedEdgePath};
 use crate::elk::mermaid::{self, P};
 use crate::elk::Rect;
-use crate::flowchart::path_length::chromium_length;
+use crate::flowchart::path_length::{chromium_length, total_length};
 use crate::layout::Point;
 use crate::RenderOptions;
 
@@ -407,7 +407,12 @@ pub(super) fn emit_elk(
         inner.push_str(r#"</g><g class="edges edgePaths">"#);
         let edges = edge_paths(chart, laid, ctx);
         for e in &edges {
-            path_bbox(&e.d, &mut bbox);
+            match e.routed.and_then(|k| laid.routed.as_ref()?[k].as_ref()) {
+                Some(r) => r
+                    .drawn_points()
+                    .for_each(|p| bbox.add(f(p.x), f(p.y), f(p.x), f(p.y))),
+                None => path_bbox(&e.d, &mut bbox),
+            }
         }
         // applyElkLineJumps, on the painted paths.
         let rendered: Vec<RenderedEdgePath> = edges
@@ -429,7 +434,11 @@ pub(super) fn emit_elk(
             let e = &mut edges[rw.path];
             e.d = rw.d;
             if let Some((s, end)) = rw.dasharray {
-                let len = f64::from(chromium_length(&e.d));
+                let len = f64::from(if e.routed.is_some() {
+                    total_length(&e.d)
+                } else {
+                    chromium_length(&e.d)
+                });
                 e.style = rewrite_dasharray_style(&e.style, len, s, end);
             }
             path_bbox(&e.d, &mut bbox);
@@ -753,6 +762,10 @@ struct EdgePath {
     marker: Option<String>,
     look: String,
     dom_id: String,
+    /// `layered`: the index of its routed edge.
+    routed: Option<usize>,
+    /// `layered`: `data-points`, before base64.
+    routed_points: Option<String>,
 }
 
 impl EdgePath {
@@ -764,13 +777,16 @@ impl EdgePath {
             self.class,
             self.style,
             attr(&self.id),
-            points_attr(
-                &self
-                    .points
-                    .iter()
-                    .map(|p| Point { x: p.x, y: p.y })
-                    .collect::<Vec<_>>()
-            ),
+            match self.routed_points.as_deref() {
+                Some(json) => crate::elk::base64(json.as_bytes()),
+                None => points_attr(
+                    &self
+                        .points
+                        .iter()
+                        .map(|p| Point { x: p.x, y: p.y })
+                        .collect::<Vec<_>>()
+                ),
+            },
             self.look
         );
         if let Some(m) = &self.marker {
@@ -801,6 +817,7 @@ fn edge_paths(chart: &State, laid: &Laid, ctx: &Ctx) -> Vec<EdgePath> {
         let Some(points) = points.filter(|p| p.len() >= 2) else {
             continue;
         };
+        let routed = laid.routed.as_ref().and_then(|r| r[k].as_ref());
         let rounded = edge.curve.as_deref() != Some("linear");
         let note = matches!(item, EdgeItem::Note { .. });
         let drawn = apply_marker_offsets(
@@ -810,6 +827,8 @@ fn edge_paths(chart: &State, laid: &Laid, ctx: &Ctx) -> Vec<EdgePath> {
         );
         let d = if let Some(Some(p)) = painted {
             p.d.clone()
+        } else if let Some(r) = routed {
+            r.path.d.clone()
         } else if rounded {
             rounded_path(&drawn, 5.0)
         } else {
@@ -819,7 +838,11 @@ fn edge_paths(chart: &State, laid: &Laid, ctx: &Ctx) -> Vec<EdgePath> {
                 edge.arrow_type_end.as_deref(),
             )
         };
-        let len = f64::from(chromium_length(&d));
+        let len = f64::from(if routed.is_some() {
+            total_length(&d)
+        } else {
+            chromium_length(&d)
+        });
         let style = if look == "neo" {
             let dash = if note {
                 dashed_array(len)
@@ -850,6 +873,8 @@ fn edge_paths(chart: &State, laid: &Laid, ctx: &Ctx) -> Vec<EdgePath> {
             marker,
             look: look.to_string(),
             dom_id: format!("{id}-{}", edge.id),
+            routed: routed.map(|_| k),
+            routed_points: routed.map(|r| crate::layered::route_path::points_json(&r.route)),
         });
     }
     out

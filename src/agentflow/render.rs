@@ -25,6 +25,8 @@ use crate::flowchart::neo::{
 };
 use crate::flowchart::path_length::total_length_blink;
 use crate::flowchart::{self, Arrow, Direction, EdgeEnd, Flowchart, Node, NodeShape, Stroke};
+use crate::layered::mermaid as layered_mermaid;
+use crate::layered::route_path::RoutedEdge;
 use crate::layout::Point;
 use crate::styles::{self, fill, StyleOptions};
 use crate::svg::esc;
@@ -352,30 +354,12 @@ fn render_themed(
         if line.len() < 2 {
             continue;
         }
-        let mut pts = line.clone();
-        let n = pts.len();
-        if e.start == Arrow::Point {
-            pts[0] = pull(pts[0], pts[1], 4.0);
-        }
-        if e.end == Arrow::Point {
-            pts[n - 1] = pull(pts[n - 1], pts[n - 2], 4.0);
-        }
-        let d = match laid.edges[k].curve.as_deref() {
-            _ if laid.edges[k].d.is_some() => laid.edges[k].d.clone().unwrap_or_default(),
-            Some("linear") => {
-                let mut d = String::new();
-                for (i, p) in pts.iter().enumerate() {
-                    let _ = write!(
-                        d,
-                        "{}{},{}",
-                        if i == 0 { "M" } else { "L" },
-                        js(p.x),
-                        js(p.y)
-                    );
-                }
-                d
-            }
-            _ => rounded_path(&pts),
+        let d = if let Some(r) = &laid.edges[k].routed {
+            r.path.d.clone()
+        } else if let Some(d) = &laid.edges[k].d {
+            d.clone()
+        } else {
+            straight_path(line, e, laid.edges[k].curve.as_deref())
         };
         // Chromium measures the path drawn, in single precision.
         let len = f64::from(total_length_blink(&d));
@@ -451,7 +435,13 @@ fn render_themed(
             esc(&e.id),
             esc(&path.style),
             esc(&e.id),
-            base64(points_json(&line).as_bytes())
+            base64(
+                match &laid.edges[*k].routed {
+                    Some(r) => crate::layered::route_path::points_json(&r.route),
+                    None => points_json(&line),
+                }
+                .as_bytes()
+            )
         );
         if let Some(m) = marker_name(e.start, false) {
             let _ = write!(out, r#" marker-start="url(#{id}_agentflow-{m})""#);
@@ -569,6 +559,35 @@ fn render_themed(
     out
 }
 
+/// The path of an ELK route: pulled back for point markers, `linear` or
+/// rounded.
+fn straight_path(line: &[Point], e: &flowchart::Edge, curve: Option<&str>) -> String {
+    let mut pts = line.to_vec();
+    let n = pts.len();
+    if e.start == Arrow::Point {
+        pts[0] = pull(pts[0], pts[1], 4.0);
+    }
+    if e.end == Arrow::Point {
+        pts[n - 1] = pull(pts[n - 1], pts[n - 2], 4.0);
+    }
+    match curve {
+        Some("linear") => {
+            let mut d = String::new();
+            for (i, p) in pts.iter().enumerate() {
+                let _ = write!(
+                    d,
+                    "{}{},{}",
+                    if i == 0 { "M" } else { "L" },
+                    js(p.x),
+                    js(p.y)
+                );
+            }
+            d
+        }
+        _ => rounded_path(&pts),
+    }
+}
+
 /// A laid out edge: Mermaid's `edge.points`, `edge.curve` and label center.
 #[derive(Default)]
 struct LaidEdge {
@@ -580,6 +599,8 @@ struct LaidEdge {
     curve: Option<String>,
     x: Option<f64>,
     y: Option<f64>,
+    /// The `layout: layered` route, drawn by `routePath`.
+    routed: Option<RoutedEdge>,
 }
 
 /// What Mermaid paints for a laid out node.
@@ -761,6 +782,42 @@ fn elk_layout(
             .flatten(),
         ..LayoutData::default()
     };
+    // `layout: layered`: the routed edges, by `data.edges` index. Where the
+    // glue fails Mermaid falls back to dagre; this falls back to ELK.
+    let mut routed: Option<Vec<Option<RoutedEdge>>> = None;
+    if fc.config.layout.as_deref() == Some("layered") {
+        let raw = fc.config.raw.as_ref();
+        // `getData`: `minlen: rawEdge.length`, and the curve of the edge,
+        // the diagram, or `flowchart.curve`.
+        let flow_curve = fc
+            .config
+            .lookup("flowchart", "curve")
+            .and_then(|v| v.as_str());
+        for (d, e) in data.edges.iter_mut().zip(&fc.edges) {
+            d.render.minlen = Some(e.length as f64);
+            d.curve = e
+                .curve
+                .as_deref()
+                .or(fc.default_curve.as_deref())
+                .or(flow_curve)
+                .map(str::to_string);
+        }
+        // `renderer.ts`: `conf?.nodeSpacing || 50`.
+        let settings = layered_mermaid::Settings::from_config(
+            raw,
+            layered_mermaid::or_50(raw, "agentflow.nodeSpacing"),
+            layered_mermaid::or_50(raw, "agentflow.rankSpacing"),
+        );
+        if let Ok(routes) = layered_mermaid::run(&mut data, &settings) {
+            data.elk = Some(layered_mermaid::line_hops_config(raw));
+            routed = Some(layered_mermaid::routed_edges(&data, routes));
+        } else {
+            for d in &mut data.edges {
+                d.render.minlen = None;
+                d.curve = None;
+            }
+        }
+    }
     let mut painted = Vec::new();
     let ok = if grid {
         match crate::grid::lay_out(&mut data, |k| {
@@ -773,7 +830,7 @@ fn elk_layout(
             Err(_) => false,
         }
     } else {
-        mermaid::layout(&mut data).is_ok()
+        routed.is_some() || mermaid::layout(&mut data).is_ok()
     };
     let label_centers: HashMap<&str, (Option<f64>, Option<f64>)> = data
         .nodes
@@ -781,6 +838,12 @@ fn elk_layout(
         .filter(|n| n.is_edge_label)
         .map(|n| (n.id.as_str(), (n.x, n.y)))
         .collect();
+    // `render.ts` `paintOrder` under `layered`.
+    let order = if routed.is_some() {
+        layered_mermaid::paint_order(&data.nodes)
+    } else {
+        (0..data.nodes.len()).collect()
+    };
 
     let mut node_rects = vec![Rect::around(Point { x: 0.0, y: 0.0 }, 0.0, 0.0); fc.nodes.len()];
     let mut cluster_rects = vec![None; fc.subgraphs.len()];
@@ -797,7 +860,7 @@ fn elk_layout(
         x1 = x1.max(c);
         y1 = y1.max(d);
     };
-    for n in &data.nodes {
+    for n in order.iter().map(|&k| &data.nodes[k]) {
         let Some(&(_, p)) = ids.iter().find(|(id, _)| *id == n.id) else {
             continue;
         };
@@ -823,6 +886,7 @@ fn elk_layout(
             Paint::Node(i) => node_rects[i] = r,
         }
     }
+    let mut routed = routed.unwrap_or_default().into_iter();
     let laid_edges: Vec<LaidEdge> = data
         .edges
         .iter()
@@ -842,8 +906,14 @@ fn elk_layout(
                 Some(id) => label_centers.get(id).copied().unwrap_or((None, None)),
                 None => (e.x, e.y),
             };
-            for p in points.iter().flatten() {
-                extend([p.x, p.y, p.x, p.y]);
+            let routed = routed.next().flatten();
+            match &routed {
+                Some(r) => r.drawn_points().for_each(|p| extend([p.x, p.y, p.x, p.y])),
+                None => {
+                    for p in points.iter().flatten() {
+                        extend([p.x, p.y, p.x, p.y]);
+                    }
+                }
             }
             if let (Some(l), Some(x), Some(y)) = (l, x, y) {
                 let (hw, hh) = (l.width / 2.0, l.height / 2.0);
@@ -856,6 +926,7 @@ fn elk_layout(
                 curve: e.curve.clone(),
                 x,
                 y,
+                routed,
             }
         })
         .collect();

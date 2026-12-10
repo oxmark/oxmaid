@@ -54,6 +54,10 @@ pub(crate) enum SetKind {
 pub(crate) struct OpSet {
     pub(crate) kind: SetKind,
     pub(crate) ops: Vec<Op>,
+    /// The `d` of [`OpSet::to_path`], spelled once and shared with the
+    /// bounding box, which reads its numbers back as Blink parses them.
+    /// Filled on first use, so `ops` must not change afterwards.
+    path: std::cell::OnceCell<String>,
 }
 
 impl OpSet {
@@ -61,11 +65,21 @@ impl OpSet {
         OpSet {
             kind: SetKind::Path,
             ops,
+            path: Default::default(),
         }
     }
 
     /// `opsToPath`: the `d` attribute of the set.
     pub(crate) fn to_path(&self) -> String {
+        self.d().to_owned()
+    }
+
+    /// The path data, spelled on first use.
+    pub(crate) fn d(&self) -> &str {
+        self.path.get_or_init(|| self.spell())
+    }
+
+    fn spell(&self) -> String {
         let mut path = String::new();
         for op in &self.ops {
             match *op {
@@ -365,8 +379,16 @@ impl RectF {
     }
 }
 
-/// Skia's `computeTightBounds` of one operation set, in single precision.
+/// Skia's `computeTightBounds` of one operation set, in single precision,
+/// with the coordinates read back from the `d` as Blink parses them.
 fn set_bounds(set: &OpSet) -> Option<(f32, f32, f32, f32)> {
+    // The numbers of the `d`, in op order: `M x y`, `C x y, x y, x y`, `L x y`.
+    let mut nums = set
+        .d()
+        .split([' ', ',', 'M', 'C', 'L'])
+        .filter(|t| !t.is_empty())
+        .map(crate::flowchart::path_length::blink_number);
+    let mut f = |_: f64| nums.next().unwrap_or(0.0);
     let mut b: Option<(f32, f32, f32, f32)> = None;
     let mut add = |x: f32, y: f32| {
         b = Some(match b {
@@ -378,15 +400,15 @@ fn set_bounds(set: &OpSet) -> Option<(f32, f32, f32, f32)> {
     for op in &set.ops {
         match *op {
             Op::Move(x, y) | Op::LineTo(x, y) => {
-                cur = (x as f32, y as f32);
+                cur = (f(x), f(y));
                 add(cur.0, cur.1);
             }
             Op::Curve(c) => {
                 let p = [
                     cur,
-                    (c[0] as f32, c[1] as f32),
-                    (c[2] as f32, c[3] as f32),
-                    (c[4] as f32, c[5] as f32),
+                    (f(c[0]), f(c[1])),
+                    (f(c[2]), f(c[3])),
+                    (f(c[4]), f(c[5])),
                 ];
                 add(p[3].0, p[3].1);
                 for t in cubic_extrema(p.map(|q| q.0))
@@ -595,6 +617,7 @@ pub(crate) fn path(d: &str, options: &Options) -> Drawable {
                 sets.push(OpSet {
                     kind: SetKind::FillPath,
                     ops: merged_shape(fill_shape.ops),
+                    path: Default::default(),
                 });
             } else {
                 sets.push(solid_fill_polygon(&point_sets, &mut o));
@@ -627,6 +650,7 @@ pub(crate) fn curve_shape(points: &[Point], options: &Options) -> Drawable {
             sets.push(OpSet {
                 kind: SetKind::FillPath,
                 ops: merged_shape(fill_shape.ops),
+                path: Default::default(),
             });
         } else {
             let mut poly = Vec::new();
@@ -964,6 +988,7 @@ fn solid_fill_polygon(polygons: &[Vec<Point>], o: &mut Options) -> OpSet {
     OpSet {
         kind: SetKind::FillPath,
         ops,
+        path: Default::default(),
     }
 }
 
