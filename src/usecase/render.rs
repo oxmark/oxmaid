@@ -18,6 +18,8 @@ use crate::elk::mermaid::{self, OptValue, Outline};
 use crate::elk::{base64, points_json, Rect};
 use crate::flowchart::neo::{parse_markdown, Seg};
 use crate::flowchart::Direction;
+use crate::layered::mermaid as layered_mermaid;
+use crate::layered::route_path::RoutedEdge;
 use crate::layout::Point;
 use crate::rough;
 use crate::text::{arial_width, layout_units, split_breaks, FontStyle};
@@ -1618,6 +1620,8 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
         animation: Option<Animation>,
         label: Option<(Label, Lbl)>,
         style: Option<&'a ElementStyle>,
+        /// `minlen`: the extra dashes of the arrow (1 for notes).
+        min_len: usize,
     }
     let mut links: Vec<Link> = Vec::new();
     for r in &model.relationships {
@@ -1666,6 +1670,7 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
             animation: r.animation,
             label,
             style: Some(&r.style),
+            min_len: r.min_len,
         });
     }
     for (i, it) in items.iter().enumerate() {
@@ -1681,6 +1686,7 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
                     animation: None,
                     label: None,
                     style: None,
+                    min_len: 1,
                 });
             }
         }
@@ -1813,10 +1819,37 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
             height: label.map(|(_, m)| m.height),
             arrow_type_start: Some(l.start.to_string()),
             arrow_type_end: Some(l.end.to_string()),
+            render: mermaid::EdgeRender {
+                minlen: Some(l.min_len as f64),
+                ..mermaid::EdgeRender::default()
+            },
             ..mermaid::Edge::default()
         });
     }
-    let laid_out = mermaid::layout(&mut data).is_ok();
+    // `layout: layered`: the routed edges, by `data.edges` index (the links'
+    // order). Where the glue fails Mermaid falls back to dagre; this falls
+    // back to ELK.
+    let layered = config.layout.as_deref() == Some("layered");
+    let mut routed: Option<Vec<Option<RoutedEdge>>> = None;
+    if layered {
+        let raw = config.raw.as_ref();
+        // `getData`: `nodeSpacing: config.nodeSpacing` (50 by default).
+        let spacing = |key: &str| match raw.and_then(|r| r.path(key)) {
+            Some(Value::Num(n)) => Some(*n),
+            Some(_) => None,
+            None => Some(50.0),
+        };
+        let settings = layered_mermaid::Settings::from_config(
+            raw,
+            spacing("usecase.nodeSpacing"),
+            spacing("usecase.rankSpacing"),
+        );
+        if let Ok(routes) = layered_mermaid::run(&mut data, &settings) {
+            data.elk = Some(layered_mermaid::line_hops_config(raw));
+            routed = Some(layered_mermaid::routed_edges(&data, routes));
+        }
+    }
+    let laid_out = routed.is_some() || mermaid::layout(&mut data).is_ok();
     let node_of = |id: &str| data.nodes.iter().find(|nd| nd.id == id);
     let center = |nd: &mermaid::Node| Point {
         x: nd.x.unwrap_or(0.0),
@@ -1994,16 +2027,34 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
         let Some(line) = polylines[k].as_ref().filter(|p| p.len() >= 2) else {
             continue;
         };
-        for p in line {
-            grow(Rect {
-                x: p.x,
-                y: p.y,
-                w: 0.0,
-                h: 0.0,
-            });
-        }
-        let d = rounded_path(&apply_marker_offsets(line, l.start, l.end));
-        let len = path_length(&d).unwrap_or(0.0);
+        let route = routed.as_ref().and_then(|r| r[k].as_ref());
+        let (d, len) = match route {
+            Some(r) => {
+                for p in r.drawn_points() {
+                    grow(Rect {
+                        x: p.x,
+                        y: p.y,
+                        w: 0.0,
+                        h: 0.0,
+                    });
+                }
+                let len = f64::from(crate::flowchart::path_length::total_length(&r.path.d));
+                (r.path.d.clone(), len)
+            }
+            None => {
+                for p in line {
+                    grow(Rect {
+                        x: p.x,
+                        y: p.y,
+                        w: 0.0,
+                        h: 0.0,
+                    });
+                }
+                let d = rounded_path(&apply_marker_offsets(line, l.start, l.end));
+                let len = path_length(&d).unwrap_or(0.0);
+                (d, len)
+            }
+        };
         let animated = l.animation.is_some();
         let animation_class = match l.animation {
             Some(Animation::Fast) => "edge-animation-fast",
@@ -2081,7 +2132,13 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
         let mut tail = format!(
             r#"" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="{look}""#,
             attr(&l.id),
-            base64(points_json(line).as_bytes())
+            base64(
+                match route {
+                    Some(r) => crate::layered::route_path::points_json(&r.route),
+                    None => points_json(line),
+                }
+                .as_bytes()
+            )
         );
         let margin = !animated_edge && look == "neo";
         if let Some(m) = markers.reference(&id, l.start, true, margin, stroke_color.as_deref()) {
@@ -2165,7 +2222,14 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
         for hop in apply_elk_line_jumps(&data, &rendered) {
             let e = &mut drawn_edges[hop.path];
             if let Some((s, end)) = hop.dasharray {
-                if let Some(len) = path_length(&hop.d) {
+                let len = if routed.is_some() {
+                    Some(f64::from(crate::flowchart::path_length::total_length(
+                        &hop.d,
+                    )))
+                } else {
+                    path_length(&hop.d)
+                };
+                if let Some(len) = len {
                     e.style = rewrite_dasharray_style(&e.style, len, s, end);
                 }
             }
@@ -2260,8 +2324,17 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
         usecase_family.trim(),
         usecase_weight.trim()
     );
-    dom.attr(Dom::ROOT, "style", fonts.clone());
-    dom.attr(Dom::ROOT, "class", "usecaseDiagram");
+    // The fonts set before `render` become the `style` attribute when Blink
+    // first reads it back, which ELK always does, and the layered layout
+    // only once there is something to measure: an empty layered diagram
+    // gets its `class` first.
+    if layered && data.nodes.is_empty() {
+        dom.attr(Dom::ROOT, "class", "usecaseDiagram");
+        dom.attr(Dom::ROOT, "style", fonts.clone());
+    } else {
+        dom.attr(Dom::ROOT, "style", fonts.clone());
+        dom.attr(Dom::ROOT, "class", "usecaseDiagram");
+    }
     if use_max_width {
         dom.attr(Dom::ROOT, "width", "100%");
         dom.attr(

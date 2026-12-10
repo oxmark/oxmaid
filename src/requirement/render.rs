@@ -20,6 +20,7 @@ use crate::elk::mermaid::{
 use crate::elk::mermaid::{Edge as ElkEdge, Node as ElkNode};
 use crate::elk::{self, End, GEdge, GNode, Geometry, Rect};
 use crate::flowchart::Direction;
+use crate::layered::route_path::RoutedEdge;
 use crate::layout::{self, LayoutConfig, LayoutEdge, LayoutNode, Point};
 use crate::rough;
 use crate::styles::{fill, stylesheet, user_styles, StyleOptions};
@@ -1340,6 +1341,8 @@ struct Placement {
     label_centers: Vec<Option<Point>>,
     /// The laid out `LayoutData` (ELK only), for the line hops.
     data: Option<LayoutData>,
+    /// `layered`: the routed edges.
+    routed: Option<Vec<Option<RoutedEdge>>>,
 }
 
 /// The `LayoutData` Mermaid's ELK layout of a requirement diagram receives:
@@ -1454,7 +1457,41 @@ fn elk_placement(diagram: &Requirement, nodes: &[Node], edges: &[EdgeData]) -> O
     let mut data = layout_data(diagram, nodes, edges);
     #[cfg(test)]
     let before = data.clone();
-    mermaid::layout(&mut data).ok()?;
+    let routed = if diagram.config.layout.as_deref() == Some("layered") {
+        let raw = diagram.config.raw.as_ref();
+        // `requirementRenderer.ts`: `state.nodeSpacing ?? 50`.
+        let spacing = |key: &str| match raw.and_then(|r| r.path(key)) {
+            Some(Value::Num(n)) => Some(*n),
+            Some(_) => None,
+            None => Some(50.0),
+        };
+        let settings = crate::layered::mermaid::Settings::from_config(
+            raw,
+            spacing("state.nodeSpacing"),
+            spacing("state.rankSpacing"),
+        );
+        data.elk = Some(crate::layered::mermaid::line_hops_config(raw));
+        let routes = crate::layered::mermaid::run(&mut data, &settings).ok()?;
+        Some(
+            routes
+                .into_iter()
+                .zip(&data.edges)
+                .map(|(route, e)| {
+                    route.map(|route| {
+                        RoutedEdge::new(
+                            route,
+                            e.curve.as_deref(),
+                            e.arrow_type_start.as_deref(),
+                            e.arrow_type_end.as_deref(),
+                        )
+                    })
+                })
+                .collect(),
+        )
+    } else {
+        mermaid::layout(&mut data).ok()?;
+        None
+    };
     #[cfg(test)]
     LAST_LAYOUT.with(|l| *l.borrow_mut() = Some((before, data.clone())));
     // Without groups the nodes keep their order.
@@ -1479,6 +1516,7 @@ fn elk_placement(diagram: &Requirement, nodes: &[Node], edges: &[EdgeData]) -> O
             .map(|e| Some(Point { x: e.x?, y: e.y? }))
             .collect(),
         data: Some(data),
+        routed,
     })
 }
 
@@ -1777,6 +1815,7 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
                 })
                 .collect(),
             data: None,
+            routed: None,
         }
     });
 
@@ -1899,8 +1938,10 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
         let Some(points) = placed.polylines[j].clone() else {
             continue;
         };
-        for p in &points {
-            bounds.add(p.x, p.y);
+        let routed = placed.routed.as_ref().and_then(|r| r[j].as_ref());
+        match routed {
+            Some(r) => r.drawn_points().for_each(|p| bounds.add(p.x, p.y)),
+            None => points.iter().for_each(|p| bounds.add(p.x, p.y)),
         }
         let contains = e.kind == RelationshipType::Contains;
         let styles = [
@@ -1921,7 +1962,10 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
                 ""
             }
         );
-        let d = rounded_path(&points);
+        let d = match routed {
+            Some(r) => r.path.d.clone(),
+            None => rounded_path(&points),
+        };
         let path_style;
         if look == "handDrawn" {
             path_style = styles.iter().fold(String::new(), |a, s| a + ";" + s);
@@ -1960,7 +2004,13 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
             .attr(
                 path,
                 "data-points",
-                elk::base64(elk::points_json(&points).as_bytes()),
+                elk::base64(
+                    match routed {
+                        Some(r) => crate::layered::route_path::points_json(&r.route),
+                        None => elk::points_json(&points),
+                    }
+                    .as_bytes(),
+                ),
             )
             .attr(path, "data-look", look.to_string());
         if contains {

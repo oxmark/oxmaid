@@ -183,3 +183,92 @@ fn rejects_ambiguous_and_invalid_use_case_declarations() {
         assert!(error.message().contains(message), "{error}");
     }
 }
+
+/// Cases of Mermaid's e2e corpus given `layout: layered`, with the FNV-1a 64
+/// hash and length of the SVG Mermaid 12.4.1 renders for them (id `d`).
+#[test]
+fn layered_layouts_match_mermaid() {
+    let cases = [
+        (
+            r#"---
+description: >-
+  Two system boundaries (a default-type "Storefront" and a "package"-type
+  "Admin Panel" with an aliased id) each containing their own use cases,
+  with actors and use cases connecting both within and across boundaries.
+config:
+  layout: layered
+---
+usecase-beta
+  direction LR
+  actor Customer("Customer")
+  actor Support("Support agent")
+  systemBoundary Storefront
+    Browse("Browse products")
+    Order("Place order")
+    Track("Track order")
+  end
+  systemBoundary admin["Admin Panel"]@{ type: package }
+    Process[Process orders]
+    Returns[Handle returns]
+  end
+  Customer --> Browse
+  Customer --> Order
+  Customer --> Track
+  Order --> Process
+  Support --> Process
+  Support --> Returns
+"#,
+            0x8a576e74d852ed8c_u64,
+            26956,
+        ),
+        (
+            r#"---
+description: >-
+  A chain of associations with increasing minimum edge length (`-->`,
+  `--->`, `---->`) plus a labelled long edge, checking that extra dashes
+  reserve additional layout space between nodes.
+config:
+  layout: layered
+---
+usecase-beta
+    direction LR
+
+    actor User
+    A("Base length")
+    B("One extra dash")
+    C("Two extra dashes")
+    D("Labelled long edge")
+    User --> A
+    A ---> B
+    B ----> C
+    C -- "longer association" ----> D
+"#,
+            0x2a81803a1441d11a_u64,
+            20952,
+        ),
+        (
+            r#"---
+description: >-
+  A bare `usecase-beta` diagram with no actors, use cases, or relationships —
+  verifies the empty case renders without error.
+config:
+  layout: layered
+---
+usecase-beta
+"#,
+            0x322e1f5a6b99d73d_u64,
+            14334,
+        ),
+    ];
+    let options = RenderOptions {
+        id_prefix: "d".into(),
+        ..RenderOptions::default()
+    };
+    for (n, (source, hash, len)) in cases.into_iter().enumerate() {
+        let svg = render_with(source, &options).unwrap();
+        let got = svg.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+            (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3)
+        });
+        assert_eq!((got, svg.len()), (hash, len), "case {n}");
+    }
+}

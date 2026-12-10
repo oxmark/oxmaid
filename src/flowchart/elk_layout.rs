@@ -47,6 +47,10 @@ pub(crate) struct Placement {
     /// dagre layouts: the `<g class="root">` tree (flowchart indices), and
     /// the offsets of the roots holding each item.
     pub dagre_root: Option<(DagreRoot, Shifts)>,
+    /// `layered` layouts: the axis-tagged routes, by flowchart edge.
+    pub layered: Option<Vec<Option<crate::layered::route_path::RoutedEdge>>>,
+    /// A `layered` layout drawn by dagre (`data-layout-fallback="dagre"`).
+    pub fallback: bool,
 }
 
 /// The translation of the root holding each node, subgraph and edge.
@@ -102,7 +106,9 @@ pub(crate) fn outline(kind: NodeShape, label: &Label, shape: &Shape) -> Outline 
     let (lw, lh) = (label.width, label.height);
     let (w, h) = (shape.w, shape.h);
     match kind {
-        NodeShape::Diamond => Outline::Polygon(intersect::question_points(w)),
+        // `calcIntersect` sizes the diamond from the node's measured width
+        // (`getBBox`, in single precision).
+        NodeShape::Diamond => Outline::Polygon(intersect::question_points(f64::from(w as f32))),
         NodeShape::Choice => Outline::Polygon(pts(&[
             (0.0, w / 2.0),
             (w / 2.0, 0.0),
@@ -183,6 +189,7 @@ pub(crate) fn outline(kind: NodeShape, label: &Label, shape: &Shape) -> Outline 
                 _ => [(-k, 0.0), (iw + k, 0.0), (iw, -h), (0.0, -h)],
             }))
         }
+        NodeShape::NotchedRect => Outline::Polygon(pts(&super::neo::card_points(w, h))),
         NodeShape::TrapezoidTop => {
             let iw = lw + 4.0 * super::neo::NODE_PADDING;
             let k = 3.0 * h / 6.0;
@@ -428,6 +435,55 @@ pub(crate) fn layout_data(
 /// Lays the flowchart out with ELK.
 pub(crate) fn place(mut data: LayoutData, fc: &Flowchart) -> Option<Placement> {
     mermaid::layout(&mut data).ok()?;
+    Some(placement(data, fc, None))
+}
+
+/// Lays the flowchart out with Mermaid 12.4's `layered` engine, or with
+/// dagre where that fails (`render.ts`).
+pub(crate) fn place_layered(mut data: LayoutData, fc: &Flowchart) -> Option<Placement> {
+    let collapse = Collapse::new(fc);
+    for (d, e) in data
+        .edges
+        .iter_mut()
+        .zip(fc.edges.iter().filter(|e| collapse.edge(fc, e).is_some()))
+    {
+        d.render.minlen = Some(e.length as f64);
+        d.curve = e
+            .curve
+            .clone()
+            .or_else(|| fc.default_curve.clone())
+            .or_else(|| {
+                fc.config
+                    .lookup("flowchart", "curve")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_string)
+            });
+    }
+    let raw = fc.config.raw.as_ref();
+    // `flowRenderer-v3-unified.ts`: `conf.nodeSpacing || 50`.
+    let settings = crate::layered::mermaid::Settings::from_config(
+        raw,
+        crate::layered::mermaid::or_50(raw, "flowchart.nodeSpacing"),
+        crate::layered::mermaid::or_50(raw, "flowchart.rankSpacing"),
+    );
+    // The hops `lineHops.ts` draws read `layered.lineHops`.
+    data.elk = Some(crate::layered::mermaid::line_hops_config(raw));
+    match crate::layered::mermaid::run(&mut data, &settings) {
+        Ok(routes) => Some(placement(data, fc, Some(routes))),
+        Err(_) => {
+            let mut pl = place_dagre(data, fc)?;
+            pl.fallback = true;
+            Some(pl)
+        }
+    }
+}
+
+/// Where the laid out `LayoutData` puts everything, by flowchart index.
+fn placement(
+    data: LayoutData,
+    fc: &Flowchart,
+    mut routes: Option<crate::layered::mermaid::Routes>,
+) -> Placement {
     let p = |x: Option<f64>, y: Option<f64>| Some(Point { x: x?, y: y? });
     let by_id: HashMap<&str, usize> = data
         .nodes
@@ -455,7 +511,12 @@ pub(crate) fn place(mut data: LayoutData, fc: &Flowchart) -> Option<Placement> {
     let mut clusters = vec![None; fc.subgraphs.len()];
     let mut collapsed = vec![None; fc.subgraphs.len()];
     let mut cluster_order = Vec::new();
-    for d in &data.nodes {
+    // `render.ts` `paintOrder`: every subgraph before the ones inside it.
+    let order: Vec<usize> = match routes {
+        Some(_) => crate::layered::mermaid::paint_order(&data.nodes),
+        None => (0..data.nodes.len()).collect(),
+    };
+    for d in order.into_iter().map(|i| &data.nodes[i]) {
         let Some(&s) = sg_index.get(d.id.as_str()) else {
             continue;
         };
@@ -473,15 +534,29 @@ pub(crate) fn place(mut data: LayoutData, fc: &Flowchart) -> Option<Placement> {
     let mut labels = Vec::new();
     let mut points = Vec::new();
     let mut curves = Vec::new();
+    let mut layered = routes.as_ref().map(|_| Vec::with_capacity(fc.edges.len()));
     let collapse = Collapse::new(fc);
-    let mut laid_out = data.edges.iter();
+    let mut laid_out = data.edges.iter().enumerate();
     for e in &fc.edges {
-        let Some(e) = collapse.edge(fc, e).and_then(|_| laid_out.next()) else {
+        let Some((k, e)) = collapse.edge(fc, e).and_then(|_| laid_out.next()) else {
             labels.push(None);
             points.push(None);
             curves.push(None);
+            if let Some(l) = layered.as_mut() {
+                l.push(None);
+            }
             continue;
         };
+        if let (Some(l), Some(r)) = (layered.as_mut(), routes.as_mut()) {
+            l.push(r[k].take().map(|route| {
+                crate::layered::route_path::RoutedEdge::new(
+                    route,
+                    e.curve.as_deref(),
+                    e.arrow_type_start.as_deref(),
+                    e.arrow_type_end.as_deref(),
+                )
+            }));
+        }
         labels.push(p(e.x, e.y));
         points.push(
             e.points
@@ -490,7 +565,7 @@ pub(crate) fn place(mut data: LayoutData, fc: &Flowchart) -> Option<Placement> {
         );
         curves.push(e.curve.clone());
     }
-    Some(Placement {
+    Placement {
         nodes,
         clusters,
         collapsed,
@@ -502,7 +577,9 @@ pub(crate) fn place(mut data: LayoutData, fc: &Flowchart) -> Option<Placement> {
         dagre: None,
         edge_order: None,
         dagre_root: None,
-    })
+        layered,
+        fallback: false,
+    }
 }
 
 /// Lays the flowchart out with Mermaid's dagre renderer.
@@ -717,6 +794,8 @@ pub(crate) fn place_dagre(mut data: LayoutData, fc: &Flowchart) -> Option<Placem
         dagre: Some(dagre),
         edge_order: Some(edge_order),
         dagre_root: Some((root, shifts)),
+        layered: None,
+        fallback: false,
     })
 }
 

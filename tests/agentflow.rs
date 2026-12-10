@@ -1,7 +1,7 @@
 use oxmaid::agentflow::{Agentflow, EdgeKind, NodeKind};
 use oxmaid::config::Value;
 use oxmaid::flowchart::{Direction, EdgeEnd, NodeShape};
-use oxmaid::{detect, parse, render, Diagram, DiagramKind, ErrorKind};
+use oxmaid::{detect, parse, render, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
 
 fn model(source: &str) -> Agentflow {
     let Diagram::Agentflow(agent) = parse(source).unwrap() else {
@@ -280,4 +280,93 @@ c -->|look up|
             ("c", "d", EdgeKind::Sequence, Some("look up")),
         ],
     );
+}
+
+/// Cases of Mermaid's e2e corpus given `layout: layered`, with the FNV-1a 64
+/// hash and length of the SVG Mermaid 12.4.1 renders for them (id `d`).
+#[test]
+fn layered_layouts_match_mermaid() {
+    let cases = [
+        (
+            r#"---
+description: >-
+  Three levels of nested `flow` containers (review_agent > pipeline >
+  extract/assess), each holding its own simple two-node chain, to verify
+  deeply nested flow container layout.
+config:
+  layout: layered
+---
+agentflow-beta LR
+  flow review_agent["Code Review Agent"]
+    flow pipeline["Review Pipeline"]
+      flow extract["Extract Changes"]
+        receive_pr("Receive PR")
+        analysis["Code Analysis"]
+        receive_pr --> analysis
+      end
+      flow assess["Assess Risk"]
+        evaluate("Evaluate")
+        risk["Risk Assessment"]
+        evaluate --> risk
+      end
+      extract --> assess
+    end
+  end
+"#,
+            0xec1f81af33b009e2_u64,
+            17365,
+        ),
+        (
+            r#"---
+description: >-
+  A single `decision`-shaped node with three labeled outgoing branches
+  (bug/feature/question), each routing to a different downstream node.
+config:
+  layout: layered
+---
+agentflow-beta TB
+  triage["Triage"]@{ shape: decision }
+  triage -- bug --> bugfix["Bug Fix"]
+  triage -- feature --> feature_work["Feature Work"]
+  triage -- question --> answer["Answer"]
+"#,
+            0x6546e3bf2e8d6c8c_u64,
+            17066,
+        ),
+        (
+            r#"---
+description: >-
+  Two flow containers where the first (f1) is set to `view: "collapsed"`
+  and has an outgoing edge to the second (f2), checking basic collapsed
+  container rendering and the edge leaving it.
+config:
+  layout: layered
+---
+agentflow-beta LR
+  flow f1["Flow One"]
+    step1["Step 1"]
+    step2["Step 2"]
+    step1 --> step2
+  end
+  flow f2["Flow Two"]
+    step3["Step 3"]
+  end
+  f1@{ view: "collapsed" }
+  f1 --> f2
+"#,
+            0xeb371213df5cfd63_u64,
+            14185,
+        ),
+    ];
+    let options = RenderOptions {
+        id_prefix: "d".into(),
+        ..RenderOptions::default()
+    };
+    for (n, (source, hash, len)) in cases.into_iter().enumerate() {
+        let svg = render_with(source, &options).unwrap();
+        let got = svg.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+            (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3)
+        });
+        assert_eq!((got, svg.len()), (hash, len), "case {n}");
+    }
 }

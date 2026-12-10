@@ -13,6 +13,7 @@
 //! random; this renderer uses fixed ones, which draw the same straight lines.
 
 use crate::browser_math::{BrowserMath, BrowserMath64};
+use crate::layered::route_path::RoutedEdge;
 use std::fmt::Write;
 
 use super::{Class, ClassDiagram, Member, RelationKind};
@@ -1601,6 +1602,8 @@ struct Placed {
     dagre: Option<Vec<Option<DagreEdge>>>,
     /// dagre: what goes in the root groups, in paint order.
     root: Option<DagreRoot>,
+    /// `layered`: the routed links, by link.
+    routed: Option<Vec<Option<RoutedEdge>>>,
 }
 
 /// `config.elk`, with the schema defaults Mermaid fills in.
@@ -1747,18 +1750,34 @@ fn take_in(b: &mut (f64, f64, f64, f64), x: f64, y: f64, w: f64, h: f64) {
     b.3 = b.3.max(y + h);
 }
 
-/// Lays the diagram out with Mermaid's ELK glue.
+/// Lays the diagram out with Mermaid's ELK glue, or with the `layered`
+/// glue (`None` where that fails, and Mermaid falls back to dagre).
 fn elk_place(
     d: &ClassDiagram,
     nodes: &[ElkNode],
     node_ids: &[&str],
     links: &[Link],
     ns_labels: &[Label],
-) -> Placed {
+    layered: bool,
+) -> Option<Placed> {
     let mut data = layout_data(d, nodes, node_ids, links);
     #[cfg(test)]
     let before = data.clone();
-    let ok = elk_mermaid::layout(&mut data).is_ok();
+    let mut routes = None;
+    let ok = if layered {
+        let raw = d.config.raw.as_ref();
+        // `classRenderer-v3-unified.ts`: `state.nodeSpacing || 50`.
+        let settings = crate::layered::mermaid::Settings::from_config(
+            raw,
+            crate::layered::mermaid::or_50(raw, "state.nodeSpacing"),
+            crate::layered::mermaid::or_50(raw, "state.rankSpacing"),
+        );
+        data.elk = Some(crate::layered::mermaid::line_hops_config(raw));
+        routes = Some(crate::layered::mermaid::run(&mut data, &settings).ok()?);
+        true
+    } else {
+        elk_mermaid::layout(&mut data).is_ok()
+    };
     #[cfg(test)]
     tests::LAST.with(|l| *l.borrow_mut() = Some((before, data.clone())));
     let by_id = |id: &str| data.nodes.iter().find(|n| n.id == id && !n.is_group);
@@ -1822,15 +1841,41 @@ fn elk_place(
     let mut lines = Vec::with_capacity(links.len());
     let mut label_centers = Vec::with_capacity(links.len());
     let mut terminals = Vec::with_capacity(links.len());
+    let mut routed = routes.as_ref().map(|_| Vec::with_capacity(links.len()));
     for l in links {
-        let e = data.edges.iter().find(|e| e.id == l.id).filter(|_| ok);
+        let k = data.edges.iter().position(|e| e.id == l.id).filter(|_| ok);
+        let e = k.map(|k| &data.edges[k]);
+        if let (Some(out), Some(routes)) = (routed.as_mut(), routes.as_mut()) {
+            let route = k.and_then(|k| routes[k].take());
+            out.push(route.zip(e).map(|(route, e)| {
+                RoutedEdge::new(
+                    route,
+                    e.curve.as_deref(),
+                    e.arrow_type_start.as_deref(),
+                    e.arrow_type_end.as_deref(),
+                )
+            }));
+        }
         let line: Option<Vec<Point>> = e
             .and_then(|e| e.points.as_ref())
             .map(|p| p.iter().copied().map(pt).collect());
         let line = line.filter(|p: &Vec<Point>| p.len() >= 2);
-        if let Some(line) = &line {
-            for p in line {
-                take_in(&mut bounds, p.x, p.y, 0.0, 0.0);
+        match routed
+            .as_ref()
+            .and_then(|r| r.last())
+            .and_then(Option::as_ref)
+        {
+            Some(r) => {
+                for p in r.drawn_points() {
+                    take_in(&mut bounds, p.x, p.y, 0.0, 0.0);
+                }
+            }
+            None => {
+                if let Some(line) = &line {
+                    for p in line {
+                        take_in(&mut bounds, p.x, p.y, 0.0, 0.0);
+                    }
+                }
             }
         }
         let center = e.and_then(|e| Some(Point { x: e.x?, y: e.y? }));
@@ -1857,7 +1902,15 @@ fn elk_place(
                 .and_then(|e| e.terminal_label_centers.as_ref())
                 .and_then(|m| elk_mermaid::terminal_get(m, key))
                 .map(|p| pt(*p))
-                .or_else(|| line.as_ref().map(|line| terminal_position(line, k == 0)))
+                .or_else(|| {
+                    let line = line.as_ref()?;
+                    if routes.is_some() {
+                        // `terminalLabelTranslate` along the route.
+                        calc_terminal_label_position(line, k == 0)
+                    } else {
+                        Some(terminal_position(line, k == 0))
+                    }
+                })
                 .or(center);
             if let Some(p) = placed {
                 take_in(
@@ -1877,7 +1930,7 @@ fn elk_place(
     if !bounds.0.is_finite() {
         bounds = (0.0, 0.0, 0.0, 0.0);
     }
-    Placed {
+    Some(Placed {
         nodes: placed_nodes,
         clusters,
         lines,
@@ -1887,7 +1940,8 @@ fn elk_place(
         data: ok.then_some(data),
         dagre: None,
         root: None,
-    }
+        routed,
+    })
 }
 
 /// The points `insertEdge` draws for a dagre route and the path's `d`:
@@ -2192,6 +2246,7 @@ fn dagre_place(
         data: None,
         dagre: Some(dagre),
         root: Some(root),
+        routed: None,
     })
 }
 
@@ -2271,6 +2326,7 @@ fn geometry_place(
         data: None,
         dagre: None,
         root: None,
+        routed: None,
     }
 }
 
@@ -2640,7 +2696,9 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
             .chain(d.interfaces.iter().map(|i| i.id.as_str()))
             .collect();
         if elk_layout {
-            Some(elk_place(d, &nodes, &node_ids, &links, &ns_labels))
+            let layered = d.config.layout.as_deref() == Some("layered");
+            elk_place(d, &nodes, &node_ids, &links, &ns_labels, layered)
+                .or_else(|| dagre_place(d, &nodes, &node_ids, &links, &ns_labels, &edge_curve))
         } else {
             dagre_place(d, &nodes, &node_ids, &links, &ns_labels, &edge_curve)
         }
@@ -2786,7 +2844,13 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
             continue;
         };
         let dg = placed.dagre.as_ref().and_then(|g| g[k].as_ref());
+        let routed = placed.routed.as_ref().and_then(|r| r[k].as_ref());
         let (d_path, len) = match dg {
+            _ if routed.is_some() => {
+                let d_path = routed.map(|r| r.path.d.clone()).unwrap_or_default();
+                let len = f64::from(crate::flowchart::path_length::total_length(&d_path));
+                (d_path, len)
+            }
             Some(g) => {
                 let (_, d_path) = dagre_path(l, g, &edge_curve);
                 let len = f64::from(crate::flowchart::path_length::chromium_length(&d_path));
@@ -2808,7 +2872,13 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
             }
         };
         let dash = dash_array(len, l.pattern != "solid");
-        let points = base64(points_json(line).as_bytes());
+        let points = base64(
+            match routed {
+                Some(r) => crate::layered::route_path::points_json(&r.route),
+                None => points_json(line),
+            }
+            .as_bytes(),
+        );
         let style = if ctx.look == "handDrawn" {
             l.hd_style.to_string()
         } else if ctx.look == "neo" {

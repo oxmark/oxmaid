@@ -1198,6 +1198,18 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
             let pts = [(0.0, 0.0), (w, 0.0), (w + k, -h), (-k, -h)];
             plain(w + 2.0 * k, h, polygon(&pts, w, h, style))
         }
+        NodeShape::NotchedRect => {
+            let (w, h) = (lw + 56.0, lh + 48.0);
+            plain(w, h, polygon(&card_points(w, h), w, h, style))
+        }
+        NodeShape::LinedRect => {
+            // `shadedProcess.ts`: drawn by `hand_drawn::neo_lined_rect`.
+            let (w, h) = (lw + 2.0 * 16.0 + 8.0, lh + 2.0 * 12.0);
+            Shape {
+                label_dx: 4.0,
+                ..plain(w, h, String::new())
+            }
+        }
         NodeShape::Choice => {
             let d = "M0 14 L14 0 L0 -14 L-14 0 L0 14";
             let svg = format!(
@@ -1223,6 +1235,80 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
             plain(w, h, rect(w, h, None))
         }
     }
+}
+
+/// `stateStart.ts` and `stateEnd.ts` (`sm-circ` and `fr-circ`): fixed
+/// circles with no label. `\u{1}` stands for the diagram id.
+fn state_circle(kind: NodeShape, theme: &crate::theme::Theme) -> Shape {
+    let shadow = if theme.get("nodeShadow").truthy() {
+        " style=\"filter:url(#\u{1}-drop-shadow-small)\""
+    } else {
+        ""
+    };
+    if kind == NodeShape::SmallCircle {
+        return Shape {
+            w: 14.0,
+            h: 14.0,
+            svg: format!(
+                r#"<circle class="state-start" r="7" width="14" height="14"{shadow}></circle>"#
+            ),
+            label_dx: 0.0,
+            label_dy: 0.0,
+            bbox: None,
+            draw: None,
+        };
+    }
+    let (outer, inner) = (crate::state::emit::END_OUTER, crate::state::emit::END_INNER);
+    let fill = theme.s("mainBkg");
+    // The rough circle's `getBBox`, which reaches past its right edge.
+    const W: f64 = 14.013_293_266_296_387;
+    if kind == NodeShape::FilledCircle {
+        let border = theme.s("nodeBorder");
+        return Shape {
+            w: W,
+            h: 14.0,
+            svg: format!(
+                r#"<g><path d="{outer}" stroke="none" stroke-width="0" fill="{fill}" style="fill: {border} !important;"></path><path d="{outer}" stroke="{border}" stroke-width="1.3" fill="none" stroke-dasharray="0 0" style="fill: {border} !important;"></path></g>"#
+            ),
+            label_dx: 0.0,
+            label_dy: 0.0,
+            bbox: Some((-7.0, -7.0, W, 14.0)),
+            draw: None,
+        };
+    }
+    let stroke = theme.s("lineColor");
+    let inner_fill = {
+        let v = theme.get("stateBorder");
+        if v.truthy() {
+            v.to_js_string()
+        } else {
+            theme.s("nodeBorder")
+        }
+    };
+    Shape {
+        w: W,
+        h: 14.0,
+        svg: format!(
+            r#"<g class="outer-path"{shadow}><path d="{outer}" stroke="none" stroke-width="0" fill="{fill}" style=""></path><path d="{outer}" stroke="{stroke}" stroke-width="2" fill="none" stroke-dasharray="0 0" style=""></path><g><path d="{inner}" stroke="none" stroke-width="0" fill="{inner_fill}" style=""></path><path d="{inner}" stroke="{inner_fill}" stroke-width="2" fill="none" stroke-dasharray="0 0" style=""></path></g></g>"#
+        ),
+        label_dx: 0.0,
+        label_dy: 0.0,
+        bbox: Some((-7.0, -7.0, W, 14.0)),
+        draw: None,
+    }
+}
+
+/// `card.ts`: a rectangle with its top left corner cut off.
+pub(crate) fn card_points(w: f64, h: f64) -> [(f64, f64); 6] {
+    const NOTCH: f64 = 12.0;
+    [
+        (NOTCH, -h),
+        (w, -h),
+        (w, 0.0),
+        (0.0, 0.0),
+        (0.0, -h + NOTCH),
+        (NOTCH, -h),
+    ]
 }
 
 /// Half the extent of a shape along one axis, at offset `d` on the other:
@@ -1387,6 +1473,7 @@ fn outline_intersect(kind: NodeShape, c: Point, w: f64, h: f64, point: Point) ->
             ];
             Some(intersect_polygon(c, w, h, &poly, point))
         }
+        NodeShape::NotchedRect => Some(intersect_polygon(c, w, h, &card_points(w, h), point)),
         NodeShape::Circle | NodeShape::DoubleCircle => {
             // intersectEllipse with rx = ry = r.
             let r = w / 2.0;
@@ -1582,6 +1669,18 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
         .nodes
         .iter()
         .map(|n| {
+            if n.shape == NodeShape::Hourglass {
+                // `hourglass.ts` empties the label.
+                return if node_html {
+                    let mut l = build_label("", n.label_type, NODE_WRAP, 0.0);
+                    l.html.clear();
+                    // Mermaid sets no text: no `<p>` either.
+                    l.raw_block = true;
+                    l
+                } else {
+                    build_svg_label("", n.label_type, NODE_WRAP, true, false)
+                };
+            }
             if !node_html {
                 let round = matches!(n.shape, NodeShape::Circle | NodeShape::DoubleCircle);
                 let mut l = build_svg_label(&n.label, n.label_type, NODE_WRAP, true, false);
@@ -1599,6 +1698,7 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
             build_label(&n.label, n.label_type, NODE_WRAP, min)
         })
         .collect();
+    let mut neo_rough = None;
     let shapes: Vec<Shape> = fc
         .nodes
         .iter()
@@ -1608,6 +1708,235 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
             Some(hd) => {
                 let st = super::hand_drawn::NodeStyles::new(fc, n, s);
                 super::hand_drawn::shape(n.shape, l, &st, hd)
+            }
+            None if n.shape == NodeShape::Stadium => {
+                let mut sh = shape(n.shape, l, s);
+                let st = super::hand_drawn::NodeStyles::new(fc, n, s);
+                let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
+                sh.svg = super::hand_drawn::neo_stadium(sh.w, sh.h, &st, any, s);
+                sh
+            }
+            None if n.shape == NodeShape::Fork => {
+                let st = super::hand_drawn::NodeStyles::new(fc, n, s);
+                let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
+                let theme = crate::theme::Theme::resolve(&fc.config, "flowchart");
+                let vertical = matches!(
+                    fc.direction,
+                    super::Direction::LeftRight | super::Direction::RightLeft
+                );
+                super::hand_drawn::neo_fork(vertical, &st, any, &theme.s("lineColor"))
+            }
+            None if n.shape == NodeShape::Hourglass => {
+                let st = super::hand_drawn::NodeStyles::new(fc, n, s);
+                let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
+                // `hourglass.ts`: a fixed 30 by 30 bow tie with no label.
+                let pts = [(0.0, 0.0), (30.0, 0.0), (0.0, 30.0), (30.0, 30.0)];
+                let d = super::hand_drawn::neo_points_path(&pts);
+                Shape {
+                    w: 30.0,
+                    h: 30.0,
+                    svg: super::hand_drawn::neo_path(
+                        &d,
+                        r#" class="basic label-container outer-path" transform="translate(-15, -15)""#,
+                        &st,
+                        any,
+                        s,
+                    ),
+                    label_dx: 0.0,
+                    label_dy: 0.0,
+                    bbox: None,
+                    draw: None,
+                }
+            }
+            None if n.shape == NodeShape::WindowPane => {
+                let st = super::hand_drawn::NodeStyles::new(fc, n, s);
+                let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
+                // `windowPane.ts`: a frame of `RO` on the top and left.
+                const RO: f64 = 10.0;
+                let (w, h) = (l.width + 32.0, l.height + 24.0);
+                let (x, y) = (-w / 2.0, -h / 2.0);
+                let d = format!(
+                    "M{},{} L{},{} L{},{} L{},{} L{},{} M{},{} L{},{} M{},{} L{},{}",
+                    js(x - RO),
+                    js(y - RO),
+                    js(x + w),
+                    js(y - RO),
+                    js(x + w),
+                    js(y + h),
+                    js(x - RO),
+                    js(y + h),
+                    js(x - RO),
+                    js(y - RO),
+                    js(x - RO),
+                    js(y),
+                    js(x + w),
+                    js(y),
+                    js(x),
+                    js(y - RO),
+                    js(x),
+                    js(y + h),
+                );
+                Shape {
+                    w: w + RO,
+                    h: h + RO,
+                    svg: super::hand_drawn::neo_path(
+                        &d,
+                        r#" transform="translate(5, 5)" class="basic label-container outer-path""#,
+                        &st,
+                        any,
+                        s,
+                    ),
+                    label_dx: RO / 2.0,
+                    label_dy: RO / 2.0,
+                    bbox: None,
+                    draw: None,
+                }
+            }
+            None if n.shape == NodeShape::DividedRect => {
+                let st = super::hand_drawn::NodeStyles::new(fc, n, s);
+                let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
+                // `dividedRect.ts`: a band of a fifth of the height on top.
+                let padding = fc
+                    .config
+                    .lookup("flowchart", "padding")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(15.0);
+                let (w, h) = (l.width + 16.0, l.height + 16.0);
+                let ro = h * 0.2;
+                let (x, y) = (-w / 2.0, -h / 2.0 - ro / 2.0);
+                let pts = [
+                    [x, y + ro],
+                    [-x, y + ro],
+                    [-x, -y],
+                    [x, -y],
+                    [x, y],
+                    [-x, y],
+                    [-x, y + ro],
+                ];
+                // `getBBox` measures in floats.
+                let f = |v: f64| f64::from(v as f32);
+                Shape {
+                    w: f(w),
+                    h: f(-y - y),
+                    svg: super::hand_drawn::neo_polygon(
+                        &pts,
+                        r#" class="basic label-container outer-path""#,
+                        &st,
+                        any,
+                        s,
+                    ),
+                    label_dx: x + padding / 2.0 + l.width / 2.0,
+                    label_dy: y + ro + padding / 2.0 + l.height / 2.0,
+                    bbox: None,
+                    draw: None,
+                }
+            }
+            None if matches!(n.shape, NodeShape::Triangle | NodeShape::FlippedTriangle) => {
+                let st = super::hand_drawn::NodeStyles::new(fc, n, s);
+                let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
+                // `triangle.ts` and `flippedTriangle.ts`: as tall as wide.
+                let padding = fc
+                    .config
+                    .lookup("flowchart", "padding")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(15.0);
+                let h = l.width + 2.0 * padding + l.height;
+                let flipped = n.shape == NodeShape::FlippedTriangle;
+                let pts = if flipped {
+                    [(0.0, -h), (h, -h), (h / 2.0, 0.0)]
+                } else {
+                    [(0.0, 0.0), (h, 0.0), (h / 2.0, -h)]
+                };
+                let d = super::hand_drawn::neo_points_path(&pts);
+                let attrs = format!(
+                    r#" transform="translate({}, {})" class="outer-path""#,
+                    js(-h / 2.0),
+                    js(h / 2.0)
+                );
+                let label_top = if flipped {
+                    -h / 2.0 + padding / 2.0
+                } else {
+                    let p = if node_html { padding / 2.0 } else { padding };
+                    h / 2.0 - (l.height + p)
+                };
+                Shape {
+                    w: h,
+                    h,
+                    svg: super::hand_drawn::neo_path(&d, &attrs, &st, any, s),
+                    label_dx: 0.0,
+                    label_dy: label_top + l.height / 2.0,
+                    bbox: None,
+                    draw: None,
+                }
+            }
+            None if n.shape == NodeShape::SlopedRect => {
+                let st = super::hand_drawn::NodeStyles::new(fc, n, s);
+                let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
+                // `slopedRect.ts`: the top rises by half the height.
+                let padding = fc
+                    .config
+                    .lookup("flowchart", "padding")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(15.0);
+                let (w, h) = (l.width + 32.0, l.height + 24.0);
+                let (x, y) = (-w / 2.0, -h / 2.0);
+                let pts = [(x, y), (x, y + h), (x + w, y + h), (x + w, y - h / 2.0)];
+                let d = super::hand_drawn::neo_points_path(&pts);
+                let attrs = format!(
+                    r#" class="basic label-container  outer-path" transform="translate(0, {})""#,
+                    js(h / 4.0)
+                );
+                Shape {
+                    w,
+                    h: h * 1.5,
+                    svg: super::hand_drawn::neo_path(&d, &attrs, &st, any, s),
+                    label_dx: -w / 2.0 + padding + l.width / 2.0,
+                    label_dy: -h / 4.0 + padding + l.height / 2.0,
+                    bbox: None,
+                    draw: None,
+                }
+            }
+            None if n.shape == NodeShape::Bolt => {
+                let st = super::hand_drawn::NodeStyles::new(fc, n, s);
+                let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
+                // `lightningBolt.ts`: a fixed bolt with no label.
+                let (w, h, gap) = (35.0, 35.0, 7.0);
+                let pts = [
+                    (w, 0.0),
+                    (0.0, h + gap / 2.0),
+                    (w - 2.0 * gap, h + gap / 2.0),
+                    (0.0, 2.0 * h),
+                    (w, h - gap / 2.0),
+                    (2.0 * gap, h - gap / 2.0),
+                ];
+                let d = super::hand_drawn::neo_points_path(&pts);
+                let attrs = format!(
+                    r#" class="outer-path" transform="translate(-{},{})""#,
+                    js(w / 2.0),
+                    js(-h)
+                );
+                Shape {
+                    w,
+                    h: 2.0 * h,
+                    svg: super::hand_drawn::neo_path(&d, &attrs, &st, any, s),
+                    label_dx: 0.0,
+                    label_dy: 0.0,
+                    bbox: None,
+                    draw: None,
+                }
+            }
+            None if n.shape == NodeShape::LinedRect => {
+                let mut sh = shape(n.shape, l, s);
+                let st = super::hand_drawn::NodeStyles::new(fc, n, s);
+                let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
+                sh.svg = super::hand_drawn::neo_lined_rect(sh.w, sh.h, &st, any, s);
+                sh
+            }
+            None if matches!(n.shape, NodeShape::SmallCircle | NodeShape::FramedCircle)
+                || (n.shape == NodeShape::FilledCircle && s.is_empty()) =>
+            {
+                let theme = crate::theme::Theme::resolve(&fc.config, "flowchart");
+                state_circle(n.shape, &theme)
             }
             None => shape(n.shape, l, s),
         })
@@ -1891,6 +2220,12 @@ fn elk_geometry(
             continue;
         };
         let o = shifts.map_or(zero, |s| s.edges[k]);
+        if let Some(r) = pl.layered.as_ref().and_then(|l| l[k].as_ref()) {
+            for p in r.drawn_points() {
+                add(p.x, p.y, p.x, p.y);
+            }
+            continue;
+        }
         for p in drawn_points(&fc.edges[k], line) {
             add(p.x + o.x, p.y + o.y, p.x + o.x, p.y + o.y);
         }
@@ -2292,6 +2627,18 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         .collect();
     let placement = if swimlane {
         None
+    } else if fc.config.layout.as_deref() == Some("layered") {
+        let measured_clusters = measured_cluster_labels(fc, &cluster_labels);
+        let data = super::elk_layout::layout_data(
+            fc,
+            "layered",
+            &shapes,
+            node_outlines(fc, &node_labels, &shapes),
+            &edge_labels,
+            &measured_clusters,
+            &collapsed_sizes,
+        );
+        super::elk_layout::place_layered(data, fc)
     } else if fc.config.layout.as_deref() == Some("dagre") {
         let measured_clusters = measured_cluster_labels(fc, &cluster_labels);
         let data = super::elk_layout::layout_data(
@@ -2385,17 +2732,23 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         }
     };
     let role = if swimlane { "swimlane" } else { "flowchart-v2" };
+    // `layered` drawn by dagre (`render.ts`).
+    let fallback = if placement.as_ref().is_some_and(|pl| pl.fallback) {
+        r#" data-layout-fallback="dagre""#
+    } else {
+        ""
+    };
     let header = |x0: f64, y0: f64, x1: f64, y1: f64| {
         let (vx, vy) = (f(x0) - padding, f(y0) - padding);
         let (vw, vh) = (size(x0, x1) + 2.0 * padding, size(y0, y1) + 2.0 * padding);
         let size = if use_max_width {
             format!(
-                r#" width="100%" xmlns="http://www.w3.org/2000/svg" class="flowchart" style="max-width: {}px;""#,
+                r#" width="100%" xmlns="http://www.w3.org/2000/svg"{fallback} class="flowchart" style="max-width: {}px;""#,
                 js(vw)
             )
         } else {
             format!(
-                r#" width="{}" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="{}""#,
+                r#" width="{}" xmlns="http://www.w3.org/2000/svg"{fallback} class="flowchart" height="{}""#,
                 js(vw),
                 js(vh)
             )
@@ -2618,6 +2971,10 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             continue;
         }
         let dg = dagre.and_then(|d| d[k].as_ref());
+        let routed = placement
+            .as_ref()
+            .and_then(|pl| pl.layered.as_ref())
+            .and_then(|l| l[k].as_ref());
         let mut pts = match dg {
             // `insertEdge`: `fixCorners` unless the curve is `rounded`.
             Some(dg)
@@ -2634,10 +2991,11 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             continue;
         }
         let n = pts.len();
-        if e.start == Arrow::Point {
+        // A routed (`layered`) path trims its own ends.
+        if e.start == Arrow::Point && routed.is_none() {
             pts[0] = pull(pts[0], pts[1], 4.0);
         }
-        if e.end == Arrow::Point {
+        if e.end == Arrow::Point && routed.is_none() {
             pts[n - 1] = pull(pts[n - 1], pts[n - 2], 4.0);
         }
         // ELK draws its routes `rounded`, and its straight fallback `linear`.
@@ -2650,7 +3008,9 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         } else {
             None
         };
-        let (d, len) = if let Some(d) = hopped {
+        let (d, len) = if let Some(r) = routed {
+            (r.path.d.clone(), 1.0)
+        } else if let Some(d) = hopped {
             (d, rounded_length(&pts))
         } else {
             match curve.as_deref() {
@@ -2765,7 +3125,13 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         let mut tail = format!(
             r#" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="{}""#,
             esc(&e.id),
-            base64(points_json(line).as_bytes()),
+            base64(
+                match routed {
+                    Some(r) => crate::layered::route_path::points_json(&r.route),
+                    None => points_json(line),
+                }
+                .as_bytes()
+            ),
             if hand_drawn { "handDrawn" } else { "neo" },
         );
         // `addEdgeMarkers`: the first `stroke:` of the path style colors
@@ -3137,8 +3503,21 @@ pub(crate) fn write_node(
             n.dom_index,
         );
     }
-    out.push_str(&shape.svg);
-    if n.shape == NodeShape::Choice {
+    if shape.svg.contains('\u{1}') {
+        out.push_str(&shape.svg.replace('\u{1}', id));
+    } else {
+        out.push_str(&shape.svg);
+    }
+    let unlabeled = matches!(
+        n.shape,
+        NodeShape::SmallCircle | NodeShape::FramedCircle | NodeShape::FilledCircle
+    ) && shape.draw.is_none()
+        && shape.w < 15.0;
+    if matches!(
+        n.shape,
+        NodeShape::Choice | NodeShape::Fork | NodeShape::Bolt
+    ) || unlabeled
+    {
         out.push_str("</g>");
         if linked {
             out.push_str("</a>");

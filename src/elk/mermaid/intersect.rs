@@ -67,14 +67,46 @@ impl Outline {
 
     /// `node.intersect(point)`, or `None` when the node has none.
     pub fn intersect(&self, node: Bounds, point: P) -> Option<P> {
+        self.intersect_query(node, point, None)
+    }
+
+    /// `node.intersect(withLineIntersectionOrigin(point, origin))`: where the
+    /// line from `origin` to `point` meets the outline, for the shapes whose
+    /// `intersect` honours a line origin (`intersect.rect`, `.ellipse` and
+    /// `.polygon`, and the cylinders built on `intersect.rect`).
+    pub fn intersect_from(&self, node: Bounds, point: P, origin: P) -> Option<P> {
+        self.intersect_query(node, point, Some(origin))
+    }
+
+    fn intersect_query(&self, node: Bounds, point: P, origin: Option<P>) -> Option<P> {
+        let rect = |point: P| match origin {
+            Some(o) => intersect_polygon_from(
+                node,
+                &[
+                    P::new(0.0, 0.0),
+                    P::new(node.width, 0.0),
+                    P::new(node.width, node.height),
+                    P::new(0.0, node.height),
+                ],
+                point,
+                o,
+            ),
+            None => intersect_rect(node, point),
+        };
         Some(match self {
             Outline::None => return None,
-            Outline::Rect => intersect_rect(node, point),
-            Outline::Ellipse { rx, ry } => intersect_ellipse(node, *rx, *ry, point),
-            Outline::Polygon(points) => intersect_polygon(node, points, point),
+            Outline::Rect => rect(point),
+            Outline::Ellipse { rx, ry } => match origin {
+                Some(o) => intersect_ellipse_from(node, *rx, *ry, point, o),
+                None => intersect_ellipse(node, *rx, *ry, point),
+            },
+            Outline::Polygon(points) => match origin {
+                Some(o) => intersect_polygon_from(node, points, point, o),
+                None => intersect_polygon(node, points, point),
+            },
             Outline::Cylinder { rx, ry } => {
                 let (rx, ry) = (*rx, *ry);
-                let mut pos = intersect_rect(node, point);
+                let mut pos = rect(point);
                 let x = pos.x - node.x;
                 if rx != 0.0
                     && (x.abs() < node.width / 2.0
@@ -95,7 +127,7 @@ impl Outline {
             }
             Outline::TiltedCylinder { rx, ry } => {
                 let (rx, ry) = (*rx, *ry);
-                let mut pos = intersect_rect(node, point);
+                let mut pos = rect(point);
                 let y = pos.y - node.y;
                 if ry != 0.0
                     && (y.abs() < node.height / 2.0
@@ -170,6 +202,37 @@ pub(crate) fn intersect_ellipse(node: Bounds, rx: f64, ry: f64, point: P) -> P {
     }
 }
 
+/// `intersectEllipse` for a line from `origin` to `point`; where the line
+/// misses the ellipse, the plain intersection towards `point`.
+pub(crate) fn intersect_ellipse_from(node: Bounds, rx: f64, ry: f64, point: P, origin: P) -> P {
+    let (cx, cy) = (node.x, node.y);
+    let origin_x = origin.x - cx;
+    let origin_y = origin.y - cy;
+    let delta_x = point.x - origin.x;
+    let delta_y = point.y - origin.y;
+    let rx_squared = rx * rx;
+    let ry_squared = ry * ry;
+    let a = (delta_x * delta_x) / rx_squared + (delta_y * delta_y) / ry_squared;
+    let b = (2.0 * origin_x * delta_x) / rx_squared + (2.0 * origin_y * delta_y) / ry_squared;
+    let c = (origin_x * origin_x) / rx_squared + (origin_y * origin_y) / ry_squared - 1.0;
+    let discriminant = b * b - 4.0 * a * c;
+    if a > 0.0 && discriminant >= 0.0 {
+        let root = discriminant.sqrt();
+        // The intersection nearest `point`: the largest parameter in [0, 1].
+        let best = [(-b - root) / (2.0 * a), (-b + root) / (2.0 * a)]
+            .into_iter()
+            .filter(|v| (0.0..=1.0).contains(v))
+            .fold(None, |m: Option<f64>, v| Some(m.map_or(v, |m| m.max(v))));
+        if let Some(t) = best {
+            return P {
+                x: origin.x + t * delta_x,
+                y: origin.y + t * delta_y,
+            };
+        }
+    }
+    intersect_ellipse(node, rx, ry, point)
+}
+
 /// `intersectCircle`.
 pub(crate) fn intersect_circle(node: Bounds, rx: f64, point: P) -> P {
     intersect_ellipse(node, rx, rx, point)
@@ -209,6 +272,12 @@ fn same_sign(r1: f64, r2: f64) -> bool {
 
 /// `intersectPolygon`.
 pub(crate) fn intersect_polygon(node: Bounds, poly_points: &[P], point: P) -> P {
+    intersect_polygon_from(node, poly_points, point, P::new(node.x, node.y))
+}
+
+/// `intersectPolygon` for a line from `origin` (the node's centre when no
+/// line origin is given) to `point`.
+pub(crate) fn intersect_polygon_from(node: Bounds, poly_points: &[P], point: P, origin: P) -> P {
     let x1 = node.x;
     let y1 = node.y;
     let mut intersections: Vec<P> = Vec::new();
@@ -224,7 +293,7 @@ pub(crate) fn intersect_polygon(node: Bounds, poly_points: &[P], point: P) -> P 
         let p1 = poly_points[i];
         let p2 = poly_points[if i < poly_points.len() - 1 { i + 1 } else { 0 }];
         if let Some(intersect) = intersect_line(
-            P { x: x1, y: y1 },
+            origin,
             point,
             P {
                 x: left + p1.x,
