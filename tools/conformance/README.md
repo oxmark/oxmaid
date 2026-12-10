@@ -29,7 +29,8 @@ it writes oxmaid's dump there and the normalized expectations next to it
 
 `tests/svg_conformance.rs` compares oxmaid's SVGs byte for byte with the ones
 Mermaid 12.4.1 renders, for every `.mmd` file of Mermaid's e2e corpus
-(`e2e/diagrams/<type>/`). Each `tests/fixtures/svg/<type>.txt` stores, per
+(`e2e/diagrams/<type>/`), plus our own cases laid out the same way under
+`svg/extra/<type>/`. Each `tests/fixtures/svg/<type>.txt` stores, per
 case, the source, the FNV-1a 64 hash and length of Mermaid's SVG (rendered
 with the id `d`), and a status:
 

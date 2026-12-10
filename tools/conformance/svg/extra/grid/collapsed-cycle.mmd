@@ -1,0 +1,14 @@
+---
+description:
+  A collapsed subgraph hiding two edges between its nodes, with an edge into
+  it.
+config:
+  layout: grid
+---
+flowchart TD
+  subgraph grp [Group]
+    P --> Q
+    Q --> P
+  end
+  X --> grp
+  grp@{ view: collapsed }

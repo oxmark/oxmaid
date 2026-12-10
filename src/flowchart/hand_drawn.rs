@@ -201,26 +201,6 @@ fn write_sets_with(out: &mut String, shape: &rough::Drawable, p: &Paint, even_od
     }
 }
 
-/// The neo look's stadium (`stadium.ts`): rough.js with no roughness and a
-/// solid fill, each `<path>` styled with the node's styles.
-pub(crate) fn neo_stadium(w: f64, h: f64, st: &NodeStyles, hd: &Hd, style: &str) -> String {
-    let p = Paint::new(st, hd);
-    let sw: f64 = p.stroke_width.trim().parse().unwrap_or(1.3);
-    let mut o = rough::Options::mermaid_classic(sw, hd.seed);
-    o.stroke = p.stroke != "none";
-    if p.fill == "none" || p.fill == "transparent" {
-        o.fill = false;
-    }
-    let d = rough::path(&points_path(&stadium_points(w, h)), &o);
-    let mut sets = String::new();
-    write_sets(&mut sets, &d, &p);
-    let style = format!(r#" style="{}"></path>"#, esc(style));
-    format!(
-        r#"<g class="basic label-container outer-path">{}</g>"#,
-        sets.replace("></path>", &style)
-    )
-}
-
 /// The neo look's shaded process (`shadedProcess.ts`, `lin-rect`): an
 /// `rc.polygon` with no roughness, framed on the left. `w` is the full width.
 pub(crate) fn neo_lined_rect(w: f64, h: f64, st: &NodeStyles, hd: &Hd, style: &str) -> String {
@@ -284,6 +264,7 @@ pub(crate) fn neo_fork(vertical: bool, st: &NodeStyles, hd: &Hd, line_color: &st
         label_dy: 0.0,
         bbox: None,
         draw: None,
+        rough_at: None,
     }
 }
 
@@ -423,6 +404,7 @@ fn sized_at(d: &rough::Drawable, svg: String, fallback: (f64, f64), (dx, dy): (f
         label_dy: 0.0,
         bbox: b,
         draw: Some(fallback),
+        rough_at: None,
     }
 }
 
@@ -635,6 +617,37 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, st: &NodeStyles, hd: &Hd) ->
     }
 }
 
+/// A stadium in the neo look: `rc.path` with no roughness and a solid
+/// fill, sized by its `getBBox`.
+pub(crate) fn neo_stadium(label: &Label, st: &NodeStyles, hd: &Hd) -> Shape {
+    let (lw, lh) = (label.width, label.height);
+    let h = lh + 24.0;
+    let inscribed = h * (std::f64::consts::PI / 98.0).browser_cos();
+    let cap = (inscribed * inscribed - lh * lh).max(0.0).sqrt();
+    let w = (lw + h / 4.0 + 40.0)
+        .max(1.5 * h + (h - inscribed))
+        .max(lw + 40.0 + h - cap);
+    let p = Paint::new(st, hd);
+    let mut o = p.options(hd, true);
+    o.roughness = 0.0;
+    o.fill_style = rough::FillStyle::Solid;
+    let d = rough::path(&points_path(&stadium_points(w, h)), &o);
+    // `cssStyles`, then `nodeStyles` if any, on each path.
+    let style = if st.node_styles.is_empty() {
+        &st.css_styles
+    } else {
+        &st.node_styles
+    };
+    let mut paths = String::new();
+    write_sets(&mut paths, &d, &p);
+    let paths = paths.replace("></path>", &format!("{}></path>", style_attr(style)));
+    let svg = format!(r#"<g class="basic label-container outer-path">{paths}</g>"#);
+    let mut s = sized(&d, svg, (w, h));
+    s.draw = None;
+    s.rough_at = Some((w, h));
+    s
+}
+
 /// `stadiumDimensions` with the classic padding.
 fn stadium_size(lw: f64, lh: f64) -> (f64, f64) {
     let pad = NODE_PADDING;
@@ -685,7 +698,7 @@ fn odd_points(w: f64, h: f64) -> Vec<(f64, f64)> {
 /// The outline a hand-drawn node intersects links with: the drawing's
 /// points (or radii) in the box `getBBox` gave the node.
 pub(crate) fn outline(kind: NodeShape, label: &Label, shape: &Shape) -> Option<Outline> {
-    let (dw, dh) = shape.draw?;
+    let (dw, dh) = shape.draw.or(shape.rough_at)?;
     let (lw, lh) = (label.width, label.height);
     let pts =
         |v: Vec<(f64, f64)>| Outline::Polygon(v.into_iter().map(|(x, y)| P::new(x, y)).collect());

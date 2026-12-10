@@ -7,7 +7,16 @@ use super::geometry::{hypot, P};
 use super::line_with_offset::marker_offsets;
 use crate::browser_math::{BrowserMath, BrowserMath64};
 
+/// `DEFAULT_EDGE_CORNER_RADIUS`.
 const ROUNDED_CORNER_RADIUS: f64 = 5.0;
+
+/// `resolveEdgeCornerRadius`.
+pub(crate) fn resolve_edge_corner_radius(value: Option<f64>) -> f64 {
+    match value {
+        Some(v) if v.is_finite() && v >= 0.0 => v,
+        _ => ROUNDED_CORNER_RADIUS,
+    }
+}
 const CORNER_EPSILON: f64 = 1e-5;
 const CORNER_JUMP_CLEARANCE: f64 = 2.0;
 const MIN_USEFUL_RADIUS_RATIO: f64 = 0.6;
@@ -19,6 +28,7 @@ pub(crate) struct EdgeGeom {
     pub id: String,
     pub points: Vec<P>,
     pub curve: Option<String>,
+    pub corner_radius: Option<f64>,
     pub arrow_type_start: Option<String>,
     pub arrow_type_end: Option<String>,
 }
@@ -161,8 +171,9 @@ fn crossing_sits_in_rounded_corner(edge: &EdgeGeom, seg_index: usize, t: f64) ->
     };
     let seg_len = hypot(b.x - a.x, b.y - a.y);
     let d = t * seg_len;
+    let corner_radius = resolve_edge_corner_radius(edge.corner_radius);
     let entering = if seg_index > 0 {
-        compute_rounded_corner(pts[seg_index - 1], a, b, ROUNDED_CORNER_RADIUS)
+        compute_rounded_corner(pts[seg_index - 1], a, b, corner_radius)
     } else {
         None
     };
@@ -170,7 +181,7 @@ fn crossing_sits_in_rounded_corner(edge: &EdgeGeom, seg_index: usize, t: f64) ->
         return true;
     }
     let leaving = if seg_index + 2 < pts.len() {
-        compute_rounded_corner(a, b, pts[seg_index + 2], ROUNDED_CORNER_RADIUS)
+        compute_rounded_corner(a, b, pts[seg_index + 2], corner_radius)
     } else {
         None
     };
@@ -381,6 +392,7 @@ pub(crate) fn rewrite_edge_path(
     }
     let points = apply_marker_offsets(raw_points, edge);
     let rounded = edge.curve.as_deref() == Some("rounded");
+    let corner_radius = resolve_edge_corner_radius(edge.corner_radius);
     let segments = build_segment_list(&points);
     let mut by_seg: Vec<(usize, Vec<JumpOnSegment>)> = Vec::new();
     for j in jumps {
@@ -421,7 +433,7 @@ pub(crate) fn rewrite_edge_path(
                 points[i - 1],
                 points[i],
                 *points.get(i + 1).unwrap_or(&points[i]),
-                ROUNDED_CORNER_RADIUS,
+                corner_radius,
             ) {
                 seg_start_consumed = corner.cut_len;
             }
@@ -434,7 +446,7 @@ pub(crate) fn rewrite_edge_path(
                 points[i],
                 points[i + 1],
                 *points.get(i + 2).unwrap_or(&points[i + 1]),
-                ROUNDED_CORNER_RADIUS,
+                corner_radius,
             );
             if let Some(c) = upcoming_corner {
                 seg_end_stop = seg_len - c.cut_len;

@@ -327,6 +327,9 @@ fn is_unclosed(text: &[char]) -> bool {
     }
     let mut quoted = false;
     let mut data = false;
+    // A `|text|` link label may span lines, as Mermaid's `text` lexer state.
+    let mut piped = false;
+    let mut depth = 0i32;
     let mut i = 0;
     while i < text.len() {
         let c = text[i];
@@ -336,10 +339,17 @@ fn is_unclosed(text: &[char]) -> bool {
             data = true;
         } else if !quoted && data && c == '}' {
             data = false;
+        } else if !quoted && !data {
+            match c {
+                '[' | '(' | '{' if !piped => depth += 1,
+                ']' | ')' | '}' if !piped => depth = (depth - 1).max(0),
+                '|' if depth == 0 => piped = !piped,
+                _ => {}
+            }
         }
         i += 1;
     }
-    quoted || data
+    quoted || data || piped
 }
 
 /// Splits a chunk on `;` outside strings, brackets, `|text|` and `@{ }`.
@@ -1313,6 +1323,7 @@ impl Parser {
                 if let Some(algorithm) = data.get("algorithm") {
                     def.sg.algorithm = algorithm.as_str().map(str::to_string);
                 }
+                merge_layout_metadata(&mut def.sg.layout_metadata, data);
                 if self.index.contains_key(&id) || shape.is_some() {
                     // Mermaid's first addVertex call (without the data)
                     // updates the existing vertex.
@@ -1339,6 +1350,7 @@ impl Parser {
                     if let Some(algorithm) = data.get("algorithm") {
                         def.sg.algorithm = algorithm.as_str().map(str::to_string);
                     }
+                    merge_layout_metadata(&mut def.sg.layout_metadata, data);
                     // Mermaid's first addVertex call (without the data) still counts.
                     self.vertex_counter += 1;
                     return Ok((id, None));
@@ -1640,7 +1652,22 @@ impl Parser {
     }
 }
 
+/// `pickFlowchartLayoutMetadata` over `metadata = { ...metadata, ...doc }`:
+/// the grid layout keys of `data` override the ones already set.
+fn merge_layout_metadata(target: &mut Option<Value>, data: &Value) {
+    const KEYS: [&str; 4] = ["row", "column", "horizontalAlign", "verticalAlign"];
+    for key in KEYS {
+        if let Some(v) = data.get(key) {
+            let map = target.get_or_insert_with(|| Value::Map(Default::default()));
+            if let Value::Map(m) = map {
+                m.insert(key.to_string(), v.clone());
+            }
+        }
+    }
+}
+
 fn apply_node_data(node: &mut Node, data: &Value) -> std::result::Result<(), String> {
+    merge_layout_metadata(&mut node.layout_metadata, data);
     if let Some(shape) = data.get("shape").and_then(Value::as_str) {
         if shape != shape.to_lowercase() || shape.contains('_') {
             return Err(format!(

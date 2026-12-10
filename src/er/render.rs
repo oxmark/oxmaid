@@ -482,6 +482,7 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
         })
         .collect();
 
+    let grid = config.layout.as_deref() == Some("grid");
     let layered = config.layout.as_deref() == Some("layered");
     let wrapping_width = config
         .raw
@@ -534,9 +535,37 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
             routed = Some(layered_mermaid::routed_edges(&data, routes));
         }
     }
+    // grid: the labels become `labelRect` helper nodes, measured as node
+    // labels (plain text, wrapped at `flowchart.wrappingWidth`).
+    let helper_labels: Vec<Option<Label>> = if grid {
+        chart
+            .relationships
+            .iter()
+            .map(|r| {
+                (!r.label.is_empty()).then(|| {
+                    if node_html {
+                        let mut l = Label::new(&r.label, font_size);
+                        l.fit(wrapping_width);
+                        l
+                    } else {
+                        Label::svg(&r.label, font_size, wrapping_width, false, false)
+                    }
+                })
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
     // A failed layout leaves the positions unset: everything is drawn at
     // the origin rather than not at all.
-    if routed.is_none() {
+    let mut painted = Vec::new();
+    if grid {
+        if let Ok(p) = crate::grid::lay_out(&mut data, |k| {
+            helper_labels[k].as_ref().map(|l| (l.width, l.height))
+        }) {
+            painted = p;
+        }
+    } else if routed.is_none() {
         let _ = mermaid::layout(&mut data);
     }
     #[cfg(test)]
@@ -563,8 +592,14 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
     let routes: Vec<Option<Vec<Point>>> = data
         .edges
         .iter()
-        .map(|e| {
-            e.points.as_ref().map(|pts| {
+        .enumerate()
+        .map(|(k, e)| {
+            let points = if grid {
+                painted.get(k)?.as_ref().map(|p| &p.points)
+            } else {
+                e.points.as_ref()
+            };
+            points.map(|pts| {
                 pts.iter()
                     .map(|p| Point { x: p.x, y: p.y })
                     .collect::<Vec<_>>()
@@ -576,13 +611,23 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
         .iter()
         .zip(&edges)
         .map(|(e, (r, _))| {
-            if r.label.is_empty() {
+            if r.label.is_empty() || grid {
                 return None;
             }
             Some(Point {
                 x: e.x.unwrap_or(0.0),
                 y: e.y.unwrap_or(0.0),
             })
+        })
+        .collect();
+    // grid: the label helper nodes' centers.
+    let helper_centers: Vec<Option<Point>> = data
+        .edges
+        .iter()
+        .map(|e| {
+            let id = e.label_node_id.as_deref()?;
+            let n = laid_out.get(id)?;
+            Some(Point { x: n.x?, y: n.y? })
         })
         .collect();
 
@@ -595,6 +640,14 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
         .map(|(k, ((route, e), (r, _)))| {
             let points = route.as_ref().filter(|p| p.len() >= 2)?;
             let dashed = !r.identifying;
+            if let Some(p) = painted.get(k).and_then(Option::as_ref) {
+                // grid edges carry no style: `[undefined]`.
+                let style = format!(
+                    "stroke-dasharray: {}; stroke-dashoffset: 0;undefined;;;undefined",
+                    dash_array(path_length(&p.d), dashed)
+                );
+                return Some((p.d.clone(), style));
+            }
             if let Some(re) = routed.as_ref().and_then(|v| v[k].as_ref()) {
                 // The layered edges have no style (`[undefined]`).
                 let d = re.path.d.clone();
@@ -626,7 +679,13 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
                 i,
                 RenderedEdgePath {
                     id: data.edges[i].id.clone(),
-                    data_points: data.edges[i].points.clone(),
+                    data_points: if grid {
+                        routes[i]
+                            .as_ref()
+                            .map(|r| r.iter().map(|p| mermaid::P::new(p.x, p.y)).collect())
+                    } else {
+                        data.edges[i].points.clone()
+                    },
                     d: d.clone(),
                     style: style.clone(),
                 },
@@ -634,7 +693,12 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
         })
         .collect();
     let rendered_paths: Vec<_> = rendered.iter().map(|(_, p)| p.clone()).collect();
-    for hop in apply_elk_line_jumps(&data, &rendered_paths) {
+    let hops = if grid {
+        crate::elk::mermaid::line_hops::apply_grid_line_jumps(&data, &rendered_paths)
+    } else {
+        apply_elk_line_jumps(&data, &rendered_paths)
+    };
+    for hop in hops {
         let i = rendered[hop.path].0;
         if let Some((d, style)) = &mut paths[i] {
             if let Some((s, e)) = hop.dasharray {
@@ -725,6 +789,11 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
                     label.height,
                 );
             }
+        }
+    }
+    for (c, l) in helper_centers.iter().zip(&helper_labels) {
+        if let (Some(c), Some(l)) = (c, l) {
+            bbox.add_rect(c.x - l.width / 2.0, c.y - l.height / 2.0, l.width, l.height);
         }
     }
     let (mut x0, mut y0, mut x1, mut y1) = bbox.bounds();
@@ -1011,6 +1080,45 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
             rough.as_ref(),
         );
         body.push_str("</g>");
+    }
+    // grid: the label helper nodes, after the entities.
+    for (k, (c, l)) in helper_centers.iter().zip(&helper_labels).enumerate() {
+        let (Some(c), Some(l), Some(helper)) = (c, l, data.edges[k].label_node_id.as_deref())
+        else {
+            continue;
+        };
+        let _ = write!(
+            body,
+            r#"<g class="label edgeLabel" id="{}" transform="translate({}, {})"><rect width="0.1" height="0.1"></rect><g class="label" style="" transform="translate({}, {})"><rect></rect>"#,
+            esc(helper),
+            js_num(c.x),
+            js_num(c.y),
+            js_num(-(l.width / 2.0) - l.svg.as_ref().map_or(0.0, |(_, b)| b.x)),
+            js_num(-(l.height / 2.0) - l.svg.as_ref().map_or(0.0, |(_, b)| b.y)),
+        );
+        if let Some((lines, _)) = &l.svg {
+            body.push_str(&svg_label::group(
+                lines,
+                false,
+                r#" style="stroke: none""#,
+                "",
+                "",
+            ));
+        } else {
+            let _ = write!(
+                body,
+                r#"<foreignObject width="{}" height="{}"><div xmlns="http://www.w3.org/1999/xhtml" style="{}"><span class="nodeLabel">{}</span></div></foreignObject>"#,
+                js_num(l.width),
+                js_num(l.height),
+                if l.wrapped {
+                    format!("display: table; white-space: break-spaces; line-height: 1.5; max-width: {0}px; text-align: center; width: {0}px;", css_num(wrapping_width))
+                } else {
+                    format!("display: table-cell; white-space: nowrap; line-height: 1.5; max-width: {}px; text-align: center;", css_num(wrapping_width))
+                },
+                l.html()
+            );
+        }
+        body.push_str("</g></g>");
     }
     body.push_str("</g></g>");
 

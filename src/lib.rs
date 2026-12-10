@@ -38,6 +38,7 @@ mod font_metrics_fallback;
 mod font_metrics_svg;
 pub mod gantt;
 pub mod gitgraph;
+mod grid;
 pub mod info;
 pub mod ishikawa;
 mod jison;

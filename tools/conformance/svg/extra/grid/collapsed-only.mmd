@@ -1,0 +1,11 @@
+---
+description:
+  A collapsed subgraph hiding the diagram's only edge.
+config:
+  layout: grid
+---
+flowchart TD
+  subgraph grp
+    P --> Q
+  end
+  grp@{ view: collapsed }

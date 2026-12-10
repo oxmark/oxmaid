@@ -47,6 +47,8 @@ pub(crate) struct Placement {
     /// dagre layouts: the `<g class="root">` tree (flowchart indices), and
     /// the offsets of the roots holding each item.
     pub dagre_root: Option<(DagreRoot, Shifts)>,
+    /// grid layouts: the drawn path of each edge (`insertEdge`).
+    pub grid_paths: Option<Vec<Option<String>>>,
     /// `layered` layouts: the axis-tagged routes, by flowchart edge.
     pub layered: Option<Vec<Option<crate::layered::route_path::RoutedEdge>>>,
     /// A `layered` layout drawn by dagre (`data-layout-fallback="dagre"`).
@@ -360,6 +362,7 @@ pub(crate) fn layout_data(
                 .or(inherit_dir.then_some(fc.direction))
                 .map(|d| dir_name(d).to_string()),
             metadata_algorithm: sg.algorithm.clone(),
+            grid: grid_meta(sg.layout_metadata.as_ref()),
             ..mermaid::Node::default()
         });
     }
@@ -389,6 +392,7 @@ pub(crate) fn layout_data(
             // `getBBox()` measures in single precision.
             width: Some(f64::from(shape.w as f32)),
             height: Some(f64::from(shape.h as f32)),
+            grid: grid_meta(n.layout_metadata.as_ref()),
             ..mermaid::Node::default()
         });
     }
@@ -428,8 +432,128 @@ pub(crate) fn layout_data(
                 .unwrap_or(NODE_WRAP),
         ),
         algorithm: Some(algorithm.to_string()),
+        grid: (algorithm == "grid")
+            .then(|| fc.config.raw.as_ref().and_then(|r| r.get("grid")).cloned())
+            .flatten(),
         ..LayoutData::default()
     }
+}
+
+fn grid_meta(metadata: Option<&crate::config::Value>) -> crate::grid::GridItemMeta {
+    metadata.map_or_else(Default::default, crate::grid::GridItemMeta::from_value)
+}
+
+/// Lays the flowchart out with Mermaid's grid layout (`layout: grid`).
+/// `labels` are the edge labels as the label helper nodes measure them.
+/// The placement's points are the routes clipped to the node outlines, and
+/// `grid_paths` the drawn path of each edge.
+pub(crate) fn place_grid(
+    mut data: LayoutData,
+    fc: &Flowchart,
+    labels: &[Option<Label>],
+) -> Result<Placement, crate::grid::GridError> {
+    // The laid-out edges are the flowchart's less those a collapsed
+    // subgraph hides: the flowchart index of each.
+    let collapse = Collapse::new(fc);
+    let fc_index: Vec<usize> = (0..fc.edges.len())
+        .filter(|&i| collapse.edge(fc, &fc.edges[i]).is_some())
+        .collect();
+    let painted = crate::grid::lay_out(&mut data, |k| {
+        labels
+            .get(*fc_index.get(k)?)?
+            .as_ref()
+            .map(|l| (l.width, l.height))
+    })?;
+    let p = |x: Option<f64>, y: Option<f64>| Some(Point { x: x?, y: y? });
+    let by_id: HashMap<&str, usize> = data
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(i, n)| (n.id.as_str(), i))
+        .collect();
+    let nodes = fc
+        .nodes
+        .iter()
+        .map(|n| {
+            let d = &data.nodes[*by_id.get(n.id.as_str())?];
+            if d.is_group {
+                return None;
+            }
+            p(d.x, d.y)
+        })
+        .collect();
+    let sg_index: HashMap<&str, usize> = fc
+        .subgraphs
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (s.id.as_str(), i))
+        .collect();
+    let mut clusters = vec![None; fc.subgraphs.len()];
+    let mut collapsed = vec![None; fc.subgraphs.len()];
+    let mut cluster_order = Vec::new();
+    for d in &data.nodes {
+        let Some(&s) = sg_index.get(d.id.as_str()) else {
+            continue;
+        };
+        if !d.is_group && d.shape.as_deref() == Some("collapsedGroup") {
+            collapsed[s] = p(d.x, d.y);
+        }
+        if let (true, Some(c), Some(w), Some(h)) = (d.is_group, p(d.x, d.y), d.width, d.height) {
+            clusters[s] = Some((c, w, h));
+            cluster_order.push(s);
+        }
+    }
+    let mut labels_at = Vec::with_capacity(fc.edges.len());
+    let mut points = Vec::with_capacity(fc.edges.len());
+    let mut curves = Vec::with_capacity(fc.edges.len());
+    let mut paths = Vec::with_capacity(fc.edges.len());
+    let mut laid_out = data.edges.iter().zip(painted);
+    for e in &fc.edges {
+        let Some((e, painted)) = collapse.edge(fc, e).and_then(|_| laid_out.next()) else {
+            labels_at.push(None);
+            points.push(None);
+            curves.push(None);
+            paths.push(None);
+            continue;
+        };
+        labels_at.push(
+            e.label_node_id
+                .as_deref()
+                .and_then(|id| by_id.get(id))
+                .and_then(|&i| p(data.nodes[i].x, data.nodes[i].y)),
+        );
+        let Some(painted) = painted else {
+            points.push(None);
+            curves.push(None);
+            paths.push(None);
+            continue;
+        };
+        points.push(Some(
+            painted
+                .points
+                .iter()
+                .map(|q| Point { x: q.x, y: q.y })
+                .collect(),
+        ));
+        curves.push(e.curve.clone());
+        paths.push(Some(painted.d));
+    }
+    Ok(Placement {
+        nodes,
+        clusters,
+        collapsed,
+        cluster_order,
+        labels: labels_at,
+        points,
+        curves,
+        data,
+        dagre: None,
+        edge_order: None,
+        dagre_root: None,
+        grid_paths: Some(paths),
+        layered: None,
+        fallback: false,
+    })
 }
 
 /// Lays the flowchart out with ELK.
@@ -577,6 +701,7 @@ fn placement(
         dagre: None,
         edge_order: None,
         dagre_root: None,
+        grid_paths: None,
         layered,
         fallback: false,
     }
@@ -794,6 +919,7 @@ pub(crate) fn place_dagre(mut data: LayoutData, fc: &Flowchart) -> Option<Placem
         dagre: Some(dagre),
         edge_order: Some(edge_order),
         dagre_root: Some((root, shifts)),
+        grid_paths: None,
         layered: None,
         fallback: false,
     })

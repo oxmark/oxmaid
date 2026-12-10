@@ -5,6 +5,7 @@
 //! (`crate::elk::mermaid`), drawn as `rendering-util/render.ts` paints it.
 
 use crate::browser_math::{BrowserMath, BrowserMath64};
+use std::collections::HashMap;
 use std::fmt::Write;
 
 use super::{Agentflow, NodeKind};
@@ -166,13 +167,17 @@ fn render_themed(
             }
         })
         .collect();
+    let grid = fc.config.layout.as_deref() == Some("grid");
+    // grid: edge labels are helper nodes, measured as node labels.
+    let edge_wrap = if grid { NODE_WRAP } else { EDGE_WRAP };
     let edge_labels: Vec<Option<Label>> = fc
         .edges
         .iter()
         .map(|e| {
             e.label
                 .as_ref()
-                .map(|l| build_label(l, e.label_type, EDGE_WRAP, 0.0))
+                .filter(|l| !grid || !l.is_empty())
+                .map(|l| build_label(l, e.label_type, edge_wrap, 0.0))
         })
         .collect();
     let cluster_labels: Vec<Label> = fc
@@ -351,6 +356,8 @@ fn render_themed(
         }
         let d = if let Some(r) = &laid.edges[k].routed {
             r.path.d.clone()
+        } else if let Some(d) = &laid.edges[k].d {
+            d.clone()
         } else {
             straight_path(line, e, laid.edges[k].curve.as_deref())
         };
@@ -383,7 +390,12 @@ fn render_themed(
     }
     // `applyElkLineJumps`, after painting.
     let paths: Vec<RenderedEdgePath> = drawn.iter().map(|(_, p)| p.clone()).collect();
-    for hop in line_hops::apply_elk_line_jumps(&laid.data, &paths) {
+    let hops = if grid {
+        line_hops::apply_grid_line_jumps(&laid.data, &paths)
+    } else {
+        line_hops::apply_elk_line_jumps(&laid.data, &paths)
+    };
+    for hop in hops {
         let path = &mut drawn[hop.path].1;
         if let Some((s, e)) = hop.dasharray {
             let len = f64::from(total_length_blink(&hop.d));
@@ -440,10 +452,29 @@ fn render_themed(
         out.push_str("></path>");
     }
     out.push_str(r#"</g><g class="edgeLabels">"#);
+    // grid: the label helper nodes, painted after the nodes.
+    let mut label_nodes = String::new();
     for (k, e) in fc.edges.iter().enumerate() {
         let Some(l) = &edge_labels[k] else {
             continue;
         };
+        if let Some(helper) = &laid.edges[k].label_node {
+            if let (Some(cx), Some(cy)) = (laid.edges[k].x, laid.edges[k].y) {
+                let _ = write!(
+                    label_nodes,
+                    r#"<g class="label edgeLabel" id="{}" transform="translate({}, {})"><rect width="0.1" height="0.1"></rect><g class="label" transform="translate({}, {})"><rect></rect><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
+                    esc(helper),
+                    js(cx),
+                    js(cy),
+                    js(-l.width / 2.0),
+                    js(-l.height / 2.0),
+                    js(l.width),
+                    js(l.height),
+                    label_div(l, Some(NODE_WRAP), 0.0, "", "nodeLabel")
+                );
+            }
+            continue;
+        }
         let le = &laid.edges[k];
         let (Some(cx), Some(cy)) = (le.x, le.y) else {
             continue;
@@ -495,6 +526,7 @@ fn render_themed(
             );
         }
     }
+    out.push_str(&label_nodes);
     out.push_str("</g></g></g>");
     // `insertLookDefs`.
     let flood = if theme.name.contains("dark") {
@@ -560,6 +592,10 @@ fn straight_path(line: &[Point], e: &flowchart::Edge, curve: Option<&str>) -> St
 #[derive(Default)]
 struct LaidEdge {
     points: Option<Vec<Point>>,
+    /// grid: the drawn path.
+    d: Option<String>,
+    /// grid: the label helper node.
+    label_node: Option<String>,
     curve: Option<String>,
     x: Option<f64>,
     y: Option<f64>,
@@ -668,6 +704,7 @@ fn elk_layout(
     cluster_labels: &[Label],
 ) -> Laid {
     let fc = &vis.fc;
+    let grid = fc.config.layout.as_deref() == Some("grid");
     let wrap = fc
         .config
         .lookup("flowchart", "wrappingWidth")
@@ -694,18 +731,23 @@ fn elk_layout(
                     height: l.height,
                 }),
                 dir: sg.direction.map(|d| direction_name(d).to_string()),
+                grid: grid_meta(agent, &sg.id),
                 ..MNode::default()
             });
             ids.push((sg.id.clone(), Paint::Cluster(s)));
         } else if let Some(i) =
             (0..fc.nodes.len()).find(|&i| vis.collapsed[i] && fc.nodes[i].id == group.id)
         {
-            nodes.push(leaf(fc, i, true, &shapes[i], &outlines[i], wrap));
+            let mut node = leaf(fc, i, true, &shapes[i], &outlines[i], wrap);
+            node.grid = grid_meta(agent, &node.id);
+            nodes.push(node);
             ids.push((fc.nodes[i].id.clone(), Paint::Node(i)));
         }
     }
     for i in (0..fc.nodes.len()).filter(|&i| !vis.collapsed[i]) {
-        nodes.push(leaf(fc, i, false, &shapes[i], &outlines[i], wrap));
+        let mut node = leaf(fc, i, false, &shapes[i], &outlines[i], wrap);
+        node.grid = grid_meta(agent, &node.id);
+        nodes.push(node);
         ids.push((fc.nodes[i].id.clone(), Paint::Node(i)));
     }
     let end_id = |e: EdgeEnd| match e {
@@ -734,7 +776,10 @@ fn elk_layout(
         direction: Some(direction_name(fc.direction).into()),
         elk: Some(elk_config(fc)),
         flowchart_wrapping_width: Some(wrap),
-        algorithm: Some("elk.layered".into()),
+        algorithm: Some(if grid { "grid" } else { "elk.layered" }.into()),
+        grid: grid
+            .then(|| fc.config.raw.as_ref().and_then(|r| r.get("grid")).cloned())
+            .flatten(),
         ..LayoutData::default()
     };
     // `layout: layered`: the routed edges, by `data.edges` index. Where the
@@ -773,7 +818,26 @@ fn elk_layout(
             }
         }
     }
-    let ok = routed.is_some() || mermaid::layout(&mut data).is_ok();
+    let mut painted = Vec::new();
+    let ok = if grid {
+        match crate::grid::lay_out(&mut data, |k| {
+            edge_labels.get(k)?.as_ref().map(|l| (l.width, l.height))
+        }) {
+            Ok(p) => {
+                painted = p;
+                true
+            }
+            Err(_) => false,
+        }
+    } else {
+        routed.is_some() || mermaid::layout(&mut data).is_ok()
+    };
+    let label_centers: HashMap<&str, (Option<f64>, Option<f64>)> = data
+        .nodes
+        .iter()
+        .filter(|n| n.is_edge_label)
+        .map(|n| (n.id.as_str(), (n.x, n.y)))
+        .collect();
     // `render.ts` `paintOrder` under `layered`.
     let order = if routed.is_some() {
         layered_mermaid::paint_order(&data.nodes)
@@ -827,11 +891,21 @@ fn elk_layout(
         .edges
         .iter()
         .zip(edge_labels)
-        .map(|(e, l)| {
-            let points: Option<Vec<Point>> = e
-                .points
-                .as_ref()
-                .map(|ps| ps.iter().map(|p| Point { x: p.x, y: p.y }).collect());
+        .enumerate()
+        .map(|(k, (e, l))| {
+            let painted = painted.get_mut(k).and_then(Option::take);
+            let points: Option<Vec<Point>> = match &painted {
+                Some(p) => Some(p.points.iter().map(|p| Point { x: p.x, y: p.y }).collect()),
+                None if grid => None,
+                None => e
+                    .points
+                    .as_ref()
+                    .map(|ps| ps.iter().map(|p| Point { x: p.x, y: p.y }).collect()),
+            };
+            let (x, y) = match e.label_node_id.as_deref() {
+                Some(id) => label_centers.get(id).copied().unwrap_or((None, None)),
+                None => (e.x, e.y),
+            };
             let routed = routed.next().flatten();
             match &routed {
                 Some(r) => r.drawn_points().for_each(|p| extend([p.x, p.y, p.x, p.y])),
@@ -841,15 +915,17 @@ fn elk_layout(
                     }
                 }
             }
-            if let (Some(l), Some(x), Some(y)) = (l, e.x, e.y) {
+            if let (Some(l), Some(x), Some(y)) = (l, x, y) {
                 let (hw, hh) = (l.width / 2.0, l.height / 2.0);
                 extend([x - hw, y - hh, x + hw, y + hh]);
             }
             LaidEdge {
                 points,
+                d: painted.map(|p| p.d),
+                label_node: e.label_node_id.clone(),
                 curve: e.curve.clone(),
-                x: e.x,
-                y: e.y,
+                x,
+                y,
                 routed,
             }
         })
@@ -867,6 +943,14 @@ fn elk_layout(
         bounds: (x0, y0, x1, y1),
         data,
     }
+}
+
+/// The grid cell metadata of a node or flow (`row`, `column`, ...).
+fn grid_meta(agent: &Agentflow, id: &str) -> crate::grid::GridItemMeta {
+    agent
+        .metadata
+        .get(id)
+        .map_or_else(Default::default, crate::grid::GridItemMeta::from_value)
 }
 
 /// A vertex (or a collapsed container) as `addNodeFromVertex` lays it out.
@@ -1013,6 +1097,7 @@ fn collapsed_shape(label: &Label, style: &str, stroke: &str) -> Shape {
         label_dy: -(SEPARATOR_GAP + INDICATOR_ROW_HEIGHT) / 2.0,
         bbox: None,
         draw: None,
+        rough_at: None,
     }
 }
 
@@ -1109,6 +1194,7 @@ fn refdoc_shape(label: &Label, style: &str, theme: &Theme) -> Shape {
         label_dy: -h / 2.0 + 15.0 - wave + bh / 2.0,
         bbox: None,
         draw: None,
+        rough_at: None,
     }
 }
 

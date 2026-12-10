@@ -69,6 +69,7 @@ pub(super) fn layout_data(
     titles: &[(f64, f64)],
     edge_labels: &[Option<(f64, f64)>],
 ) -> LayoutData {
+    let grid = chart.config.layout.as_deref() == Some("grid");
     // `getData`: the first subgraph listing a name is its parent, unless
     // that would nest a subgraph inside itself.
     let mut parents: std::collections::HashMap<String, String> = Default::default();
@@ -105,6 +106,7 @@ pub(super) fn layout_data(
             shape: Some("erBox".into()),
             label: Some(name.clone()),
             outline: Outline::Rect,
+            placement_id: Some(name.clone()),
             width: Some(e.width),
             height: Some(e.height),
             ..Node::default()
@@ -136,7 +138,17 @@ pub(super) fn layout_data(
         direction: Some(dir_name(chart.direction)),
         elk: Some(elk_config(chart)),
         flowchart_wrapping_width: Some(120.0),
-        algorithm: Some("elk.layered".into()),
+        algorithm: Some(if grid { "grid" } else { "elk.layered" }.into()),
+        grid: grid
+            .then(|| {
+                chart
+                    .config
+                    .raw
+                    .as_ref()
+                    .and_then(|r| r.get("grid"))
+                    .cloned()
+            })
+            .flatten(),
         ..LayoutData::default()
     }
 }

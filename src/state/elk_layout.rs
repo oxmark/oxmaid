@@ -47,6 +47,8 @@ pub(super) struct Laid {
     pub dom_ids: HashMap<String, String>,
     /// The measured sizes of the leaves, which their shapes keep.
     pub sizes: HashMap<String, (f64, f64)>,
+    /// grid: each edge as `insertEdge` draws it, by `data.edges` index.
+    pub grid_paint: Option<Vec<Option<crate::grid::GridEdgePaint>>>,
     /// `layered`: the routed edges, by `data.edges` index.
     pub routed: Option<Vec<Option<RoutedEdge>>>,
 }
@@ -58,6 +60,7 @@ pub(super) fn elk_algorithm(chart: &State) -> Option<&'static str> {
         "elk" => Some("elk.layered"),
         "elk.box" => Some("elk.box"),
         "elk.rectpacking" => Some("elk.rectpacking"),
+        "grid" => Some("grid"),
         _ => None,
     }
 }
@@ -151,6 +154,15 @@ pub(super) fn layout(chart: &State, m: &Measures) -> Option<Laid> {
         algorithm: elk_algorithm(chart).map(str::to_string),
         ..LayoutData::default()
     };
+    let grid = data.algorithm.as_deref() == Some("grid");
+    if grid {
+        data.grid = chart
+            .config
+            .raw
+            .as_ref()
+            .and_then(|r| r.get("grid"))
+            .cloned();
+    }
     let mut items = HashMap::new();
     let mut edge_items = HashMap::new();
     let mut dom_ids = HashMap::new();
@@ -418,7 +430,21 @@ pub(super) fn layout(chart: &State, m: &Measures) -> Option<Laid> {
             )
         })
         .collect();
-    let routed = if layered(chart) {
+    let mut routed = None;
+    let grid_paint = if grid {
+        let label_sizes: Vec<Option<(f64, f64)>> = data
+            .edges
+            .iter()
+            .map(|e| match edge_items.get(&e.id) {
+                Some(&EdgeItem::Transition(t)) => {
+                    let l = &m.labels[t];
+                    (!l.segments.is_empty()).then_some((l.width, l.height))
+                }
+                _ => None,
+            })
+            .collect();
+        Some(crate::grid::lay_out(&mut data, |k| label_sizes[k]).ok()?)
+    } else if layered(chart) {
         let raw = chart.config.raw.as_ref();
         // `stateRenderer-v3-unified.ts`: `state.nodeSpacing || 50`.
         let settings = crate::layered::mermaid::Settings::from_config(
@@ -435,7 +461,8 @@ pub(super) fn layout(chart: &State, m: &Measures) -> Option<Laid> {
             .map(Some)
             .collect();
         data.nodes = order.iter().filter_map(|&k| nodes[k].take()).collect();
-        Some(crate::layered::mermaid::routed_edges(&data, routes))
+        routed = Some(crate::layered::mermaid::routed_edges(&data, routes));
+        None
     } else {
         mermaid::layout(&mut data).ok()?;
         None
@@ -447,6 +474,7 @@ pub(super) fn layout(chart: &State, m: &Measures) -> Option<Laid> {
         leaves,
         dom_ids,
         sizes,
+        grid_paint,
         routed,
     })
 }

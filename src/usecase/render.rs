@@ -1692,7 +1692,9 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
         }
     }
 
-    // Layout: the `LayoutData` of `getData`, laid out by Mermaid's ELK glue.
+    // Layout: the `LayoutData` of `getData`, laid out by Mermaid's ELK glue
+    // (or its grid layout).
+    let grid = config.layout.as_deref() == Some("grid");
     let elk_opt = |key: &str| {
         config
             .raw
@@ -1748,7 +1750,10 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
                 .and_then(Value::as_f64)
                 .unwrap_or(120.0),
         ),
-        algorithm: Some("elk.layered".to_string()),
+        algorithm: Some(if grid { "grid" } else { "elk.layered" }.to_string()),
+        grid: grid
+            .then(|| config.raw.as_ref().and_then(|r| r.get("grid")).cloned())
+            .flatten(),
         ..mermaid::LayoutData::default()
     };
     for it in &items {
@@ -1849,7 +1854,21 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
             routed = Some(layered_mermaid::routed_edges(&data, routes));
         }
     }
-    let laid_out = routed.is_some() || mermaid::layout(&mut data).is_ok();
+    let mut painted = Vec::new();
+    let laid_out = if grid {
+        // The labels are helper nodes, measured as node labels.
+        match crate::grid::lay_out(&mut data, |k| {
+            links[k].label.as_ref().map(|(_, m)| (m.width, m.height))
+        }) {
+            Ok(p) => {
+                painted = p;
+                true
+            }
+            Err(_) => false,
+        }
+    } else {
+        routed.is_some() || mermaid::layout(&mut data).is_ok()
+    };
     let node_of = |id: &str| data.nodes.iter().find(|nd| nd.id == id);
     let center = |nd: &mermaid::Node| Point {
         x: nd.x.unwrap_or(0.0),
@@ -1871,8 +1890,13 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
     let edge_of = |id: &str| data.edges.iter().find(|e| e.id == id);
     let polylines: Vec<Option<Vec<Point>>> = links
         .iter()
-        .map(|l| {
-            let pts = edge_of(&l.id)?.points.as_ref()?;
+        .enumerate()
+        .map(|(k, l)| {
+            let pts = if grid {
+                &painted.get(k)?.as_ref()?.points
+            } else {
+                edge_of(&l.id)?.points.as_ref()?
+            };
             Some(pts.iter().map(|p| Point { x: p.x, y: p.y }).collect())
         })
         .collect();
@@ -1880,6 +1904,10 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
         .iter()
         .map(|l| {
             let e = edge_of(&l.id)?;
+            if let Some(helper) = e.label_node_id.as_deref() {
+                let nd = node_of(helper)?;
+                return Some(Point { x: nd.x?, y: nd.y? });
+            }
             Some(Point { x: e.x?, y: e.y? })
         })
         .collect();
@@ -2023,6 +2051,7 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
     }
     let mut drawn_edges: Vec<DrawnEdge> = Vec::new();
     let mut labels_svg = String::new();
+    let mut helper_svg = String::new();
     for (k, l) in links.iter().enumerate() {
         let Some(line) = polylines[k].as_ref().filter(|p| p.len() >= 2) else {
             continue;
@@ -2050,7 +2079,10 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
                         h: 0.0,
                     });
                 }
-                let d = rounded_path(&apply_marker_offsets(line, l.start, l.end));
+                let d = match painted.get(k).and_then(Option::as_ref) {
+                    Some(p) => p.d.clone(),
+                    None => rounded_path(&apply_marker_offsets(line, l.start, l.end)),
+                };
                 let len = path_length(&d).unwrap_or(0.0);
                 (d, len)
             }
@@ -2192,7 +2224,23 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
             tail,
         });
 
-        if let (Some((_, m)), Some(c)) = (&l.label, label_centers[k]) {
+        if let (Some((_, m)), Some(c), true) = (&l.label, label_centers[k], grid) {
+            // The label helper node, painted with the nodes.
+            grow(Rect::around(c, m.width, m.height));
+            let helper = edge_of(&l.id)
+                .and_then(|e| e.label_node_id.as_deref())
+                .unwrap_or_default();
+            let _ = write!(
+                helper_svg,
+                r#"<g class="label edgeLabel" id="{}" transform="translate({}, {})"><rect width="0.1" height="0.1"></rect><g class="label" style="" transform="translate({}, {})"><rect></rect>{}</g></g>"#,
+                attr(helper),
+                n(c.x),
+                n(c.y),
+                n(-m.width / 2.0),
+                n(-m.height / 2.0),
+                foreign_object(m, ctx.wrap, 0.0, "", "nodeLabel")
+            );
+        } else if let (Some((_, m)), Some(c)) = (&l.label, label_centers[k]) {
             let (cx, cy) = (c.x, c.y);
             grow(Rect::around(Point { x: cx, y: cy }, m.width, m.height));
             let _ = write!(
@@ -2219,7 +2267,12 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
         })
         .collect();
     if laid_out {
-        for hop in apply_elk_line_jumps(&data, &rendered) {
+        let hops = if grid {
+            crate::elk::mermaid::line_hops::apply_grid_line_jumps(&data, &rendered)
+        } else {
+            apply_elk_line_jumps(&data, &rendered)
+        };
+        for hop in hops {
             let e = &mut drawn_edges[hop.path];
             if let Some((s, end)) = hop.dasharray {
                 let len = if routed.is_some() {
@@ -2307,6 +2360,7 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
         nodes_svg.push_str(&it.drawn.body);
         nodes_svg.push_str("</g>");
     }
+    nodes_svg.push_str(&helper_svg);
 
     // The document.
     let (x0, y0, x1, y1) = bounds.unwrap_or((0.0, 0.0, 0.0, 0.0));

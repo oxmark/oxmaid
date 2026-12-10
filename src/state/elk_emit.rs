@@ -425,7 +425,12 @@ pub(super) fn emit_elk(
             })
             .collect();
         let mut edges = edges;
-        for rw in apply_elk_line_jumps(data, &rendered) {
+        let hops = if laid.grid_paint.is_some() {
+            crate::elk::mermaid::line_hops::apply_grid_line_jumps(data, &rendered)
+        } else {
+            apply_elk_line_jumps(data, &rendered)
+        };
+        for rw in hops {
             let e = &mut edges[rw.path];
             e.d = rw.d;
             if let Some((s, end)) = rw.dasharray {
@@ -447,7 +452,7 @@ pub(super) fn emit_elk(
                 continue;
             };
             let label = &labels[t];
-            if label.segments.is_empty() {
+            if label.segments.is_empty() || edge.label_node_id.is_some() {
                 continue;
             }
             let (x, y) = (edge.x.unwrap_or(0.0), edge.y.unwrap_or(0.0));
@@ -509,6 +514,44 @@ pub(super) fn emit_elk(
                 }
                 Item::NoteGroup { .. } => {}
             }
+        }
+        // grid: the label helper nodes, after the states.
+        for edge in &data.edges {
+            let Some(EdgeItem::Transition(t)) = laid.edge_items.get(&edge.id).copied() else {
+                continue;
+            };
+            let label = &labels[t];
+            let Some(node) = edge.label_node_id.as_deref().and_then(by_id) else {
+                continue;
+            };
+            if label.segments.is_empty() {
+                continue;
+            }
+            let (x, y) = (node.x.unwrap_or(0.0), node.y.unwrap_or(0.0));
+            let (w, h) = (label.width, label.height);
+            bbox.add_center(x, y, w, h);
+            let _ = write!(
+                inner,
+                r#"<g class="label edgeLabel" id="{}" transform="translate({}, {})"><rect width="0.1" height="0.1"></rect><g class="label" style="" transform="translate({}, {})"><rect></rect><foreignObject width="{}" height="{}"><div xmlns="http://www.w3.org/1999/xhtml" style="{}"><span class="nodeLabel"><p>{}</p></span></div></foreignObject></g></g>"#,
+                attr(&node.id),
+                js_num(x),
+                js_num(y),
+                js_num(-w / 2.0),
+                js_num(-h / 2.0),
+                js_num(w),
+                js_num(h),
+                if label.wrapped {
+                    "display: table; white-space: break-spaces; line-height: 1.5; max-width: 120px; text-align: center; width: 120px;"
+                } else {
+                    "display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 120px; text-align: center;"
+                },
+                label
+                    .segments
+                    .iter()
+                    .map(|s| html_text(s))
+                    .collect::<Vec<_>>()
+                    .join("<br>")
+            );
         }
         inner.push_str("</g></g>");
         // getBBox works in single precision.
@@ -763,7 +806,15 @@ fn edge_paths(chart: &State, laid: &Laid, ctx: &Ctx) -> Vec<EdgePath> {
         let Some(item) = laid.edge_items.get(&edge.id).copied() else {
             continue;
         };
-        let Some(points) = edge.points.clone().filter(|p| p.len() >= 2) else {
+        let painted = laid
+            .grid_paint
+            .as_ref()
+            .map(|g| g.get(k).and_then(Option::as_ref));
+        let points = match painted {
+            Some(p) => p.map(|p| p.points.clone()),
+            None => edge.points.clone(),
+        };
+        let Some(points) = points.filter(|p| p.len() >= 2) else {
             continue;
         };
         let routed = laid.routed.as_ref().and_then(|r| r[k].as_ref());
@@ -774,7 +825,9 @@ fn edge_paths(chart: &State, laid: &Laid, ctx: &Ctx) -> Vec<EdgePath> {
             edge.arrow_type_start.as_deref(),
             edge.arrow_type_end.as_deref(),
         );
-        let d = if let Some(r) = routed {
+        let d = if let Some(Some(p)) = painted {
+            p.d.clone()
+        } else if let Some(r) = routed {
             r.path.d.clone()
         } else if rounded {
             rounded_path(&drawn, 5.0)

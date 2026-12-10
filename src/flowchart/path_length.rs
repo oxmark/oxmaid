@@ -182,8 +182,7 @@ pub(crate) fn total_length(d: &str) -> f32 {
 
 /// [`total_length`] as current Chromium computes it: numbers parsed the way
 /// Blink's `GenericParseNumber<float>` does, segment lengths summed from
-/// single-precision offsets in double precision, and elliptical arcs (`A`)
-/// decomposed into cubic curves (`SVGPathNormalizer::DecomposeArcToCubic`).
+/// single-precision offsets in double precision.
 pub(crate) fn chromium_length(d: &str) -> f32 {
     measure(d, true, true)
 }
@@ -229,85 +228,6 @@ pub(crate) fn blink_number(t: &str) -> f32 {
     number
 }
 
-/// `SVGPathNormalizer::DecomposeArcToCubic` for an arc with no rotation.
-fn arc_to_cubics_unrotated(
-    from: P,
-    rx: f32,
-    ry: f32,
-    large: bool,
-    sweep: bool,
-    to: P,
-) -> Vec<[P; 4]> {
-    let (mut rx, mut ry) = (rx.abs(), ry.abs());
-    if rx == 0.0 || ry == 0.0 || from == to {
-        return Vec::new();
-    }
-    let mid = ((from.0 - to.0) * 0.5, (from.1 - to.1) * 0.5);
-    let radii_scale = mid.0 * mid.0 / (rx * rx) + mid.1 * mid.1 / (ry * ry);
-    if radii_scale > 1.0 {
-        rx *= radii_scale.sqrt();
-        ry *= radii_scale.sqrt();
-    }
-    // AffineTransform works in double precision, its points in single.
-    let to_unit = |p: P| {
-        (
-            (f64::from(p.0) / f64::from(rx)) as f32,
-            (f64::from(p.1) / f64::from(ry)) as f32,
-        )
-    };
-    let from_unit = |p: P| {
-        (
-            (f64::from(p.0) * f64::from(rx)) as f32,
-            (f64::from(p.1) * f64::from(ry)) as f32,
-        )
-    };
-    let (p1, p2) = (to_unit(from), to_unit(to));
-    let mut delta = (p2.0 - p1.0, p2.1 - p1.1);
-    let d = delta.0 * delta.0 + delta.1 * delta.1;
-    let mut scale_factor = (1.0 / d - 0.25).max(0.0).sqrt();
-    if sweep == large {
-        scale_factor = -scale_factor;
-    }
-    delta = (delta.0 * scale_factor, delta.1 * scale_factor);
-    let mut center = ((p1.0 + p2.0) * 0.5, (p1.1 + p2.1) * 0.5);
-    center = (center.0 - delta.1, center.1 + delta.0);
-    let theta1 = (p1.1 - center.1).browser_atan2(p1.0 - center.0);
-    let theta2 = (p2.1 - center.1).browser_atan2(p2.0 - center.0);
-    let two_pi = std::f32::consts::PI * 2.0;
-    let mut theta_arc = theta2 - theta1;
-    if theta_arc < 0.0 && sweep {
-        theta_arc += two_pi;
-    } else if theta_arc > 0.0 && !sweep {
-        theta_arc -= two_pi;
-    }
-    let segments = (theta_arc / (std::f32::consts::FRAC_PI_2 + 0.001))
-        .abs()
-        .ceil() as i32;
-    let mut out = Vec::new();
-    let mut cur = from;
-    for i in 0..segments {
-        let start = theta1 + i as f32 * theta_arc / segments as f32;
-        let end = theta1 + (i + 1) as f32 * theta_arc / segments as f32;
-        let t = (8.0 / 6.0f32) * (0.25 * (end - start)).browser_tan();
-        if !t.is_finite() {
-            return out;
-        }
-        let (ss, cs, se, ce) = (
-            start.browser_sin(),
-            start.browser_cos(),
-            end.browser_sin(),
-            end.browser_cos(),
-        );
-        let c1 = (cs - t * ss + center.0, ss + t * cs + center.1);
-        let target = (ce + center.0, se + center.1);
-        let c2 = (target.0 + t * se, target.1 - t * ce);
-        let end_point = from_unit(target);
-        out.push([cur, from_unit(c1), from_unit(c2), end_point]);
-        cur = end_point;
-    }
-    out
-}
-
 /// [`total_length`] with the numbers read as Blink's SVG path parser reads
 /// them (see [`blink_number`]), segment lengths still summed in single
 /// precision.
@@ -316,7 +236,7 @@ pub(crate) fn total_length_blink(d: &str) -> f32 {
 }
 
 /// `blink`: numbers parsed like Blink; `chromium`: also double-precision
-/// segment sums and Blink's arc decomposition.
+/// segment sums.
 fn measure(d: &str, blink: bool, chromium: bool) -> f32 {
     let distance: Distance = if chromium { distance_f64 } else { distance };
     let mut nums: Vec<f32> = Vec::new();
@@ -406,18 +326,6 @@ fn measure(d: &str, blink: bool, chromium: bool) -> f32 {
                     total += cubic_length([cur, blend(cur), blend(e), e], distance);
                     cur = e;
                 }
-                'A' if chromium => {
-                    let e = (a[5], a[6]);
-                    let cubics =
-                        arc_to_cubics_unrotated(cur, a[0], a[1], a[3] != 0.0, a[4] != 0.0, e);
-                    if cubics.is_empty() {
-                        total += distance(cur, e);
-                    }
-                    for c in cubics {
-                        total += cubic_length(c, distance);
-                    }
-                    cur = e;
-                }
                 'A' => {
                     let e = (a[5], a[6]);
                     match arc_to_cubics(cur, a) {
@@ -449,7 +357,7 @@ fn measure(d: &str, blink: bool, chromium: bool) -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use super::{total_length, total_length_blink};
+    use super::{chromium_length, total_length, total_length_blink};
 
     #[test]
     fn blink_variant_matches_chromium() {
@@ -471,5 +379,13 @@ mod tests {
         for (d, want) in cases {
             assert_eq!(f64::from(total_length(d)), want, "{d}");
         }
+    }
+
+    #[test]
+    fn arc_hops_match_chromium() {
+        // Blink scales points into the unit circle by the single-precision
+        // `1 / rx`, which decides the last bit of this grid edge's length.
+        let d = "M76,103.5 L76,116.429 Q76,123.5 83.071,123.5 L194,123.5 A6,6 0 0 1 206,123.5 L220.929,123.5 Q228,123.5 228,116.429 L228,88.071 Q228,81 235.071,81 L244,81";
+        assert_eq!(f64::from(chromium_length(d)), 229.35992431640625);
     }
 }

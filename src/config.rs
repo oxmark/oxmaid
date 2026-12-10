@@ -153,7 +153,7 @@ impl DiagramConfig {
             }
         }
         raw.merge(init);
-        sanitize_directive(&mut raw);
+        sanitize_directive(&mut raw, None);
         let pick = |key: &str| {
             raw.path(&format!("{diagram}.{key}"))
                 .or_else(|| raw.get(key))
@@ -205,8 +205,17 @@ fn has_trailing_comma(d: &str) -> bool {
 /// blanks theme variables with characters outside
 /// `[\d "#%(),.;A-Za-z]`, and replaces unbalanced `themeCSS`/`fontFamily`
 /// values.
-fn sanitize_directive(v: &mut Value) {
-    let Value::Map(m) = v else { return };
+fn sanitize_directive(v: &mut Value, parent: Option<&str>) {
+    let m = match v {
+        Value::List(items) => {
+            for item in items {
+                sanitize_directive(item, parent);
+            }
+            return;
+        }
+        Value::Map(m) => m,
+        _ => return,
+    };
     m.retain(|k, v| {
         !(k.starts_with("__") || k.contains("proto") || k.contains("constr"))
             && crate::config_keys::CONFIG_KEYS
@@ -256,8 +265,10 @@ fn sanitize_directive(v: &mut Value) {
                         && matches!(dv, Value::Str(s) if if nodes { color(s) } else { icon(s) })
                 });
             }
-            Value::Map(_) => sanitize_directive(v),
-            Value::List(items) => items.iter_mut().for_each(sanitize_directive),
+            Value::Map(_) | Value::List(_) if parent == Some("grid") && k == "placements" => {
+                sanitize_grid_placements(v);
+            }
+            Value::Map(_) | Value::List(_) => sanitize_directive(v, Some(k)),
             Value::Str(s)
                 if ["themeCSS", "fontFamily", "altFontFamily"]
                     .iter()
@@ -280,6 +291,47 @@ fn sanitize_directive(v: &mut Value) {
             }
         }
     }
+}
+
+/// `sanitizeGridPlacements`: keeps the placement maps (or lists of them)
+/// of `grid.placements`, with their coordinates and valid alignments.
+fn sanitize_grid_placements(v: &mut Value) {
+    let m = match v {
+        Value::List(items) => {
+            items.clear();
+            return;
+        }
+        Value::Map(m) => m,
+        _ => return,
+    };
+    m.retain(|k, v| {
+        if matches!(k.as_str(), "__proto__" | "constructor" | "prototype") {
+            return false;
+        }
+        let placements: Vec<&mut Value> = match v {
+            Value::Map(_) => vec![v],
+            Value::List(items) if !items.is_empty() => {
+                if !items.iter().all(|p| matches!(p, Value::Map(_))) {
+                    return false;
+                }
+                items.iter_mut().collect()
+            }
+            _ => return false,
+        };
+        for p in placements {
+            if let Value::Map(p) = p {
+                p.retain(|pk, pv| match pk.as_str() {
+                    "row" | "column" => true,
+                    "horizontalAlign" => {
+                        matches!(pv.as_str(), Some("left" | "center" | "right"))
+                    }
+                    "verticalAlign" => matches!(pv.as_str(), Some("top" | "center" | "bottom")),
+                    _ => false,
+                });
+            }
+        }
+        true
+    });
 }
 
 /// Mermaid's `sanitizeCss`: CSS with unbalanced braces is replaced.
@@ -404,7 +456,27 @@ fn yaml_block(lines: &[&str], i: &mut usize, indent: usize) -> Value {
         }
         *i += 1;
         if let Some(item) = text.strip_prefix("- ") {
-            list.push(scalar(item));
+            let item = item.trim_start();
+            list.push(if item.starts_with(['{', '[']) {
+                yaml_flow(item)
+            } else if yaml_block_key(item) {
+                // `- key: value` opens a block mapping whose further keys
+                // are indented past the dash.
+                let inner = ind + (text.len() - item.len());
+                let first = format!("{}{item}\n", " ".repeat(inner));
+                let mut sub: Vec<&str> = vec![first.as_str()];
+                while let Some(line) = lines.get(*i) {
+                    match yaml_entry(line) {
+                        Some((next, _)) if next < inner => break,
+                        _ => sub.push(line),
+                    }
+                    *i += 1;
+                }
+                let mut j = 0;
+                yaml_block(&sub, &mut j, inner)
+            } else {
+                scalar(item)
+            });
             continue;
         }
         let Some((key, rest)) = text.split_once(':') else {
@@ -423,13 +495,8 @@ fn yaml_block(lines: &[&str], i: &mut usize, indent: usize) -> Value {
                 Some((next, _)) if next > ind => yaml_block(lines, i, next),
                 _ => Value::Null,
             }
-        } else if rest.starts_with('{') {
-            let mut p = JsonParser {
-                s: rest.chars().collect(),
-                i: 0,
-                yaml: true,
-            };
-            p.object().unwrap_or(Value::Null)
+        } else if rest.starts_with(['{', '[']) {
+            yaml_flow(rest)
         } else if is_yaml_block_scalar(rest) {
             Value::Str(yaml_block_scalar(lines, i, ind, rest))
         } else {
@@ -442,6 +509,24 @@ fn yaml_block(lines: &[&str], i: &mut usize, indent: usize) -> Value {
     } else {
         Value::Map(map)
     }
+}
+
+/// A YAML flow mapping or sequence (`{ row: 1 }`, `[a, { b: 2 }]`).
+fn yaml_flow(text: &str) -> Value {
+    let mut p = JsonParser {
+        s: text.chars().collect(),
+        i: 0,
+        yaml: true,
+    };
+    p.value().unwrap_or(Value::Null)
+}
+
+/// Whether a block sequence item is itself a `key: value` mapping entry.
+fn yaml_block_key(item: &str) -> bool {
+    !item.starts_with(['"', '\''])
+        && item
+            .find(':')
+            .is_some_and(|c| item[c + 1..].is_empty() || item[c + 1..].starts_with([' ', '\t']))
 }
 
 fn yaml_block_scalar(lines: &[&str], i: &mut usize, parent: usize, header: &str) -> String {
@@ -882,6 +967,33 @@ fn strict_json(s: &[char], i: &mut usize, top: bool) -> Option<JsonValue> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn yaml_sequences_hold_flow_and_block_mappings() {
+        let doc = parse_yaml(
+            "p:\n  a:\n    - { row: 1, column: 1 }\n    - row: 3\n      column: 3\n    - x\n  b: [{ row: 2 }]\n",
+        );
+        let map = |pairs: &[(&str, f64)]| {
+            Value::Map(
+                pairs
+                    .iter()
+                    .map(|&(k, v)| (k.to_string(), Value::Num(v)))
+                    .collect(),
+            )
+        };
+        assert_eq!(
+            doc.path("p.a"),
+            Some(&Value::List(vec![
+                map(&[("row", 1.0), ("column", 1.0)]),
+                map(&[("row", 3.0), ("column", 3.0)]),
+                Value::Str("x".into()),
+            ]))
+        );
+        assert_eq!(
+            doc.path("p.b"),
+            Some(&Value::List(vec![map(&[("row", 2.0)])]))
+        );
+    }
 
     #[test]
     fn yaml_quoted_scalars_unescape() {
