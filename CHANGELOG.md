@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.5.0](https://github.com/oxmark/oxmaid/compare/v0.4.0...v0.5.0) (2026-12-11)
+
+
+### Features
+
+* align conformance with Mermaid 12.4.1 ([#76](https://github.com/oxmark/oxmaid/issues/76)) ([02ca9f4](https://github.com/oxmark/oxmaid/commit/02ca9f457f6b184ac782bc5811502c003cc04e0e))
+* **grid:** port Mermaid 12.4's grid layout ([#81](https://github.com/oxmark/oxmaid/issues/81)) ([7e28df0](https://github.com/oxmark/oxmaid/commit/7e28df0cabeaef619287e537aad0a02c04fef0fb))
+* **layered:** port Mermaid 12.4's layered layout ([#80](https://github.com/oxmark/oxmaid/issues/80)) ([d2a3a75](https://github.com/oxmark/oxmaid/commit/d2a3a756cd417f6cd6a6df5930ad7a06def54759))
+
+
+### Bug Fixes
+
+* **gantt:** do not panic on wasm32-unknown-unknown, which has no clock ([#79](https://github.com/oxmark/oxmaid/issues/79)) ([8ab8d49](https://github.com/oxmark/oxmaid/commit/8ab8d494129c1eaee65cdd98e7e4ae6f75f27a8a))
+
 ## [0.4.0](https://github.com/oxmark/oxmaid/compare/v0.3.0...v0.4.0) (2026-12-09)
 
 
