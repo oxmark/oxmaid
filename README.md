@@ -8,6 +8,8 @@
 A Rust port of [Mermaid](https://mermaid.js.org), the text-to-diagram library.
 oxmaid turns Mermaid source into SVG without a browser, a DOM or JavaScript.
 
+**Documentation:** [oxmark.cigalis.fr](https://oxmark.cigalis.fr/rust/oxmaid), with a [migration guide from Mermaid](https://oxmark.cigalis.fr/migrate/mermaid). API reference on [docs.rs](https://docs.rs/oxmaid).
+
 It is part of the Oxmark project (a Rust port of Comark). The core aims for
 raw performance and an idiomatic Rust API; bindings for other languages
 (such as PHP) will live in separate projects.
