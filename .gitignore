@@ -28,4 +28,5 @@ Cargo.lock
 # rendered output
 *.svg
 *.png
+!.github/assets/*.png
 !src/**/*.svg
