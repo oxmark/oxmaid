@@ -60,8 +60,11 @@ machine (4 vCPU cloud container), 2026-12-12:
 The host was about 1.4 times slower that day than on 2026-12-08, for oxmaid
 and Mermaid alike, so the times are higher than in earlier tables while the
 ratios hold. `shapes.mmd` is the exception: since the layered layout port
-(#80), it renders a different SVG, twice as large, and takes 2.28 ms against
-1.37 ms for the revision before #80 on the same host.
+(#80), its stadium node is a rough.js outline of about 200 points, as in
+Mermaid 12.4.1, so its SVG is twice as large and it took 2.28 ms against
+1.37 ms for the revision before #80 on the same host. Faster number spelling
+and trigonometry (#85, same output) bring it to 1.68 ms, against 1.24 ms
+before #80 and 2.23 ms on `main` in the same sessions.
 
 **Gains of the 2026-12-08 optimizations** (#73: no exact decimal expansion
 when a number cannot be a tie, built-in themes and compiled stylesheets

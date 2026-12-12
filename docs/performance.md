@@ -132,6 +132,35 @@ within this table. Two alternated sessions averaged:
 `shapes.mmd` changed with #80 (layered layout port): from `8ab8d49` to
 `d2a3a75` its SVG grows from 42 KB to 85 KB, with two long multi-segment
 paths, and its time from 1.37 ms to 2.25 ms. The other diagrams did not move.
+The two paths are the rough.js outline of the `([Stadium])` node (about 200
+points), which Mermaid 12.4.1 draws the same way: its own SVG for this file
+is 85 KB too.
+
+### Faster rough.js outlines (#85)
+
+A callgrind profile of `shapes.mmd` put half of the render in that outline:
+spelling about 2,300 numbers per render, computing the circle points with
+the correctly rounded `Math.sin`/`Math.cos`, and reading the numbers back
+for `getBBox`. With the same output:
+
+- numbers are spelled by a safe-Rust port of Ryū (`src/ryu.rs`, from the
+  `ryu` crate 1.0.23 with its small tables), about 3 times faster than
+  Rust's `{}`, and rough.js paths append them in place. The half-to-even
+  check of `Decimal` and `js_num` is unchanged;
+- `jsmath::sin` and `cos` compute only the double-double series they
+  return, and circle points get both from one `jsmath::sin_cos` call;
+- `getBBox` reads the path numbers from bytes without splitting the `d`.
+
+Best of 20 renders, median of 6 alternated sessions, same host:
+
+| Diagram | `8ab8d49` (before #80) | `6879bc8` | #85 |
+| --- | ---: | ---: | ---: |
+| `shapes.mmd` (flowchart) | 1.24 ms | 2.23 ms | 1.68 ms |
+| `class.mmd` | 1.39 ms | 1.29 ms | 1.18 ms |
+
+callgrind, 23 renders of `shapes.mmd`: 285 M instructions before #80, 510 M
+at `6879bc8`, 381 M with #85. Every deterministic render of the SVG fixture
+sources is byte-identical before and after.
 
 ## Correctness
 
