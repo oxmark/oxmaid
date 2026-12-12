@@ -190,7 +190,11 @@ pub(crate) fn chromium_length(d: &str) -> f32 {
 /// Blink's `GenericParseNumber<float>`: the digits accumulated in single
 /// precision.
 pub(crate) fn blink_number(t: &str) -> f32 {
-    let b = t.as_bytes();
+    blink_number_bytes(t.as_bytes())
+}
+
+/// [`blink_number`] on the bytes of a token.
+pub(crate) fn blink_number_bytes(b: &[u8]) -> f32 {
     let mut i = 0;
     let mut sign = 1.0f32;
     match b.first() {
@@ -222,7 +226,10 @@ pub(crate) fn blink_number(t: &str) -> f32 {
     }
     let mut number = (integer + decimal) * sign;
     if matches!(b.get(i), Some(b'e' | b'E')) {
-        let exponent: i32 = t[i + 1..].parse().unwrap_or(0);
+        let exponent: i32 = std::str::from_utf8(&b[i + 1..])
+            .ok()
+            .and_then(|e| e.parse().ok())
+            .unwrap_or(0);
         number *= 10f32.powi(exponent);
     }
     number

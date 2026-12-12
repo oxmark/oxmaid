@@ -172,7 +172,8 @@ fn write_sets_with(out: &mut String, shape: &rough::Drawable, p: &Paint, even_od
         ""
     };
     for set in &shape.sets {
-        let d = set.to_path();
+        let d = set.d();
+        out.reserve(d.len() + 160);
         match set.kind {
             rough::SetKind::FillSketch => {
                 let _ = write!(
@@ -355,13 +356,19 @@ fn rounded_rect_path(x: f64, y: f64, w: f64, h: f64, r: f64) -> String {
 
 /// `createPathFromPoints`.
 fn points_path(points: &[(f64, f64)]) -> String {
-    let mut d: Vec<String> = points
-        .iter()
-        .enumerate()
-        .map(|(i, (x, y))| format!("{}{},{}", if i == 0 { 'M' } else { 'L' }, js(*x), js(*y)))
-        .collect();
-    d.push("Z".into());
-    d.join(" ")
+    let mut d = String::with_capacity(points.len() * 40 + 1);
+    for (i, (x, y)) in points.iter().enumerate() {
+        let cmd = match i {
+            0 => "M",
+            _ => " L",
+        };
+        let _ = write!(d, "{cmd}{},{}", js(*x), js(*y));
+    }
+    if !points.is_empty() {
+        d.push(' ');
+    }
+    d.push('Z');
+    d
 }
 
 /// `generateCirclePoints`.
@@ -378,8 +385,8 @@ pub(crate) fn circle_points(
     let step = (a1 - a0) / (n as f64 - 1.0);
     (0..n)
         .map(|i| {
-            let a = a0 + i as f64 * step;
-            (-(cx + r * a.browser_cos()), -(cy + r * a.browser_sin()))
+            let (sin, cos) = crate::jsmath::sin_cos(a0 + i as f64 * step);
+            (-(cx + r * cos), -(cy + r * sin))
         })
         .collect()
 }

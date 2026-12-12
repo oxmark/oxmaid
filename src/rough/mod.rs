@@ -22,7 +22,7 @@ mod path;
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crate::dom::js_num;
+use crate::dom::push_js_num;
 use crate::jsmath;
 
 pub(crate) use path::points_on_path;
@@ -80,36 +80,36 @@ impl OpSet {
     }
 
     fn spell(&self) -> String {
-        let mut path = String::new();
+        let mut path = String::with_capacity(self.ops.len() * 64);
         for op in &self.ops {
             match *op {
                 Op::Move(x, y) => {
                     path.push('M');
-                    path.push_str(&js_num(x));
+                    push_js_num(&mut path, x);
                     path.push(' ');
-                    path.push_str(&js_num(y));
+                    push_js_num(&mut path, y);
                     path.push(' ');
                 }
                 Op::Curve(d) => {
                     path.push('C');
-                    path.push_str(&js_num(d[0]));
+                    push_js_num(&mut path, d[0]);
                     path.push(' ');
-                    path.push_str(&js_num(d[1]));
+                    push_js_num(&mut path, d[1]);
                     path.push_str(", ");
-                    path.push_str(&js_num(d[2]));
+                    push_js_num(&mut path, d[2]);
                     path.push(' ');
-                    path.push_str(&js_num(d[3]));
+                    push_js_num(&mut path, d[3]);
                     path.push_str(", ");
-                    path.push_str(&js_num(d[4]));
+                    push_js_num(&mut path, d[4]);
                     path.push(' ');
-                    path.push_str(&js_num(d[5]));
+                    push_js_num(&mut path, d[5]);
                     path.push(' ');
                 }
                 Op::LineTo(x, y) => {
                     path.push('L');
-                    path.push_str(&js_num(x));
+                    push_js_num(&mut path, x);
                     path.push(' ');
-                    path.push_str(&js_num(y));
+                    push_js_num(&mut path, y);
                     path.push(' ');
                 }
             }
@@ -383,11 +383,19 @@ impl RectF {
 /// with the coordinates read back from the `d` as Blink parses them.
 fn set_bounds(set: &OpSet) -> Option<(f32, f32, f32, f32)> {
     // The numbers of the `d`, in op order: `M x y`, `C x y, x y, x y`, `L x y`.
-    let mut nums = set
-        .d()
-        .split([' ', ',', 'M', 'C', 'L'])
-        .filter(|t| !t.is_empty())
-        .map(crate::flowchart::path_length::blink_number);
+    let d = set.d();
+    let mut rest = d.as_bytes();
+    let mut nums = std::iter::from_fn(|| {
+        let sep = |b: &u8| matches!(b, b' ' | b',' | b'M' | b'C' | b'L');
+        let start = rest.iter().position(|b| !sep(b))?;
+        let len = rest[start..]
+            .iter()
+            .position(sep)
+            .unwrap_or(rest.len() - start);
+        let token = &rest[start..start + len];
+        rest = &rest[start + len..];
+        Some(crate::flowchart::path_length::blink_number_bytes(token))
+    });
     let mut f = |_: f64| nums.next().unwrap_or(0.0);
     let mut b: Option<(f32, f32, f32, f32)> = None;
     let mut add = |x: f32, y: f32| {

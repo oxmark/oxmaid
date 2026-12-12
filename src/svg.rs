@@ -46,9 +46,27 @@ impl Display for Decimal {
         if v.abs() <= 9_007_199_254_740_992.0 && v.trunc() == v {
             Display::fmt(&(v as i64), f)
         } else {
-            f.write_str(&shortest_ties_even(v))
+            with_shortest(v, |s| f.write_str(s))
         }
     }
+}
+
+/// Calls `k` with [`shortest_ties_even`]'s spelling of a finite, nonzero `v`
+/// without allocating, unless `v` may be a tie (16 digits or more and a
+/// short enough binary expansion, see [`may_be_tie`]), which almost never
+/// happens.
+pub(crate) fn with_shortest<R>(v: f64, k: impl FnOnce(&str) -> R) -> R {
+    let mut buf = [0u8; 40];
+    if !v.is_finite() || v == 0.0 {
+        return k(&shortest_ties_even(v));
+    }
+    if let Some(p) = crate::ryu::write_plain(v, &mut buf) {
+        if p.significant < 16 || !may_be_tie(v, p.decimals) {
+            // Only ASCII was written.
+            return k(std::str::from_utf8(&buf[..p.len]).unwrap_or_default());
+        }
+    }
+    k(&shortest_ties_even(v))
 }
 
 /// The shortest round-trip spelling of `v`, as JavaScript's `String(v)`

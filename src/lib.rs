@@ -58,6 +58,7 @@ pub mod radar;
 pub mod railroad;
 pub mod requirement;
 mod rough;
+mod ryu;
 pub mod sankey;
 pub mod sequence;
 mod source;
