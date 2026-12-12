@@ -81,8 +81,9 @@ const PIO2: [f64; 3] = [
 const PIO2_DD: Dd = Dd(PIO2[0], PIO2[1]);
 const PI_DD: Dd = Dd(PI, 1.224_646_799_147_353_2e-16);
 
-/// `(sin x, cos x)` in double-double, for |x| < 2^30.
-fn sin_cos_dd(x: f64) -> Option<(Dd, Dd)> {
+/// `x` reduced by the multiple `k` of π/2 nearest to it: `(k mod 4, r, r²)`
+/// with `x = k π/2 + r`, for |x| < 2^30.
+fn reduce(x: f64) -> Option<(i64, Dd, Dd)> {
     if x.is_nan() || x.abs() >= 1_073_741_824.0 {
         return None;
     }
@@ -91,11 +92,14 @@ fn sin_cos_dd(x: f64) -> Option<(Dd, Dd)> {
         .sub(two_prod(k, PIO2[0]))
         .sub(two_prod(k, PIO2[1]))
         .sub(Dd(k * PIO2[2], 0.0));
-    let r2 = r.mul(r);
+    Some(((k as i64).rem_euclid(4), r, r.mul(r)))
+}
+
+/// `sin r = r - r³/3! + ...` in double-double.
+fn sin_series(r: Dd, r2: Dd) -> Dd {
     // A zero `r` makes this limit underflow to 0; the term is then 0 too,
     // hence `<=` below.
     let limit = 1e-36 * r.0.abs();
-    // sin r = r - r³/3! + ...
     let mut s = r;
     let mut term = r;
     let mut n = 1.0;
@@ -104,10 +108,13 @@ fn sin_cos_dd(x: f64) -> Option<(Dd, Dd)> {
         n += 2.0;
         s = s.add(term);
         if term.0.abs() <= limit {
-            break;
+            return s;
         }
     }
-    // cos r = 1 - r²/2! + ...
+}
+
+/// `cos r = 1 - r²/2! + ...` in double-double.
+fn cos_series(r2: Dd) -> Dd {
     let mut c = Dd(1.0, 0.0);
     let mut term = Dd(1.0, 0.0);
     let mut n = 0.0;
@@ -116,14 +123,42 @@ fn sin_cos_dd(x: f64) -> Option<(Dd, Dd)> {
         n += 2.0;
         c = c.add(term);
         if term.0.abs() < 1e-36 {
-            break;
+            return c;
         }
     }
-    Some(match (k as i64).rem_euclid(4) {
+}
+
+/// `(sin x, cos x)` in double-double, for |x| < 2^30.
+fn sin_cos_dd(x: f64) -> Option<(Dd, Dd)> {
+    let (q, r, r2) = reduce(x)?;
+    let (s, c) = (sin_series(r, r2), cos_series(r2));
+    Some(match q {
         0 => (s, c),
         1 => (c, s.neg()),
         2 => (s.neg(), c.neg()),
         _ => (c.neg(), s),
+    })
+}
+
+/// `sin x` in double-double, for |x| < 2^30: only the series it needs.
+fn sin_dd(x: f64) -> Option<Dd> {
+    let (q, r, r2) = reduce(x)?;
+    Some(match q {
+        0 => sin_series(r, r2),
+        1 => cos_series(r2),
+        2 => sin_series(r, r2).neg(),
+        _ => cos_series(r2).neg(),
+    })
+}
+
+/// `cos x` in double-double, for |x| < 2^30: only the series it needs.
+fn cos_dd(x: f64) -> Option<Dd> {
+    let (q, r, r2) = reduce(x)?;
+    Some(match q {
+        0 => cos_series(r2),
+        1 => sin_series(r, r2).neg(),
+        2 => cos_series(r2).neg(),
+        _ => sin_series(r, r2),
     })
 }
 
@@ -132,7 +167,7 @@ pub(crate) fn sin(x: f64) -> f64 {
     if x == 0.0 || !x.is_finite() {
         return x.sin();
     }
-    sin_cos_dd(x).map_or_else(|| x.sin(), |(s, _)| s.round())
+    sin_dd(x).map_or_else(|| x.sin(), Dd::round)
 }
 
 /// `Math.cos`.
@@ -140,7 +175,16 @@ pub(crate) fn cos(x: f64) -> f64 {
     if !x.is_finite() {
         return f64::NAN;
     }
-    sin_cos_dd(x).map_or_else(|| x.cos(), |(_, c)| c.round())
+    cos_dd(x).map_or_else(|| x.cos(), Dd::round)
+}
+
+/// `(Math.sin(x), Math.cos(x))`, sharing the argument reduction and the
+/// two series.
+pub(crate) fn sin_cos(x: f64) -> (f64, f64) {
+    if x == 0.0 || !x.is_finite() {
+        return (sin(x), cos(x));
+    }
+    sin_cos_dd(x).map_or_else(|| (x.sin(), x.cos()), |(s, c)| (s.round(), c.round()))
 }
 
 /// `Math.tan`: `sin / cos` in double-double, rounded once.
@@ -186,10 +230,10 @@ fn acos_upper(a: f64) -> Dd {
     let one_minus_a = 1.0 - a; // exact for a in [0.5, 1]
     let mut t = Dd(a.acos(), 0.0);
     for _ in 0..2 {
-        let Some((half_s, _)) = sin_cos_dd(t.0 / 2.0) else {
+        let Some(half_s) = sin_dd(t.0 / 2.0) else {
             return t;
         };
-        let Some((s, _)) = sin_cos_dd(t.0) else {
+        let Some(s) = sin_dd(t.0) else {
             return t;
         };
         let f = half_s.mul(half_s).mul_f(2.0).sub(Dd(one_minus_a, 0.0));

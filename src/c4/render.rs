@@ -2,7 +2,7 @@
 //! drawn with the unified shapes (`c4ShapeAdapter.ts`) and laid out on the
 //! legacy grid, boundaries and relationships are drawn as before.
 
-use crate::browser_math::{BrowserMath, BrowserMath64};
+use crate::browser_math::BrowserMath64;
 use std::collections::BTreeMap;
 
 use super::label::{c4_label, f32r, text_height, text_width, tspans, Label, Rect32};
@@ -1011,8 +1011,8 @@ fn circle_points(cx: f64, cy: f64, r: f64, n: usize, start: f64, end: f64) -> Ve
     let step = (e - s) / (n as f64 - 1.0);
     (0..n)
         .map(|i| {
-            let a = s + i as f64 * step;
-            (-(cx + r * a.browser_cos()), -(cy + r * a.browser_sin()))
+            let (sin, cos) = crate::jsmath::sin_cos(s + i as f64 * step);
+            (-(cx + r * cos), -(cy + r * sin))
         })
         .collect()
 }

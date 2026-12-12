@@ -229,13 +229,14 @@ pub(crate) fn push_js_num(out: &mut String, v: f64) {
         return;
     }
     if (1e-6..1e21).contains(&a) {
-        let start = out.len();
-        let _ = write!(out, "{v}");
-        let s = &out[start..];
-        if significant_digits(s) < 16 || !crate::svg::may_be_tie(v, crate::svg::decimals(s)) {
-            return;
+        let mut buf = [0u8; 40];
+        if let Some(p) = crate::ryu::write_plain(v, &mut buf) {
+            if p.significant < 16 || !crate::svg::may_be_tie(v, p.decimals) {
+                // Only ASCII was written.
+                out.push_str(std::str::from_utf8(&buf[..p.len]).unwrap_or_default());
+                return;
+            }
         }
-        out.truncate(start);
     }
     out.push_str(&js_num(v));
 }
