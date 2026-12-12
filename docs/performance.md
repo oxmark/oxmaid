@@ -111,6 +111,28 @@ both natively, which is where most of the difference comes from. The output
 is not identical for every file (see the conformance fixtures), so this
 compares the cost of producing a diagram, not byte-identical work.
 
+### Mermaid 12.4.1 (2026-12-12)
+
+The same commands, with `tools/conformance` on Mermaid 12.4.1, at `a98aa72`
+(after 0.4.0, with the Mermaid 12.4 layered and grid layouts). The "075ab00"
+column is the 2026-12-08 revision rebuilt and run in the same sessions: the
+host was about 1.4 times slower than on 2026-12-08, so only compare columns
+within this table. Two alternated sessions averaged:
+
+| Diagram | oxmaid `075ab00` | oxmaid `a98aa72` | Mermaid 12.4.1 in Chromium | Ratio |
+| --- | ---: | ---: | ---: | ---: |
+| `basic.mmd` (flowchart) | 1.04 ms | 1.04 ms | 50.1 ms | 48× |
+| `class.mmd` | 1.45 ms | 1.33 ms | 96.8 ms | 73× |
+| `links.mmd` (flowchart) | 1.49 ms | 1.47 ms | 69.7 ms | 47× |
+| `nested.mmd` (flowchart) | 1.22 ms | 1.23 ms | 52.1 ms | 42× |
+| `sequence.mmd` | 0.50 ms | 0.50 ms | 23.5 ms | 47× |
+| `shapes.mmd` (flowchart) | 1.37 ms | 2.28 ms | 68.4 ms | 30× |
+| `subgraphs.mmd` (flowchart) | 1.33 ms | 1.34 ms | 52.7 ms | 39× |
+
+`shapes.mmd` changed with #80 (layered layout port): from `8ab8d49` to
+`d2a3a75` its SVG grows from 42 KB to 85 KB, with two long multi-segment
+paths, and its time from 1.37 ms to 2.25 ms. The other diagrams did not move.
+
 ## Correctness
 
 The Mermaid parser and SVG conformance suites pass. A separate differential run compared the resolved branch against `4c00d51` on 2,107 cases from the checked-in fixtures and generated edge cases, including 620 class-diagram cases. Detection, parsed models, diagnostics, and SVG bytes agreed across all cases, including 1,849 successful renders.
