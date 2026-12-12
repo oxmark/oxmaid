@@ -41,26 +41,33 @@ fonts available to the SVG viewer.
 
 ## Performance
 
-oxmaid renders the example diagrams **40 to 66 times faster than Mermaid
-12.3** in Chromium, before counting the browser start that a tool such as
-mermaid-cli adds on top. Best of 20 renders after 3 warm-up renders, same
-machine (4 vCPU cloud container):
+oxmaid renders the example diagrams **30 to 73 times faster than Mermaid
+12.4.1** in Chromium, before counting the browser start that a tool such as
+mermaid-cli adds on top. oxmaid `main` (`a98aa72`, after 0.4.0), best of 20
+renders after 3 warm-up renders, two alternated sessions averaged, same
+machine (4 vCPU cloud container), 2026-12-12:
 
-| Diagram | oxmaid before 2026-12-08 | oxmaid (main) | Mermaid 12.3 in Chromium | Speedup |
-| --- | ---: | ---: | ---: | ---: |
-| `basic.mmd` (flowchart) | 1.06 ms | 0.71 ms | 37.8 ms | 53× |
-| `class.mmd` | 1.41 ms | 1.01 ms | 66.8 ms | 66× |
-| `links.mmd` (flowchart) | 1.37 ms | 1.07 ms | 50.3 ms | 47× |
-| `nested.mmd` (flowchart) | 1.18 ms | 0.84 ms | 38.0 ms | 45× |
-| `sequence.mmd` | 0.76 ms | 0.36 ms | 15.9 ms | 45× |
-| `shapes.mmd` (flowchart) | 1.28 ms | 0.96 ms | 49.5 ms | 52× |
-| `subgraphs.mmd` (flowchart) | 1.30 ms | 0.95 ms | 38.4 ms | 40× |
+| Diagram | oxmaid (main) | Mermaid 12.4.1 in Chromium | Speedup |
+| --- | ---: | ---: | ---: |
+| `basic.mmd` (flowchart) | 1.04 ms | 50.1 ms | 48× |
+| `class.mmd` | 1.33 ms | 96.8 ms | 73× |
+| `links.mmd` (flowchart) | 1.47 ms | 69.7 ms | 47× |
+| `nested.mmd` (flowchart) | 1.23 ms | 52.1 ms | 42× |
+| `sequence.mmd` | 0.50 ms | 23.5 ms | 47× |
+| `shapes.mmd` (flowchart) | 2.28 ms | 68.4 ms | 30× |
+| `subgraphs.mmd` (flowchart) | 1.34 ms | 52.7 ms | 39× |
+
+The host was about 1.4 times slower that day than on 2026-12-08, for oxmaid
+and Mermaid alike, so the times are higher than in earlier tables while the
+ratios hold. `shapes.mmd` is the exception: since the layered layout port
+(#80), it renders a different SVG, twice as large, and takes 2.28 ms against
+1.37 ms for the revision before #80 on the same host.
 
 **Gains of the 2026-12-08 optimizations** (#73: no exact decimal expansion
 when a number cannot be a tie, built-in themes and compiled stylesheets
-cached). On the 2,077 diagram sources of the SVG fixtures, rendering all of
-them takes 1.65 s instead of 3.16 s (×1.9), with the same SVG on every
-deterministic fixture. Sequence diagrams gained the most (×2.1 on `sequence.mmd`). The
+cached). On the 2,077 diagram sources of the SVG fixtures at the time,
+rendering all of them took 1.65 s instead of 3.16 s (×1.9), with the same SVG
+on every deterministic fixture. The
 [comparison](docs/performance.md#comparison-with-mermaid) and the
 [2026-12-08 measurement](docs/performance.md#before-and-after-the-2026-12-08-optimizations)
 have the commands to rerun them.
