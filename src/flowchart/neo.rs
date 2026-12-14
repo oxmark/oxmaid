@@ -2230,13 +2230,6 @@ fn elk_geometry(
             let (tx, ty) = (c.x + o.x, c.y + o.y);
             // (`AffineTransform::MapRect`: the origin moves, in floats.)
             let f = |v: f64| f64::from(v as f32);
-            if shapes[i].rough_at.is_some() {
-                // A neo-look rough.js outline: its box moves in double
-                // precision.
-                let (x, y) = (bx + tx, by + ty);
-                add(f(x), f(y), f(x + bw), f(y + bh));
-                continue;
-            }
             let (x, y) = (f(bx + f(tx)), f(by + f(ty)));
             add(x, y, f(x + bw), f(y + bh));
             continue;
