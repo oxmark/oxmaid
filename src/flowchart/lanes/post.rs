@@ -11,6 +11,7 @@ use super::jogs::{lift_obstacle_hugging_same_side_rails, shortcut_redundant_orth
 use super::labels::anchor_labels;
 use super::siblings::{port_swap_to_l_shape, straighten_collinear_sibling_detours};
 use super::sugiyama::{flow_axis_stretch, js_max, js_min};
+use super::terminal_align::align_terminal_legs_and_refresh;
 use super::terminal_lanes::separate_shared_rendered_terminal_lanes;
 use super::{js_sort, map_order, num_ord, Bounds, LNode, LaneModel, Layout};
 use std::collections::HashSet;
@@ -301,7 +302,7 @@ pub(super) fn post_process(layout: &mut Layout, direction: &str) {
     // nudgeSharedInteriorSubpaths
     trace(layout, "nudgeSharedInteriorSubpaths");
     finalize_rendered_edges(layout);
-    // alignTerminalLegsAndRefresh
+    align_terminal_legs_and_refresh(layout);
     trace(layout, "alignTerminalLegsAndRefresh");
     for _ in 0..2 {
         lift_top_lane_title_bands(layout, direction);
