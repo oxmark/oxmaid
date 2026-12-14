@@ -20,6 +20,9 @@ pub(crate) struct Hd {
     pub(crate) node_border: String,
     /// `themeVariables.radius`.
     pub(crate) radius: f64,
+    /// `themeVariables.noteBkgColor` and `noteBorderColor`.
+    pub(crate) note_bkg: String,
+    pub(crate) note_border: String,
 }
 
 impl Hd {
@@ -46,6 +49,8 @@ impl Hd {
                     r.to_num()
                 }
             },
+            note_bkg: theme.s("noteBkgColor"),
+            note_border: theme.s("noteBorderColor"),
         }
     }
 }
@@ -98,7 +103,7 @@ impl NodeStyles {
         }
     }
 
-    fn get(&self, k: &str) -> Option<&str> {
+    pub(crate) fn get(&self, k: &str) -> Option<&str> {
         self.map
             .iter()
             .find(|(key, _)| key == k)
@@ -110,14 +115,14 @@ impl NodeStyles {
 /// The paint of a rough.js node (`userNodeOverrides`).
 #[derive(Clone)]
 pub(crate) struct Paint {
-    fill: String,
-    stroke: String,
-    stroke_width: String,
-    dash: String,
+    pub(crate) fill: String,
+    pub(crate) stroke: String,
+    pub(crate) stroke_width: String,
+    pub(crate) dash: String,
 }
 
 impl Paint {
-    fn new(st: &NodeStyles, hd: &Hd) -> Self {
+    pub(crate) fn new(st: &NodeStyles, hd: &Hd) -> Self {
         let dash = match st.get("stroke-dasharray") {
             None => "0 0".to_string(),
             Some(s) => {
@@ -147,7 +152,7 @@ impl Paint {
 
     /// The rough.js options, for a shape drawn with `rc.<method>`. `path`
     /// draws no fill when the fill is `none`.
-    fn options(&self, hd: &Hd, path: bool) -> rough::Options {
+    pub(crate) fn options(&self, hd: &Hd, path: bool) -> rough::Options {
         let sw: f64 = self.stroke_width.trim().parse().unwrap_or(1.3);
         let mut o = rough::Options::mermaid_node(sw, hd.seed);
         o.stroke = self.stroke != "none";
@@ -165,7 +170,12 @@ pub(crate) fn write_sets(out: &mut String, shape: &rough::Drawable, p: &Paint) {
 
 /// `write_sets`, for `rc.polygon` and `rc.curve` when `even_odd`: their
 /// fills get `fill-rule="evenodd"`.
-fn write_sets_with(out: &mut String, shape: &rough::Drawable, p: &Paint, even_odd: bool) {
+pub(crate) fn write_sets_with(
+    out: &mut String,
+    shape: &rough::Drawable,
+    p: &Paint,
+    even_odd: bool,
+) {
     let rule = if even_odd {
         r#" fill-rule="evenodd""#
     } else {
@@ -391,6 +401,36 @@ pub(crate) fn circle_points(
         .collect()
 }
 
+/// `collapsedGroup.ts` in the hand-drawn look: `rc.path` of the rounded
+/// box, solid, and the drawing's `getBBox` (relative to the node's center).
+pub(crate) fn collapsed_group(
+    w: f64,
+    h: f64,
+    fill: &str,
+    stroke: &str,
+    hd: &Hd,
+) -> (String, Option<(f64, f64, f64, f64)>) {
+    let p = Paint {
+        fill: fill.to_string(),
+        stroke: stroke.to_string(),
+        stroke_width: "1.3".into(),
+        dash: "0 0".into(),
+    };
+    let mut o = p.options(hd, true);
+    o.fill_style = rough::FillStyle::Solid;
+    let d = rough::path(&rounded_rect_path(-w / 2.0, -h / 2.0, w, h, 8.0), &o);
+    let svg = group(
+        &d,
+        &p,
+        r#" class="basic label-container collapsed-group" style="""#,
+    );
+    let b = d.bbox().map(|(x, y, w, h)| {
+        let r = rough::RectF::from_f64((x, y, w, h));
+        (f64::from(r.x), f64::from(r.y), w, h)
+    });
+    (svg, b)
+}
+
 /// The size the layout gets: the outline's `getBBox`.
 fn sized(d: &rough::Drawable, svg: String, fallback: (f64, f64)) -> Shape {
     sized_at(d, svg, fallback, (0.0, 0.0))
@@ -398,11 +438,15 @@ fn sized(d: &rough::Drawable, svg: String, fallback: (f64, f64)) -> Shape {
 
 /// [`sized`] for an outline drawn with a `translate(dx, dy)`.
 fn sized_at(d: &rough::Drawable, svg: String, fallback: (f64, f64), (dx, dy): (f64, f64)) -> Shape {
-    let b = d.bbox().map(|(x, y, w, h)| {
-        let r = rough::RectF::from_f64((x, y, w, h));
-        (f64::from(r.x) + dx, f64::from(r.y) + dy, w, h)
+    let own = d.bbox();
+    // `updateNodeBounds`: the outline's own box; the node's, through the
+    // outline's `translate`.
+    let (w, h) = own.map_or(fallback, |b| (b.2, b.3));
+    let b = own.map(|b| {
+        rough::RectF::from_f64(b)
+            .translate(dx as f32, dy as f32)
+            .to_f64()
     });
-    let (w, h) = b.map_or(fallback, |b| (b.2, b.3));
     Shape {
         w,
         h,
@@ -554,8 +598,8 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, st: &NodeStyles, hd: &Hd) ->
                 &outer_d,
                 &p,
                 &format!(
-                    r#" class="basic label-container"{css} label-offset-y="{}" transform="translate({}, {})""#,
-                    js(ry),
+                    // DOMPurify drops the `label-offset-y` Mermaid sets.
+                    r#" class="basic label-container"{css} transform="translate({}, {})""#,
                     js(tx),
                     js(ty)
                 ),

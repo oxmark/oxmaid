@@ -381,12 +381,12 @@ fn nelder_mead(
         if (simplex[0].1 - simplex[n].1).abs() < min_error && max_diff < min_tolerance {
             break;
         }
-        for i in 0..n {
-            centroid[i] = 0.0;
+        for (i, c) in centroid.iter_mut().enumerate().take(n) {
+            *c = 0.0;
             for point in &simplex[..n] {
-                centroid[i] += point.0[i];
+                *c += point.0[i];
             }
-            centroid[i] /= n as f64;
+            *c /= n as f64;
         }
         let worst = simplex[n].clone();
         weighted_sum(&mut reflected, 1.0 + RHO, &centroid, -RHO, &worst.0);

@@ -303,7 +303,7 @@ impl Drawable {
         let mut b: Option<RectF> = None;
         for set in &self.sets {
             if let Some((x0, y0, x1, y1)) = set_bounds(set) {
-                let r = RectF::from_bounds(x0, y0, x1, y1);
+                let r = RectF::from_path_bounds(x0, y0, x1, y1);
                 b = Some(match b {
                     None => r,
                     Some(b) => b.union(r),
@@ -311,6 +311,17 @@ impl Drawable {
             }
         }
         b.map(RectF::to_f64)
+    }
+
+    /// The box `getBBox` gives one `<path>` holding all the sets' `d`s
+    /// (Mermaid's `mergePaths`).
+    pub(crate) fn merged_bbox(&self) -> Option<(f64, f64, f64, f64)> {
+        let b = self
+            .sets
+            .iter()
+            .filter_map(set_bounds)
+            .reduce(|a, b| (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)))?;
+        Some(RectF::from_path_bounds(b.0, b.1, b.2, b.3).to_f64())
     }
 
     /// The `d` of the first set of the given kind.
@@ -350,6 +361,17 @@ impl RectF {
         )
     }
 
+    /// `AffineTransform::MapRect` for a translation: Skia moves the rect's
+    /// edges in floats, and the box comes back as `SkRectToRectF` makes it.
+    pub(crate) fn translate(self, tx: f32, ty: f32) -> RectF {
+        RectF::from_path_bounds(
+            self.x + tx,
+            self.y + ty,
+            (self.x + self.w) + tx,
+            (self.y + self.h) + ty,
+        )
+    }
+
     /// `UnionEvenIfEmpty`.
     pub(crate) fn union(self, o: RectF) -> RectF {
         RectF::from_bounds(
@@ -358,6 +380,26 @@ impl RectF {
             (self.x + self.w).max(o.x + o.w),
             (self.y + self.h).max(o.y + o.h),
         )
+    }
+
+    /// A path's tight bounds as `getBBox` gives them (`gfx::SkRectToRectF`):
+    /// a size one ulp larger whenever adding it back to the near edge misses
+    /// the far one, in either direction.
+    pub(crate) fn from_path_bounds(left: f32, top: f32, right: f32, bottom: f32) -> RectF {
+        let size = |min: f32, max: f32| {
+            let s = max - min;
+            if min + s != max && s.is_finite() {
+                f32::from_bits(s.to_bits() + 1)
+            } else {
+                s
+            }
+        };
+        RectF {
+            x: left,
+            y: top,
+            w: size(left, right),
+            h: size(top, bottom),
+        }
     }
 
     /// `SetByBounds` (also how Skia's bounds become a `RectF`), which widens

@@ -117,10 +117,11 @@ pub(crate) fn outline(kind: NodeShape, label: &Label, shape: &Shape) -> Outline 
             (0.0, -w / 2.0),
             (-w / 2.0, 0.0),
         ])),
+        // `filledCircle.ts`: `intersect.circle(node, 7, point)`.
+        NodeShape::FilledCircle => Outline::Ellipse { rx: 7.0, ry: 7.0 },
         NodeShape::Circle
         | NodeShape::DoubleCircle
         | NodeShape::SmallCircle
-        | NodeShape::FilledCircle
         | NodeShape::FramedCircle => Outline::Ellipse {
             rx: w / 2.0,
             ry: w / 2.0,
@@ -192,6 +193,42 @@ pub(crate) fn outline(kind: NodeShape, label: &Label, shape: &Shape) -> Outline 
             }))
         }
         NodeShape::NotchedRect => Outline::Polygon(pts(&super::neo::card_points(w, h))),
+        // `triangle.ts` and `flippedTriangle.ts`: as tall as wide.
+        NodeShape::Triangle => Outline::Polygon(pts(&[(0.0, 0.0), (h, 0.0), (h / 2.0, -h)])),
+        NodeShape::FlippedTriangle => Outline::Polygon(pts(&[(0.0, -h), (h, -h), (h / 2.0, 0.0)])),
+        // `slopedRect.ts`: the box drawn half as tall again.
+        NodeShape::SlopedRect => {
+            let ih = h / 1.5;
+            let (x, y) = (-w / 2.0, -ih / 2.0);
+            Outline::Polygon(pts(&[
+                (x, y),
+                (x, y + ih),
+                (x + w, y + ih),
+                (x + w, y - ih / 2.0),
+            ]))
+        }
+        NodeShape::Hourglass => {
+            Outline::Polygon(pts(&[(0.0, 0.0), (30.0, 0.0), (0.0, 30.0), (30.0, 30.0)]))
+        }
+        NodeShape::Bolt => Outline::Polygon(pts(&[
+            (35.0, 0.0),
+            (0.0, 38.5),
+            (21.0, 38.5),
+            (0.0, 70.0),
+            (35.0, 31.5),
+            (14.0, 31.5),
+        ])),
+        // `windowPane.ts`: the frame's outer corners.
+        NodeShape::WindowPane => {
+            let (iw, ih) = (w - 10.0, h - 10.0);
+            let (x, y) = (-iw / 2.0, -ih / 2.0);
+            Outline::Polygon(pts(&[
+                (x - 10.0, y - 10.0),
+                (x - 10.0, y + ih),
+                (x + iw, y + ih),
+                (x + iw, y - 10.0),
+            ]))
+        }
         NodeShape::TrapezoidTop => {
             let iw = lw + 4.0 * super::neo::NODE_PADDING;
             let k = 3.0 * h / 6.0;

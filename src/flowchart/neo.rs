@@ -18,6 +18,7 @@ use crate::elk::{
 };
 use crate::layout::Point;
 use crate::options::RenderOptions;
+use crate::rough::RectF;
 use crate::svg::{css_color, esc, safe_css_value};
 use crate::text::svg_label::{self, Word};
 use crate::text::{layout_units, FontStyle};
@@ -723,7 +724,14 @@ fn cssom_style(style: &str) -> String {
                 Some(v) => (v.trim(), " !important"),
                 None => (v, ""),
             };
-            Some(format!("{}: {}{important};", k.trim(), css_color(v)))
+            let k = k.trim();
+            // The CSSOM spells color keywords in lowercase.
+            let v = if k == "color" && v.bytes().all(|b| b.is_ascii_alphabetic()) {
+                v.to_ascii_lowercase()
+            } else {
+                css_color(v)
+            };
+            Some(format!("{k}: {v}{important};"))
         })
         .collect::<Vec<_>>()
         .join(" ")
@@ -1074,9 +1082,11 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
                 js(-w / 2.0),
                 js(-total / 2.0)
             );
+            // `getBBox`: Chromium walks the relative path in `f32`.
+            let bottom = (ry as f32 + body as f32) + ry as f32;
             Shape {
                 w,
-                h: total,
+                h: f64::from(crate::rough::RectF::from_path_bounds(0.0, 0.0, w as f32, bottom).h),
                 svg,
                 label_dx: 0.0,
                 label_dy: NODE_PADDING / 1.5,
@@ -1588,7 +1598,11 @@ fn colored_marker(id: &str, name: &str, new_name: &str, color: &str, filled: boo
         .map_or(MARKERS.len(), |i| start + i + "</marker>".len());
     let marker = &MARKERS[start..end];
     let color = esc(color);
-    let attrs = if filled {
+    // DOMPurify drops a value that reads as a URI scheme, such as the
+    // `stroke:red` a hand-drawn link passes for its color.
+    let attrs = if !crate::purify::uri_allowed(&color) {
+        String::new()
+    } else if filled {
         format!(r#" stroke="{color}" fill="{color}""#)
     } else {
         format!(r#" stroke="{color}""#)
@@ -1951,6 +1965,18 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
                 let theme = crate::theme::Theme::resolve(&fc.config, "flowchart");
                 state_circle(n.shape, &theme)
             }
+            None if super::neo_shapes::handles(n.shape) => {
+                let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
+                let ctx = super::neo_shapes::Ctx {
+                    paint: Some((super::hand_drawn::NodeStyles::new(fc, n, s), any, s)),
+                    label: l,
+                    padding: node_padding(fc),
+                };
+                match super::neo_shapes::shape(n.shape, &ctx) {
+                    Some((sh, _)) => sh,
+                    None => shape(n.shape, l, s),
+                }
+            }
             None => shape(n.shape, l, s),
         })
         .collect();
@@ -2016,6 +2042,9 @@ struct LaidOut {
     label_centers: Vec<Option<Point>>,
     polylines: Vec<Option<Vec<Point>>>,
     bounds: (f64, f64, f64, f64),
+    /// The boxes of the link labels and of the nodes, each group's united
+    /// as `getBBox` unites them (laid out by `elk_geometry` only).
+    boxes: Option<(Option<RectF>, Option<RectF>)>,
 }
 
 /// The layout of the crate's layered engine (`dagre` and `swimlane` layouts).
@@ -2111,6 +2140,7 @@ fn old_geometry(
         label_centers,
         polylines,
         bounds: (x0, y0, x1, y1),
+        boxes: None,
     }
 }
 
@@ -2122,6 +2152,7 @@ fn elk_geometry(
     edge_labels: &[Option<Label>],
     cluster_labels: &[Label],
     collapsed_sizes: &[Option<(f64, f64)>],
+    collapsed_rough: &[Option<CollapsedRough>],
 ) -> LaidOut {
     let origin = Point { x: 0.0, y: 0.0 };
     // `getSubGraphTitleMargins`.
@@ -2188,6 +2219,9 @@ fn elk_geometry(
     // dagre: the offset of the `<g class="root">` holding each item.
     let shifts = pl.dagre_root.as_ref().map(|(_, s)| s);
     let zero = Point { x: 0.0, y: 0.0 };
+    // The nodes' boxes, in their order in `<g class="nodes">`.
+    let mut node_boxes: Vec<RectF> = Vec::new();
+    let mut collapsed_boxes: Vec<RectF> = Vec::new();
     for (i, r) in node_rects.iter().enumerate() {
         if pl.nodes[i].is_none() {
             continue;
@@ -2203,24 +2237,27 @@ fn elk_geometry(
             // node's translation.
             let c = node_centers[i];
             let (tx, ty) = (c.x + o.x, c.y + o.y);
-            // (`AffineTransform::MapRect`: the origin moves, in floats.)
-            let f = |v: f64| f64::from(v as f32);
-            if shapes[i].rough_at.is_some() {
-                // A neo-look rough.js outline: its box moves in double
-                // precision.
-                let (x, y) = (bx + tx, by + ty);
-                add(f(x), f(y), f(x + bw), f(y + bh));
-                continue;
-            }
-            let (x, y) = (f(bx + f(tx)), f(by + f(ty)));
-            add(x, y, f(x + bw), f(y + bh));
+            let m = RectF::from_f64((bx, by, bw, bh)).translate(tx as f32, ty as f32);
+            node_boxes.push(m);
+            add(
+                f64::from(m.x),
+                f64::from(m.y),
+                f64::from(m.x + m.w),
+                f64::from(m.y + m.h),
+            );
             continue;
         }
+        // The shape's own box, single precision, through the node's
+        // translation.
+        let c = node_centers[i];
+        let m = RectF::from_f64((r.x - c.x + dx, r.y - c.y, r.w, r.h))
+            .translate((c.x + o.x) as f32, (c.y + o.y) as f32);
+        node_boxes.push(m);
         add(
-            r.x + dx + o.x,
-            r.y + o.y,
-            r.x + r.w + dx + o.x,
-            r.y + r.h + o.y,
+            f64::from(m.x),
+            f64::from(m.y),
+            f64::from(m.x + m.w),
+            f64::from(m.y + m.h),
         );
     }
     for (s, r) in cluster_rects.iter().enumerate() {
@@ -2230,30 +2267,75 @@ fn elk_geometry(
         let o = shifts.map_or(zero, |sh| sh.clusters[s]);
         add(r.x + o.x, r.y + o.y, r.x + r.w + o.x, r.y + r.h + o.y);
     }
-    for (c, size) in pl.collapsed.iter().zip(collapsed_sizes) {
+    for (s, (c, size)) in pl.collapsed.iter().zip(collapsed_sizes).enumerate() {
+        if let (Some(c), Some((_, Some((bx, by, bw, bh))))) = (c, &collapsed_rough[s]) {
+            // The hand-drawn outline's box, through the node's translation.
+            let m = RectF::from_f64((*bx, *by, *bw, *bh)).translate(c.x as f32, c.y as f32);
+            collapsed_boxes.push(m);
+            add(
+                f64::from(m.x),
+                f64::from(m.y),
+                f64::from(m.x + m.w),
+                f64::from(m.y + m.h),
+            );
+            continue;
+        }
         if let (Some(c), Some((w, h))) = (c, size) {
             add(c.x - w / 2.0, c.y - h / 2.0, c.x + w / 2.0, c.y + h / 2.0);
         }
     }
-    for (k, line) in pl.points.iter().enumerate() {
-        let Some(line) = line.as_ref().filter(|_| !hand_drawn) else {
+    // `<g class="edgePaths">`: the paths' boxes united one by one, each
+    // union widened as `SetByBounds` does.
+    let mut edge_paths: Option<crate::rough::RectF> = None;
+    let order: Vec<usize> = pl
+        .edge_order
+        .clone()
+        .unwrap_or_else(|| (0..pl.points.len()).collect());
+    for &k in &order {
+        let Some(line) = pl.points[k].as_ref().filter(|_| !hand_drawn) else {
             continue;
         };
         let o = shifts.map_or(zero, |s| s.edges[k]);
+        let mut b = (
+            f64::INFINITY,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::NEG_INFINITY,
+        );
+        let mut grow = |x: f64, y: f64| {
+            b = (b.0.min(x), b.1.min(y), b.2.max(x), b.3.max(y));
+        };
         if let Some(r) = pl.layered.as_ref().and_then(|l| l[k].as_ref()) {
+            // The path spells its points with two decimals.
+            let r2 = crate::layered::route_path::round2;
             for p in r.drawn_points() {
-                add(p.x, p.y, p.x, p.y);
+                grow(r2(p.x), r2(p.y));
             }
-            continue;
+        } else {
+            for p in drawn_points(&fc.edges[k], line) {
+                grow(p.x + o.x, p.y + o.y);
+            }
         }
-        for p in drawn_points(&fc.edges[k], line) {
-            add(p.x + o.x, p.y + o.y, p.x + o.x, p.y + o.y);
+        if b.0 <= b.2 {
+            let r = path_box(b);
+            edge_paths = Some(edge_paths.map_or(r, |e| e.union(r)));
         }
     }
-    for (k, (c, l)) in label_centers.iter().zip(edge_labels).enumerate() {
-        if let (Some(c), Some(l)) = (c, l) {
+    if let Some(e) = edge_paths {
+        let (x, y) = (f64::from(e.x), f64::from(e.y));
+        add(x, y, f64::from(e.x + e.w), f64::from(e.y + e.h));
+    }
+    let mut labels_box: Option<RectF> = None;
+    for &k in &order {
+        if let (Some(c), Some(l)) = (&label_centers[k], &edge_labels[k]) {
             if l.width > 0.0 || l.height > 0.0 {
                 let o = shifts.map_or(zero, |s| s.edges[k]);
+                // `<foreignObject>` in its `translate(-w/2, -h/2)`, in the
+                // label's.
+                let m = RectF::from_f64((0.0, 0.0, l.width, l.height))
+                    .translate((-l.width / 2.0) as f32, (-l.height / 2.0) as f32)
+                    .translate((c.x + o.x) as f32, (c.y + o.y) as f32);
+                labels_box = Some(labels_box.map_or(m, |b| b.union(m)));
                 add(
                     c.x - l.width / 2.0 + o.x,
                     c.y - l.height / 2.0 + o.y,
@@ -2274,6 +2356,14 @@ fn elk_geometry(
         label_centers,
         polylines: pl.points.clone(),
         bounds: (x0, y0, x1, y1),
+        boxes: Some((
+            labels_box,
+            collapsed_boxes
+                .into_iter()
+                .rev()
+                .chain(node_boxes)
+                .reduce(RectF::union),
+        )),
     }
 }
 
@@ -2475,18 +2565,34 @@ fn apply_line_hops(
     for rw in rewrites {
         let path = &mut paths[rw.path];
         if let Some((s, e)) = rw.dasharray {
-            let len = f64::from(if grid {
-                super::path_length::chromium_length(&rw.d)
-            } else {
-                super::path_length::total_length(&rw.d)
-            });
+            let len = f64::from(super::path_length::chromium_length(&rw.d));
             path.3 = rewrite_dasharray_style(&path.3, len, s, e);
         }
         path.1 = rw.d;
     }
 }
 
-/// `collapsedGroup.ts`: a subgraph drawn as one compact node.
+/// The box `getBBox` gives a path spanning these bounds: Blink reads the
+/// numbers in single precision, Skia's bounds become a `RectF` (see
+/// [`crate::rough::RectF::from_path_bounds`]).
+fn path_box((x0, y0, x1, y1): (f64, f64, f64, f64)) -> crate::rough::RectF {
+    let read = |v: f64| super::path_length::blink_number(&js(v).to_string());
+    crate::rough::RectF::from_path_bounds(read(x0), read(y0), read(x1), read(y1))
+}
+
+/// A collapsed subgraph's hand-drawn outline and its box.
+type CollapsedRough = (String, Option<(f64, f64, f64, f64)>);
+
+/// `collapsedGroup.ts`: the box around a collapsed subgraph's title.
+fn collapsed_size(label: &Label) -> (f64, f64) {
+    (
+        (label.width + 16.0).max(80.0),
+        label.height + 8.0 + 20.0 + 16.0,
+    )
+}
+
+/// `collapsedGroup.ts`: a subgraph drawn as one compact node; `rough`, the
+/// hand-drawn look's outline.
 #[allow(clippy::too_many_arguments)]
 fn write_collapsed(
     out: &mut String,
@@ -2497,6 +2603,7 @@ fn write_collapsed(
     c: Point,
     theme: &crate::theme::Theme,
     declared: usize,
+    rough: Option<&str>,
 ) {
     let sg = &fc.subgraphs[s];
     let classes: String = sg.classes.iter().map(|c| format!(" {}", esc(c))).collect();
@@ -2506,24 +2613,31 @@ fn write_collapsed(
         String::new()
     };
     let (fill, stroke) = (theme.s("clusterBkg"), theme.s("clusterBorder"));
-    let (w, h) = (
-        (label.width + 16.0).max(80.0),
-        label.height + 8.0 + 20.0 + 16.0,
-    );
+    let (w, h) = collapsed_size(label);
     let (x, y) = (-w / 2.0, -h / 2.0);
-    let _ = write!(
-        out,
-        r#"<g class="node{classes}" id="{id}-{}"{color} data-look="neo" transform="translate({}, {})"><rect class="basic label-container collapsed-group" style="" rx="8" ry="8" x="{}" y="{}" width="{}" height="{}" fill="{}" stroke="{}"></rect>"#,
-        esc(&sg.id),
-        js(c.x),
-        js(c.y),
-        js(x),
-        js(y),
-        js(w),
-        js(h),
-        esc(&fill),
-        esc(&stroke)
-    );
+    if let Some(rough) = rough {
+        let _ = write!(
+            out,
+            r#"<g class="rough-node{classes}" id="{id}-{}"{color} data-look="handDrawn" transform="translate({}, {})">{rough}"#,
+            esc(&sg.id),
+            js(c.x),
+            js(c.y),
+        );
+    } else {
+        let _ = write!(
+            out,
+            r#"<g class="node{classes}" id="{id}-{}"{color} data-look="neo" transform="translate({}, {})"><rect class="basic label-container collapsed-group" style="" rx="8" ry="8" x="{}" y="{}" width="{}" height="{}" fill="{}" stroke="{}"></rect>"#,
+            esc(&sg.id),
+            js(c.x),
+            js(c.y),
+            js(x),
+            js(y),
+            js(w),
+            js(h),
+            esc(&fill),
+            esc(&stroke)
+        );
+    }
     let _ = write!(
         out,
         r#"<g class="label" style="" transform="translate({}, {})"><rect></rect><foreignObject width="{}" height="{}">{}</foreignObject></g>"#,
@@ -2649,11 +2763,31 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
                 .then(|| build_label(&sg.title, sg.label_type, NODE_WRAP, 0.0))
         })
         .collect();
+    // The hand-drawn look draws them with rough.js, sized by the drawing.
+    let collapsed_rough: Vec<Option<CollapsedRough>> = match super::hand_drawn::Hd::of(fc) {
+        Some(hd) => collapsed_labels
+            .iter()
+            .map(|l| {
+                l.as_ref().map(|l| {
+                    let (w, h) = collapsed_size(l);
+                    super::hand_drawn::collapsed_group(
+                        w,
+                        h,
+                        &theme.s("clusterBkg"),
+                        &theme.s("clusterBorder"),
+                        &hd,
+                    )
+                })
+            })
+            .collect(),
+        None => vec![None; collapsed_labels.len()],
+    };
     let collapsed_sizes: Vec<Option<(f64, f64)>> = collapsed_labels
         .iter()
-        .map(|l| {
-            l.as_ref()
-                .map(|l| ((l.width + 16.0).max(80.0), l.height + 8.0 + 20.0 + 16.0))
+        .zip(&collapsed_rough)
+        .map(|(l, r)| match r {
+            Some((_, Some((_, _, w, h)))) => Some((*w, *h)),
+            _ => l.as_ref().map(collapsed_size),
         })
         .collect();
     let grid = fc.config.layout.as_deref() == Some("grid");
@@ -2736,6 +2870,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             &edge_labels,
             &cluster_labels,
             &collapsed_sizes,
+            &collapsed_rough,
         )
     } else {
         old_geometry(fc, &graph, &edge_labels, &cluster_labels)
@@ -2747,6 +2882,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         mut label_centers,
         polylines,
         bounds: (mut x0, mut y0, mut x1, y1),
+        boxes: pl_boxes,
     } = laid_out;
     let dagre = placement.as_ref().and_then(|pl| pl.dagre.as_ref());
     let edge_order: Vec<usize> = placement
@@ -2800,9 +2936,16 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
     } else {
         ""
     };
-    let header = |x0: f64, y0: f64, x1: f64, y1: f64| {
+    // `exact`: the drawing's box, when known as `getBBox` builds it.
+    let header = |x0: f64, y0: f64, x1: f64, y1: f64, exact: Option<crate::rough::RectF>| {
         let (vx, vy) = (f(x0) - padding, f(y0) - padding);
-        let (vw, vh) = (size(x0, x1) + 2.0 * padding, size(y0, y1) + 2.0 * padding);
+        let (vw, vh) = match exact {
+            Some(r) => (
+                f64::from(r.w) + 2.0 * padding,
+                f64::from(r.h) + 2.0 * padding,
+            ),
+            None => (size(x0, x1) + 2.0 * padding, size(y0, y1) + 2.0 * padding),
+        };
         let size = if use_max_width {
             format!(
                 r#" width="100%" xmlns="http://www.w3.org/2000/svg"{fallback} class="flowchart" style="max-width: {}px;""#,
@@ -2826,7 +2969,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
 
     // SVG.
     let mut out = String::with_capacity(32 * 1024);
-    out.push_str(&header(x0, y0, x1, y1));
+    out.push_str(&header(x0, y0, x1, y1, None));
     let header_len = out.len();
     super::finish_svg_header(&mut out, fc, &id);
     out.push_str("<style>");
@@ -2852,6 +2995,8 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
     let hd_seed = hd.as_ref().map(|hd| hd.seed);
     // The hand-drawn look: the boxes of the sketchy frames and link paths.
     let mut hd_bounds: Vec<(f64, f64, f64, f64)> = Vec::new();
+    // ... and how many of them are the frames, which come first.
+    let mut hd_frames = 0;
     // Each part's SVG, by index; emitted flat or as dagre's root tree.
     let mut cluster_svg = vec![String::new(); fc.subgraphs.len()];
 
@@ -2934,6 +3079,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         let hd_frame = hd.as_ref().map(|hd| {
             let (svg, b) = super::hand_drawn::cluster(fc, sg, (r.x, r.y, r.w, r.h), hd);
             hd_bounds.extend(b);
+            hd_frames = hd_bounds.len();
             svg
         });
         let _ = write!(
@@ -3119,10 +3265,8 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             }
         }
         // Mermaid measures the drawn path with `getTotalLength()`.
-        let len = if len > 0.0 && (dg.is_some() || grid) {
+        let len = if len > 0.0 {
             f64::from(super::path_length::chromium_length(&d))
-        } else if len > 0.0 {
-            f64::from(super::path_length::total_length(&d))
         } else {
             len
         };
@@ -3246,10 +3390,32 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         }
         paths.push((k, d, head, style, tail));
     }
-    if let (Some(pl), None) = (&placement, hd_seed) {
+    if let Some(pl) = &placement {
         apply_line_hops(&pl.data, fc, &polylines, &mut paths, grid);
     }
     if !hd_bounds.is_empty() {
+        // `getBBox`: each group unites its children's boxes in turn, then
+        // the root its groups (frames, links, labels, nodes).
+        let unite = |boxes: &[(f64, f64, f64, f64)]| {
+            boxes
+                .iter()
+                .map(|&b| crate::rough::RectF::from_f64(b))
+                .reduce(crate::rough::RectF::union)
+        };
+        let exact = (title.is_none() && pl_boxes.is_some())
+            .then(|| {
+                let (labels, nodes) = pl_boxes.unwrap_or_default();
+                [
+                    unite(&hd_bounds[..hd_frames]),
+                    unite(&hd_bounds[hd_frames..]),
+                    labels,
+                    nodes,
+                ]
+                .into_iter()
+                .flatten()
+                .reduce(crate::rough::RectF::union)
+            })
+            .flatten();
         let (mut x1, mut y1) = (x1, y1);
         let f = |v: f64| f64::from(v as f32);
         for (bx, by, bw, bh) in hd_bounds {
@@ -3258,7 +3424,10 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             x1 = x1.max(f(bx + bw));
             y1 = y1.max(f(by + bh));
         }
-        out.replace_range(..header_len, &header(x0, y0, x1, y1));
+        if let Some(r) = exact {
+            (x0, y0) = (f64::from(r.x), f64::from(r.y));
+        }
+        out.replace_range(..header_len, &header(x0, y0, x1, y1, exact));
     }
     let mut path_svg = vec![String::new(); fc.edges.len()];
     let path_order: Vec<usize> = paths.iter().map(|p| p.0).collect();
@@ -3401,11 +3570,16 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             js(l.width),
             js(l.height),
             // Only node labels take the markdown class.
-            label_div(l, Some(EDGE_WRAP), 0.0, "labelBkg", "edgeLabel").replacen(
-                "edgeLabel markdown-node-label",
-                "edgeLabel",
-                1
-            )
+            label_div_styled(l, Some(EDGE_WRAP), 0.0, "labelBkg", "edgeLabel", &{
+                // `styles2String(edge)`: the link's own styles, else the default.
+                let props = if e.styles.is_empty() {
+                    &fc.default_link_styles
+                } else {
+                    &e.styles
+                };
+                split_styles(props).1
+            })
+            .replacen("edgeLabel markdown-node-label", "edgeLabel", 1)
         );
     }
     let mut node_svg = vec![String::new(); fc.nodes.len()];
@@ -3458,7 +3632,17 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
                     let (Some(c), Some(l)) = (pl.collapsed[s], &collapsed_labels[s]) else {
                         continue;
                     };
-                    write_collapsed(&mut out, &id, fc, s, l, c, theme, declared[s]);
+                    write_collapsed(
+                        &mut out,
+                        &id,
+                        fc,
+                        s,
+                        l,
+                        c,
+                        theme,
+                        declared[s],
+                        collapsed_rough[s].as_ref().map(|r| r.0.as_str()),
+                    );
                 }
             }
             for n in &node_svg {
@@ -3620,11 +3804,20 @@ pub(crate) fn write_node(
             n.dom_index,
         );
     }
-    if shape.svg.contains('\u{1}') {
-        out.push_str(&shape.svg.replace('\u{1}', id));
+    // A shape that places its label itself appends the label's transform.
+    let (svg, label_at) = match shape.svg.split_once('\u{2}') {
+        Some((svg, at)) => (svg, Some(at)),
+        None => (shape.svg.as_str(), None),
+    };
+    if svg.contains('\u{1}') {
+        out.push_str(&svg.replace('\u{1}', id));
     } else {
-        out.push_str(&shape.svg);
+        out.push_str(svg);
     }
+    let label_at = |dx: f64, dy: f64| match label_at {
+        Some(at) => at.to_string(),
+        None => format!("translate({}, {})", js(dx), js(dy)),
+    };
     let unlabeled = matches!(
         n.shape,
         NodeShape::SmallCircle | NodeShape::FramedCircle | NodeShape::FilledCircle
@@ -3634,6 +3827,7 @@ pub(crate) fn write_node(
         n.shape,
         NodeShape::Choice | NodeShape::Fork | NodeShape::Bolt
     ) || unlabeled
+        || (n.shape == NodeShape::CrossedCircle && shape.draw.is_none())
     {
         out.push_str("</g>");
         if linked {
@@ -3641,13 +3835,18 @@ pub(crate) fn write_node(
         }
         return;
     }
+    // `note.ts` classes its label `noteLabel` too.
+    let label_class = if n.shape == NodeShape::Note {
+        "label noteLabel"
+    } else {
+        "label"
+    };
     if let Some(t) = &label.svg {
         let _ = write!(
             out,
-            r#"<g class="label" style="{}" transform="translate({}, {})"><rect></rect>{}</g></g>"#,
+            r#"<g class="{label_class}" style="{}" transform="{}"><rect></rect>{}</g></g>"#,
             esc(label_style),
-            js(shape.label_dx),
-            js(shape.label_dy - label.height / 2.0),
+            label_at(shape.label_dx, shape.label_dy - label.height / 2.0),
             svg_text_group(
                 t,
                 false,
@@ -3668,10 +3867,12 @@ pub(crate) fn write_node(
         };
     let _ = write!(
         out,
-        r#"<g class="label" style="{}" transform="translate({}, {})"><rect></rect><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
+        r#"<g class="{label_class}" style="{}" transform="{}"><rect></rect><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
         esc(label_style),
-        js(shape.label_dx - label.width / 2.0),
-        js(shape.label_dy - label.height / 2.0),
+        label_at(
+            shape.label_dx - label.width / 2.0,
+            shape.label_dy - label.height / 2.0
+        ),
         js(label.width),
         js(label.height),
         label_div_styled(label, Some(NODE_WRAP), min, "", "nodeLabel", label_style)
@@ -3718,11 +3919,23 @@ fn node_outlines(
     labels: &[Label],
     shapes: &[Shape],
 ) -> Vec<crate::elk::mermaid::Outline> {
+    let padding = node_padding(fc);
     fc.nodes
         .iter()
         .enumerate()
-        .map(|(i, n)| super::elk_layout::outline(n.shape, &labels[i], &shapes[i]))
+        .map(|(i, n)| {
+            super::neo_shapes::outline(n.shape, &labels[i], &shapes[i], padding)
+                .unwrap_or_else(|| super::elk_layout::outline(n.shape, &labels[i], &shapes[i]))
+        })
         .collect()
+}
+
+/// `node.padding`: `flowchart.padding`.
+fn node_padding(fc: &Flowchart) -> f64 {
+    fc.config
+        .lookup("flowchart", "padding")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(15.0)
 }
 
 #[cfg(test)]
