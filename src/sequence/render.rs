@@ -1625,9 +1625,15 @@ impl<'a> R<'a> {
         let desc = self.actors[ai].description.clone();
         self.text_by_tspan(&desc, g, x, ty, w, h, "actor actor-box");
         if bands.is_none() {
-            // The path's bounding box: the cylinder from the top of its upper
-            // ellipse to the bottom of the lower one.
-            self.actors[ai].height = ch + self.c.label_box_height;
+            // The path's `getBBox()` (in `f32`): the cylinder from the top of
+            // its upper ellipse to the bottom of the lower one.
+            let mut path = crate::c4::path_bounds::Path::move_to(x, cyl_y + ry);
+            path.arc(rx, ry, false, false, cw, 0.0);
+            path.arc(rx, ry, false, false, -cw, 0.0);
+            path.line(0.0, ch - 2.0 * ry);
+            path.arc(rx, ry, false, false, cw, 0.0);
+            path.line(0.0, -(ch - 2.0 * ry));
+            self.actors[ai].height = path.bounds().3 + self.c.label_box_height;
         }
         if !footer {
             let name = self.actors[ai].name.clone();

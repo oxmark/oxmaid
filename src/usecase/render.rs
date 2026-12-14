@@ -2083,7 +2083,8 @@ pub fn render(model: &UseCase, options: &RenderOptions) -> String {
                     Some(p) => p.d.clone(),
                     None => rounded_path(&apply_marker_offsets(line, l.start, l.end)),
                 };
-                let len = path_length(&d).unwrap_or(0.0);
+                // Blink reads the path's numbers with its own parser.
+                let len = f64::from(crate::flowchart::path_length::total_length_blink(&d));
                 (d, len)
             }
         };

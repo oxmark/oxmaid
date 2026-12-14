@@ -67,6 +67,17 @@ impl Dom {
         id
     }
 
+    /// Replaces the element, in place, by markup serialized as is: d3's
+    /// `insertBefore(markup, node)` followed by `node.remove()`.
+    pub fn replace_raw(&mut self, id: NodeId, markup: String) {
+        let node = &mut self.nodes[id];
+        node.tag = "";
+        node.attrs.clear();
+        node.style.clear();
+        node.children.clear();
+        node.text = Some(markup);
+    }
+
     /// Inserts a new element as the first child of `parent`.
     pub fn prepend(&mut self, parent: NodeId, tag: &'static str) -> NodeId {
         let id = self.create(parent, tag);

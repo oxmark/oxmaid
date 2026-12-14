@@ -6,7 +6,7 @@
 use crate::libm32::{atan2f, cosf, sinf, tanf};
 
 /// A path in `f32`, with its conic segments.
-pub(super) struct Path {
+pub(crate) struct Path {
     last: (f32, f32),
     min: (f32, f32),
     max: (f32, f32),
