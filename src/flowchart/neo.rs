@@ -18,6 +18,7 @@ use crate::elk::{
 };
 use crate::layout::Point;
 use crate::options::RenderOptions;
+use crate::rough::RectF;
 use crate::svg::{css_color, esc, safe_css_value};
 use crate::text::svg_label::{self, Word};
 use crate::text::{layout_units, FontStyle};
@@ -2041,6 +2042,9 @@ struct LaidOut {
     label_centers: Vec<Option<Point>>,
     polylines: Vec<Option<Vec<Point>>>,
     bounds: (f64, f64, f64, f64),
+    /// The boxes of the link labels and of the nodes, each group's united
+    /// as `getBBox` unites them (laid out by `elk_geometry` only).
+    boxes: Option<(Option<RectF>, Option<RectF>)>,
 }
 
 /// The layout of the crate's layered engine (`dagre` and `swimlane` layouts).
@@ -2136,6 +2140,7 @@ fn old_geometry(
         label_centers,
         polylines,
         bounds: (x0, y0, x1, y1),
+        boxes: None,
     }
 }
 
@@ -2214,6 +2219,9 @@ fn elk_geometry(
     // dagre: the offset of the `<g class="root">` holding each item.
     let shifts = pl.dagre_root.as_ref().map(|(_, s)| s);
     let zero = Point { x: 0.0, y: 0.0 };
+    // The nodes' boxes, in their order in `<g class="nodes">`.
+    let mut node_boxes: Vec<RectF> = Vec::new();
+    let mut collapsed_boxes: Vec<RectF> = Vec::new();
     for (i, r) in node_rects.iter().enumerate() {
         if pl.nodes[i].is_none() {
             continue;
@@ -2229,20 +2237,28 @@ fn elk_geometry(
             // node's translation.
             let c = node_centers[i];
             let (tx, ty) = (c.x + o.x, c.y + o.y);
-            // (`AffineTransform::MapRect`: the origin moves, in floats.)
-            let f = |v: f64| f64::from(v as f32);
-            let m = crate::rough::RectF::from_f64((bx, by, bw, bh)).translate(tx as f32, ty as f32);
-            let (l, t) = (f64::from(m.x), f64::from(m.y));
-            add(l, t, f(l + f64::from(m.w)), f(t + f64::from(m.h)));
+            let m = RectF::from_f64((bx, by, bw, bh)).translate(tx as f32, ty as f32);
+            node_boxes.push(m);
+            add(
+                f64::from(m.x),
+                f64::from(m.y),
+                f64::from(m.x + m.w),
+                f64::from(m.y + m.h),
+            );
             continue;
         }
         // The shape's own box, single precision, through the node's
         // translation.
         let c = node_centers[i];
-        let m = crate::rough::RectF::from_f64((r.x - c.x + dx, r.y - c.y, r.w, r.h))
+        let m = RectF::from_f64((r.x - c.x + dx, r.y - c.y, r.w, r.h))
             .translate((c.x + o.x) as f32, (c.y + o.y) as f32);
-        let (l, t) = (f64::from(m.x), f64::from(m.y));
-        add(l, t, f64::from(m.x + m.w), f64::from(m.y + m.h));
+        node_boxes.push(m);
+        add(
+            f64::from(m.x),
+            f64::from(m.y),
+            f64::from(m.x + m.w),
+            f64::from(m.y + m.h),
+        );
     }
     for (s, r) in cluster_rects.iter().enumerate() {
         let Some(r) = r.as_ref().filter(|_| !hand_drawn) else {
@@ -2254,9 +2270,14 @@ fn elk_geometry(
     for (s, (c, size)) in pl.collapsed.iter().zip(collapsed_sizes).enumerate() {
         if let (Some(c), Some((_, Some((bx, by, bw, bh))))) = (c, &collapsed_rough[s]) {
             // The hand-drawn outline's box, through the node's translation.
-            let f = |v: f64| f64::from(v as f32);
-            let (x, y) = (f(bx + f(c.x)), f(by + f(c.y)));
-            add(x, y, f(x + bw), f(y + bh));
+            let m = RectF::from_f64((*bx, *by, *bw, *bh)).translate(c.x as f32, c.y as f32);
+            collapsed_boxes.push(m);
+            add(
+                f64::from(m.x),
+                f64::from(m.y),
+                f64::from(m.x + m.w),
+                f64::from(m.y + m.h),
+            );
             continue;
         }
         if let (Some(c), Some((w, h))) = (c, size) {
@@ -2304,10 +2325,17 @@ fn elk_geometry(
         let (x, y) = (f64::from(e.x), f64::from(e.y));
         add(x, y, f64::from(e.x + e.w), f64::from(e.y + e.h));
     }
-    for (k, (c, l)) in label_centers.iter().zip(edge_labels).enumerate() {
-        if let (Some(c), Some(l)) = (c, l) {
+    let mut labels_box: Option<RectF> = None;
+    for &k in &order {
+        if let (Some(c), Some(l)) = (&label_centers[k], &edge_labels[k]) {
             if l.width > 0.0 || l.height > 0.0 {
                 let o = shifts.map_or(zero, |s| s.edges[k]);
+                // `<foreignObject>` in its `translate(-w/2, -h/2)`, in the
+                // label's.
+                let m = RectF::from_f64((0.0, 0.0, l.width, l.height))
+                    .translate((-l.width / 2.0) as f32, (-l.height / 2.0) as f32)
+                    .translate((c.x + o.x) as f32, (c.y + o.y) as f32);
+                labels_box = Some(labels_box.map_or(m, |b| b.union(m)));
                 add(
                     c.x - l.width / 2.0 + o.x,
                     c.y - l.height / 2.0 + o.y,
@@ -2328,6 +2356,14 @@ fn elk_geometry(
         label_centers,
         polylines: pl.points.clone(),
         bounds: (x0, y0, x1, y1),
+        boxes: Some((
+            labels_box,
+            collapsed_boxes
+                .into_iter()
+                .rev()
+                .chain(node_boxes)
+                .reduce(RectF::union),
+        )),
     }
 }
 
@@ -2846,6 +2882,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         mut label_centers,
         polylines,
         bounds: (mut x0, mut y0, mut x1, y1),
+        boxes: pl_boxes,
     } = laid_out;
     let dagre = placement.as_ref().and_then(|pl| pl.dagre.as_ref());
     let edge_order: Vec<usize> = placement
@@ -2899,9 +2936,16 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
     } else {
         ""
     };
-    let header = |x0: f64, y0: f64, x1: f64, y1: f64| {
+    // `exact`: the drawing's box, when known as `getBBox` builds it.
+    let header = |x0: f64, y0: f64, x1: f64, y1: f64, exact: Option<crate::rough::RectF>| {
         let (vx, vy) = (f(x0) - padding, f(y0) - padding);
-        let (vw, vh) = (size(x0, x1) + 2.0 * padding, size(y0, y1) + 2.0 * padding);
+        let (vw, vh) = match exact {
+            Some(r) => (
+                f64::from(r.w) + 2.0 * padding,
+                f64::from(r.h) + 2.0 * padding,
+            ),
+            None => (size(x0, x1) + 2.0 * padding, size(y0, y1) + 2.0 * padding),
+        };
         let size = if use_max_width {
             format!(
                 r#" width="100%" xmlns="http://www.w3.org/2000/svg"{fallback} class="flowchart" style="max-width: {}px;""#,
@@ -2925,7 +2969,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
 
     // SVG.
     let mut out = String::with_capacity(32 * 1024);
-    out.push_str(&header(x0, y0, x1, y1));
+    out.push_str(&header(x0, y0, x1, y1, None));
     let header_len = out.len();
     super::finish_svg_header(&mut out, fc, &id);
     out.push_str("<style>");
@@ -2951,6 +2995,8 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
     let hd_seed = hd.as_ref().map(|hd| hd.seed);
     // The hand-drawn look: the boxes of the sketchy frames and link paths.
     let mut hd_bounds: Vec<(f64, f64, f64, f64)> = Vec::new();
+    // ... and how many of them are the frames, which come first.
+    let mut hd_frames = 0;
     // Each part's SVG, by index; emitted flat or as dagre's root tree.
     let mut cluster_svg = vec![String::new(); fc.subgraphs.len()];
 
@@ -3033,6 +3079,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         let hd_frame = hd.as_ref().map(|hd| {
             let (svg, b) = super::hand_drawn::cluster(fc, sg, (r.x, r.y, r.w, r.h), hd);
             hd_bounds.extend(b);
+            hd_frames = hd_bounds.len();
             svg
         });
         let _ = write!(
@@ -3347,6 +3394,28 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         apply_line_hops(&pl.data, fc, &polylines, &mut paths, grid);
     }
     if !hd_bounds.is_empty() {
+        // `getBBox`: each group unites its children's boxes in turn, then
+        // the root its groups (frames, links, labels, nodes).
+        let unite = |boxes: &[(f64, f64, f64, f64)]| {
+            boxes
+                .iter()
+                .map(|&b| crate::rough::RectF::from_f64(b))
+                .reduce(crate::rough::RectF::union)
+        };
+        let exact = (title.is_none() && pl_boxes.is_some())
+            .then(|| {
+                let (labels, nodes) = pl_boxes.unwrap_or_default();
+                [
+                    unite(&hd_bounds[..hd_frames]),
+                    unite(&hd_bounds[hd_frames..]),
+                    labels,
+                    nodes,
+                ]
+                .into_iter()
+                .flatten()
+                .reduce(crate::rough::RectF::union)
+            })
+            .flatten();
         let (mut x1, mut y1) = (x1, y1);
         let f = |v: f64| f64::from(v as f32);
         for (bx, by, bw, bh) in hd_bounds {
@@ -3355,7 +3424,10 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             x1 = x1.max(f(bx + bw));
             y1 = y1.max(f(by + bh));
         }
-        out.replace_range(..header_len, &header(x0, y0, x1, y1));
+        if let Some(r) = exact {
+            (x0, y0) = (f64::from(r.x), f64::from(r.y));
+        }
+        out.replace_range(..header_len, &header(x0, y0, x1, y1, exact));
     }
     let mut path_svg = vec![String::new(); fc.edges.len()];
     let path_order: Vec<usize> = paths.iter().map(|p| p.0).collect();
