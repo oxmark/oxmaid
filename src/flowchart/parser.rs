@@ -55,7 +55,7 @@ fn parse_graph(src: &str, agentflow: bool) -> Result<Flowchart> {
     }
     p.chart.title = p.chart.config.title.clone();
     let mut header = false;
-    for_each_chunk(&source.lines, true, agentflow, |chunk| {
+    for_each_chunk(src, &source.lines, true, agentflow, |chunk| {
         if header && p.accessibility(chunk)? {
             return Ok(());
         }
@@ -102,6 +102,7 @@ struct Chunk {
 }
 
 fn for_each_chunk(
+    src: &str,
     lines: &[Line<'_>],
     join_links: bool,
     join_after_agentflow_link: bool,
@@ -112,8 +113,28 @@ fn for_each_chunk(
         pos: Vec::new(),
     };
     let mut open = false;
+    let mut raw_lines: Option<Vec<&str>> = None;
     for (index, line) in lines.iter().enumerate() {
         if open {
+            let previous = lines[index - 1].number;
+            if line.number > previous + 1 {
+                // Blank lines inside a string stay (a markdown paragraph
+                // break); `cleanupComments` drops `%%` lines with the
+                // blank lines before them.
+                let raw = raw_lines.get_or_insert_with(|| src.split('\n').collect());
+                let mut blanks = 0;
+                for skipped in raw.get(previous..line.number - 1).unwrap_or_default() {
+                    if skipped.trim().is_empty() {
+                        blanks += 1;
+                    } else if skipped.trim_start().starts_with("%%") {
+                        blanks = 0;
+                    }
+                }
+                for _ in 0..blanks {
+                    chunk.text.push('\n');
+                    chunk.pos.push((line.number, 1));
+                }
+            }
             chunk.text.push('\n');
             chunk.pos.push((line.number, line.offset + 1));
             // Keep the indentation: YAML in `@{ ... }` depends on it.
@@ -1901,11 +1922,23 @@ pub(crate) fn clean_label(s: &str, ty: LabelType) -> String {
     let decoded = decode_entities(&out);
     if ty == LabelType::Markdown {
         // Markdown: a newline and the indentation after it is one line break.
-        decoded
-            .split('\n')
-            .map(str::trim_start)
-            .collect::<Vec<_>>()
-            .join("\n")
+        // A blank line starts a paragraph, which keeps its indentation.
+        let mut out = String::with_capacity(decoded.len());
+        let mut paragraph_start = true;
+        for (i, line) in decoded.split('\n').enumerate() {
+            if i > 0 {
+                out.push('\n');
+            }
+            if line.trim().is_empty() {
+                paragraph_start = true;
+            } else if paragraph_start {
+                out.push_str(line);
+                paragraph_start = false;
+            } else {
+                out.push_str(line.trim_start());
+            }
+        }
+        out
     } else {
         decoded
     }

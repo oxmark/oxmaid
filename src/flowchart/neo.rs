@@ -416,6 +416,9 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
     label
 }
 
+/// Closes a markdown paragraph and opens the next one.
+const PARAGRAPH_BREAK: &str = "</p><p>";
+
 fn build_label_segs(
     text: &str,
     markdown: bool,
@@ -424,7 +427,19 @@ fn build_label_segs(
     min_width: f64,
 ) -> Label {
     let segs = if markdown && !raw_block {
-        parse_markdown(text)
+        // `marked` splits blank-line separated paragraphs.
+        let mut segs = Vec::new();
+        for (i, paragraph) in text
+            .split("\n\n")
+            .filter(|p| !p.trim_matches('\n').is_empty())
+            .enumerate()
+        {
+            if i > 0 {
+                segs.push(Seg::Tag(PARAGRAPH_BREAK.to_string()));
+            }
+            segs.extend(parse_markdown(paragraph.trim_matches('\n')));
+        }
+        segs
     } else {
         parse_plain(text)
     };
@@ -450,6 +465,10 @@ fn build_label_segs(
                     .last_mut()
                     .expect("at least one line")
                     .push((t.clone(), *style));
+            }
+            Seg::Tag(t) if t == PARAGRAPH_BREAK => {
+                html.push_str(t);
+                lines.push(Vec::new());
             }
             Seg::Tag(t) => html.push_str(t),
             Seg::Break => {
