@@ -214,6 +214,7 @@ pub(crate) fn handles(kind: NodeShape) -> bool {
             | NodeShape::TaggedRect
             | NodeShape::HorizontalCylinder
             | NodeShape::LinedCylinder
+            | NodeShape::Text
     )
 }
 
@@ -833,6 +834,33 @@ pub(crate) fn shape(kind: NodeShape, c: &Ctx) -> Option<(Shape, Outline)> {
                 js(-(lh / 2.0) + ry - oy)
             );
             (s, outline)
+        }
+        NodeShape::Text => {
+            // `text.ts`: the label plus `node.padding`, a plain rect.
+            outline_only!(Outline::Rect);
+            let (w, h) = (lw + c.padding, lh + c.padding);
+            let style = c.paint.as_ref().map_or("", |p| p.2);
+            let svg = format!(
+                r#"<rect class="text" style="{}" rx="0" ry="0" x="{}" y="{}" width="{}" height="{}"></rect>"#,
+                esc(style),
+                js(-w / 2.0),
+                js(-h / 2.0),
+                js(w),
+                js(h)
+            );
+            (
+                Shape {
+                    w,
+                    h,
+                    svg,
+                    label_dx: 0.0,
+                    label_dy: 0.0,
+                    bbox: None,
+                    draw: None,
+                    rough_at: None,
+                },
+                Outline::Rect,
+            )
         }
         _ => return None,
     })
