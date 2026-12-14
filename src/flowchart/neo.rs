@@ -2491,11 +2491,7 @@ fn apply_line_hops(
     for rw in rewrites {
         let path = &mut paths[rw.path];
         if let Some((s, e)) = rw.dasharray {
-            let len = f64::from(if grid {
-                super::path_length::chromium_length(&rw.d)
-            } else {
-                super::path_length::total_length(&rw.d)
-            });
+            let len = f64::from(super::path_length::chromium_length(&rw.d));
             path.3 = rewrite_dasharray_style(&path.3, len, s, e);
         }
         path.1 = rw.d;
@@ -3135,10 +3131,8 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             }
         }
         // Mermaid measures the drawn path with `getTotalLength()`.
-        let len = if len > 0.0 && (dg.is_some() || grid) {
+        let len = if len > 0.0 {
             f64::from(super::path_length::chromium_length(&d))
-        } else if len > 0.0 {
-            f64::from(super::path_length::total_length(&d))
         } else {
             len
         };
