@@ -611,8 +611,14 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         fc.acc_descr.as_deref(),
         css,
     );
+    // `insertLookDefs`: the shadow is tinted against the background.
+    let flood = if theme.name.contains("dark") {
+        "#FFFFFF"
+    } else {
+        "#000000"
+    };
     let defs = format!(
-        r##"<defs><filter id="{id}-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><defs><filter id="{id}-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs>"##
+        r##"<defs><filter id="{id}-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="{flood}"></feDropShadow></filter></defs><defs><filter id="{id}-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="{flood}"></feDropShadow></filter></defs>"##
     );
     // The placeholder `<g>` from `root` holds the drawing; the filters follow it.
     svg.replacen("<g></g>", &format!("<g>{body}</g>{defs}"), 1)
