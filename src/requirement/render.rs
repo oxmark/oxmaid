@@ -570,7 +570,9 @@ fn svg_line_width(words: &[(String, Kind)], size: f64, bold: bool) -> f64 {
         };
         let ink = match style {
             FontStyle::Regular => crate::text::arial_bbox_width(&chunk, size),
-            FontStyle::Bold | FontStyle::Italic => styled_bbox_width(&chunk, size, style),
+            FontStyle::Bold | FontStyle::Italic | FontStyle::BoldItalic => {
+                styled_bbox_width(&chunk, size, style)
+            }
         };
         right = right.max(x + ink);
         x += layout_units(arial_width(&chunk, size, style));

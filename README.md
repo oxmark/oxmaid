@@ -98,9 +98,9 @@ rewrites it).
 | c4 | 32 | 32 | 0 | 0 | 0 |
 | class | 229 | 0 | 229 | 0 | 0 |
 | cynefin | 12 | 12 | 0 | 0 | 0 |
-| er | 208 | 81 | 118 | 9 | 0 |
+| er | 208 | 81 | 127 | 0 | 0 |
 | event modeling | 6 | 6 | 0 | 0 | 0 |
-| flowchart | 745 | 500 | 237 | 8 | 0 |
+| flowchart | 745 | 502 | 239 | 4 | 0 |
 | gantt | 52 | 2 | 0 | 0 | 50 |
 | gitgraph | 135 | 73 | 0 | 0 | 62 |
 | grid | 37 | 33 | 3 | 1 | 0 |
@@ -118,7 +118,7 @@ rewrites it).
 | sankey | 18 | 18 | 0 | 0 | 0 |
 | sequence | 193 | 193 | 0 | 0 | 0 |
 | state | 147 | 91 | 24 | 3 | 29 |
-| swimlane | 50 | 31 | 17 | 2 | 0 |
+| swimlane | 50 | 32 | 17 | 1 | 0 |
 | timeline | 30 | 30 | 0 | 0 | 0 |
 | tree view | 15 | 15 | 0 | 0 | 0 |
 | treemap | 26 | 26 | 0 | 0 | 0 |
@@ -126,7 +126,7 @@ rewrites it).
 | venn | 21 | 21 | 0 | 0 | 0 |
 | wardley | 10 | 10 | 0 | 0 | 0 |
 | xychart | 48 | 47 | 0 | 1 | 0 |
-| **total** | **2467** | **1442** | **836** | **27** | **162** |
+| **total** | **2467** | **1445** | **847** | **13** | **162** |
 <!-- conformance:end -->
 
 The flowchart, sequence and class parsers are also checked against Mermaid's

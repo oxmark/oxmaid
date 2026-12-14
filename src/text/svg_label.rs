@@ -4,7 +4,7 @@
 //! reports `getComputedTextLength` and `getBBox` for Liberation Sans (the
 //! Arial Chromium falls back to) or Liberation Mono.
 
-use super::FontStyle;
+use super::{Face, Fallback, FontStyle};
 use crate::c4::label::{attr32, f32r, Rect32};
 use crate::font_metrics as m;
 use crate::font_metrics_svg as s;
@@ -27,7 +27,7 @@ struct Line {
 }
 
 /// Advance (2048 em units) and ink extents (xMin, xMax, yMin, yMax) of `c`.
-fn glyph(c: char, style: FontStyle, mono: bool) -> (f64, (i16, i16, i16, i16)) {
+fn glyph(c: char, style: FontStyle, mono: bool, fallback: &mut Fallback) -> (f64, [f64; 4]) {
     let code = c as u32;
     let i = code
         .checked_sub(m::FIRST)
@@ -38,31 +38,38 @@ fn glyph(c: char, style: FontStyle, mono: bool) -> (f64, (i16, i16, i16, i16)) {
         // Every Liberation Mono glyph advances 1229/2048 em; its ink stays
         // within the advance and the font's ascent and descent.
         return if blank {
-            (0.0, (0, 0, 0, 0))
+            (0.0, [0.0; 4])
         } else {
-            (1229.0, (0, 0, 0, 0))
+            (1229.0, [0.0; 4])
         };
     }
+    let ink = |e: (i16, i16, i16, i16)| [e.0, e.1, e.2, e.3].map(f64::from);
     match i {
         Some(i) => match style {
-            FontStyle::Bold => (
+            FontStyle::Bold | FontStyle::BoldItalic => (
                 f64::from(m::BOLD_ADVANCE[i]),
-                crate::c4::bold_metrics::BOLD_EXTENT[i],
+                ink(crate::c4::bold_metrics::BOLD_EXTENT[i]),
             ),
             FontStyle::Italic => {
                 let (x0, x1) = crate::class::ink::ITALIC_HEXTENT[i];
                 let (y0, y1) = s::ARIAL_EXTENT[i];
-                (f64::from(m::ITALIC_ADVANCE[i]), (x0, x1, y0, y1))
+                (f64::from(m::ITALIC_ADVANCE[i]), ink((x0, x1, y0, y1)))
             }
             FontStyle::Regular => {
                 let (x0, x1) = s::ARIAL_HEXTENT[i];
                 let (y0, y1) = s::ARIAL_EXTENT[i];
-                (f64::from(m::REGULAR_ADVANCE[i]), (x0, x1, y0, y1))
+                (f64::from(m::REGULAR_ADVANCE[i]), ink((x0, x1, y0, y1)))
             }
         },
-        None if blank => (0.0, (0, 0, 0, 0)),
-        None if code >= 0x2E80 => (2048.0, (0, 0, 0, 0)),
-        None => (1139.0, (0, 0, 0, 0)),
+        None => {
+            // SVG text sets `<em><strong>` as bold.
+            let style = if style == FontStyle::BoldItalic {
+                FontStyle::Bold
+            } else {
+                style
+            };
+            fallback.glyph(code, Face::Sans(style))
+        }
     }
 }
 
@@ -72,7 +79,7 @@ fn kern(a: char, b: char, style: FontStyle, mono: bool) -> f64 {
     }
     let table: &[(u8, u8, i16)] = match style {
         FontStyle::Regular => &m::REGULAR_KERN,
-        FontStyle::Bold => &m::BOLD_KERN,
+        FontStyle::Bold | FontStyle::BoldItalic => &m::BOLD_KERN,
         FontStyle::Italic => &m::ITALIC_KERN,
     };
     match (u8::try_from(a as u32), u8::try_from(b as u32)) {
@@ -113,21 +120,22 @@ fn line(words: &[Word], size: f64, mono: bool) -> Line {
         let style = *style;
         let mut units = 0.0;
         let mut prev: Option<char> = None;
+        let mut fallback = Fallback::default();
         for c in run.chars() {
             any |= c != ' ';
             if let Some(p) = prev {
                 units += kern(p, c, style, mono);
             }
-            let (advance, (x0, x1, y0, y1)) = glyph(c, style, mono);
+            let (advance, [x0, x1, y0, y1]) = glyph(c, style, mono, &mut fallback);
             if x0 != x1 {
                 let o = out.advance + units * px;
                 // Ink a hair past a pixel boundary snaps back to it.
-                out.left = out.left.min(o + (f64::from(x0) * px + 0.01).floor());
-                out.right = out.right.max(o + (f64::from(x1) * px - 0.01).ceil());
+                out.left = out.left.min(o + (x0 * px + 0.01).floor());
+                out.right = out.right.max(o + (x1 * px - 0.01).ceil());
             }
-            if y0 != 0 || y1 != 0 {
-                out.top = out.top.min((-f64::from(y1) * px).floor());
-                out.bottom = out.bottom.max((-f64::from(y0) * px).ceil());
+            if y0 != 0.0 || y1 != 0.0 {
+                out.top = out.top.min((-y1 * px).floor());
+                out.bottom = out.bottom.max((-y0 * px).ceil());
             }
             units += advance;
             prev = Some(c);
@@ -418,6 +426,12 @@ pub(crate) fn markdown_lines(text: &str) -> Vec<Vec<Word>> {
     for seg in crate::flowchart::neo::parse_markdown(t) {
         match seg {
             crate::flowchart::neo::Seg::Text(t, style) => {
+                // `markdownToLines` gives a word one type: strong wins.
+                let style = if style == FontStyle::BoldItalic {
+                    FontStyle::Bold
+                } else {
+                    style
+                };
                 for (k, part) in t.split('\n').enumerate() {
                     if k > 0 {
                         lines.push(Vec::new());
@@ -524,4 +538,23 @@ pub(crate) fn group(
         },
         tspans(lines, middle, "row")
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{bbox, FontStyle};
+
+    fn one(text: &str, style: FontStyle) -> (f64, f64) {
+        let b = bbox(&[vec![(text.to_string(), style)]], 14.0, false, false);
+        (b.w, b.h)
+    }
+
+    #[test]
+    fn glyphs_past_latin_match_chromium() {
+        // getBBox() of a 14px label, as Chromium reports it.
+        assert_eq!(one("•", FontStyle::Regular), (5.0, 15.999_999_046_325_684));
+        assert_eq!(one("😀", FontStyle::Regular), (18.0, 17.0));
+        assert_eq!(one("hẽ😀", FontStyle::Bold), (34.337_890_625, 17.0));
+        assert_eq!(one("ぼ", FontStyle::Regular).0, 15.0);
+    }
 }
