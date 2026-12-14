@@ -118,7 +118,7 @@ fn unite(a: Option<RectF>, b: Option<RectF>) -> Option<RectF> {
 /// A `<foreignObject>` of the given size inside a group translated by
 /// `(tx, ty)`: its box in the parent's coordinates.
 pub(super) fn label_box(tx: f64, ty: f64, w: f64, h: f64) -> RectF {
-    RectF::from_f64((0.0, 0.0, w, h)).translate(tx as f32, ty as f32)
+    RectF::from_f64((0.0, 0.0, w, h)).translate_attr(tx, ty)
 }
 
 /// `compileStyles` of a state: its classes' styles, then its own; the last

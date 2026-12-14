@@ -489,8 +489,7 @@ pub(super) fn emit_elk(
             let (w, h) = (label.width, label.height);
             bbox.add_center(x, y, w, h);
             bbox.add_hd(Some(
-                super::hand_drawn::label_box(-w / 2.0, -h / 2.0, w, h)
-                    .translate(x as f32, y as f32),
+                super::hand_drawn::label_box(-w / 2.0, -h / 2.0, w, h).translate_attr(x, y),
             ));
             let _ = write!(
                 inner,
@@ -542,7 +541,7 @@ pub(super) fn emit_elk(
                     node_bbox(state.kind, c, w, h, &mut bbox);
                     let hd_leaf = laid.hd.get(id);
                     if let Some(l) = hd_leaf {
-                        bbox.add_hd(l.bbox.map(|b| b.translate(c.x as f32, c.y as f32)));
+                        bbox.add_hd(l.bbox.map(|b| b.translate_attr(c.x, c.y)));
                     }
                     leaf(inner, ctx, state, &text[i], c, rect, hd_leaf);
                 }
@@ -551,7 +550,7 @@ pub(super) fn emit_elk(
                     let dom = laid.dom_ids.get(id).cloned().unwrap_or_default();
                     let hd_leaf = laid.hd.get(id);
                     if let Some(l) = hd_leaf {
-                        bbox.add_hd(l.bbox.map(|b| b.translate(c.x as f32, c.y as f32)));
+                        bbox.add_hd(l.bbox.map(|b| b.translate_attr(c.x, c.y)));
                     }
                     note(inner, ctx, &dom, &notes[i][j], c, w, h, hd_leaf);
                 }
