@@ -14,6 +14,11 @@ use super::{Arrow, Direction, Flowchart, LabelType, NodeShape, Stroke};
 use crate::browser_math::{BrowserMath, BrowserMath64};
 use crate::dom::js_num as js;
 use crate::elk::base64;
+use crate::elk::mermaid::line_jump::{
+    apply_line_jumps_to_svg, rewrite_dasharray_style, EdgeGeom, JumpStyle, LineJumpConfig,
+    RenderedEdgePath,
+};
+use crate::elk::mermaid::P;
 use crate::layout::Point;
 use crate::options::RenderOptions;
 use crate::svg::esc;
@@ -389,6 +394,9 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     // Links.
     let mut paths = String::new();
     let mut colored: Vec<(String, String, String)> = Vec::new();
+    let mut geoms: Vec<EdgeGeom> = Vec::new();
+    let mut rendered: Vec<RenderedEdgePath> = Vec::new();
+    let mut parts: Vec<(String, String)> = Vec::new();
     for edge in layout.edges.iter().filter(|e| !e.is_layout_only) {
         let Some(k) = edge.source else { continue };
         let e = &fc.edges[k];
@@ -477,19 +485,34 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         for d in &decls {
             let _ = write!(style, ";{d}");
         }
-        let _ = write!(
-            paths,
-            r#"<path d="{d}" id="{id}-{}" class="edge-thickness-{thickness} edge-pattern-{pattern} edge-thickness-normal edge-pattern-solid flowchart-link{animation_class}" style="{}" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="neo""#,
+        let head = format!(
+            r#" id="{id}-{}" class="edge-thickness-{thickness} edge-pattern-{pattern} edge-thickness-normal edge-pattern-solid flowchart-link{animation_class}""#,
             esc(&e.id),
-            esc(&style),
+        );
+        let mut tail = format!(
+            r#" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="neo""#,
             esc(&e.id),
             base64(points_json(&points).as_bytes())
         );
+        geoms.push(EdgeGeom {
+            id: e.id.clone(),
+            points: raw.iter().map(|p| P::new(p.x, p.y)).collect(),
+            curve: edge.curve.clone(),
+            corner_radius: None,
+            arrow_type_start: Some(arrow_type(e.start).into()),
+            arrow_type_end: Some(arrow_type(e.end).into()),
+        });
         // A colored link gets copies of its markers in that color.
         let color = style
             .split(';')
             .find_map(|d| d.strip_prefix("stroke:"))
             .map(str::to_string);
+        rendered.push(RenderedEdgePath {
+            id: e.id.clone(),
+            data_points: Some(points.iter().map(|p| P::new(p.x, p.y)).collect()),
+            d,
+            style,
+        });
         for (attr, m) in [
             ("marker-start", marker_name(e.start, false)),
             ("marker-end", marker_name(e.end, true)),
@@ -510,9 +533,39 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
                 }
                 None => base,
             };
-            let _ = write!(paths, r#" {attr}="url(#{marker_id})""#);
+            let _ = write!(tail, r#" {attr}="url(#{marker_id})""#);
         }
-        paths.push_str("></path>");
+        tail.push_str("></path>");
+        parts.push((head, tail));
+    }
+    // `applySwimlaneLineJumps`: hops where links cross.
+    let line_hops = fc.config.lookup("swimlane", "lineHops");
+    if !matches!(line_hops, Some(crate::config::Value::Bool(false))) {
+        let config = LineJumpConfig {
+            enabled: true,
+            jump_radius: 6.0,
+            jump_style: if line_hops.and_then(|v| v.as_str()) == Some("gap") {
+                JumpStyle::Gap
+            } else {
+                JumpStyle::Arc
+            },
+        };
+        for rw in apply_line_jumps_to_svg(&rendered, &geoms, &config) {
+            let path = &mut rendered[rw.path];
+            if let Some((s, e)) = rw.dasharray {
+                let len = f64::from(chromium_length(&rw.d));
+                path.style = rewrite_dasharray_style(&path.style, len, s, e);
+            }
+            path.d = rw.d;
+        }
+    }
+    for (r, (head, tail)) in rendered.iter().zip(&parts) {
+        let _ = write!(
+            paths,
+            r#"<path d="{}"{head} style="{}"{tail}"#,
+            r.d,
+            esc(&r.style)
+        );
     }
 
     // Nodes, then edge-label nodes, in node order.
@@ -1192,5 +1245,15 @@ impl BBox {
             f64::from(x1 - x0) + 2.0 * VIEW_PADDING,
             f64::from(y1 - y0) + 2.0 * VIEW_PADDING,
         )
+    }
+}
+
+/// The arrow types of Mermaid's edge data.
+fn arrow_type(a: Arrow) -> &'static str {
+    match a {
+        Arrow::None => "none",
+        Arrow::Point => "arrow_point",
+        Arrow::Circle => "arrow_circle",
+        Arrow::Cross => "arrow_cross",
     }
 }
