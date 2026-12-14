@@ -461,6 +461,32 @@ struct Ctx<'a> {
     radius: f64,
     /// The theme's `fontSize`, which labels inherit.
     font_size: f64,
+    /// `handDrawnSeed`, `mainBkg` and `nodeBorder`, for the hand-drawn look.
+    seed: i32,
+    main_bkg: String,
+    node_border: String,
+}
+
+/// A hand-drawn outline (`userNodeOverrides(node, {})`) as the node's first
+/// child: its `<g>` and box.
+fn hd_outline(dom: &mut Dom, g: NodeId, d: &crate::rough::Drawable, cx: &Ctx) -> BBox {
+    let p = crate::flowchart::hand_drawn::Paint {
+        fill: cx.main_bkg.clone(),
+        stroke: cx.node_border.clone(),
+        stroke_width: "1.3".into(),
+        dash: "0 0".into(),
+    };
+    let mut out = String::from(r#"<g class="basic label-container" style="">"#);
+    crate::flowchart::hand_drawn::write_sets(&mut out, d, &p);
+    out.push_str("</g>");
+    dom.append_raw(g, out);
+    let (x, y, w, h) = d.bbox().unwrap_or_default();
+    BBox {
+        x: x as f32,
+        y: y as f32,
+        w: w as f32,
+        h: h as f32,
+    }
 }
 
 /// Draws the label group of a node, `labelHelper`'s part.
@@ -651,6 +677,28 @@ fn draw_node(
             };
             let w = label.width + px * 2.0;
             let h = label.height + py * 2.0;
+            if cx.look == "handDrawn" {
+                let o = crate::rough::Options::mermaid_node(1.3, cx.seed);
+                let d = match r {
+                    Some(r) => crate::rough::path(
+                        &crate::flowchart::hand_drawn::rounded_rect_path(
+                            -w / 2.0,
+                            -h / 2.0,
+                            w,
+                            h,
+                            r,
+                        ),
+                        &o,
+                    ),
+                    None => crate::rough::rectangle(-w / 2.0, -h / 2.0, w, h, &o),
+                };
+                let shape = hd_outline(dom, g, &d, cx);
+                draw_label(dom, g, label, background);
+                return (
+                    shape.union(label_box(label)),
+                    Measured::of_box(shape, Outline::Rect),
+                );
+            }
             let rect = dom.append(g, "rect");
             dom.attr(rect, "class", "basic label-container")
                 .attr(rect, "style", "");
@@ -674,6 +722,16 @@ fn draw_node(
         }
         Kind::Circle => {
             let r = circle_radius(label, neo);
+            if cx.look == "handDrawn" {
+                let o = crate::rough::Options::mermaid_node(1.3, cx.seed);
+                let d = crate::rough::circle(0.0, 0.0, r * 2.0, &o);
+                let shape = hd_outline(dom, g, &d, cx);
+                draw_label(dom, g, label, background);
+                return (
+                    shape.union(label_box(label)),
+                    Measured::of_box(shape, Outline::Ellipse { rx: r, ry: r }),
+                );
+            }
             let c = dom.append(g, "circle");
             dom.attr(c, "class", "basic label-container")
                 .attr(c, "style", "")
@@ -1182,6 +1240,9 @@ pub fn render(map: &Mindmap, options: &RenderOptions) -> String {
                 .unwrap_or(v.len());
             v[..end].parse().unwrap_or(16.0)
         },
+        seed: config.hand_drawn_seed(),
+        main_bkg: theme.s("mainBkg"),
+        node_border: theme.s("nodeBorder"),
     };
     let html_labels = raw
         .and_then(|r| r.path("htmlLabels"))
@@ -1271,6 +1332,7 @@ pub fn render(map: &Mindmap, options: &RenderOptions) -> String {
         // grid and `layout: layered` draw through the common layout
         // renderer, whose groups are named differently.
         let grid = config.layout.as_deref() == Some("grid");
+        let hand_drawn = look == "handDrawn";
         let layered = config.layout.as_deref() == Some("layered");
         let (parent, clusters, edge_class) = if layered || grid {
             let root = dom.append(top, "g");
@@ -1324,7 +1386,11 @@ pub fn render(map: &Mindmap, options: &RenderOptions) -> String {
             } else {
                 Label::svg(&node.label, wrap, cx.font_size)
             };
-            let mut classes = String::from("node mindmap-node");
+            let mut classes = String::from(if look == "handDrawn" {
+                "rough-node mindmap-node"
+            } else {
+                "node mindmap-node"
+            });
             if i == 0 {
                 classes.push_str(" section-root section--1");
             } else if let Some(s) = section[i] {
@@ -1425,7 +1491,7 @@ pub fn render(map: &Mindmap, options: &RenderOptions) -> String {
                     continue;
                 };
                 let eid = format!("edge_{p}_{c}");
-                let classes = edge_classes(&section, map, p, c);
+                let mut classes = edge_classes(&section, map, p, c);
                 let mut style = String::new();
                 if look == "neo" {
                     let len = crate::flowchart::path_length::chromium_length(&paint.d);
@@ -1435,10 +1501,24 @@ pub fn render(map: &Mindmap, options: &RenderOptions) -> String {
                         js_num(f64::from(len))
                     );
                 }
-                style.push_str("undefined;;;undefined");
+                if hand_drawn {
+                    classes = classes.replacen(
+                        " edge-pattern-solid",
+                        " edge-pattern-solid transition",
+                        1,
+                    );
+                    style.push_str(";undefined");
+                } else {
+                    style.push_str("undefined;;;undefined");
+                }
                 let path = dom.append(edge_paths, "path");
-                dom.attr(path, "d", paint.d.clone())
-                    .attr(path, "id", format!("{id}-{eid}"))
+                dom.attr(path, "d", paint.d.clone());
+                if hand_drawn {
+                    dom.attr(path, "stroke", "#000")
+                        .attr(path, "stroke-width", "1")
+                        .attr(path, "fill", "none");
+                }
+                dom.attr(path, "id", format!("{id}-{eid}"))
                     .attr(path, "class", classes)
                     .attr(path, "style", style.clone())
                     .attr(path, "data-edge", "true")
@@ -1481,6 +1561,22 @@ pub fn render(map: &Mindmap, options: &RenderOptions) -> String {
                 }
                 dom.attr(*path, "d", hop.d.clone());
                 *d = hop.d;
+            }
+            if hand_drawn {
+                // `rc.path(linePath, { roughness: 0.3, seed })`.
+                let mut o = crate::rough::Options::default();
+                o.roughness = 0.3;
+                o.seed = cx.seed;
+                for (path, d) in &paths {
+                    let shape = crate::rough::path(d, &o);
+                    if let Some((x, y, w, h)) = shape.bbox() {
+                        let b = BBox::new(x, y, w, h);
+                        edges_box = Some(edges_box.map_or(b, |t| t.union(b)));
+                    }
+                    let rough_d = shape.sets.first().map(|s| s.to_path()).unwrap_or_default();
+                    dom.attr(*path, "d", rough_d);
+                }
+                paths.clear();
             }
             for (_, d) in &paths {
                 if let Some((x0, y0, x1, y1)) = crate::grid::paint::path_bounds(d) {
