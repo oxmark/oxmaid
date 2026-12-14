@@ -2,7 +2,7 @@
 
 use crate::config::DiagramConfig;
 
-mod arcs;
+pub(crate) mod arcs;
 mod cose;
 mod parser;
 mod render;

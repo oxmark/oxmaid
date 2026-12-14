@@ -691,6 +691,7 @@ fn render_neo(fc: &Flowchart, o: &RenderOptions, theme: &Theme) -> String {
             &node_labels[i],
             &node_styles[i].1,
             Point { x, y },
+            neo::min_node_width(fc),
         );
         node_svg.push_str(&with_label_style(one, &node_styles[i].1));
     }

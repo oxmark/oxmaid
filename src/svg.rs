@@ -180,9 +180,62 @@ pub(crate) fn css_color(v: &str) -> String {
     }
 }
 
+/// The single-precision value Chromium gives a length attribute (`x`, `y`,
+/// `width`, `height`, `r`, `rx`, ...) written as `js(v)`.
+///
+/// Blink's `CSSParserFastPaths::ParseSimpleLength` reads such a plain
+/// number without the full decimal machinery: the integer digits one by
+/// one in double precision, then at most seven decimals as an integer,
+/// scaled by `1e-7` rounded up (`kDiv1e7`) when there are seven or more
+/// (the SIMD path), or divided by `10^n` otherwise. The double then rounds
+/// to `float` for layout and `getBBox`.
+pub(crate) fn css_length(v: f64) -> f32 {
+    if !v.is_finite() || v.trunc() == v {
+        return v as f32;
+    }
+    with_shortest(v, |s| fast_length(s.as_bytes()).unwrap_or(v as f32))
+}
+
+/// `ParsePositiveDouble` with a sign; `None` for spellings it leaves to the
+/// (correctly rounded) slow path, such as exponents.
+fn fast_length(s: &[u8]) -> Option<f32> {
+    const DIV_1E7: f64 = 1.000_000_000_000_000_1e-7;
+    let (negative, s) = match s.split_first() {
+        Some((b'-', rest)) => (true, rest),
+        _ => (false, s),
+    };
+    let dot = s.iter().position(|&b| b == b'.').unwrap_or(s.len());
+    let (int, frac) = (&s[..dot], s.get(dot + 1..).unwrap_or_default());
+    if !int.iter().chain(frac).all(u8::is_ascii_digit) {
+        return None;
+    }
+    let mut value = int.iter().fold(0.0, |v, &b| v * 10.0 + f64::from(b - b'0'));
+    let kept = &frac[..frac.len().min(7)];
+    let fraction = kept.iter().fold(0u32, |v, &b| v * 10 + u32::from(b - b'0'));
+    if frac.len() >= 7 {
+        value += f64::from(fraction) * DIV_1E7;
+    } else if !kept.is_empty() {
+        value += f64::from(fraction) / 10f64.powi(kept.len() as i32);
+    }
+    let value = value.clamp(-f64::from(f32::MAX), f64::from(f32::MAX));
+    Some(if negative { -value } else { value } as f32)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{safe_css_value, Decimal};
+    use super::{css_length, safe_css_value, Decimal};
+
+    #[test]
+    fn parses_length_attributes_like_chromium() {
+        // Probed with `rect.width.baseVal.value` in Chromium 158: seven
+        // decimals at most, scaled by 1e-7 rounded up.
+        assert_eq!(css_length(463.199_996_948_242_2), 463.199_98_f32);
+        assert_eq!(css_length(39.482_774_796_169_24), 39.482_773_f32);
+        assert_eq!(css_length(1_527.785_583_496_093_8), 1_527.785_5_f32);
+        assert_eq!(css_length(-415.199_996_948_242_2), -415.199_98_f32);
+        assert_eq!(css_length(1.3), 1.3_f32);
+        assert_eq!(css_length(12.0), 12.0_f32);
+    }
 
     #[test]
     fn spells_ties_like_javascript() {
