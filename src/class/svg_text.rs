@@ -36,7 +36,9 @@ fn run_extent(run: &str, size: f64, style: FontStyle) -> (f64, f64, f64) {
             &m::REGULAR_KERN,
             &crate::font_metrics_svg::ARIAL_HEXTENT,
         ),
-        FontStyle::Bold => (&m::BOLD_ADVANCE, &m::BOLD_KERN, &super::ink::BOLD_HEXTENT),
+        FontStyle::Bold | FontStyle::BoldItalic => {
+            (&m::BOLD_ADVANCE, &m::BOLD_KERN, &super::ink::BOLD_HEXTENT)
+        }
         FontStyle::Italic => (
             &m::ITALIC_ADVANCE,
             &m::ITALIC_KERN,

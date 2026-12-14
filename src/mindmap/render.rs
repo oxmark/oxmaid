@@ -184,7 +184,7 @@ fn markdown_html(text: &str) -> (String, Vec<Vec<(String, FontStyle)>>) {
                     .replace('\u{e001}', ">")
                     .replace('\u{e002}', "&");
                 let want: &[&str] = match s {
-                    FontStyle::Bold => &["strong"],
+                    FontStyle::Bold | FontStyle::BoldItalic => &["strong"],
                     FontStyle::Italic => &["em"],
                     FontStyle::Regular => &[],
                 };
