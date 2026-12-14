@@ -695,6 +695,14 @@ fn rough_options(hand_drawn: bool, stroke: &str, seed: i32) -> rough::Options {
     o
 }
 
+/// `createRoundedRectPathD(x, y, w, h, 0)`.
+fn square_rect_path(x: f64, y: f64, w: f64, h: f64) -> String {
+    let (l, t, r, b) = (js(x), js(y), js(x + w), js(y + h));
+    format!(
+        "M {l} {t} H {r} A 0 0 0 0 1 {r} {t} V {b} A 0 0 0 0 1 {r} {b} H {l} A 0 0 0 0 1 {l} {b} V {t} A 0 0 0 0 1 {l} {t} Z"
+    )
+}
+
 /// The `d` of `rc.line` (a single stroke set).
 fn rough_line(out: &mut String, a: Point, b: Point, options: &rough::Options) {
     let shape = rough::line(a.x, a.y, b.x, b.y, options);
@@ -1469,6 +1477,11 @@ fn path_length(d: &str) -> f64 {
     f64::from(total)
 }
 
+/// A `translate(…)` coordinate as Blink reads it back from the attribute.
+fn translate_number(v: f64) -> f32 {
+    blink_number(&js(v).to_string())
+}
+
 /// A path number as Blink's SVG parser reads it: digits accumulated in
 /// single precision, the fraction with a running power of 0.1.
 fn blink_number(token: &str) -> f32 {
@@ -1606,6 +1619,24 @@ struct Placed {
     grid: Option<Vec<(Option<crate::grid::GridEdgePaint>, Option<String>)>>,
     /// `layered`: the routed links, by link.
     routed: Option<Vec<Option<RoutedEdge>>>,
+    /// The hand-drawn look: the boxes `getBBox` unites, apart from the
+    /// rough link paths.
+    hd: Option<HdBounds>,
+}
+
+/// What a hand-drawn drawing's box is made of, in Chromium's single
+/// precision: the class nodes' union, and everything else as plain bounds.
+#[derive(Default)]
+struct HdBounds {
+    nodes: Option<rough::RectF>,
+    other: Option<(f64, f64, f64, f64)>,
+}
+
+impl HdBounds {
+    fn node(&mut self, (x0, y0, x1, y1): (f64, f64, f64, f64)) {
+        let r = rough::RectF::from_bounds(x0 as f32, y0 as f32, x1 as f32, y1 as f32);
+        self.nodes = Some(self.nodes.map_or(r, |n| n.union(r)));
+    }
 }
 
 /// `config.elk`, with the schema defaults Mermaid fills in.
@@ -1749,6 +1780,36 @@ fn pt(p: P) -> Point {
 }
 
 /// Grows `b` to take in a box.
+/// A hand-drawn node's outline box mapped through its `translate(…)`, as
+/// Blink maps a box: each edge offset in single precision.
+fn translated_box(c: Point, n: &ElkNode) -> (f64, f64, f64, f64) {
+    let (tx, ty) = (translate_number(c.x), translate_number(c.y));
+    let (lx, ly) = (
+        (n.shift.0 - n.w / 2.0) as f32,
+        (n.shift.1 - n.h / 2.0) as f32,
+    );
+    let (lr, lb) = (lx + n.w as f32, ly + n.h as f32);
+    (
+        f64::from(tx + lx),
+        f64::from(ty + ly),
+        f64::from(tx + lr),
+        f64::from(ty + lb),
+    )
+}
+
+/// [`take_in`] for the hand-drawn look's other boxes.
+fn hd_other(hd: &mut Option<HdBounds>, x: f64, y: f64, w: f64, h: f64) {
+    if let Some(hd) = hd.as_mut() {
+        let b = hd.other.get_or_insert((
+            f64::INFINITY,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::NEG_INFINITY,
+        ));
+        take_in(b, x, y, w, h);
+    }
+}
+
 fn take_in(b: &mut (f64, f64, f64, f64), x: f64, y: f64, w: f64, h: f64) {
     b.0 = b.0.min(x);
     b.1 = b.1.min(y);
@@ -1800,6 +1861,7 @@ fn elk_place(
     #[cfg(test)]
     tests::LAST.with(|l| *l.borrow_mut() = Some((before, data.clone())));
     let by_id = |id: &str| data.nodes.iter().find(|n| n.id == id && !n.is_group);
+    let mut hd = (d.config.look.as_deref() == Some("handDrawn")).then(HdBounds::default);
     let mut bounds = (
         f64::INFINITY,
         f64::INFINITY,
@@ -1820,12 +1882,15 @@ fn elk_place(
             let (w, h) = (f32r(n.w), f32r(n.h));
             if n.shift == (0.0, 0.0) {
                 take_in(&mut bounds, c.x - w / 2.0, c.y - h / 2.0, w, h);
+                hd_other(&mut hd, c.x - w / 2.0, c.y - h / 2.0, w, h);
             } else {
                 // The outline's box, offset by the node's translation in
                 // single precision.
-                let x = f64::from(c.x as f32 + (n.shift.0 - n.w / 2.0) as f32);
-                let y = f64::from(c.y as f32 + (n.shift.1 - n.h / 2.0) as f32);
-                take_in(&mut bounds, x, y, w, h);
+                let (x0, y0, x1, y1) = translated_box(c, n);
+                take_in(&mut bounds, x0, y0, x1 - x0, y1 - y0);
+                if let Some(hd) = hd.as_mut() {
+                    hd.node((x0, y0, x1, y1));
+                }
             }
             (c, n.w, n.h)
         })
@@ -1925,6 +1990,13 @@ fn elk_place(
                 lb.width,
                 lb.height,
             );
+            hd_other(
+                &mut hd,
+                c.x - lb.width / 2.0,
+                c.y - lb.height / 2.0,
+                lb.width,
+                lb.height,
+            );
         }
         let mut ends = [None, None];
         for (k, (t, key)) in [
@@ -1957,6 +2029,13 @@ fn elk_place(
                     t.width,
                     t.height,
                 );
+                hd_other(
+                    &mut hd,
+                    p.x - t.width / 2.0,
+                    p.y - t.height / 2.0,
+                    t.width,
+                    t.height,
+                );
             }
             ends[k] = placed;
         }
@@ -1978,6 +2057,7 @@ fn elk_place(
         dagre: None,
         root: None,
         grid: grid.then_some(grid_links),
+        hd,
         routed,
     })
 }
@@ -2130,6 +2210,7 @@ fn dagre_place(
         f64::NEG_INFINITY,
     );
     let by_id = |id: &str| data.nodes.iter().position(|n| n.id == id);
+    let mut hd = (d.config.look.as_deref() == Some("handDrawn")).then(HdBounds::default);
     let mut placed_nodes = Vec::new();
     for n in nodes.iter().filter(|n| n.group.is_none()) {
         let o = &data.nodes[by_id(&n.id)?];
@@ -2141,10 +2222,13 @@ fn dagre_place(
         let o = node_at[placed_nodes.len()];
         if n.shift == (0.0, 0.0) {
             take_in(&mut bounds, c.x - w / 2.0 + o.x, c.y - h / 2.0 + o.y, w, h);
+            hd_other(&mut hd, c.x - w / 2.0 + o.x, c.y - h / 2.0 + o.y, w, h);
         } else {
-            let x = f64::from(c.x as f32 + (n.shift.0 - n.w / 2.0) as f32);
-            let y = f64::from(c.y as f32 + (n.shift.1 - n.h / 2.0) as f32);
-            take_in(&mut bounds, x + o.x, y + o.y, w, h);
+            let (x0, y0, x1, y1) = translated_box(c, n);
+            take_in(&mut bounds, x0 + o.x, y0 + o.y, x1 - x0, y1 - y0);
+            if let Some(hd) = hd.as_mut() {
+                hd.node((x0 + o.x, y0 + o.y, x1 + o.x, y1 + o.y));
+            }
         }
         placed_nodes.push((c, n.w, n.h));
     }
@@ -2238,6 +2322,13 @@ fn dagre_place(
                 lb.width,
                 lb.height,
             );
+            hd_other(
+                &mut hd,
+                c.x - lb.width / 2.0 + o.x,
+                c.y - lb.height / 2.0 + o.y,
+                lb.width,
+                lb.height,
+            );
         }
         // `positionEdgeLabel`: the cardinalities follow the path as cut at
         // the clusters, else dagre's route.
@@ -2259,6 +2350,13 @@ fn dagre_place(
             };
             take_in(
                 &mut bounds,
+                p.x - t.width / 2.0 + o.x,
+                p.y - t.height / 2.0 + o.y,
+                t.width,
+                t.height,
+            );
+            hd_other(
+                &mut hd,
                 p.x - t.width / 2.0 + o.x,
                 p.y - t.height / 2.0 + o.y,
                 t.width,
@@ -2286,6 +2384,7 @@ fn dagre_place(
         root: Some(root),
         grid: None,
         routed: None,
+        hd,
     })
 }
 
@@ -2367,6 +2466,7 @@ fn geometry_place(
         root: None,
         grid: None,
         routed: None,
+        hd: None,
     }
 }
 
@@ -2508,6 +2608,28 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
         .notes
         .iter()
         .map(|n| text_label(&n.text, FontStyle::Regular))
+        .collect();
+    // The hand-drawn look sizes a note by its rough outline (`getBBox`).
+    let hd_notes: Vec<Option<(f64, f64, f64, f64)>> = note_labels
+        .iter()
+        .map(|l| {
+            let (w, h) = (
+                l.width + 2.0 * NOTE_PADDING,
+                l.height.max(LINE_HEIGHT) + 2.0 * NOTE_PADDING,
+            );
+            (look == "handDrawn")
+                .then(|| {
+                    rough::rectangle(
+                        -w / 2.0,
+                        -h / 2.0,
+                        w,
+                        h,
+                        &rough_options(true, &ctx.note_border, ctx.seed),
+                    )
+                    .bbox()
+                })
+                .flatten()
+        })
         .collect();
     let iface_labels: Vec<Label> = d
         .interfaces
@@ -2702,7 +2824,7 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
                 }),
             });
         }
-        for (n, g) in d.notes.iter().zip(&gnodes[nc..]) {
+        for ((n, g), hd) in d.notes.iter().zip(&gnodes[nc..]).zip(&hd_notes) {
             nodes.push(ElkNode {
                 id: n.id.clone(),
                 parent: ns_id(ns_index(&n.parent)),
@@ -2710,9 +2832,9 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
                 label: None,
                 shape: "note",
                 padding: Some(class_padding.unwrap_or(6.0)),
-                w: g.w,
-                h: g.h,
-                shift: (0.0, 0.0),
+                w: hd.map_or(g.w, |b| b.2),
+                h: hd.map_or(g.h, |b| b.3),
+                shift: hd.map_or((0.0, 0.0), |b| (b.0 + b.2 / 2.0, b.1 + b.3 / 2.0)),
             });
         }
         for (i, g) in d.interfaces.iter().zip(&gnodes[nc + nn..]) {
@@ -2780,21 +2902,24 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
         let (a, b, c, e) = (f32r(x0), f32r(y0), f32r(x1), f32r(y1));
         (x0, y0, x1, y1) = (a, b, a + f32r(c - a), b + f32r(e - b));
     }
-    let (vx, vy) = (x0 - VIEW_PADDING, y0 - VIEW_PADDING);
-    let (vw, vh) = (x1 - x0 + 2.0 * VIEW_PADDING, y1 - y0 + 2.0 * VIEW_PADDING);
+    let header = |x0: f64, y0: f64, x1: f64, y1: f64| {
+        let (vx, vy) = (x0 - VIEW_PADDING, y0 - VIEW_PADDING);
+        let (vw, vh) = (x1 - x0 + 2.0 * VIEW_PADDING, y1 - y0 + 2.0 * VIEW_PADDING);
+        format!(
+            r#"<svg id="{id}" width="100%" xmlns="http://www.w3.org/2000/svg" class="classDiagram" style="max-width: {}px;" viewBox="{} {} {} {}" role="graphics-document document" aria-roledescription="classDiagram""#,
+            js(vw),
+            js(vx),
+            js(vy),
+            js(vw),
+            js(vh)
+        )
+    };
 
     let mut out = String::with_capacity(16 * 1024);
     let acc_title = d.acc_title.as_deref().filter(|t| !t.is_empty());
     let acc_descr = d.acc_descr.as_deref().filter(|t| !t.is_empty());
-    let _ = write!(
-        out,
-        r#"<svg id="{id}" width="100%" xmlns="http://www.w3.org/2000/svg" class="classDiagram" style="max-width: {}px;" viewBox="{} {} {} {}" role="graphics-document document" aria-roledescription="classDiagram""#,
-        js(vw),
-        js(vx),
-        js(vy),
-        js(vw),
-        js(vh)
-    );
+    out.push_str(&header(x0, y0, x1, y1));
+    let header_len = out.len();
     if acc_descr.is_some() {
         let _ = write!(out, r#" aria-describedby="chart-desc-{id}""#);
     }
@@ -2828,6 +2953,8 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
     // Namespaces, outer ones first.
     // Each part's SVG; emitted flat or as dagre's root tree.
     let mut cluster_svg = vec![String::new(); d.namespaces.len()];
+    // The hand-drawn look: the union of the rough frames' boxes.
+    let mut hd_clusters: Option<rough::RectF> = None;
     for (s, r) in &placed.clusters {
         let s = *s;
         let out = &mut cluster_svg[s];
@@ -2841,18 +2968,30 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
             esc(&layout_ids[s]),
             esc(look),
             if look == "handDrawn" {
-                // rough.js: a hachure fill in the background color, then the
-                // outline.
-                let (x1, y1) = (r.x + r.w, r.y + r.h);
-                format!(
-                    r#"<g><path d="M{x0} {y1} L{x1} {y0}" stroke="{}" stroke-width="3" fill="none" stroke-dasharray="0 0" style=""></path><path d="M{x0} {y0} L{x1} {y0} L{x1} {y1} L{x0} {y1} Z" stroke="{}" stroke-width="1.3" fill="none" stroke-dasharray="0 0" style=""></path></g>"#,
-                    esc(&theme.s("clusterBkg")),
-                    esc(&theme.s("clusterBorder")),
-                    x0 = js(r.x),
-                    y0 = js(r.y),
-                    x1 = js(x1),
-                    y1 = js(y1),
-                )
+                // `rc.path(createRoundedRectPathD(…))` with roughness 0.7: a
+                // hachure fill in the background color, then the outline.
+                let mut o = rough::Options::mermaid_node(1.3, ctx.seed);
+                o.fill_weight = 3.0;
+                let shape = rough::path(&square_rect_path(r.x, r.y, r.w, r.h), &o);
+                if let Some(b) = shape.bbox() {
+                    let b = rough::RectF::from_f64(b);
+                    hd_clusters = Some(hd_clusters.map_or(b, |c| c.union(b)));
+                }
+                let mut g = String::from("<g>");
+                for set in &shape.sets {
+                    let (stroke, width) = match set.kind {
+                        rough::SetKind::FillSketch => (theme.s("clusterBkg"), "3"),
+                        _ => (theme.s("clusterBorder"), "1.3"),
+                    };
+                    let _ = write!(
+                        g,
+                        r#"<path d="{}" stroke="{}" stroke-width="{width}" fill="none" stroke-dasharray="0 0" style=""></path>"#,
+                        set.to_path(),
+                        esc(&stroke),
+                    );
+                }
+                g.push_str("</g>");
+                g
             } else {
                 format!(
                     r#"<rect style="" x="{}" y="{}" width="{}" height="{}"></rect>"#,
@@ -2984,6 +3123,46 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
                 path.2 = rewrite_dasharray_style(&path.2, path_length(&rw.d), s, e);
             }
             path.1 = rw.d;
+        }
+    }
+    // The hand-drawn look: `rc.path(linePath, { roughness: 0.3 })`, whose
+    // outline `getBBox` adds to the drawing's box.
+    if ctx.look == "handDrawn" {
+        let mut o = rough::Options::default();
+        o.roughness = 0.3;
+        o.seed = ctx.seed;
+        let mut edges: Option<rough::RectF> = None;
+        for path in &mut paths {
+            let shape = rough::path(&path.1, &o);
+            if let Some(b) = shape.bbox() {
+                let r = rough::RectF::from_f64(b);
+                edges = Some(edges.map_or(r, |e| e.union(r)));
+            }
+            path.1 = shape.sets.first().map(|s| s.to_path()).unwrap_or_default();
+        }
+        // `getBBox` of the root group: its groups' boxes (clusters, link
+        // paths, labels, nodes) united one by one.
+        let hd = placed.hd.as_ref().filter(|_| title.is_none());
+        let root = match hd {
+            Some(hd) => {
+                let other = hd.other.map(|(a, b, c, e)| {
+                    rough::RectF::from_bounds(a as f32, b as f32, c as f32, e as f32)
+                });
+                [hd_clusters, edges, other, hd.nodes]
+                    .into_iter()
+                    .flatten()
+                    .reduce(rough::RectF::union)
+            }
+            None => edges.map(|e| {
+                let (bx, by, bw, bh) = e.to_f64();
+                let (x0, y0) = (x0.min(bx), y0.min(by));
+                let (x1, y1) = (f32r(x1).max(f32r(bx + bw)), f32r(y1).max(f32r(by + bh)));
+                rough::RectF::from_f64((x0, y0, f32r(x1 - x0), f32r(y1 - y0)))
+            }),
+        };
+        if let Some(r) = root {
+            let (x, y, w, h) = r.to_f64();
+            out.replace_range(..header_len, &header(x, y, x + w, y + h));
         }
     }
     let mut path_svg = vec![String::new(); links.len()];
@@ -3162,7 +3341,8 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
     let note_label_style = "text-align:left !important;white-space:nowrap !important";
     let hand_drawn = look == "handDrawn";
     for (k, (n, l)) in d.notes.iter().zip(&note_labels).enumerate() {
-        let (c, rw, rh) = placed.nodes[nc + k];
+        let c = placed.nodes[nc + k].0;
+        let (rw, rh) = (gnodes[nc + k].w, gnodes[nc + k].h);
         let out = &mut node_svg[nc + k];
         let _ = write!(
             out,
