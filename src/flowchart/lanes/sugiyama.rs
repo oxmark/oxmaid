@@ -1515,8 +1515,180 @@ pub(super) fn layout(layout: &mut Layout) {
     };
     let gd = make_proper_layering(&mut layering, &acyclic);
     let top = TopLane::new(&gd, &model);
-    let lane_order = top_lane_order(layout, &model);
+    let source_order = top_lane_order(layout, &model);
+    let lane_order = if layout.automatic_lane_ordering {
+        lane_ordering::optimize_top_lane_order(layout, &g0, &model, source_order)
+    } else {
+        source_order
+    };
     let ordered = order_layers(&layering.layers, &gd, &top, &lane_order);
     let (x, y) = assign_coordinates(&ordered, &gd, layout, &model, &lane_order);
     write_back(layout, &ordered, &x, &y, &g);
+}
+
+/// `laneOrdering.ts`: `optimizeTopLaneOrder`, the lane order that keeps
+/// linked lanes close, from a greedy pass over the source order and over
+/// seeded shuffles of it.
+mod lane_ordering {
+    use super::{Graph, LaneModel, Layout};
+    use std::collections::HashMap;
+
+    const RESTARTS: u32 = 8;
+
+    fn hash_string(input: &str) -> u32 {
+        let mut hash: u32 = 2_166_136_261;
+        for unit in input.encode_utf16() {
+            hash ^= u32::from(unit);
+            hash = hash.wrapping_mul(16_777_619);
+        }
+        hash
+    }
+
+    fn mulberry32(seed: u32) -> impl FnMut() -> f64 {
+        let mut state = seed;
+        move || {
+            state = state.wrapping_add(0x6d2b_79f5);
+            let mut t = state;
+            t = (t ^ (t >> 15)).wrapping_mul(t | 1);
+            t ^= t.wrapping_add((t ^ (t >> 7)).wrapping_mul(t | 61));
+            f64::from(t ^ (t >> 14)) / 4_294_967_296.0
+        }
+    }
+
+    fn shuffle(order: &[String], seed: u32) -> Vec<String> {
+        let mut out = order.to_vec();
+        let mut random = mulberry32(seed);
+        for i in (1..out.len()).rev() {
+            let j = (random() * (i + 1) as f64).floor() as usize;
+            out.swap(i, j);
+        }
+        out
+    }
+
+    struct Weighted {
+        a: String,
+        b: String,
+        weight: u32,
+    }
+
+    fn cost(order: &[String], weights: &[Weighted]) -> u64 {
+        let position: HashMap<&str, usize> = order
+            .iter()
+            .enumerate()
+            .map(|(i, l)| (l.as_str(), i))
+            .collect();
+        weights
+            .iter()
+            .filter_map(|w| {
+                let (a, b) = (position.get(w.a.as_str())?, position.get(w.b.as_str())?);
+                Some(u64::from(w.weight) * a.abs_diff(*b) as u64)
+            })
+            .sum()
+    }
+
+    fn source_distance(order: &[String], source: &HashMap<&str, usize>) -> usize {
+        order
+            .iter()
+            .enumerate()
+            .map(|(i, l)| i.abs_diff(source.get(l.as_str()).copied().unwrap_or(i)))
+            .sum()
+    }
+
+    fn greedy(start: Vec<String>, weights: &[Weighted]) -> (Vec<String>, u64) {
+        let mut order = start;
+        let mut c = cost(&order, weights);
+        let mut changed = true;
+        let mut sweeps = 0;
+        let max_sweeps = order.len().max(1);
+        while changed && sweeps < max_sweeps {
+            changed = false;
+            sweeps += 1;
+            for i in 0..order.len().saturating_sub(1) {
+                order.swap(i, i + 1);
+                let next = cost(&order, weights);
+                if next < c {
+                    c = next;
+                    changed = true;
+                } else {
+                    order.swap(i, i + 1);
+                }
+            }
+        }
+        (order, c)
+    }
+
+    pub(in super::super) fn optimize_top_lane_order(
+        layout: &Layout,
+        g: &Graph,
+        model: &LaneModel,
+        source_order: Vec<String>,
+    ) -> Vec<String> {
+        if source_order.len() < 2 {
+            return source_order;
+        }
+        let source: HashMap<&str, usize> = source_order
+            .iter()
+            .enumerate()
+            .map(|(i, l)| (l.as_str(), i))
+            .collect();
+        let top_lane = |id: &str| {
+            if g.nodes.iter().any(|n| n == id) {
+                model.lane_id_of(id)
+            } else {
+                None
+            }
+        };
+        // `buildWeightedLaneEdges`, in the order pairs first appear.
+        let mut weights: Vec<Weighted> = Vec::new();
+        for e in &layout.edges {
+            if e.is_layout_only || e.start.is_empty() || e.end.is_empty() {
+                continue;
+            }
+            if !g.by_id.contains_key(&e.start) || !g.by_id.contains_key(&e.end) {
+                continue;
+            }
+            let (Some(la), Some(lb)) = (top_lane(&e.start), top_lane(&e.end)) else {
+                continue;
+            };
+            if la == lb {
+                continue;
+            }
+            let (Some(&ia), Some(&ib)) = (source.get(la.as_str()), source.get(lb.as_str())) else {
+                continue;
+            };
+            let (a, b) = if ia <= ib { (la, lb) } else { (lb, la) };
+            match weights.iter_mut().find(|w| w.a == a && w.b == b) {
+                Some(w) => w.weight += 1,
+                None => weights.push(Weighted { a, b, weight: 1 }),
+            }
+        }
+        if weights.is_empty() {
+            return source_order;
+        }
+        let (order, c) = greedy(source_order.clone(), &weights);
+        let mut best = (source_distance(&order, &source), order, c);
+        // `seedForRestart`'s signature: the pairs sorted with `localeCompare`.
+        let mut sorted: Vec<&Weighted> = weights.iter().collect();
+        super::super::js_sort(&mut sorted, |x, y| {
+            if x.a == y.a {
+                super::super::locale_cmp(&x.b, &y.b)
+            } else {
+                super::super::locale_cmp(&x.a, &y.a)
+            }
+        });
+        let signature: Vec<String> = sorted
+            .iter()
+            .map(|w| format!("{}:{}:{}", w.a, w.b, w.weight))
+            .collect();
+        let prefix = format!("{}#{}#", source_order.join("|"), signature.join("|"));
+        for i in 0..RESTARTS {
+            let seed = hash_string(&format!("{prefix}{i}"));
+            let (order, c) = greedy(shuffle(&source_order, seed), &weights);
+            let d = source_distance(&order, &source);
+            if c < best.2 || (c == best.2 && d < best.0) {
+                best = (d, order, c);
+            }
+        }
+        best.1
+    }
 }
