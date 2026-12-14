@@ -7,7 +7,7 @@ use crate::config::Value;
 use crate::doc;
 use crate::dom::{js_num, normalize_color, Dom};
 use crate::styles::{fill_with, stylesheet, user_styles, StyleOptions};
-use crate::text::{arial_bbox_width, arial_width, FontStyle};
+use crate::text::{arial_bbox_metrics, arial_bbox_width, arial_width, FontStyle};
 use crate::theme::{Theme, V};
 use crate::RenderOptions;
 use std::collections::HashMap;
@@ -710,10 +710,10 @@ pub fn render(chart: &Treemap, options: &RenderOptions) -> String {
             style.set("display", "none");
         } else {
             label_shown[k] = true;
-            let w = arial_bbox_width(text, size);
             let cx = n.x0 + node_width / 2.0;
             let cy = n.y0 + title_height + node_height / 2.0;
-            include(cx - w / 2.0, cy, cx + w / 2.0, cy);
+            let (x0, x1) = middle_extent(text, size, cx);
+            include(x0, cy, x1, cy);
         }
     }
     for (k, style) in label_styles.iter().enumerate() {
@@ -786,10 +786,10 @@ pub fn render(chart: &Treemap, options: &RenderOptions) -> String {
             {
                 style.set("display", "none");
             } else if !texts[k].is_empty() && label_shown[k] {
-                let w = arial_bbox_width(&texts[k], actual);
                 let cx = n.x0 + node_width / 2.0;
                 let y = n.y0 + title_height + top;
-                include(cx - w / 2.0, y, cx + w / 2.0, y);
+                let (x0, x1) = middle_extent(&texts[k], actual, cx);
+                include(x0, y, x1, y);
             }
         }
         for (k, style) in value_styles.iter().enumerate() {
@@ -864,6 +864,17 @@ pub fn render(chart: &Treemap, options: &RenderOptions) -> String {
         chart.acc_description.as_deref(),
         css,
     )
+}
+
+/// The horizontal extent of a `text-anchor: middle` line centred on `cx`:
+/// the chunk starts half its advance to the left, and the box spans the
+/// glyphs' ink from there.
+fn middle_extent(text: &str, size: f64, cx: f64) -> (f64, f64) {
+    let (left, right, advance) = arial_bbox_metrics(text, size);
+    // The chunk's origin is in layout units.
+    let x = cx - advance / 2.0 + left;
+    let x = (x * 64.0).round() / 64.0;
+    (x, x + (right - left))
 }
 
 /// `cssImportantStyles` as the CSS object model serializes the rule's block.
