@@ -144,7 +144,7 @@ impl Label {
             for (run, style) in line {
                 let attrs = match style {
                     FontStyle::Regular => "",
-                    FontStyle::Bold => r#" font-weight="bold""#,
+                    FontStyle::Bold | FontStyle::BoldItalic => r#" font-weight="bold""#,
                     FontStyle::Italic => r#" font-style="italic""#,
                 };
                 if attrs.is_empty() {

@@ -62,6 +62,8 @@ pub enum FontStyle {
     Regular,
     Bold,
     Italic,
+    /// Bold and italic (`<em><strong>` in an HTML label).
+    BoldItalic,
 }
 
 /// Width of a line set in Arial, as Chromium lays it out (the fallback for
@@ -73,14 +75,19 @@ pub fn arial_width(line: &str, font_size: f64, style: FontStyle) -> f64 {
         FontStyle::Regular => (&m::REGULAR_ADVANCE, &m::REGULAR_KERN),
         FontStyle::Bold => (&m::BOLD_ADVANCE, &m::BOLD_KERN),
         FontStyle::Italic => (&m::ITALIC_ADVANCE, &m::ITALIC_KERN),
+        FontStyle::BoldItalic => (
+            &crate::font_metrics_extra::BOLD_ITALIC_ADVANCE,
+            &crate::font_metrics_extra::BOLD_ITALIC_KERN,
+        ),
     };
     let mut units = 0.0;
     let mut prev: Option<char> = None;
+    let mut fallback = Fallback::default();
     for c in line.chars() {
         let code = c as u32;
         units += match code.checked_sub(m::FIRST).and_then(|i| adv.get(i as usize)) {
             Some(&a) => f64::from(a),
-            None => fallback_advance(code, style),
+            None => fallback.glyph(code, Face::Sans(style)).0,
         };
         if let Some(p) = prev {
             if let (Ok(a), Ok(b)) = (u8::try_from(p as u32), u8::try_from(code)) {
@@ -94,10 +101,11 @@ pub fn arial_width(line: &str, font_size: f64, style: FontStyle) -> f64 {
     units / 2048.0 * font_size
 }
 
-/// Advance, in 2048 em units, of a character beyond the Arial table: from the
-/// fallback fonts Chromium picks, else an estimate (about one em for wide
-/// scripts, an average glyph for others).
-fn fallback_advance(code: u32, style: FontStyle) -> f64 {
+/// Advance, in 2048 em units, of a character beyond the Arial tables, as
+/// measured in Chromium with `measureText` at 2048px, one character at a
+/// time: from the fallback fonts Chromium picks, else an estimate (about one
+/// em for wide scripts, an average glyph for others).
+fn measured_advance(code: u32, style: FontStyle) -> f64 {
     use crate::font_metrics_fallback as f;
     let find = |table: &[(u32, u32, f32)]| {
         table
@@ -115,12 +123,101 @@ fn fallback_advance(code: u32, style: FontStyle) -> f64 {
     };
     let styled = match style {
         FontStyle::Regular => None,
-        FontStyle::Bold => find(&f::FALLBACK_BOLD),
+        FontStyle::Bold | FontStyle::BoldItalic => find(&f::FALLBACK_BOLD),
         FontStyle::Italic => find(&f::FALLBACK_ITALIC),
     };
     styled
         .or_else(|| find(&f::FALLBACK_REGULAR))
         .unwrap_or(if code >= 0x2E80 { 2048.0 } else { 1139.0 })
+}
+
+/// Noto Color Emoji, which Chromium draws emoji with: bitmaps of a 109 px em
+/// that advance 136 px and span 101 px up and 27 px down from the baseline.
+/// Its advance tells emoji apart in the measured tables.
+const EMOJI_ADVANCE: f32 = 2048.0 * 136.0 / 109.0;
+const EMOJI_INK: [f64; 4] = [
+    0.0,
+    EMOJI_ADVANCE as f64,
+    -2048.0 * 27.0 / 109.0,
+    2048.0 * 101.0 / 109.0,
+];
+
+/// The face a character beyond the main tables is looked up in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Face {
+    /// Liberation Sans (Arial) in a style.
+    Sans(FontStyle),
+    /// Liberation Serif (Times New Roman).
+    Serif,
+}
+
+/// The Liberation glyph of `code` past U+024F, from the generated tables:
+/// (advance, xMin, xMax, yMin, yMax).
+fn liberation_glyph(code: u32, face: Face) -> Option<(u16, i16, i16, i16, i16)> {
+    use crate::font_metrics_extra as x;
+    let code = u16::try_from(code).ok()?;
+    let i = x::EXTRA_CHARS.binary_search(&code).ok()?;
+    Some(match face {
+        Face::Sans(FontStyle::Regular) => x::SANS_REGULAR[i],
+        Face::Sans(FontStyle::Bold) => x::SANS_BOLD[i],
+        Face::Sans(FontStyle::Italic) => x::SANS_ITALIC[i],
+        Face::Sans(FontStyle::BoldItalic) => x::SANS_BOLD_ITALIC[i],
+        Face::Serif => x::SERIF_REGULAR[i],
+    })
+}
+
+/// Chromium's font fallback along one text node. Characters the font lacks
+/// are drawn with a fallback font picked for the first of them, which then
+/// draws all the others it has: after a character set in Unifont, the wide
+/// scripts that follow are set in Unifont too (one em each).
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct Fallback {
+    unifont: bool,
+}
+
+impl Fallback {
+    /// Advance and ink extents (xMin, xMax, yMin, yMax), in 2048 em units,
+    /// of the node's next character when it is beyond the main tables: the
+    /// Liberation face's own glyph when it has one, else the fallback
+    /// font's (emoji from Noto Color Emoji; other glyphs taken to fill their
+    /// advance). Zero-width characters have no ink.
+    pub(crate) fn glyph(&mut self, code: u32, face: Face) -> (f64, [f64; 4]) {
+        if (0x200B..=0x200D).contains(&code) || code == 0xFEFF {
+            return (0.0, [0.0; 4]);
+        }
+        if let Some((a, x0, x1, y0, y1)) = liberation_glyph(code, face) {
+            return (f64::from(a), [x0, x1, y0, y1].map(f64::from));
+        }
+        let style = match face {
+            Face::Sans(style) => style,
+            Face::Serif => FontStyle::Regular,
+        };
+        let advance = measured_advance(code, style);
+        if advance == f64::from(EMOJI_ADVANCE) {
+            // Emoji are shaped apart, with the emoji font.
+            return (advance, EMOJI_INK);
+        }
+        if self.unifont && (0x2E80..=0xFAFF).contains(&code) {
+            return (2048.0, [0.0, 2048.0, 0.0, 0.0]);
+        }
+        self.unifont |= in_ranges(&crate::font_metrics_extra::UNIFONT_CHARS, code);
+        (advance, [0.0, advance, 0.0, 0.0])
+    }
+}
+
+/// Whether `code` is in one of the sorted inclusive `ranges`.
+fn in_ranges(ranges: &[(u32, u32)], code: u32) -> bool {
+    ranges
+        .binary_search_by(|&(a, z)| {
+            if z < code {
+                std::cmp::Ordering::Less
+            } else if a > code {
+                std::cmp::Ordering::Greater
+            } else {
+                std::cmp::Ordering::Equal
+            }
+        })
+        .is_ok()
 }
 
 /// Rounds a length up to Chromium's layout unit (1/64 px), as
@@ -149,6 +246,7 @@ pub fn svg_text_width(line: &str, font_size: f64, font: SvgFont) -> f64 {
             let px = font_size / 2048.0;
             let (mut units, mut left, mut right) = (0.0_f64, 0.0_f64, 0.0_f64);
             let mut prev: Option<char> = None;
+            let mut fallback = Fallback::default();
             // SVG text drops leading and trailing white space and collapses
             // the rest.
             for c in collapse_white_space(line).chars() {
@@ -161,19 +259,18 @@ pub fn svg_text_width(line: &str, font_size: f64, font: SvgFont) -> f64 {
                     }
                 }
                 let (advance, x0, x1) = match times_glyph(c) {
-                    Some(g) => (f64::from(g.0), g.1, g.2),
-                    None if (0x200B..=0x200D).contains(&code) || code == 0xFEFF => (0.0, 0, 0),
-                    // Wide scripts and emoji come from the same fallback
-                    // fonts as with Arial.
-                    None if code >= 0x2E80 => (fallback_advance(code, FontStyle::Regular), 0, 0),
-                    None => (1024.0, 0, 0),
+                    Some(g) => (f64::from(g.0), f64::from(g.1), f64::from(g.2)),
+                    None => {
+                        let (a, [x0, x1, ..]) = fallback.glyph(code, Face::Serif);
+                        (a, x0, x1)
+                    }
                 };
                 // The ink of each glyph, rounded out to whole pixels, widens
                 // the box past the advances.
                 if x0 != x1 {
                     let o = units * px;
-                    left = left.min(o + (f64::from(x0) * px).floor());
-                    right = right.max(o + (f64::from(x1) * px).ceil());
+                    left = left.min(o + (x0 * px).floor());
+                    right = right.max(o + (x1 * px).ceil());
                 }
                 units += advance;
                 prev = Some(c);
@@ -258,6 +355,7 @@ pub(crate) fn svg_text_extent(line: &str, font_size: f64, font: SvgFont) -> (f64
     let s = font_size / 2048.0;
     let mut top = -(asc * s).round();
     let mut bottom = (desc * s).round();
+    let mut fallback = Fallback::default();
     for c in line.chars() {
         let extent = match font {
             SvgFont::Times => times_glyph(c).map(|g| (g.3, g.4)),
@@ -266,11 +364,20 @@ pub(crate) fn svg_text_extent(line: &str, font_size: f64, font: SvgFont) -> (f64
                 .and_then(|i| ext.get(i as usize))
                 .copied(),
         };
-        if let Some((y_min, y_max)) = extent {
-            if y_min != 0 || y_max != 0 {
-                top = top.min((-f64::from(y_max) * s).floor());
-                bottom = bottom.max((-f64::from(y_min) * s).ceil());
+        let (y_min, y_max) = match extent {
+            Some((y0, y1)) => (f64::from(y0), f64::from(y1)),
+            None => {
+                let face = match font {
+                    SvgFont::Times => Face::Serif,
+                    SvgFont::Arial => Face::Sans(FontStyle::Regular),
+                };
+                let (_, [_, _, y0, y1]) = fallback.glyph(c as u32, face);
+                (y0, y1)
             }
+        };
+        if y_min != 0.0 || y_max != 0.0 {
+            top = top.min((-y_max * s).floor());
+            bottom = bottom.max((-y_min * s).ceil());
         }
     }
     (top, bottom)
@@ -386,6 +493,7 @@ pub(crate) fn arial_bbox_metrics(line: &str, font_size: f64) -> (f64, f64, f64) 
     let px = font_size / 2048.0;
     let (mut units, mut left, mut right) = (0.0_f64, 0.0_f64, 0.0_f64);
     let mut prev: Option<char> = None;
+    let mut fallback = Fallback::default();
     for c in collapse_white_space(line).chars() {
         let code = c as u32;
         if let Some(p) = prev {
@@ -397,16 +505,24 @@ pub(crate) fn arial_bbox_metrics(line: &str, font_size: f64) -> (f64, f64, f64) 
         }
         let i = code.checked_sub(m::FIRST).map(|i| i as usize);
         let (advance, (x0, x1)) = match i.filter(|&i| i < m::REGULAR_ADVANCE.len()) {
-            Some(i) => (f64::from(m::REGULAR_ADVANCE[i]), s::ARIAL_HEXTENT[i]),
-            None if (0x200B..=0x200D).contains(&code) || code == 0xFEFF => (0.0, (0, 0)),
+            Some(i) => {
+                let (x0, x1) = s::ARIAL_HEXTENT[i];
+                (
+                    f64::from(m::REGULAR_ADVANCE[i]),
+                    (f64::from(x0), f64::from(x1)),
+                )
+            }
             // The `fi` and `fl` ligatures (Mermaid's entity markers use `ﬂ`).
-            None if code == 0xFB01 || code == 0xFB02 => (1024.0, (0, 0)),
-            None => (fallback_advance(code, FontStyle::Regular), (0, 0)),
+            None if code == 0xFB01 || code == 0xFB02 => (1024.0, (0.0, 0.0)),
+            None => {
+                let (a, [x0, x1, ..]) = fallback.glyph(code, Face::Sans(FontStyle::Regular));
+                (a, (x0, x1))
+            }
         };
         if x0 != x1 {
             let o = units * px;
-            left = left.min(o + (f64::from(x0) * px).floor());
-            right = right.max(o + (f64::from(x1) * px).ceil());
+            left = left.min(o + (x0 * px).floor());
+            right = right.max(o + (x1 * px).ceil());
         }
         units += advance;
         prev = Some(c);
@@ -444,8 +560,33 @@ mod fallback_tests {
             ("ζ", FontStyle::Italic, 6.5),
             ("ぼ", FontStyle::Regular, 14.328125),
             ("➕", FontStyle::Regular, 17.46875),
+            ("testẽζ➕Ø😀㌕ぼ", FontStyle::BoldItalic, 113.40625),
         ] {
             assert_eq!(layout_units(arial_width(s, 14.0, style)), w, "{s}");
         }
+    }
+}
+
+#[cfg(test)]
+mod extra_glyph_tests {
+    use super::{arial_bbox_width, svg_text_height, svg_text_width, SvgFont};
+
+    #[test]
+    fn glyphs_past_latin_match_chromium() {
+        // getBBox() at 16px: Liberation glyphs, Noto Color Emoji, and ぼ
+        // set in Unifont after ㌕.
+        let s = "_**testẽζ➕Ø😀㌕ぼ**_";
+        for (w, font) in [
+            (169.426_605_224_609_38, SvgFont::Times),
+            (170.918_792_724_609_38, SvgFont::Arial),
+        ] {
+            let got = match font {
+                SvgFont::Times => svg_text_width(s, 16.0, font),
+                SvgFont::Arial => arial_bbox_width(s, 16.0),
+            };
+            assert!((got - w).abs() < 1e-4, "{font:?}: {got}");
+            assert_eq!(svg_text_height(s, 16.0, font), 19.0, "{font:?}");
+        }
+        assert_eq!(svg_text_width("ぼ", 16.0, SvgFont::Times), 17.0);
     }
 }
