@@ -28,6 +28,8 @@ struct AxisConfig {
     show_axis_line: bool,
     axis_line_width: f64,
     label_rotation: f64,
+    /// The chart's screen scale (see [`Config::screen_scale`]).
+    screen_scale: f64,
 }
 
 /// `XYChartConfig`, with Mermaid's defaults.
@@ -46,7 +48,14 @@ struct Config {
     y_axis: AxisConfig,
     horizontal: bool,
     plot_reserved_space_percent: f64,
+    /// The scale of the chart on the oracle page: the SVG is `width: 100%`
+    /// with a `max-width` of its width, in a 1264px wide container, and
+    /// Mermaid divides the texts' screen boxes by it.
+    screen_scale: f64,
 }
+
+/// The oracle page's content width: a 1280px viewport with 8px body margins.
+const CONTAINER_WIDTH: f64 = 1264.0;
 
 impl Config {
     fn new(chart: &XYChart) -> Self {
@@ -54,6 +63,12 @@ impl Config {
         let get = |key: &str| raw.and_then(|r| r.path(&format!("xyChart.{key}")));
         let num = |key: &str, d: f64| get(key).and_then(Value::as_f64).unwrap_or(d);
         let flag = |key: &str, d: bool| get(key).and_then(Value::as_bool).unwrap_or(d);
+        let width = num("width", 700.0);
+        let screen_scale = if width > CONTAINER_WIDTH {
+            CONTAINER_WIDTH / width
+        } else {
+            1.0
+        };
         let axis = |name: &str| {
             let num = |key: &str, d: f64| num(&format!("{name}.{key}"), d);
             let flag = |key: &str, d: bool| flag(&format!("{name}.{key}"), d);
@@ -70,10 +85,11 @@ impl Config {
                 show_axis_line: flag("showAxisLine", true),
                 axis_line_width: num("axisLineWidth", 2.0),
                 label_rotation: num("labelRotation", 0.0),
+                screen_scale,
             }
         };
         Config {
-            width: num("width", 700.0),
+            width,
             height: num("height", 500.0),
             title_font_size: num("titleFontSize", 20.0),
             title_padding: num("titlePadding", 10.0),
@@ -87,6 +103,7 @@ impl Config {
             y_axis: axis("yAxis"),
             horizontal: chart.orientation == Orientation::Horizontal,
             plot_reserved_space_percent: num("plotReservedSpacePercent", 50.0),
+            screen_scale,
         }
     }
 }
@@ -134,10 +151,11 @@ fn merge(a: V, b: V) -> V {
 /// `TextDimensionCalculatorWithFont.getMaxDimension`: the largest
 /// `getBoundingClientRect` of each text in a `<tspan>`, set in Arial
 /// (Liberation Sans, the fallback of Mermaid's Trebuchet MS) at `size`.
-fn max_dimension<S: AsRef<str>>(texts: &[S], size: f64) -> (f64, f64) {
+fn max_dimension<S: AsRef<str>>(texts: &[S], size: f64, scale: f64) -> (f64, f64) {
     let (mut width, mut height) = (0.0_f64, 0.0_f64);
     for t in texts {
-        let (w, h) = tspan_rect(t.as_ref(), size);
+        let (w, h) = tspan_rect(t.as_ref(), size * scale);
+        let (w, h) = (w / scale, h / scale);
         width = width.max(w);
         height = height.max(h);
     }
@@ -414,7 +432,11 @@ impl<'a> Axis<'a> {
 
     fn label_dimension(&self) -> (f64, f64) {
         let labels: Vec<String> = self.tick_values().iter().map(Tick::to_text).collect();
-        max_dimension(&labels, self.config.label_font_size)
+        max_dimension(
+            &labels,
+            self.config.label_font_size,
+            self.config.screen_scale,
+        )
     }
 
     fn recalculate_outer_padding_to_draw_bar(&mut self) {
@@ -453,7 +475,7 @@ impl<'a> Axis<'a> {
             available -= c.tick_length;
         }
         if c.show_title && !self.title.is_empty() {
-            let (_, h) = max_dimension(&[&self.title], c.title_font_size);
+            let (_, h) = max_dimension(&[&self.title], c.title_font_size, c.screen_scale);
             let required = h + c.title_padding * 2.0;
             self.title_text_height = h;
             if required <= available {
@@ -487,7 +509,7 @@ impl<'a> Axis<'a> {
             available -= c.tick_length;
         }
         if c.show_title && !self.title.is_empty() {
-            let (_, h) = max_dimension(&[&self.title], c.title_font_size);
+            let (_, h) = max_dimension(&[&self.title], c.title_font_size, c.screen_scale);
             let required = h + c.title_padding * 2.0;
             self.title_text_height = h;
             if required <= available {
@@ -971,7 +993,7 @@ fn build(chart: &XYChart, config: &Config, theme: &ThemeConfig) -> Vec<Drawable>
     available_height -= chart_height;
 
     // Title.
-    let (title_w, title_h) = max_dimension(&[&title], config.title_font_size);
+    let (title_w, title_h) = max_dimension(&[&title], config.title_font_size, config.screen_scale);
     let mut title_rect = Rect::default();
     let mut title_width = 0.0;
     let mut show_title = false;
@@ -1006,7 +1028,7 @@ fn build(chart: &XYChart, config: &Config, theme: &ThemeConfig) -> Vec<Drawable>
             .iter()
             .map(|&i| chart.plots[i].title.as_str())
             .collect();
-        let (text_w, _) = max_dimension(&titles, font);
+        let (text_w, _) = max_dimension(&titles, font, config.screen_scale);
         let n = legend_plots.len() as f64;
         let w = config.legend_padding * 2.0 + marker_size + marker_spacing + text_w;
         let h = config.legend_padding * 2.0 + n * font + (n - 1.0) * item_spacing;
