@@ -8,8 +8,10 @@ use crate::theme::Theme;
 use crate::{Error, ErrorKind, RenderOptions, Result};
 
 /// An `info` diagram.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Info;
+#[derive(Debug, Clone, PartialEq)]
+pub struct Info {
+    config: crate::config::DiagramConfig,
+}
 
 /// Parses `info`, its optional `showInfo` command, and metadata statements.
 pub fn parse(src: &str) -> Result<Info> {
@@ -83,7 +85,12 @@ pub fn parse(src: &str) -> Result<Info> {
     if description {
         return Err(syntax(header, 0));
     }
-    Ok(Info)
+    let config = crate::config::DiagramConfig::from_source(
+        source.front_matter.as_deref(),
+        &source.directives,
+        "info",
+    );
+    Ok(Info { config })
 }
 
 fn syntax(line: &source::Line<'_>, offset: usize) -> Error {
@@ -96,9 +103,9 @@ fn syntax(line: &source::Line<'_>, offset: usize) -> Error {
 }
 
 /// Renders the version of Mermaid that Oxmaid targets.
-pub fn render(_: &Info, options: &RenderOptions) -> String {
-    let config = crate::config::DiagramConfig::default();
-    let theme = Theme::resolve(&config, "info");
+pub fn render(info: &Info, options: &RenderOptions) -> String {
+    let config = &info.config;
+    let theme = Theme::resolve(config, "info");
     let id = options.id_prefix.as_str();
     let svg_id = crate::css::id_selector(id);
     let style = StyleOptions {
@@ -107,7 +114,7 @@ pub fn render(_: &Info, options: &RenderOptions) -> String {
         svg_id: &svg_id,
     };
     // Info diagrams register no styles of their own.
-    let css = stylesheet(&style, "", &user_styles(&config));
+    let css = stylesheet(&style, "", &user_styles(config));
     let mut dom = doc::root(id);
     doc::configure_size(&mut dom, "100".into(), "400".into(), true);
     let g = dom.append(Dom::ROOT, "g");
