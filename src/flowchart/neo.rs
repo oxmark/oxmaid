@@ -113,12 +113,13 @@ const INLINE_TAGS: &[&str] = &[
 ];
 
 fn tag_style(stack: &[&str]) -> FontStyle {
-    if stack.iter().any(|&t| t == "b" || t == "strong") {
-        FontStyle::Bold
-    } else if stack.iter().any(|&t| t == "i" || t == "em") {
-        FontStyle::Italic
-    } else {
-        FontStyle::Regular
+    let bold = stack.iter().any(|&t| t == "b" || t == "strong");
+    let italic = stack.iter().any(|&t| t == "i" || t == "em");
+    match (bold, italic) {
+        (true, true) => FontStyle::BoldItalic,
+        (true, false) => FontStyle::Bold,
+        (false, true) => FontStyle::Italic,
+        (false, false) => FontStyle::Regular,
     }
 }
 

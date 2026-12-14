@@ -62,6 +62,8 @@ pub enum FontStyle {
     Regular,
     Bold,
     Italic,
+    /// Bold and italic (`<em><strong>` in an HTML label).
+    BoldItalic,
 }
 
 /// Width of a line set in Arial, as Chromium lays it out (the fallback for
@@ -73,6 +75,10 @@ pub fn arial_width(line: &str, font_size: f64, style: FontStyle) -> f64 {
         FontStyle::Regular => (&m::REGULAR_ADVANCE, &m::REGULAR_KERN),
         FontStyle::Bold => (&m::BOLD_ADVANCE, &m::BOLD_KERN),
         FontStyle::Italic => (&m::ITALIC_ADVANCE, &m::ITALIC_KERN),
+        FontStyle::BoldItalic => (
+            &crate::font_metrics_extra::BOLD_ITALIC_ADVANCE,
+            &crate::font_metrics_extra::BOLD_ITALIC_KERN,
+        ),
     };
     let mut units = 0.0;
     let mut prev: Option<char> = None;
@@ -117,7 +123,7 @@ fn measured_advance(code: u32, style: FontStyle) -> f64 {
     };
     let styled = match style {
         FontStyle::Regular => None,
-        FontStyle::Bold => find(&f::FALLBACK_BOLD),
+        FontStyle::Bold | FontStyle::BoldItalic => find(&f::FALLBACK_BOLD),
         FontStyle::Italic => find(&f::FALLBACK_ITALIC),
     };
     styled
@@ -155,6 +161,7 @@ fn liberation_glyph(code: u32, face: Face) -> Option<(u16, i16, i16, i16, i16)> 
         Face::Sans(FontStyle::Regular) => x::SANS_REGULAR[i],
         Face::Sans(FontStyle::Bold) => x::SANS_BOLD[i],
         Face::Sans(FontStyle::Italic) => x::SANS_ITALIC[i],
+        Face::Sans(FontStyle::BoldItalic) => x::SANS_BOLD_ITALIC[i],
         Face::Serif => x::SERIF_REGULAR[i],
     })
 }
@@ -553,6 +560,7 @@ mod fallback_tests {
             ("ζ", FontStyle::Italic, 6.5),
             ("ぼ", FontStyle::Regular, 14.328125),
             ("➕", FontStyle::Regular, 17.46875),
+            ("testẽζ➕Ø😀㌕ぼ", FontStyle::BoldItalic, 113.40625),
         ] {
             assert_eq!(layout_units(arial_width(s, 14.0, style)), w, "{s}");
         }

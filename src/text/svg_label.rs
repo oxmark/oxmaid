@@ -46,7 +46,7 @@ fn glyph(c: char, style: FontStyle, mono: bool, fallback: &mut Fallback) -> (f64
     let ink = |e: (i16, i16, i16, i16)| [e.0, e.1, e.2, e.3].map(f64::from);
     match i {
         Some(i) => match style {
-            FontStyle::Bold => (
+            FontStyle::Bold | FontStyle::BoldItalic => (
                 f64::from(m::BOLD_ADVANCE[i]),
                 ink(crate::c4::bold_metrics::BOLD_EXTENT[i]),
             ),
@@ -61,7 +61,15 @@ fn glyph(c: char, style: FontStyle, mono: bool, fallback: &mut Fallback) -> (f64
                 (f64::from(m::REGULAR_ADVANCE[i]), ink((x0, x1, y0, y1)))
             }
         },
-        None => fallback.glyph(code, Face::Sans(style)),
+        None => {
+            // SVG text sets `<em><strong>` as bold.
+            let style = if style == FontStyle::BoldItalic {
+                FontStyle::Bold
+            } else {
+                style
+            };
+            fallback.glyph(code, Face::Sans(style))
+        }
     }
 }
 
@@ -71,7 +79,7 @@ fn kern(a: char, b: char, style: FontStyle, mono: bool) -> f64 {
     }
     let table: &[(u8, u8, i16)] = match style {
         FontStyle::Regular => &m::REGULAR_KERN,
-        FontStyle::Bold => &m::BOLD_KERN,
+        FontStyle::Bold | FontStyle::BoldItalic => &m::BOLD_KERN,
         FontStyle::Italic => &m::ITALIC_KERN,
     };
     match (u8::try_from(a as u32), u8::try_from(b as u32)) {
@@ -418,6 +426,12 @@ pub(crate) fn markdown_lines(text: &str) -> Vec<Vec<Word>> {
     for seg in crate::flowchart::neo::parse_markdown(t) {
         match seg {
             crate::flowchart::neo::Seg::Text(t, style) => {
+                // `markdownToLines` gives a word one type: strong wins.
+                let style = if style == FontStyle::BoldItalic {
+                    FontStyle::Bold
+                } else {
+                    style
+                };
                 for (k, part) in t.split('\n').enumerate() {
                     if k > 0 {
                         lines.push(Vec::new());
