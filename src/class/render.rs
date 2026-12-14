@@ -695,6 +695,14 @@ fn rough_options(hand_drawn: bool, stroke: &str, seed: i32) -> rough::Options {
     o
 }
 
+/// `createRoundedRectPathD(x, y, w, h, 0)`.
+fn square_rect_path(x: f64, y: f64, w: f64, h: f64) -> String {
+    let (l, t, r, b) = (js(x), js(y), js(x + w), js(y + h));
+    format!(
+        "M {l} {t} H {r} A 0 0 0 0 1 {r} {t} V {b} A 0 0 0 0 1 {r} {b} H {l} A 0 0 0 0 1 {l} {b} V {t} A 0 0 0 0 1 {l} {t} Z"
+    )
+}
+
 /// The `d` of `rc.line` (a single stroke set).
 fn rough_line(out: &mut String, a: Point, b: Point, options: &rough::Options) {
     let shape = rough::line(a.x, a.y, b.x, b.y, options);
@@ -1912,7 +1920,6 @@ fn elk_place(
             label_y: ny - nh / 2.0,
         };
         take_in(&mut bounds, f.x, f.y, f.w, f.h);
-        hd_other(&mut hd, f.x, f.y, f.w, f.h);
         clusters.push((s, f));
     }
     let mut lines = Vec::with_capacity(links.len());
@@ -2261,7 +2268,6 @@ fn dagre_place(
         };
         let o = cluster_at[s];
         take_in(&mut bounds, f.x + o.x, f.y + o.y, f.w, f.h);
-        hd_other(&mut hd, f.x + o.x, f.y + o.y, f.w, f.h);
         clusters.push((s, f));
     }
     let mut lines = Vec::with_capacity(links.len());
@@ -2925,6 +2931,8 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
     // Namespaces, outer ones first.
     // Each part's SVG; emitted flat or as dagre's root tree.
     let mut cluster_svg = vec![String::new(); d.namespaces.len()];
+    // The hand-drawn look: the union of the rough frames' boxes.
+    let mut hd_clusters: Option<rough::RectF> = None;
     for (s, r) in &placed.clusters {
         let s = *s;
         let out = &mut cluster_svg[s];
@@ -2938,18 +2946,30 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
             esc(&layout_ids[s]),
             esc(look),
             if look == "handDrawn" {
-                // rough.js: a hachure fill in the background color, then the
-                // outline.
-                let (x1, y1) = (r.x + r.w, r.y + r.h);
-                format!(
-                    r#"<g><path d="M{x0} {y1} L{x1} {y0}" stroke="{}" stroke-width="3" fill="none" stroke-dasharray="0 0" style=""></path><path d="M{x0} {y0} L{x1} {y0} L{x1} {y1} L{x0} {y1} Z" stroke="{}" stroke-width="1.3" fill="none" stroke-dasharray="0 0" style=""></path></g>"#,
-                    esc(&theme.s("clusterBkg")),
-                    esc(&theme.s("clusterBorder")),
-                    x0 = js(r.x),
-                    y0 = js(r.y),
-                    x1 = js(x1),
-                    y1 = js(y1),
-                )
+                // `rc.path(createRoundedRectPathD(…))` with roughness 0.7: a
+                // hachure fill in the background color, then the outline.
+                let mut o = rough::Options::mermaid_node(1.3, ctx.seed);
+                o.fill_weight = 3.0;
+                let shape = rough::path(&square_rect_path(r.x, r.y, r.w, r.h), &o);
+                if let Some(b) = shape.bbox() {
+                    let b = rough::RectF::from_f64(b);
+                    hd_clusters = Some(hd_clusters.map_or(b, |c| c.union(b)));
+                }
+                let mut g = String::from("<g>");
+                for set in &shape.sets {
+                    let (stroke, width) = match set.kind {
+                        rough::SetKind::FillSketch => (theme.s("clusterBkg"), "3"),
+                        _ => (theme.s("clusterBorder"), "1.3"),
+                    };
+                    let _ = write!(
+                        g,
+                        r#"<path d="{}" stroke="{}" stroke-width="{width}" fill="none" stroke-dasharray="0 0" style=""></path>"#,
+                        set.to_path(),
+                        esc(&stroke),
+                    );
+                }
+                g.push_str("</g>");
+                g
             } else {
                 format!(
                     r#"<rect style="" x="{}" y="{}" width="{}" height="{}"></rect>"#,
@@ -3106,7 +3126,7 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
                 let other = hd.other.map(|(a, b, c, e)| {
                     rough::RectF::from_bounds(a as f32, b as f32, c as f32, e as f32)
                 });
-                [edges, other, hd.nodes]
+                [hd_clusters, edges, other, hd.nodes]
                     .into_iter()
                     .flatten()
                     .reduce(rough::RectF::union)
