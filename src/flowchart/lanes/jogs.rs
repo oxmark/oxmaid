@@ -115,7 +115,8 @@ fn candidates_at(points: &[Pt], index: usize) -> Vec<Vec<Pt>> {
         .collect()
 }
 
-pub(super) fn shortcut_redundant_orthogonal_jogs(layout: &mut Layout) {
+/// `collectNodeRectEntries`: the real nodes' and the link labels' boxes.
+fn node_rect_entries(layout: &Layout) -> (Vec<Info>, Vec<Info>) {
     let mut real: Vec<Info> = Vec::new();
     let mut labels: Vec<Info> = Vec::new();
     for i in map_order(layout) {
@@ -136,10 +137,45 @@ pub(super) fn shortcut_redundant_orthogonal_jogs(layout: &mut Layout) {
             real.push(info);
         }
     }
-    let index = layout.index();
-    let visible: Vec<usize> = (0..layout.edges.len())
+    (real, labels)
+}
+
+fn visible_edges(layout: &Layout) -> Vec<usize> {
+    (0..layout.edges.len())
         .filter(|&k| !layout.edges[k].is_layout_only)
-        .collect();
+        .collect()
+}
+
+fn endpoint_ids(layout: &Layout, k: usize) -> Vec<&str> {
+    let e = &layout.edges[k];
+    [e.start.as_str(), e.end.as_str()]
+        .into_iter()
+        .filter(|id| !id.is_empty())
+        .collect()
+}
+
+/// The safety checks both passes share: clear of the other nodes and the
+/// labels, on no other link's track, and with no more crossings.
+fn clear_of_obstacles(segs: &[Seg], ids: &[&str], rects: &(Vec<Info>, Vec<Info>)) -> bool {
+    !segs.iter().any(|s| {
+        segment_hits_any_rect(s.a, s.b, &rects.0, ids, -BUFFER)
+            || segment_hits_any_rect(s.a, s.b, &rects.1, &[], -BUFFER)
+    })
+}
+
+fn shares_any_track(segments: &[Vec<Seg>], v: usize, segs: &[Seg]) -> bool {
+    segments.iter().enumerate().any(|(o, other)| {
+        o != v
+            && segs
+                .iter()
+                .any(|c| other.iter().any(|s| shared_length(c, s, 0.5) >= MIN_SHARED))
+    })
+}
+
+pub(super) fn shortcut_redundant_orthogonal_jogs(layout: &mut Layout) {
+    let rects = node_rect_entries(layout);
+    let index = layout.index();
+    let visible = visible_edges(layout);
     let endpoint_rects: Vec<Vec<Bounds>> = visible
         .iter()
         .map(|&k| {
@@ -169,11 +205,7 @@ pub(super) fn shortcut_redundant_orthogonal_jogs(layout: &mut Layout) {
         let mut best_length = f64::INFINITY;
 
         for (v, current) in points.iter().enumerate() {
-            let edge = &layout.edges[visible[v]];
-            let ids: Vec<&str> = [edge.start.as_str(), edge.end.as_str()]
-                .into_iter()
-                .filter(|id| !id.is_empty())
-                .collect();
+            let ids = endpoint_ids(layout, visible[v]);
             let current_bends = count_bends(current, EPS);
             let current_length = path_length(current);
             for at in 0..current.len().saturating_sub(3) {
@@ -187,21 +219,13 @@ pub(super) fn shortcut_redundant_orthogonal_jogs(layout: &mut Layout) {
                     }
                     // `candidateIsSafe`.
                     let segs = orthogonal_segments(&candidate, EPS);
+                    // (Each segment is checked against the nodes, the labels
+                    // and its end nodes' borders before the next.)
                     let unsafe_segment = segs.iter().any(|s| {
-                        segment_hits_any_rect(s.a, s.b, &real, &ids, -BUFFER)
-                            || segment_hits_any_rect(s.a, s.b, &labels, &[], -BUFFER)
+                        !clear_of_obstacles(std::slice::from_ref(s), &ids, &rects)
                             || endpoint_rects[v].iter().any(|r| runs_along_border(s, r))
                     });
-                    if unsafe_segment {
-                        continue;
-                    }
-                    let shares_track = segments.iter().enumerate().any(|(o, other)| {
-                        o != v
-                            && segs.iter().any(|c| {
-                                other.iter().any(|s| shared_length(c, s, 0.5) >= MIN_SHARED)
-                            })
-                    });
-                    if shares_track {
+                    if unsafe_segment || shares_any_track(&segments, v, &segs) {
                         continue;
                     }
                     let crossings = crossing_count(&segments, Some((v, &segs)));
@@ -223,6 +247,121 @@ pub(super) fn shortcut_redundant_orthogonal_jogs(layout: &mut Layout) {
             }
         }
         let Some((k, path)) = best else { return };
+        layout.edges[k].points = Some(path);
+    }
+}
+
+/// The orthogonal segments of a polyline with the index of their first
+/// point (`OrthogonalSegment.index`).
+fn indexed_segments(points: &[Pt]) -> Vec<(usize, Seg)> {
+    (0..points.len().saturating_sub(1))
+        .filter_map(|i| {
+            let (a, b) = (points[i], points[i + 1]);
+            let horizontal = is_horizontal(a, b, EPS);
+            let vertical = is_vertical(a, b, EPS);
+            (horizontal || vertical).then_some((
+                i,
+                Seg {
+                    a,
+                    b,
+                    horizontal,
+                    vertical,
+                },
+            ))
+        })
+        .collect()
+}
+
+/// `liftObstacleHuggingSameSideRails`: the middle rail of a three-segment
+/// link that runs along (or through) another node moves clear of it.
+pub(super) fn lift_obstacle_hugging_same_side_rails(layout: &mut Layout) {
+    const CLEARANCE: f64 = 20.0;
+    let rects = node_rect_entries(layout);
+    let visible = visible_edges(layout);
+    for _ in 0..MAX_ITERATIONS {
+        let points: Vec<Vec<Pt>> = visible
+            .iter()
+            .map(|&k| dedupe(layout.edges[k].points.as_deref().unwrap_or(&[]), EPS))
+            .collect();
+        let segments: Vec<Vec<Seg>> = points.iter().map(|p| orthogonal_segments(p, EPS)).collect();
+        let current_crossings = crossing_count(&segments, None);
+        let mut fix: Option<(usize, Vec<Pt>)> = None;
+        'edges: for (v, current) in points.iter().enumerate() {
+            let segs = indexed_segments(current);
+            if segs.len() != 3
+                || segs[0].1.horizontal == segs[1].1.horizontal
+                || segs[2].1.horizontal == segs[1].1.horizontal
+            {
+                continue;
+            }
+            let (index, rail) = segs[1];
+            let ids = endpoint_ids(layout, visible[v]);
+            let blockers: Vec<&Bounds> = rects
+                .0
+                .iter()
+                .filter(|entry| !ids.contains(&entry.id.as_str()))
+                .map(|entry| &entry.rect)
+                .filter(|r| {
+                    if rail.horizontal {
+                        overlap_length(rail.a.x, rail.b.x, r.left, r.right) >= MIN_SHARED
+                            && rail.a.y >= r.top - BUFFER
+                            && rail.a.y <= r.bottom + BUFFER
+                    } else {
+                        overlap_length(rail.a.y, rail.b.y, r.top, r.bottom) >= MIN_SHARED
+                            && rail.a.x >= r.left - BUFFER
+                            && rail.a.x <= r.right + BUFFER
+                    }
+                })
+                .collect();
+            if blockers.is_empty() {
+                continue;
+            }
+            let coords = if rail.horizontal {
+                [
+                    blockers.iter().map(|r| r.top).fold(f64::INFINITY, f64::min) - CLEARANCE,
+                    blockers
+                        .iter()
+                        .map(|r| r.bottom)
+                        .fold(f64::NEG_INFINITY, f64::max)
+                        + CLEARANCE,
+                ]
+            } else {
+                [
+                    blockers
+                        .iter()
+                        .map(|r| r.left)
+                        .fold(f64::INFINITY, f64::min)
+                        - CLEARANCE,
+                    blockers
+                        .iter()
+                        .map(|r| r.right)
+                        .fold(f64::NEG_INFINITY, f64::max)
+                        + CLEARANCE,
+                ]
+            };
+            for coord in coords {
+                let mut moved = current.clone();
+                if rail.horizontal {
+                    moved[index].y = coord;
+                    moved[index + 1].y = coord;
+                } else {
+                    moved[index].x = coord;
+                    moved[index + 1].x = coord;
+                }
+                let candidate = simplify(&dedupe(&moved, EPS));
+                let segs = orthogonal_segments(&candidate, EPS);
+                if segs.len() + 1 != candidate.len()
+                    || !clear_of_obstacles(&segs, &ids, &rects)
+                    || shares_any_track(&segments, v, &segs)
+                    || crossing_count(&segments, Some((v, &segs))) > current_crossings
+                {
+                    continue;
+                }
+                fix = Some((visible[v], candidate));
+                break 'edges;
+            }
+        }
+        let Some((k, path)) = fix else { return };
         layout.edges[k].points = Some(path);
     }
 }

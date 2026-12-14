@@ -7,7 +7,7 @@ use super::endpoints::{clip_edge_endpoints, prepare_edge_endpoints};
 use super::geometry::{
     dedupe, orthogonal_segments, orthogonalize, overlap_length, simplify, Seg, EPS,
 };
-use super::jogs::shortcut_redundant_orthogonal_jogs;
+use super::jogs::{lift_obstacle_hugging_same_side_rails, shortcut_redundant_orthogonal_jogs};
 use super::labels::anchor_labels;
 use super::siblings::{port_swap_to_l_shape, straighten_collinear_sibling_detours};
 use super::sugiyama::{flow_axis_stretch, js_max, js_min};
@@ -293,7 +293,7 @@ pub(super) fn post_process(layout: &mut Layout, direction: &str) {
     trace(layout, "separateSharedRenderedTerminalLanes");
     // collapseRedundantRectangularDoglegs
     trace(layout, "collapseRedundantRectangularDoglegs");
-    // liftObstacleHuggingSameSideRails
+    lift_obstacle_hugging_same_side_rails(layout);
     trace(layout, "liftObstacleHuggingSameSideRails");
     // swapDestinationTerminalTailsToReduceCrossings
     trace(layout, "swapDestinationTerminalTailsToReduceCrossings");
@@ -325,7 +325,7 @@ fn finalize_rendered_edges(layout: &mut Layout) {
     trace(layout, "anchorLabelsToPolyline");
     prepare_edge_endpoints(layout);
     trace(layout, "prepareEdgeEndpointsForRenderer");
-    // liftObstacleHuggingSameSideRails
+    lift_obstacle_hugging_same_side_rails(layout);
     trace(layout, "liftObstacleHuggingSameSideRails");
     anchor_labels(layout);
     trace(layout, "anchorLabelsToPolyline");
