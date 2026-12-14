@@ -123,10 +123,18 @@ pub(crate) fn outline(kind: NodeShape, label: &Label, shape: &Shape) -> Outline 
         ])),
         // `filledCircle.ts`: `intersect.circle(node, 7, point)`.
         NodeShape::FilledCircle => Outline::Ellipse { rx: 7.0, ry: 7.0 },
-        NodeShape::Circle
-        | NodeShape::DoubleCircle
-        | NodeShape::SmallCircle
-        | NodeShape::FramedCircle => Outline::Ellipse {
+        // `circle.ts` and `doubleCircle.ts` intersect at the radius they
+        // draw, not at the half width `getBBox()` gives.
+        NodeShape::Circle | NodeShape::DoubleCircle => {
+            let inner = (lw * lw + lh * lh).sqrt() / 2.0 + 16.0;
+            let r = if kind == NodeShape::DoubleCircle {
+                inner + 12.0
+            } else {
+                inner
+            };
+            Outline::Ellipse { rx: r, ry: r }
+        }
+        NodeShape::SmallCircle | NodeShape::FramedCircle => Outline::Ellipse {
             rx: w / 2.0,
             ry: w / 2.0,
         },

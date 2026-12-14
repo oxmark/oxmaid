@@ -1410,7 +1410,9 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
                 style_attr(style),
                 js(r)
             );
-            plain(2.0 * r, 2.0 * r, svg)
+            // `getBBox()`: the radius as Chromium reads the attribute.
+            let d = 2.0 * f64::from(crate::svg::css_length(r));
+            plain(d, d, svg)
         }
         NodeShape::DoubleCircle => {
             let inner = (lw * lw + lh * lh).sqrt() / 2.0 + 16.0;
@@ -1421,7 +1423,8 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
                 js(outer),
                 js(inner)
             );
-            plain(2.0 * outer, 2.0 * outer, svg)
+            let d = 2.0 * f64::from(crate::svg::css_length(outer));
+            plain(d, d, svg)
         }
         NodeShape::Ellipse => {
             let (w, h) = (lw + 2.0 * NODE_PADDING, lh + 2.0 * NODE_PADDING);
