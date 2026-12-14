@@ -1211,14 +1211,20 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
             let total = p[4].1 * 2.0;
             let mut d = String::new();
             for (i, (x, y)) in p.iter().enumerate() {
-                let _ = write!(d, "{}{},{} ", if i == 0 { 'M' } else { 'L' }, js(*x), js(*y));
+                let _ = write!(
+                    d,
+                    "{}{},{} ",
+                    if i == 0 { 'M' } else { 'L' },
+                    js(*x),
+                    js(*y)
+                );
             }
             d.push('Z');
             let svg = format!(
                 r#"<path d="{d}" class="basic label-container"{}></path>"#,
                 style_attr(style)
             );
-            let tab = ((lh + NODE_PADDING * 2.0) * 0.16).min(14.0).max(8.0);
+            let tab = ((lh + NODE_PADDING * 2.0) * 0.16).clamp(8.0, 14.0);
             Shape {
                 w: p[3].0 * 2.0,
                 h: f64::from(total as f32),
@@ -1545,7 +1551,10 @@ pub(crate) fn is_icon(n: &Node) -> bool {
 
 /// The size of an icon (`Math.max(assetHeight, assetWidth)`).
 fn icon_size(n: &Node) -> f64 {
-    let (h, w) = (n.asset_height.unwrap_or(48.0), n.asset_width.unwrap_or(48.0));
+    let (h, w) = (
+        n.asset_height.unwrap_or(48.0),
+        n.asset_width.unwrap_or(48.0),
+    );
     if h.is_nan() || w.is_nan() {
         f64::NAN
     } else {
@@ -1659,7 +1668,7 @@ pub(crate) fn icon_outline(n: &Node, label: &Label, shape: &Shape) -> crate::elk
 pub(crate) fn folder_points(lw: f64, lh: f64) -> [(f64, f64); 6] {
     let w = (lw + NODE_PADDING * 2.0).max(90.0);
     let content = lh + NODE_PADDING * 2.0;
-    let tab = (content * 0.16).min(14.0).max(8.0);
+    let tab = (content * 0.16).clamp(8.0, 14.0);
     let total = content + tab;
     let tab_w = (w * 0.38).max(28.0);
     let top = -total / 2.0;
@@ -1853,7 +1862,11 @@ fn outline_intersect(kind: NodeShape, c: Point, w: f64, h: f64, point: Point) ->
         NodeShape::NotchedRect => Some(intersect_polygon(c, w, h, &card_points(w, h), point)),
         NodeShape::Circle | NodeShape::DoubleCircle | NodeShape::Anchor => {
             // intersectEllipse with rx = ry = r.
-            let r = if kind == NodeShape::Anchor { 1.0 } else { w / 2.0 };
+            let r = if kind == NodeShape::Anchor {
+                1.0
+            } else {
+                w / 2.0
+            };
             let px = c.x - point.x;
             let py = c.y - point.y;
             let det = (r * r * py * py + r * r * px * px).sqrt();
@@ -2024,9 +2037,7 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
     let node_styles: Vec<(String, String)> = fc
         .nodes
         .iter()
-        .map(|n| {
-            split_styles(&super::hand_drawn::compiled_styles(fc, n))
-        })
+        .map(|n| split_styles(&super::hand_drawn::compiled_styles(fc, n)))
         .collect();
     let node_html = node_html_labels(fc);
     let html = html_labels(fc);
@@ -3832,11 +3843,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
                 "edgeLabel",
                 &label_style
             )
-            .replacen(
-                "edgeLabel markdown-node-label",
-                "edgeLabel",
-                1
-            )
+            .replacen("edgeLabel markdown-node-label", "edgeLabel", 1)
         );
     }
     let mut node_svg = vec![String::new(); fc.nodes.len()];
@@ -4032,7 +4039,14 @@ pub(crate) fn write_node(
             js(shape.label_dy),
             js(label.width),
             js(label.height),
-            label_div_styled(label, Some(NODE_WRAP), 0.0, "labelBkg", "nodeLabel", label_style)
+            label_div_styled(
+                label,
+                Some(NODE_WRAP),
+                0.0,
+                "labelBkg",
+                "nodeLabel",
+                label_style
+            )
         );
         return;
     }
