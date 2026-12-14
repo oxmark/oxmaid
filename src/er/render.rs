@@ -51,7 +51,23 @@ impl Label {
             return Self::default();
         }
         let mut lines = vec![(String::new(), Vec::new())];
-        for seg in parse_markdown(&text) {
+        let mut segs = parse_markdown(&text);
+        // `***a***` is emphasis around strong text, as CommonMark matches
+        // the closing run's inner delimiters first.
+        let t = text.trim();
+        if segs.len() >= 4 && (t.starts_with("***") || t.starts_with("___")) {
+            let n = segs.len();
+            let is = |s: &Seg, tag: &str| matches!(s, Seg::Tag(t) if t == tag);
+            if is(&segs[0], "<strong>")
+                && is(&segs[1], "<em>")
+                && is(&segs[n - 2], "</em>")
+                && is(&segs[n - 1], "</strong>")
+            {
+                segs.swap(0, 1);
+                segs.swap(n - 2, n - 1);
+            }
+        }
+        for seg in segs {
             let line = lines.last_mut().expect("at least one line");
             match seg {
                 Seg::Break => lines.push((String::new(), Vec::new())),
@@ -198,25 +214,67 @@ fn break_tags(text: &str) -> String {
     out
 }
 
-fn generic(text: &str) -> String {
-    if text.matches('~').count() < 2 {
-        return text.to_owned();
+/// Mermaid's `parseGenericTypes`: `List~int~` gives `List<int>`.
+fn generic(input: &str) -> String {
+    // `split(/(,)/)` keeps the commas as their own items.
+    let mut sets: Vec<&str> = Vec::new();
+    for (i, part) in input.split(',').enumerate() {
+        if i > 0 {
+            sets.push(",");
+        }
+        sets.push(part);
     }
-    let mut open = false;
-    text.chars()
-        .map(|ch| {
-            if ch == '~' {
-                open = !open;
-                if open {
-                    '<'
-                } else {
-                    '>'
-                }
-            } else {
-                ch
+    let mut out = String::with_capacity(input.len());
+    let mut last_len = 0;
+    let mut i = 0;
+    while i < sets.len() {
+        let mut this = std::borrow::Cow::Borrowed(sets[i]);
+        if this == "," && i > 0 && i + 1 < sets.len() {
+            let (prev, next) = (sets[i - 1], sets[i + 1]);
+            if prev.matches('~').count() == 1 && next.matches('~').count() == 1 {
+                this = format!("{prev},{next}").into();
+                i += 1;
+                out.truncate(out.len() - last_len);
             }
-        })
-        .collect()
+        }
+        let start = out.len();
+        process_generic_set(&this, &mut out);
+        last_len = out.len() - start;
+        i += 1;
+    }
+    out
+}
+
+/// `processSet`: pairs the outermost tildes into brackets, inwards.
+fn process_generic_set(input: &str, out: &mut String) {
+    let tildes = input.matches('~').count();
+    if tildes <= 1 {
+        out.push_str(input);
+        return;
+    }
+    let mut s = input;
+    if tildes % 2 != 0 && s.starts_with('~') {
+        s = &s[1..];
+        out.push('~');
+    }
+    let mut chars: Vec<char> = s.chars().collect();
+    let (mut lo, mut hi) = (0, chars.len());
+    loop {
+        let first = chars[lo..hi].iter().position(|&c| c == '~').map(|p| p + lo);
+        let last = chars[lo..hi]
+            .iter()
+            .rposition(|&c| c == '~')
+            .map(|p| p + lo);
+        match (first, last) {
+            (Some(f), Some(l)) if f != l => {
+                chars[f] = '<';
+                chars[l] = '>';
+                (lo, hi) = (f + 1, l);
+            }
+            _ => break,
+        }
+    }
+    out.extend(chars);
 }
 
 struct EntityBox {
@@ -305,8 +363,19 @@ impl EntityBox {
             let row = if node_html {
                 let mut data_type = Label::new(&raw[0], size);
                 if raw[0] != attr.data_type {
-                    data_type.html = esc_text(&raw[0]);
+                    // The div's `textContent`: the rendered text, without
+                    // its markup.
+                    let text: String = data_type
+                        .runs
+                        .iter()
+                        .flatten()
+                        .map(|(t, _)| t.as_str())
+                        .collect();
+                    data_type.html = esc_text(&text);
                     data_type.bare = true;
+                    // `addText` measures the div after that: one plain run.
+                    data_type.width = layout_units(arial_width(&text, size, FontStyle::Regular));
+                    data_type.height = size * 1.5;
                 }
                 if data_type.bare {
                     raw[0] = raw[0].replace('<', "&lt;").replace('>', "&gt;");
