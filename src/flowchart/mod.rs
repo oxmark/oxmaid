@@ -69,7 +69,13 @@ fn link_style_text<'a>(chart: &'a Flowchart, edge: &'a Edge) -> Vec<&'a str> {
 /// the `neo` look): `a;b;` + `;` + `;a;b`.
 fn link_path_style(chart: &Flowchart, edge: &Edge) -> String {
     let decls = link_style_text(chart, edge);
-    let mut out: String = decls.iter().map(|d| format!("{d};")).collect();
+    let styles: String = decls.iter().map(|d| format!("{d};")).collect();
+    let from_classes = edge_class_styles(chart, edge).join(";");
+    let mut out = if from_classes.is_empty() {
+        styles
+    } else {
+        format!("{from_classes};{styles};")
+    };
     out.push(';');
     for d in &decls {
         out.push(';');
@@ -330,6 +336,8 @@ impl Default for EdgeEnd {
 pub struct Edge {
     /// User id (`A e1@--> B`) or a generated `L_A_B_0`.
     pub id: String,
+    /// Classes from `class e1 name`.
+    pub classes: Vec<String>,
     pub from: EdgeEnd,
     pub to: EdgeEnd,
     pub label: Option<String>,
@@ -378,6 +386,32 @@ pub struct Subgraph {
 pub struct ClassDef {
     pub name: String,
     pub styles: Vec<StyleProp>,
+    /// The declarations as written, trimmed (`stroke-dasharray: 5 5`).
+    pub style_text: Vec<String>,
+}
+
+impl ClassDef {
+    /// Mermaid's `textStyles`: the declarations mentioning `color`, with
+    /// their first `fill` renamed `bgFill`.
+    fn text_styles(&self) -> impl Iterator<Item = String> + '_ {
+        self.style_text
+            .iter()
+            .filter(|d| d.contains("color"))
+            .map(|d| d.replacen("fill", "bgFill", 1))
+    }
+}
+
+/// `getCompiledStyles` of an edge: the declarations of its classes, then
+/// their text styles, class by class.
+pub(crate) fn edge_class_styles(chart: &Flowchart, edge: &Edge) -> Vec<String> {
+    let mut out = Vec::new();
+    for class in &edge.classes {
+        if let Some(def) = chart.class_defs.iter().find(|c| &c.name == class) {
+            out.extend(def.style_text.iter().cloned());
+            out.extend(def.text_styles());
+        }
+    }
+    out
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]

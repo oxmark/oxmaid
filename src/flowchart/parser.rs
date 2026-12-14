@@ -982,13 +982,23 @@ impl Parser {
             return Err(cur.err("expected a class name after `classDef`"));
         }
         cur.skip_ws();
-        let styles = parse_styles(&cur.style_rest()?);
+        let rest = cur.style_rest()?;
+        let styles = parse_styles(&rest);
+        let text: Vec<String> = style_parts(&rest)
+            .into_iter()
+            .map(|p| p.trim().to_string())
+            .filter(|p| !p.is_empty())
+            .collect();
         for name in names.split(',').filter(|n| !n.is_empty()) {
             match self.chart.class_defs.iter_mut().find(|c| c.name == name) {
-                Some(def) => def.styles.extend(styles.iter().cloned()),
+                Some(def) => {
+                    def.styles.extend(styles.iter().cloned());
+                    def.style_text.extend(text.iter().cloned());
+                }
                 None => self.chart.class_defs.push(ClassDef {
                     name: name.to_string(),
                     styles: styles.clone(),
+                    style_text: text.clone(),
                 }),
             }
         }
@@ -1011,6 +1021,9 @@ impl Parser {
         for id in ids.split(',') {
             if let Some(&i) = self.index.get(id) {
                 self.chart.nodes[i].classes.push(class.to_string());
+            }
+            if let Some(e) = self.chart.edges.iter_mut().find(|e| e.id == id) {
+                e.classes.push(class.to_string());
             }
             if let Some(s) = self.subgraphs.iter_mut().find(|s| s.sg.id == id) {
                 s.sg.classes.push(class.to_string());
@@ -1856,6 +1869,19 @@ fn dotted_link(cur: &mut Cursor) -> Result<LinkParts> {
 /// `fill:#f9f,stroke:#333,stroke-width:4px`. A `\,` keeps a comma inside a
 /// value, as in Mermaid.
 fn parse_styles(s: &str) -> Vec<StyleProp> {
+    style_parts(s)
+        .into_iter()
+        .filter_map(|p| match p.split_once(':') {
+            Some((k, v)) => (!k.trim().is_empty() && !v.trim().is_empty())
+                .then(|| (k.trim().to_string(), v.trim().to_string())),
+            // Mermaid keeps a bare word (`style A red`) as is; it has no effect.
+            None => (!p.trim().is_empty()).then(|| (p.trim().to_string(), String::new())),
+        })
+        .collect()
+}
+
+/// The declarations of a style list, split on `,` and `;` (but not `\,`).
+fn style_parts(s: &str) -> Vec<String> {
     let s = s.trim().trim_end_matches(';');
     let mut parts = Vec::new();
     let mut current = String::new();
@@ -1872,14 +1898,6 @@ fn parse_styles(s: &str) -> Vec<StyleProp> {
     }
     parts.push(current);
     parts
-        .into_iter()
-        .filter_map(|p| match p.split_once(':') {
-            Some((k, v)) => (!k.trim().is_empty() && !v.trim().is_empty())
-                .then(|| (k.trim().to_string(), v.trim().to_string())),
-            // Mermaid keeps a bare word (`style A red`) as is; it has no effect.
-            None => (!p.trim().is_empty()).then(|| (p.trim().to_string(), String::new())),
-        })
-        .collect()
 }
 
 /// Normalizes a label: trims, strips surrounding quotes, turns `<br>` (and,

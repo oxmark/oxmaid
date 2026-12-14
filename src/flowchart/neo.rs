@@ -799,7 +799,10 @@ fn label_div_styled(
             r#"<div xmlns="http://www.w3.org/1999/xhtml"{class_attr} style="{style}"><span class="{span}"></span></div>"#
         );
     }
-    let content = if label.raw_block {
+    let content = if label.html.trim().is_empty() && !label.markdown {
+        // `nonMarkdownToHTML` of a blank label is empty.
+        String::new()
+    } else if label.raw_block {
         label.html.clone()
     } else {
         format!("<p>{}</p>", label.html)
@@ -822,14 +825,23 @@ fn label_div_styled(
 /// Mermaid's `styles2String`: label properties (`color`, `font-*`, `text-*`)
 /// go to the label, the rest to the shape, each marked `!important`.
 pub(crate) fn split_styles(props: &[(String, String)]) -> (String, String) {
+    // `styles2Map`: a repeated property keeps its first place and its last
+    // value.
+    let mut map: Vec<(&str, &str)> = Vec::with_capacity(props.len());
+    for (k, v) in props {
+        let k = k.trim();
+        match map.iter_mut().find(|(key, _)| *key == k) {
+            Some(e) => e.1 = v,
+            None => map.push((k, v)),
+        }
+    }
     let mut shape = Vec::new();
     let mut label = Vec::new();
-    for (k, v) in props {
+    for (k, v) in map {
         if v.is_empty() {
             continue;
         }
         let Some(v) = safe_css_value(v) else { continue };
-        let k = k.trim();
         if !k.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
             continue;
         }
@@ -841,6 +853,31 @@ pub(crate) fn split_styles(props: &[(String, String)]) -> (String, String) {
         }
     }
     (shape.join(";"), label.join(";"))
+}
+
+/// `styles2String(edge)`: the styles of the link's classes, then its own
+/// styles, else the default ones.
+fn edge_style_props(fc: &Flowchart, e: &super::Edge) -> Vec<(String, String)> {
+    let mut props: Vec<(String, String)> = super::edge_class_styles(fc, e)
+        .iter()
+        .map(|d| {
+            // `style.split(':')`: the key and the text up to a second `:`.
+            let mut parts = d.split(':');
+            let k = parts.next().unwrap_or_default().trim().to_string();
+            let v = parts.next().unwrap_or_default().trim().to_string();
+            (k, v)
+        })
+        .collect();
+    props.extend(
+        if e.styles.is_empty() {
+            &fc.default_link_styles
+        } else {
+            &e.styles
+        }
+        .iter()
+        .cloned(),
+    );
+    props
 }
 
 pub(crate) fn class_props<'a>(
@@ -875,7 +912,18 @@ pub(crate) fn class_css(fc: &Flowchart, id: &str) -> String {
             .collect();
         let decls: String = safe
             .iter()
-            .map(|(k, v)| format!("{k}:{}!important;", css_color(v)))
+            .map(|(k, v)| {
+                if *k == "stroke-dasharray" {
+                    // The CSSOM lists the dashes with commas.
+                    let dashes: Vec<&str> = v
+                        .split(|c: char| c == ',' || c.is_whitespace())
+                        .filter(|d| !d.is_empty())
+                        .collect();
+                    format!("{k}:{}!important;", dashes.join(","))
+                } else {
+                    format!("{k}:{}!important;", css_color(v))
+                }
+            })
             .collect();
         if decls.is_empty() {
             continue;
@@ -1639,7 +1687,8 @@ fn colored_marker(id: &str, name: &str, new_name: &str, color: &str, filled: boo
         .find("</marker>")
         .map_or(MARKERS.len(), |i| start + i + "</marker>".len());
     let marker = &MARKERS[start..end];
-    let color = esc(color);
+    // Serialized attribute values come out trimmed.
+    let color = esc(color.trim());
     let attrs = if filled {
         format!(r#" stroke="{color}" fill="{color}""#)
     } else {
@@ -1708,14 +1757,7 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
         .nodes
         .iter()
         .map(|n| {
-            if hd.is_some() {
-                return split_styles(&super::hand_drawn::compiled_styles(fc, n));
-            }
-            let props: Vec<(String, String)> = class_props(fc, &n.classes)
-                .chain(n.styles.iter())
-                .cloned()
-                .collect();
-            split_styles(&props)
+            split_styles(&super::hand_drawn::compiled_styles(fc, n))
         })
         .collect();
     let node_html = node_html_labels(fc);
@@ -3385,10 +3427,19 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
                 );
                 continue;
             }
+            let (_, label_style) = split_styles(&edge_style_props(fc, e));
             let _ = write!(
                 out,
-                r#"<g class="edgeLabel"><g class="label" data-id="{}" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g>"#,
-                esc(&e.id)
+                r#"<g class="edgeLabel"><g class="label" data-id="{}" transform="translate(0, 0)"><foreignObject width="0" height="0">{}</foreignObject></g></g>"#,
+                esc(&e.id),
+                label_div_styled(
+                    &Label::default(),
+                    Some(EDGE_WRAP),
+                    0.0,
+                    "labelBkg",
+                    "edgeLabel",
+                    &label_style
+                )
             );
             continue;
         }
@@ -3401,13 +3452,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         let (cx, cy) = (c.x, c.y);
         if let Some(t) = &l.svg {
             let b = t.bbox;
-            // `styles2String(edge)`: the link's own styles, else the default.
-            let props = if e.styles.is_empty() {
-                &fc.default_link_styles
-            } else {
-                &e.styles
-            };
-            let (_, label_style) = split_styles(props);
+            let (_, label_style) = split_styles(&edge_style_props(fc, e));
             let rect_style = strip_decls(
                 &strip_decls(&strip_decls(&label_style, "stroke:"), "stroke-width:"),
                 "fill:",
@@ -3443,6 +3488,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             continue;
         }
         let (cx, cy) = (c.x, c.y);
+        let (_, label_style) = split_styles(&edge_style_props(fc, e));
         let _ = write!(
             out,
             r#"<g class="edgeLabel" transform="translate({}, {})"><g class="label" data-id="{}" transform="translate({}, {})"><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
@@ -3454,7 +3500,15 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             js(l.width),
             js(l.height),
             // Only node labels take the markdown class.
-            label_div(l, Some(EDGE_WRAP), 0.0, "labelBkg", "edgeLabel").replacen(
+            label_div_styled(
+                l,
+                Some(EDGE_WRAP),
+                0.0,
+                "labelBkg",
+                "edgeLabel",
+                &label_style
+            )
+            .replacen(
                 "edgeLabel markdown-node-label",
                 "edgeLabel",
                 1
