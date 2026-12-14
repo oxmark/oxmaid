@@ -14,6 +14,7 @@
     clippy::type_complexity
 )]
 
+mod crossings;
 mod detour;
 mod endpoints;
 mod geometry;
@@ -97,6 +98,23 @@ impl Layout {
         }
         map
     }
+}
+
+/// The nodes of `new Map(nodes.map((n) => [n.id, n]))` in iteration order:
+/// each id at its first position, holding its last node.
+pub(crate) fn map_order(layout: &Layout) -> Vec<usize> {
+    let mut slot: HashMap<&str, usize> = HashMap::new();
+    let mut order: Vec<usize> = Vec::new();
+    for (i, n) in layout.nodes.iter().enumerate() {
+        match slot.get(n.id.as_str()) {
+            Some(&k) => order[k] = i,
+            None => {
+                slot.insert(n.id.as_str(), order.len());
+                order.push(i);
+            }
+        }
+    }
+    order
 }
 
 /// JavaScript's `String.prototype.localeCompare` in Chromium (ICU root

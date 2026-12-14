@@ -1,6 +1,7 @@
 //! `postProcessSwimlaneLayout` (`postProcessing.ts`) and the direction
 //! transforms (`direction/lrTransform.ts`).
 
+use super::crossings::resolve_rendered_orthogonal_crossings;
 use super::detour::simplify_detoured_edges;
 use super::endpoints::{clip_edge_endpoints, prepare_edge_endpoints};
 use super::geometry::{orthogonalize, simplify};
@@ -256,26 +257,90 @@ pub(super) fn post_process(layout: &mut Layout, direction: &str) {
             }
         }
     }
-    // Passes of `postProcessSwimlaneLayout` not ported yet are marked; they
-    // leave most layouts unchanged.
+    trace(layout, "init");
     simplify_detoured_edges(layout);
+    trace(layout, "simplifyDetouredEdges");
     straighten_collinear_sibling_detours(layout);
+    trace(layout, "straightenCollinearSiblingDetours");
     // portSwapToLShape
+    trace(layout, "portSwapToLShape");
     anchor_labels(layout);
+    trace(layout, "anchorLabelsToPolyline");
     clip_edge_endpoints(layout);
-    // collapseShortTerminalStub, nudgeSharedInteriorSubpaths,
-    // separateSharedRenderedTerminalLanes, collapseRedundantRectangularDoglegs,
-    // liftObstacleHuggingSameSideRails,
+    trace(layout, "clipEdgeEndpointsToNodeBoundaries");
+    // collapseShortTerminalStub
+    trace(layout, "collapseShortTerminalStub");
+    // nudgeSharedInteriorSubpaths
+    trace(layout, "nudgeSharedInteriorSubpaths");
+    // separateSharedRenderedTerminalLanes
+    trace(layout, "separateSharedRenderedTerminalLanes");
+    // collapseRedundantRectangularDoglegs
+    trace(layout, "collapseRedundantRectangularDoglegs");
+    // liftObstacleHuggingSameSideRails
+    trace(layout, "liftObstacleHuggingSameSideRails");
     // swapDestinationTerminalTailsToReduceCrossings
+    trace(layout, "swapDestinationTerminalTailsToReduceCrossings");
+    finalize_rendered_edges(layout);
+    // nudgeSharedInteriorSubpaths
+    trace(layout, "nudgeSharedInteriorSubpaths");
+    finalize_rendered_edges(layout);
+    // alignTerminalLegsAndRefresh
+    trace(layout, "alignTerminalLegsAndRefresh");
     for _ in 0..2 {
-        // resolveRenderedOrthogonalCrossings, separateSharedRenderedTerminalLanes,
-        // reassignCrossingExternalRailChannels, shortcutRedundantOrthogonalJogs
-        anchor_labels(layout);
-        prepare_edge_endpoints(layout);
-        // liftObstacleHuggingSameSideRails
-        anchor_labels(layout);
-        prepare_edge_endpoints(layout);
-        // then nudgeSharedInteriorSubpaths between the two rounds
+        // liftTopLaneTitleBandsAboveRails
+        trace(layout, "liftTopLaneTitleBandsAboveRails");
+        // shiftLeftLaneTitleBandsLeftOfRails
+        trace(layout, "shiftLeftLaneTitleBandsLeftOfRails");
     }
-    // liftTopLaneTitleBandsAboveRails, shiftLeftLaneTitleBandsLeftOfRails
+}
+
+/// `finalizeRenderedEdges`.
+fn finalize_rendered_edges(layout: &mut Layout) {
+    resolve_rendered_orthogonal_crossings(layout);
+    trace(layout, "resolveRenderedOrthogonalCrossings");
+    // separateSharedRenderedTerminalLanes
+    trace(layout, "separateSharedRenderedTerminalLanes");
+    // reassignCrossingExternalRailChannels
+    trace(layout, "reassignCrossingExternalRailChannels");
+    // shortcutRedundantOrthogonalJogs
+    trace(layout, "shortcutRedundantOrthogonalJogs");
+    anchor_labels(layout);
+    trace(layout, "anchorLabelsToPolyline");
+    prepare_edge_endpoints(layout);
+    trace(layout, "prepareEdgeEndpointsForRenderer");
+    // liftObstacleHuggingSameSideRails
+    trace(layout, "liftObstacleHuggingSameSideRails");
+    anchor_labels(layout);
+    trace(layout, "anchorLabelsToPolyline");
+    prepare_edge_endpoints(layout);
+    trace(layout, "prepareEdgeEndpointsForRenderer");
+}
+
+/// Debugging aid: with `OXMAID_LANES_TRACE` set, the visible edges' points
+/// after a pass, as one JSON line on stderr.
+fn trace(layout: &Layout, name: &str) {
+    if std::env::var_os("OXMAID_LANES_TRACE").is_none() {
+        return;
+    }
+    let mut out = format!("[\"{name}\",[");
+    for (k, e) in layout
+        .edges
+        .iter()
+        .filter(|e| !e.is_layout_only)
+        .enumerate()
+    {
+        if k > 0 {
+            out.push(',');
+        }
+        out.push('[');
+        for (j, p) in e.points.iter().flatten().enumerate() {
+            if j > 0 {
+                out.push(',');
+            }
+            out.push_str(&format!("[{:?},{:?}]", p.x, p.y));
+        }
+        out.push(']');
+    }
+    out.push_str("]]");
+    eprintln!("{out}");
 }
