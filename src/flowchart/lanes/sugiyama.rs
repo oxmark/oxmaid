@@ -362,7 +362,7 @@ fn assign_layers_lane_aware_compact(g0: &Graph, model: &LaneModel, lr: bool) -> 
         rank.insert(v.clone(), l);
         next_free.insert(lane, l + 1);
     }
-    let layers = layers_from_ranks(&g, &order, &rank);
+    let layers = layers_from_ranks(&g, &order, &rank, true);
     Layering { layers, rank }
 }
 
@@ -370,22 +370,37 @@ fn assign_layers_lane_aware_compact(g0: &Graph, model: &LaneModel, lr: bool) -> 
 /// longest-path ranks relaxed towards the average of their neighbours.
 /// Mermaid first reorders the longest-path ranks to reduce crossings
 /// (`optimizeRanksByCrossings`); that step is not ported.
-fn assign_layers_gravity(g0: &Graph) -> Layering {
+fn assign_layers_gravity(g0: &Graph, model: &LaneModel) -> Layering {
     let g = normalize(g0);
     let order = topo_sort_if_acyclic(&g).unwrap_or_else(|| {
         let mut v = g.nodes.clone();
         js_default_sort(&mut v);
         v
     });
-    // `assignLayers_LongestPath` without the lane filter.
+    // `assignLayers_LongestPath` without the lane filter, compacting a node
+    // with one incoming link from another lane onto its source's rank
+    // (`compactSingleInput`).
+    let top_lane = TopLane::new(&g, model);
     let mut rank: HashMap<String, i64> = HashMap::new();
     for v in &order {
-        let mut mx: Option<i64> = None;
-        for e in g.edges.iter().filter(|e| &e.dst == v) {
-            let r = rank.get(&e.src).copied().unwrap_or(0) + 1;
-            mx = Some(mx.map_or(r, |m| m.max(r)));
-        }
-        rank.insert(v.clone(), mx.unwrap_or(0));
+        let inc: Vec<&EdgeRef> = g.edges.iter().filter(|e| &e.dst == v).collect();
+        let r = match inc.as_slice() {
+            [] => 0,
+            [e] => {
+                let ru = rank.get(&e.src).copied().unwrap_or(0);
+                if top_lane.of(&e.src) != top_lane.of(v) {
+                    ru
+                } else {
+                    ru + 1
+                }
+            }
+            _ => inc
+                .iter()
+                .map(|e| rank.get(&e.src).copied().unwrap_or(0) + 1)
+                .max()
+                .unwrap_or(0),
+        };
+        rank.insert(v.clone(), r);
     }
     let mut preds: HashMap<String, Vec<String>> = HashMap::new();
     let mut succs: HashMap<String, Vec<String>> = HashMap::new();
@@ -457,21 +472,27 @@ fn assign_layers_gravity(g0: &Graph) -> Layering {
             }
         }
     }
-    let layers = layers_from_ranks(&g, &order, &rank);
+    let layers = layers_from_ranks(&g, &order, &rank, false);
     Layering { layers, rank }
 }
 
-fn layers_from_ranks(g: &Graph, order: &[String], rank: &HashMap<String, i64>) -> Vec<Vec<String>> {
+/// `buildLayersFromRanks`; `skip_groups` leaves the groups out.
+fn layers_from_ranks(
+    g: &Graph,
+    order: &[String],
+    rank: &HashMap<String, i64>,
+    skip_groups: bool,
+) -> Vec<Vec<String>> {
     let mut max_rank = 0;
     for v in &g.nodes {
-        if g.is_group(v) {
+        if skip_groups && g.is_group(v) {
             continue;
         }
         max_rank = max_rank.max(rank.get(v).copied().unwrap_or(0));
     }
     let mut layers = vec![Vec::new(); max_rank as usize + 1];
     for v in order {
-        if g.is_group(v) {
+        if skip_groups && g.is_group(v) {
             continue;
         }
         let r = rank.get(v).copied().unwrap_or(0).max(0) as usize;
@@ -1511,7 +1532,7 @@ pub(super) fn layout(layout: &mut Layout) {
     let mut layering = if layout.ignore_cross_lane_edges {
         assign_layers_lane_aware_compact(&acyclic, &model, lr)
     } else {
-        assign_layers_gravity(&acyclic)
+        assign_layers_gravity(&acyclic, &model)
     };
     let gd = make_proper_layering(&mut layering, &acyclic);
     let top = TopLane::new(&gd, &model);
