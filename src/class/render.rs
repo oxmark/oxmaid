@@ -1469,6 +1469,11 @@ fn path_length(d: &str) -> f64 {
     f64::from(total)
 }
 
+/// A `translate(…)` coordinate as Blink reads it back from the attribute.
+fn translate_number(v: f64) -> f32 {
+    blink_number(&js(v).to_string())
+}
+
 /// A path number as Blink's SVG parser reads it: digits accumulated in
 /// single precision, the fraction with a running power of 0.1.
 fn blink_number(token: &str) -> f32 {
@@ -1823,8 +1828,8 @@ fn elk_place(
             } else {
                 // The outline's box, offset by the node's translation in
                 // single precision.
-                let x = f64::from(c.x as f32 + (n.shift.0 - n.w / 2.0) as f32);
-                let y = f64::from(c.y as f32 + (n.shift.1 - n.h / 2.0) as f32);
+                let x = f64::from(translate_number(c.x) + (n.shift.0 - n.w / 2.0) as f32);
+                let y = f64::from(translate_number(c.y) + (n.shift.1 - n.h / 2.0) as f32);
                 take_in(&mut bounds, x, y, w, h);
             }
             (c, n.w, n.h)
@@ -2142,8 +2147,8 @@ fn dagre_place(
         if n.shift == (0.0, 0.0) {
             take_in(&mut bounds, c.x - w / 2.0 + o.x, c.y - h / 2.0 + o.y, w, h);
         } else {
-            let x = f64::from(c.x as f32 + (n.shift.0 - n.w / 2.0) as f32);
-            let y = f64::from(c.y as f32 + (n.shift.1 - n.h / 2.0) as f32);
+            let x = f64::from(translate_number(c.x) + (n.shift.0 - n.w / 2.0) as f32);
+            let y = f64::from(translate_number(c.y) + (n.shift.1 - n.h / 2.0) as f32);
             take_in(&mut bounds, x + o.x, y + o.y, w, h);
         }
         placed_nodes.push((c, n.w, n.h));
