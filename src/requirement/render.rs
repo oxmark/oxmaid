@@ -2042,6 +2042,7 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
         };
         let routed = placed.routed.as_ref().and_then(|r| r[j].as_ref());
         match routed {
+            _ if look == "handDrawn" => {}
             Some(r) => r.drawn_points().for_each(|p| bounds.add(p.x, p.y)),
             None => points.iter().for_each(|p| bounds.add(p.x, p.y)),
         }
@@ -2068,6 +2069,21 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
             (Some(p), _) => p.d.clone(),
             (None, Some(r)) => r.path.d.clone(),
             (None, None) => rounded_path(&points),
+        };
+        // The hand-drawn look: `rc.path(linePath, { roughness: 0.3 })`, whose
+        // outline `getBBox` measures.
+        let d = if look == "handDrawn" {
+            let mut o = rough::Options::default();
+            o.roughness = 0.3;
+            o.seed = ctx.seed;
+            let shape = rough::path(&d, &o);
+            if let Some((bx, by, bw, bh)) = shape.bbox() {
+                bounds.add(bx, by);
+                bounds.add(f64::from((bx + bw) as f32), f64::from((by + bh) as f32));
+            }
+            shape.sets.first().map(|s| s.to_path()).unwrap_or_default()
+        } else {
+            d
         };
         let path_style;
         if look == "handDrawn" {
