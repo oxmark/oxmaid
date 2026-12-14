@@ -55,7 +55,7 @@ const MAX_SECTIONS: usize = 12;
 
 /// A bounding box in Chromium's single precision (`gfx::RectF`).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct BBox {
+pub(crate) struct BBox {
     pub x: f32,
     pub y: f32,
     pub w: f32,

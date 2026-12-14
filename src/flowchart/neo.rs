@@ -1387,11 +1387,11 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
                 js(-w / 2.0),
                 js(-total / 2.0)
             );
-            // `getBBox`: Chromium walks the relative path in `f32`.
-            let bottom = (ry as f32 + body as f32) + ry as f32;
+            // `getBBox`: Chromium walks the relative path in `f32`, its
+            // arcs as conics.
             Shape {
                 w,
-                h: f64::from(crate::rough::RectF::from_path_bounds(0.0, 0.0, w as f32, bottom).h),
+                h: f64::from(crate::mindmap::arcs::path_bbox(&d).h),
                 svg,
                 label_dx: 0.0,
                 label_dy: NODE_PADDING / 1.5,

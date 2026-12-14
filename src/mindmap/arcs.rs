@@ -1,5 +1,6 @@
-//! Bounding boxes of the arc paths Mermaid draws bang and cloud nodes with
-//! (`M`, relative `a`, `H`, `V` and `Z` commands), as Chromium's `getBBox`
+//! Bounding boxes of the arc paths Mermaid draws bang and cloud nodes (and
+//! flowchart cylinders) with (`M`, relative `a` and `l`, `H`, `V` and `Z`
+//! commands), as Chromium's `getBBox`
 //! reports them. Blink parses path numbers in single precision, Skia turns
 //! each arc into conics (`SkPath::arcTo`) and `computeTightBounds` finds the
 //! conics' extremes, all in `f32`.
@@ -302,7 +303,7 @@ fn quad_roots(qa: f32, qb: f32, qc: f32) -> Vec<f32> {
 }
 
 /// The bounding box of a bang or cloud path.
-pub(super) fn path_bbox(d: &str) -> BBox {
+pub(crate) fn path_bbox(d: &str) -> BBox {
     let mut b = (
         f32::INFINITY,
         f32::INFINITY,
@@ -369,6 +370,13 @@ pub(super) fn path_bbox(d: &str) -> BBox {
                         }
                     }
                     cur = target;
+                }
+            }
+            'l' => {
+                for p in args.chunks(2).filter(|p| p.len() == 2) {
+                    cur = (cur.0 + p[0], cur.1 + p[1]);
+                    last = cur;
+                    add(cur);
                 }
             }
             'H' => {
