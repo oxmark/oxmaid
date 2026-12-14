@@ -365,3 +365,115 @@ pub(super) fn lift_obstacle_hugging_same_side_rails(layout: &mut Layout) {
         layout.edges[k].points = Some(path);
     }
 }
+
+/// `swapDestinationTerminalTailsToReduceCrossings`: two links into the same
+/// node trade their final legs when that removes crossings.
+pub(super) fn swap_destination_terminal_tails(layout: &mut Layout) {
+    let rects = node_rect_entries(layout);
+    let index = layout.index();
+    let visible = visible_edges(layout);
+    for _ in 0..4 {
+        let points: Vec<Vec<Pt>> = visible
+            .iter()
+            .map(|&k| dedupe(layout.edges[k].points.as_deref().unwrap_or(&[]), EPS))
+            .collect();
+        let segments: Vec<Vec<Seg>> = points.iter().map(|p| orthogonal_segments(p, EPS)).collect();
+        let current_crossings = crossing_count(&segments, None);
+        if current_crossings == 0 {
+            return;
+        }
+        let bends: Vec<usize> = points.iter().map(|p| count_bends(p, EPS)).collect();
+        let current_bends: usize = bends.iter().sum();
+
+        // `edgesByDestination`, in the order destinations first appear.
+        let mut groups: Vec<(&str, Vec<usize>)> = Vec::new();
+        for (v, &k) in visible.iter().enumerate() {
+            let end = layout.edges[k].end.as_str();
+            if end.is_empty() || !index.contains_key(end) || points[v].len() < 4 {
+                continue;
+            }
+            match groups.iter_mut().find(|(id, _)| *id == end) {
+                Some((_, g)) => g.push(v),
+                None => groups.push((end, vec![v])),
+            }
+        }
+
+        let tail = |v: usize| {
+            let p = &points[v];
+            if p.len() < 4 {
+                return None;
+            }
+            let (a, b) = (p[p.len() - 2], p[p.len() - 1]);
+            (is_horizontal(a, b, EPS) || is_vertical(a, b, EPS)).then_some((a, b))
+        };
+        let with_tail = |v: usize, (tail_start, terminal): (Pt, Pt)| {
+            let p = &points[v];
+            if p.len() < 3 {
+                return None;
+            }
+            let (start, turn) = (p[0], p[1]);
+            let connector = if is_horizontal(start, turn, EPS) {
+                pt(turn.x, tail_start.y)
+            } else if is_vertical(start, turn, EPS) {
+                pt(tail_start.x, turn.y)
+            } else {
+                return None;
+            };
+            let c = simplify(&dedupe(
+                &[start, turn, connector, tail_start, terminal],
+                EPS,
+            ));
+            (orthogonal_segments(&c, EPS).len() + 1 == c.len()).then_some(c)
+        };
+
+        let mut best: Option<[(usize, Vec<Pt>); 2]> = None;
+        let mut best_crossings = current_crossings;
+        let mut best_bends = current_bends;
+        for (_, group) in &groups {
+            for i in 0..group.len() {
+                for j in i + 1..group.len() {
+                    let (first, second) = (group[i], group[j]);
+                    let (Some(ft), Some(st)) = (tail(first), tail(second)) else {
+                        continue;
+                    };
+                    let (Some(fc), Some(sc)) = (with_tail(first, st), with_tail(second, ft)) else {
+                        continue;
+                    };
+                    let mut replaced = segments.clone();
+                    replaced[first] = orthogonal_segments(&fc, EPS);
+                    replaced[second] = orthogonal_segments(&sc, EPS);
+                    let safe = |v: usize| {
+                        let ids = endpoint_ids(layout, visible[v]);
+                        let segs = &replaced[v];
+                        !segs
+                            .iter()
+                            .any(|s| segment_hits_any_rect(s.a, s.b, &rects.0, &ids, -BUFFER))
+                            && !shares_any_track(&replaced, v, segs)
+                    };
+                    if !safe(first) || !safe(second) {
+                        continue;
+                    }
+                    let crossings = crossing_count(&replaced, None);
+                    let candidate_bends = current_bends - bends[first] - bends[second]
+                        + count_bends(&fc, EPS)
+                        + count_bends(&sc, EPS);
+                    if crossings >= current_crossings {
+                        continue;
+                    }
+                    if crossings > best_crossings
+                        || (crossings == best_crossings && candidate_bends >= best_bends)
+                    {
+                        continue;
+                    }
+                    best = Some([(visible[first], fc), (visible[second], sc)]);
+                    best_crossings = crossings;
+                    best_bends = candidate_bends;
+                }
+            }
+        }
+        let Some(best) = best else { return };
+        for (k, p) in best {
+            layout.edges[k].points = Some(p);
+        }
+    }
+}
