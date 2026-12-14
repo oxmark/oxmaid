@@ -188,6 +188,18 @@ fn parse_plain(text: &str) -> Vec<Seg> {
                     Some(n) => (true, n.trim()),
                     None => (false, inner),
                 };
+                if !closing && is_img_tag(name) {
+                    // DOMPurify keeps an image and its allowed `src`;
+                    // `configureLabelImages` styles it once laid out.
+                    push_text(&mut segs, &std::mem::take(&mut buf), tag_style(&stack));
+                    let src = img_src(name)
+                        .filter(|u| crate::purify::uri_allowed(u))
+                        .map(|u| format!(r#" src="{}""#, esc(&u)))
+                        .unwrap_or_default();
+                    segs.push(Seg::Tag(format!("<img{src}{IMG_STYLE}>")));
+                    rest = &rest[end + 1..];
+                    continue;
+                }
                 if let Some(&name) = INLINE_TAGS
                     .iter()
                     .find(|tag| tag.eq_ignore_ascii_case(name))
@@ -213,6 +225,102 @@ fn parse_plain(text: &str) -> Vec<Seg> {
     push_text(&mut segs, &buf, tag_style(&stack));
     close_tags(&mut segs, stack.into_iter().rev());
     segs
+}
+
+/// Where `configureLabelImages` puts an image's style.
+const IMG_STYLE: &str = "\u{3}";
+
+/// Whether a tag's inside (`img src='a.svg'`) opens an image.
+fn is_img_tag(inner: &str) -> bool {
+    let name = inner.split(|c: char| c.is_whitespace() || c == '/').next();
+    name.is_some_and(|n| n.eq_ignore_ascii_case("img"))
+}
+
+/// The `src` attribute of an image tag's inside.
+fn img_src(inner: &str) -> Option<String> {
+    let lower = inner.to_ascii_lowercase();
+    let mut from = 3;
+    while let Some(i) = lower[from..].find("src").map(|i| i + from) {
+        let before = lower[..i].chars().next_back();
+        let after = lower[i + 3..].trim_start();
+        if before.is_some_and(char::is_whitespace) {
+            if let Some(value) = after.strip_prefix('=') {
+                let value = value.trim_start();
+                let offset = inner.len() - value.len();
+                let raw = &inner[offset..];
+                return Some(match raw.chars().next() {
+                    Some(q @ ('"' | '\'')) => {
+                        raw[1..].split(q).next().unwrap_or_default().to_string()
+                    }
+                    _ => raw
+                        .split(|c: char| c.is_whitespace() || c == '/')
+                        .next()
+                        .unwrap_or_default()
+                        .to_string(),
+                });
+            }
+        }
+        from = i + 3;
+    }
+    None
+}
+
+/// `configureLabelImages`: an image-only label shows its (broken) images
+/// at five times the font size; beside text they take the full width. The
+/// oracle loads no image: Chromium draws a broken one 16px high alone,
+/// 20px high at full width, and an image without `src` as nothing.
+fn image_label(segs: &[Seg], html: String, min_width: f64, markdown: bool) -> Label {
+    let has_text = segs
+        .iter()
+        .any(|s| matches!(s, Seg::Text(t, _) if !t.trim().is_empty()));
+    let style = if has_text {
+        r#" style="display: flex; flex-direction: column; width: 100%;""#.to_string()
+    } else {
+        // The default `fontSize` (16) times five.
+        let w = js(16.0 * 5.0);
+        format!(
+            r#" style="display: flex; flex-direction: column; min-width: {w}px; max-width: {w}px;""#
+        )
+    };
+    let html = html.replace(IMG_STYLE, &style);
+    // Block images split the text into lines of their own.
+    let (mut height, mut width) = (0.0, 0.0f64);
+    let mut line: Vec<(String, FontStyle)> = Vec::new();
+    let close = |line: &mut Vec<(String, FontStyle)>, height: &mut f64, width: &mut f64| {
+        let runs = collapse_spaces(line);
+        if runs.iter().any(|(t, _)| !t.is_empty()) {
+            *height += line_height();
+            let w: f64 = runs
+                .iter()
+                .map(|(t, s)| layout_units(arial_width(t, font_size(), *s)))
+                .sum();
+            *width = width.max(w);
+        }
+        line.clear();
+    };
+    for seg in segs {
+        match seg {
+            Seg::Tag(t) if t.starts_with("<img") => {
+                close(&mut line, &mut height, &mut width);
+                if t.contains(" src=") {
+                    height += if has_text { 20.0 } else { 16.0 };
+                }
+            }
+            Seg::Text(t, style) => line.push((t.clone(), *style)),
+            Seg::Break => close(&mut line, &mut height, &mut width),
+            Seg::Tag(_) => {}
+        }
+    }
+    close(&mut line, &mut height, &mut width);
+    Label {
+        html,
+        width: width.max(min_width),
+        height,
+        wrapped: false,
+        markdown,
+        raw_block: false,
+        svg: None,
+    }
 }
 
 fn close_tags<'a>(segs: &mut Vec<Seg>, tags: impl Iterator<Item = &'a str>) {
@@ -417,6 +525,9 @@ pub(crate) fn build_label(text: &str, ty: LabelType, wrap: f64, min_width: f64) 
     label
 }
 
+/// Closes a markdown paragraph and opens the next one.
+const PARAGRAPH_BREAK: &str = "</p><p>";
+
 fn build_label_segs(
     text: &str,
     markdown: bool,
@@ -425,7 +536,19 @@ fn build_label_segs(
     min_width: f64,
 ) -> Label {
     let segs = if markdown && !raw_block {
-        parse_markdown(text)
+        // `marked` splits blank-line separated paragraphs.
+        let mut segs = Vec::new();
+        for (i, paragraph) in text
+            .split("\n\n")
+            .filter(|p| !p.trim_matches('\n').is_empty())
+            .enumerate()
+        {
+            if i > 0 {
+                segs.push(Seg::Tag(PARAGRAPH_BREAK.to_string()));
+            }
+            segs.extend(parse_markdown(paragraph.trim_matches('\n')));
+        }
+        segs
     } else {
         parse_plain(text)
     };
@@ -452,6 +575,10 @@ fn build_label_segs(
                     .expect("at least one line")
                     .push((t.clone(), *style));
             }
+            Seg::Tag(t) if t == PARAGRAPH_BREAK => {
+                html.push_str(t);
+                lines.push(Vec::new());
+            }
             Seg::Tag(t) => html.push_str(t),
             Seg::Break => {
                 // As the browser serializes it.
@@ -459,6 +586,9 @@ fn build_label_segs(
                 lines.push(Vec::new());
             }
         }
+    }
+    if html.contains(IMG_STYLE) {
+        return image_label(&segs, html, min_width, markdown);
     }
     if text.trim().is_empty() && !text.contains('\n') {
         let empty = text.is_empty();
@@ -788,7 +918,10 @@ fn label_div_styled(
             r#"<div xmlns="http://www.w3.org/1999/xhtml"{class_attr} style="{style}"><span class="{span}"></span></div>"#
         );
     }
-    let content = if label.raw_block {
+    let content = if label.html.trim().is_empty() && !label.markdown {
+        // `nonMarkdownToHTML` of a blank label is empty.
+        String::new()
+    } else if label.raw_block {
         label.html.clone()
     } else {
         format!("<p>{}</p>", label.html)
@@ -811,14 +944,23 @@ fn label_div_styled(
 /// Mermaid's `styles2String`: label properties (`color`, `font-*`, `text-*`)
 /// go to the label, the rest to the shape, each marked `!important`.
 pub(crate) fn split_styles(props: &[(String, String)]) -> (String, String) {
+    // `styles2Map`: a repeated property keeps its first place and its last
+    // value.
+    let mut map: Vec<(&str, &str)> = Vec::with_capacity(props.len());
+    for (k, v) in props {
+        let k = k.trim();
+        match map.iter_mut().find(|(key, _)| *key == k) {
+            Some(e) => e.1 = v,
+            None => map.push((k, v)),
+        }
+    }
     let mut shape = Vec::new();
     let mut label = Vec::new();
-    for (k, v) in props {
+    for (k, v) in map {
         if v.is_empty() {
             continue;
         }
         let Some(v) = safe_css_value(v) else { continue };
-        let k = k.trim();
         if !k.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
             continue;
         }
@@ -830,6 +972,31 @@ pub(crate) fn split_styles(props: &[(String, String)]) -> (String, String) {
         }
     }
     (shape.join(";"), label.join(";"))
+}
+
+/// `styles2String(edge)`: the styles of the link's classes, then its own
+/// styles, else the default ones.
+fn edge_style_props(fc: &Flowchart, e: &super::Edge) -> Vec<(String, String)> {
+    let mut props: Vec<(String, String)> = super::edge_class_styles(fc, e)
+        .iter()
+        .map(|d| {
+            // `style.split(':')`: the key and the text up to a second `:`.
+            let mut parts = d.split(':');
+            let k = parts.next().unwrap_or_default().trim().to_string();
+            let v = parts.next().unwrap_or_default().trim().to_string();
+            (k, v)
+        })
+        .collect();
+    props.extend(
+        if e.styles.is_empty() {
+            &fc.default_link_styles
+        } else {
+            &e.styles
+        }
+        .iter()
+        .cloned(),
+    );
+    props
 }
 
 pub(crate) fn class_props<'a>(
@@ -864,7 +1031,18 @@ pub(crate) fn class_css(fc: &Flowchart, id: &str) -> String {
             .collect();
         let decls: String = safe
             .iter()
-            .map(|(k, v)| format!("{k}:{}!important;", css_color(v)))
+            .map(|(k, v)| {
+                if *k == "stroke-dasharray" {
+                    // The CSSOM lists the dashes with commas.
+                    let dashes: Vec<&str> = v
+                        .split(|c: char| c == ',' || c.is_whitespace())
+                        .filter(|d| !d.is_empty())
+                        .collect();
+                    format!("{k}:{}!important;", dashes.join(","))
+                } else {
+                    format!("{k}:{}!important;", css_color(v))
+                }
+            })
             .collect();
         if decls.is_empty() {
             continue;
@@ -1061,7 +1239,134 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
             ];
             plain(total, h, polygon(&pts, w, h, style))
         }
-        NodeShape::Cylinder | NodeShape::LinedCylinder | NodeShape::DataStore => {
+        NodeShape::LinedCylinder => {
+            // `linedCylinder.ts`: a cylinder with a line under its top.
+            let w = lw + 32.0;
+            let rx = w / 2.0;
+            let ry = rx / (2.5 + w / 50.0);
+            let h = lh + ry + 48.0;
+            let d = format!(
+                "M0,{ry} a{rx},{ry} 0,0,0 {w},0 a{rx},{ry} 0,0,0 {mw},0 l0,{h} a{rx},{ry} 0,0,0 {w},0 l0,{mh} M0,{line} a{rx},{ry} 0,0,0 {w},0",
+                ry = js(ry),
+                rx = js(rx),
+                w = js(w),
+                mw = js(-w),
+                h = js(h),
+                mh = js(-h),
+                line = js(ry + h * 0.1),
+            );
+            let svg = format!(
+                r#"<path d="{d}" class="basic label-container outer-path"{} transform="translate({}, {})"></path>"#,
+                style_attr(style),
+                js(-w / 2.0),
+                js(-(h / 2.0 + ry))
+            );
+            // `getBBox` walks the relative path in single precision: the
+            // bottom is the end of the side line plus the radius.
+            let (ry32, h32) = (ry as f32, h as f32);
+            let bottom = (ry32 + h32) + ry32;
+            Shape {
+                w,
+                h: f64::from(bottom),
+                svg,
+                label_dx: 0.0,
+                label_dy: ry,
+                // The path's translation, in single precision.
+                bbox: Some((
+                    f64::from((-w / 2.0) as f32),
+                    f64::from((-(h / 2.0 + ry)) as f32),
+                    w,
+                    f64::from(bottom),
+                )),
+                draw: None,
+                rough_at: None,
+            }
+        }
+        NodeShape::HorizontalCylinder => {
+            // `tiltedCylinder.ts`: a cylinder on its side.
+            let h = lh + 12.0;
+            let ry = h / 2.0;
+            let rx = ry / (2.5 + h / 50.0);
+            let w = lw + rx + 12.0;
+            let d = format!(
+                "M0,0\n    a{rx},{ry} 0,0,1 0,{mh}\n    l{w},0\n    a{rx},{ry} 0,0,1 0,{h}\n    M{w},{mh}\n    a{rx},{ry} 0,0,0 0,{h}\n    l{mw},0",
+                rx = js(rx),
+                ry = js(ry),
+                h = js(h),
+                mh = js(-h),
+                w = js(w),
+                mw = js(-w),
+            );
+            let svg = format!(
+                r#"<path d="{d}" class="basic label-container outer-path"{} transform="translate({}, {} )"></path>"#,
+                style_attr(style),
+                js(-w / 2.0),
+                js(h / 2.0)
+            );
+            Shape {
+                w: f64::from((w + 2.0 * rx) as f32),
+                h,
+                svg,
+                label_dx: -rx,
+                label_dy: 0.0,
+                bbox: None,
+                draw: None,
+                rough_at: None,
+            }
+        }
+        NodeShape::DataStore => {
+            // `datastore.ts`: a rectangle dashed to show only its top and
+            // bottom sides.
+            let (w, h) = (lw + 4.0 * NODE_PADDING, lh + 2.0 * NODE_PADDING);
+            let mut svg = rect(w, h, None);
+            svg.insert_str(
+                svg.len() - "></rect>".len(),
+                &format!(r#" stroke-dasharray="{} {}""#, js(w), js(h)),
+            );
+            plain(w, h, svg)
+        }
+        NodeShape::Folder => {
+            let p = folder_points(lw, lh);
+            let total = p[4].1 * 2.0;
+            let mut d = String::new();
+            for (i, (x, y)) in p.iter().enumerate() {
+                let _ = write!(
+                    d,
+                    "{}{},{} ",
+                    if i == 0 { 'M' } else { 'L' },
+                    js(*x),
+                    js(*y)
+                );
+            }
+            d.push('Z');
+            let svg = format!(
+                r#"<path d="{d}" class="basic label-container"{}></path>"#,
+                style_attr(style)
+            );
+            let tab = ((lh + NODE_PADDING * 2.0) * 0.16).clamp(8.0, 14.0);
+            Shape {
+                w: p[3].0 * 2.0,
+                h: f64::from(total as f32),
+                svg,
+                label_dx: 0.0,
+                // The middle of the body, under the tab.
+                label_dy: -total / 2.0 + tab + (total - tab) / 2.0,
+                // `getBBox` of the path, in single precision.
+                bbox: {
+                    let b = |v: f64| super::path_length::blink_number(&js(v).to_string());
+                    let (x0, y0, x1, y1) = (b(p[0].0), b(p[0].1), b(p[3].0), b(p[4].1));
+                    Some((
+                        f64::from(x0),
+                        f64::from(y0),
+                        f64::from(x1 - x0),
+                        f64::from(y1 - y0),
+                    ))
+                },
+                draw: None,
+                rough_at: None,
+            }
+        }
+        NodeShape::Cylinder => {
             let w = lw + 24.0;
             let rx = w / 2.0;
             let ry = rx / (2.5 + w / 50.0);
@@ -1317,6 +1622,187 @@ fn state_circle(kind: NodeShape, theme: &crate::theme::Theme) -> Shape {
     }
 }
 
+/// `anchor.ts`: a black dot of radius 1, drawn by rough.js with no
+/// roughness, sized by its `getBBox`.
+fn anchor(seed: i32, css_styles: &[String]) -> Shape {
+    let mut o = crate::rough::Options::mermaid_classic(1.0, seed);
+    o.stroke = false;
+    let dot = crate::rough::circle(0.0, 0.0, 2.0, &o);
+    let (bx, by, bw, bh) = dot.bbox().unwrap_or((-1.0, -1.0, 2.0, 2.0));
+    let mut svg = format!(
+        r#"<g class="anchor" style="{}">"#,
+        esc(&css_styles.join(","))
+    );
+    for set in &dot.sets {
+        let _ = write!(
+            svg,
+            r#"<path d="{}" stroke="none" stroke-width="0" fill="black"></path>"#,
+            set.d()
+        );
+    }
+    svg.push_str("</g>");
+    Shape {
+        w: bw,
+        h: bh,
+        svg,
+        label_dx: 0.0,
+        label_dy: 0.0,
+        bbox: Some((bx, by, bw, bh)),
+        draw: None,
+        rough_at: None,
+    }
+}
+
+/// The pixel `font-size` of a label style (`font-size:30px !important`).
+fn label_font_size(label_style: &str) -> Option<f64> {
+    label_style.split(';').find_map(|d| {
+        let (k, v) = d.split_once(':')?;
+        if k.trim() != "font-size" {
+            return None;
+        }
+        let v = v.trim().trim_end_matches("!important").trim();
+        v.strip_suffix("px")?.trim().parse().ok()
+    })
+}
+
+/// Whether a node is drawn by `icon.ts`: an icon with no other `form`.
+pub(crate) fn is_icon(n: &Node) -> bool {
+    n.icon.is_some() && !matches!(n.form.as_deref(), Some("circle" | "square" | "rounded"))
+}
+
+/// The size of an icon (`Math.max(assetHeight, assetWidth)`).
+fn icon_size(n: &Node) -> f64 {
+    let (h, w) = (
+        n.asset_height.unwrap_or(48.0),
+        n.asset_width.unwrap_or(48.0),
+    );
+    if h.is_nan() || w.is_nan() {
+        f64::NAN
+    } else {
+        h.max(w)
+    }
+}
+
+/// `icon.ts`: the icon (no icon pack is registered, so Mermaid's unknown
+/// icon) over or under its label, in an invisible box. The part drawn after
+/// the label follows a `\u{4}`; the label offset is its top left corner.
+fn icon_shape(n: &Node, label: &Label, color: &str, seed: i32) -> Shape {
+    let size = icon_size(n);
+    let top = n.pos.as_deref() == Some("t");
+    let pad = if n.label.is_empty() { 0.0 } else { 8.0 };
+    let (bw, bh) = (label.width, label.height);
+    let (outer_w, outer_h) = (size.max(bw), size + bh + pad);
+    let mut o = crate::rough::Options::mermaid_classic(1.0, seed);
+    o.stroke = false;
+    let rect_d = |x: f64, y: f64, w: f64, h: f64| {
+        crate::rough::rectangle(x, y, w, h, &o)
+            .sets
+            .iter()
+            .map(|s| s.d().to_string())
+            .collect::<Vec<_>>()
+    };
+    let icon_y = if top {
+        bh / 2.0 + pad / 2.0
+    } else {
+        -bh / 2.0 - pad / 2.0
+    };
+    let mut svg = format!(r#"<g transform="translate(0,{})">"#, js(icon_y));
+    for d in rect_d(-size / 2.0, -size / 2.0, size, size) {
+        let _ = write!(
+            svg,
+            r#"<path d="{d}" stroke="none" stroke-width="0" fill="none"></path>"#
+        );
+    }
+    svg.push_str("</g>\u{4}<g>");
+    for d in rect_d(-outer_w / 2.0, -outer_h / 2.0, outer_w, outer_h) {
+        let _ = write!(
+            svg,
+            r#"<path d="{d}" stroke="none" stroke-width="0" fill="transparent"></path>"#
+        );
+    }
+    let _ = write!(
+        svg,
+        r#"</g><g transform="translate({},{})" style="color: {};"><g><svg xmlns="http://www.w3.org/2000/svg" width="{}" height="{}" viewBox="0 0 80 80">{}</svg></g></g>"#,
+        js(-size / 2.0),
+        js(icon_y - size / 2.0),
+        esc(color),
+        js(size),
+        js(size),
+        crate::architecture::icons::UNKNOWN
+    );
+    let f = |v: f64| f64::from(v as f32);
+    Shape {
+        w: f(outer_w),
+        h: f(outer_h),
+        svg,
+        label_dx: -bw / 2.0,
+        label_dy: if top {
+            -outer_h / 2.0
+        } else {
+            outer_h / 2.0 - bh
+        },
+        bbox: None,
+        draw: None,
+        rough_at: None,
+    }
+}
+
+/// The outline `icon.ts` intersects links with: its box without a label,
+/// else the icon and the label below or above it.
+pub(crate) fn icon_outline(n: &Node, label: &Label, shape: &Shape) -> crate::elk::mermaid::Outline {
+    use crate::elk::mermaid::{Outline, P};
+    if n.label.is_empty() {
+        return Outline::Rect;
+    }
+    let size = icon_size(n);
+    let pad = 8.0;
+    let (bw, bh, h) = (label.width, label.height, shape.h);
+    let top = n.pos.as_deref() == Some("t");
+    let pts: [(f64, f64); 8] = if top {
+        [
+            (-bw / 2.0, -h / 2.0),
+            (bw / 2.0, -h / 2.0),
+            (bw / 2.0, -h / 2.0 + bh + pad),
+            (size / 2.0, -h / 2.0 + bh + pad),
+            (size / 2.0, h / 2.0),
+            (-size / 2.0, h / 2.0),
+            (-size / 2.0, -h / 2.0 + bh + pad),
+            (-bw / 2.0, -h / 2.0 + bh + pad),
+        ]
+    } else {
+        [
+            (-size / 2.0, -h / 2.0),
+            (size / 2.0, -h / 2.0),
+            (size / 2.0, -h / 2.0 + size),
+            (bw / 2.0, -h / 2.0 + size),
+            // Mermaid's `bbox.width / 2 / 2`.
+            (bw / 2.0 / 2.0, h / 2.0),
+            (-bw / 2.0, h / 2.0),
+            (-bw / 2.0, -h / 2.0 + size),
+            (-size / 2.0, -h / 2.0 + size),
+        ]
+    };
+    Outline::Polygon(pts.iter().map(|&(x, y)| P::new(x, y)).collect())
+}
+
+/// `folder.ts`: a rectangle with a tab on its top left, around a label.
+pub(crate) fn folder_points(lw: f64, lh: f64) -> [(f64, f64); 6] {
+    let w = (lw + NODE_PADDING * 2.0).max(90.0);
+    let content = lh + NODE_PADDING * 2.0;
+    let tab = (content * 0.16).clamp(8.0, 14.0);
+    let total = content + tab;
+    let tab_w = (w * 0.38).max(28.0);
+    let top = -total / 2.0;
+    [
+        (-w / 2.0, top),
+        (-w / 2.0 + tab_w, top),
+        (-w / 2.0 + tab_w, top + tab),
+        (w / 2.0, top + tab),
+        (w / 2.0, total / 2.0),
+        (-w / 2.0, total / 2.0),
+    ]
+}
+
 /// `card.ts`: a rectangle with its top left corner cut off.
 pub(crate) fn card_points(w: f64, h: f64) -> [(f64, f64); 6] {
     const NOTCH: f64 = 12.0;
@@ -1367,6 +1853,8 @@ fn half_extent(kind: NodeShape, w: f64, h: f64, vertical: bool, d: f64, forward:
             let r = w / 2.0;
             (r * r - d * d).max(0.0).sqrt()
         }
+        // `intersect.circle(node, 1, point)`.
+        NodeShape::Anchor => (1.0 - d * d).max(0.0).sqrt(),
         NodeShape::Ellipse => full * (1.0 - (d / (across / 2.0)).powi(2)).max(0.0).sqrt(),
         NodeShape::Hexagon => {
             let m = h / 3.5;
@@ -1393,7 +1881,7 @@ fn half_extent(kind: NodeShape, w: f64, h: f64, vertical: bool, d: f64, forward:
                 w / 2.0 - r + (r * r - d * d).max(0.0).sqrt()
             }
         }
-        NodeShape::Cylinder | NodeShape::LinedCylinder | NodeShape::DataStore if vertical => {
+        NodeShape::Cylinder | NodeShape::LinedCylinder if vertical => {
             let rx = w / 2.0;
             let ry = rx / (2.5 + w / 50.0);
             full - ry + ry * (1.0 - (d / rx).powi(2)).max(0.0).sqrt()
@@ -1493,9 +1981,13 @@ fn outline_intersect(kind: NodeShape, c: Point, w: f64, h: f64, point: Point) ->
             Some(intersect_polygon(c, w, h, &poly, point))
         }
         NodeShape::NotchedRect => Some(intersect_polygon(c, w, h, &card_points(w, h), point)),
-        NodeShape::Circle | NodeShape::DoubleCircle => {
+        NodeShape::Circle | NodeShape::DoubleCircle | NodeShape::Anchor => {
             // intersectEllipse with rx = ry = r.
-            let r = w / 2.0;
+            let r = if kind == NodeShape::Anchor {
+                1.0
+            } else {
+                w / 2.0
+            };
             let px = c.x - point.x;
             let py = c.y - point.y;
             let det = (r * r * py * py + r * r * px * px).sqrt();
@@ -1597,7 +2089,8 @@ fn colored_marker(id: &str, name: &str, new_name: &str, color: &str, filled: boo
         .find("</marker>")
         .map_or(MARKERS.len(), |i| start + i + "</marker>".len());
     let marker = &MARKERS[start..end];
-    let color = esc(color);
+    // Serialized attribute values come out trimmed.
+    let color = esc(color.trim());
     // DOMPurify drops a value that reads as a URI scheme, such as the
     // `stroke:red` a hand-drawn link passes for its color.
     let attrs = if !crate::purify::uri_allowed(&color) {
@@ -1669,16 +2162,7 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
     let node_styles: Vec<(String, String)> = fc
         .nodes
         .iter()
-        .map(|n| {
-            if hd.is_some() {
-                return split_styles(&super::hand_drawn::compiled_styles(fc, n));
-            }
-            let props: Vec<(String, String)> = class_props(fc, &n.classes)
-                .chain(n.styles.iter())
-                .cloned()
-                .collect();
-            split_styles(&props)
-        })
+        .map(|n| split_styles(&super::hand_drawn::compiled_styles(fc, n)))
         .collect();
     let node_html = node_html_labels(fc);
     let html = html_labels(fc);
@@ -1691,7 +2175,8 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
     let node_labels: Vec<Label> = fc
         .nodes
         .iter()
-        .map(|n| {
+        .enumerate()
+        .map(|(i, n)| {
             if n.shape == NodeShape::Hourglass {
                 // `hourglass.ts` empties the label.
                 return if node_html {
@@ -1712,13 +2197,38 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
                 }
                 return l;
             }
+            if is_icon(n) && hd.is_none() {
+                // The icon's label has no minimum width, and its paragraph
+                // a 2px padding (`.icon-shape p`).
+                let mut l = build_label(&n.label, n.label_type, NODE_WRAP, 0.0);
+                if !n.label.is_empty() {
+                    l.width += 4.0;
+                    l.height += 4.0;
+                }
+                return l;
+            }
             let round = matches!(n.shape, NodeShape::Circle | NodeShape::DoubleCircle);
             let min = if round || n.label.is_empty() {
                 0.0
             } else {
                 NODE_WRAP
             };
-            build_label(&n.label, n.label_type, NODE_WRAP, min)
+            // A `font-size` label style sizes the label's text.
+            let size = label_font_size(&node_styles[i].1);
+            let previous = size.map(|size| {
+                FONT.with(|f| {
+                    let mut font = f.get();
+                    let previous = font;
+                    font.size = size;
+                    f.set(font);
+                    previous
+                })
+            });
+            let l = build_label(&n.label, n.label_type, NODE_WRAP, min);
+            if let Some(previous) = previous {
+                FONT.with(|f| f.set(previous));
+            }
+            l
         })
         .collect();
     let mut neo_rough = None;
@@ -1951,6 +2461,18 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
                     draw: None,
                     rough_at: None,
                 }
+            }
+            None if n.shape == NodeShape::Anchor => anchor(fc.config.hand_drawn_seed(), &n.style_text),
+            None if is_icon(n) => {
+                let stroke = super::hand_drawn::compiled_styles(fc, n)
+                    .into_iter()
+                    .rev()
+                    .find(|(k, _)| k == "stroke")
+                    .map(|(_, v)| v);
+                let color = stroke.unwrap_or_else(|| {
+                    crate::theme::Theme::resolve(&fc.config, "flowchart").s("nodeBorder")
+                });
+                icon_shape(n, l, &color, fc.config.hand_drawn_seed())
             }
             None if n.shape == NodeShape::LinedRect => {
                 let mut sh = shape(n.shape, l, s);
@@ -2237,7 +2759,16 @@ fn elk_geometry(
             // node's translation.
             let c = node_centers[i];
             let (tx, ty) = (c.x + o.x, c.y + o.y);
-            let m = RectF::from_f64((bx, by, bw, bh)).translate(tx as f32, ty as f32);
+            // The translation as Blink reads it from the attribute, when
+            // the node is its only transform.
+            let t = |v: f64| {
+                if o.x == 0.0 && o.y == 0.0 {
+                    super::path_length::blink_number(&js(v).to_string())
+                } else {
+                    v as f32
+                }
+            };
+            let m = RectF::from_f64((bx, by, bw, bh)).translate(t(tx), t(ty));
             node_boxes.push(m);
             add(
                 f64::from(m.x),
@@ -2247,11 +2778,24 @@ fn elk_geometry(
             );
             continue;
         }
-        // The shape's own box, single precision, through the node's
-        // translation.
         let c = node_centers[i];
-        let m = RectF::from_f64((r.x - c.x + dx, r.y - c.y, r.w, r.h))
-            .translate((c.x + o.x) as f32, (c.y + o.y) as f32);
+        let m = if fc.nodes[i].shape == NodeShape::Rect && o.x == 0.0 && o.y == 0.0 && !hand_drawn {
+            // Blink reads the rectangle and the node's translation in single
+            // precision, then maps the box through it.
+            let b = |v: f64| super::path_length::blink_number(&js(v).to_string());
+            RectF {
+                x: b(-shapes[i].w / 2.0),
+                y: b(-shapes[i].h / 2.0),
+                w: b(shapes[i].w),
+                h: b(shapes[i].h),
+            }
+            .translate(b(c.x), b(c.y))
+        } else {
+            // The shape's own box, single precision, through the node's
+            // translation.
+            RectF::from_f64((r.x - c.x + dx, r.y - c.y, r.w, r.h))
+                .translate((c.x + o.x) as f32, (c.y + o.y) as f32)
+        };
         node_boxes.push(m);
         add(
             f64::from(m.x),
@@ -3501,10 +4045,19 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
                 );
                 continue;
             }
+            let (_, label_style) = split_styles(&edge_style_props(fc, e));
             let _ = write!(
                 out,
-                r#"<g class="edgeLabel"><g class="label" data-id="{}" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g>"#,
-                esc(&e.id)
+                r#"<g class="edgeLabel"><g class="label" data-id="{}" transform="translate(0, 0)"><foreignObject width="0" height="0">{}</foreignObject></g></g>"#,
+                esc(&e.id),
+                label_div_styled(
+                    &Label::default(),
+                    Some(EDGE_WRAP),
+                    0.0,
+                    "labelBkg",
+                    "edgeLabel",
+                    &label_style
+                )
             );
             continue;
         }
@@ -3517,13 +4070,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         let (cx, cy) = (c.x, c.y);
         if let Some(t) = &l.svg {
             let b = t.bbox;
-            // `styles2String(edge)`: the link's own styles, else the default.
-            let props = if e.styles.is_empty() {
-                &fc.default_link_styles
-            } else {
-                &e.styles
-            };
-            let (_, label_style) = split_styles(props);
+            let (_, label_style) = split_styles(&edge_style_props(fc, e));
             let rect_style = strip_decls(
                 &strip_decls(&strip_decls(&label_style, "stroke:"), "stroke-width:"),
                 "fill:",
@@ -3559,6 +4106,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             continue;
         }
         let (cx, cy) = (c.x, c.y);
+        let (_, label_style) = split_styles(&edge_style_props(fc, e));
         let _ = write!(
             out,
             r#"<g class="edgeLabel" transform="translate({}, {})"><g class="label" data-id="{}" transform="translate({}, {})"><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
@@ -3570,15 +4118,14 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             js(l.width),
             js(l.height),
             // Only node labels take the markdown class.
-            label_div_styled(l, Some(EDGE_WRAP), 0.0, "labelBkg", "edgeLabel", &{
-                // `styles2String(edge)`: the link's own styles, else the default.
-                let props = if e.styles.is_empty() {
-                    &fc.default_link_styles
-                } else {
-                    &e.styles
-                };
-                split_styles(props).1
-            })
+            label_div_styled(
+                l,
+                Some(EDGE_WRAP),
+                0.0,
+                "labelBkg",
+                "edgeLabel",
+                &label_style
+            )
             .replacen("edgeLabel markdown-node-label", "edgeLabel", 1)
         );
     }
@@ -3773,6 +4320,29 @@ pub(crate) fn write_node(
         .map(|t| format!(r#" title="{}""#, esc(t)))
         .unwrap_or_default();
     let linked = n.link.is_some();
+    if let Some((head, tail)) = shape.svg.split_once('\u{4}') {
+        // `icon.ts`: `labelHelper`'s group, with a background label.
+        let _ = write!(
+            out,
+            r#"<g class="icon-shape default" id="{id}-flowchart-{}-{}" data-look="neo"{title} transform="{transform}">{head}<g class="label" style="{}" transform="translate({},{})"><rect></rect><foreignObject width="{}" height="{}">{}</foreignObject></g>{tail}</g>"#,
+            esc(&n.id),
+            n.dom_index,
+            esc(label_style),
+            js(shape.label_dx),
+            js(shape.label_dy),
+            js(label.width),
+            js(label.height),
+            label_div_styled(
+                label,
+                Some(NODE_WRAP),
+                0.0,
+                "labelBkg",
+                "nodeLabel",
+                label_style
+            )
+        );
+        return;
+    }
     // The hand-drawn look's shapes carry the size they are drawn at.
     let (node_class, look) = if shape.draw.is_some() {
         ("rough-node", "handDrawn")
@@ -3825,7 +4395,7 @@ pub(crate) fn write_node(
         && shape.w < 15.0;
     if matches!(
         n.shape,
-        NodeShape::Choice | NodeShape::Fork | NodeShape::Bolt
+        NodeShape::Choice | NodeShape::Fork | NodeShape::Bolt | NodeShape::Anchor
     ) || unlabeled
         || (n.shape == NodeShape::CrossedCircle && shape.draw.is_none())
     {
@@ -3924,6 +4494,9 @@ fn node_outlines(
         .iter()
         .enumerate()
         .map(|(i, n)| {
+            if is_icon(n) && shapes[i].svg.contains('\u{4}') {
+                return icon_outline(n, &labels[i], &shapes[i]);
+            }
             super::neo_shapes::outline(n.shape, &labels[i], &shapes[i], padding)
                 .unwrap_or_else(|| super::elk_layout::outline(n.shape, &labels[i], &shapes[i]))
         })

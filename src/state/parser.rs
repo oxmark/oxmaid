@@ -161,6 +161,7 @@ impl Parser<'_> {
                 statements.push(Statement::ClassDef(ClassDef {
                     name: name.to_owned(),
                     styles: styles(style),
+                    style_text: Vec::new(),
                 }));
             } else if let Some(value) = keyword(text, "class") {
                 let (ids, class) = value

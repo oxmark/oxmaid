@@ -130,10 +130,17 @@ pub(crate) fn outline(kind: NodeShape, label: &Label, shape: &Shape) -> Outline 
             rx: w / 2.0,
             ry: h / 2.0,
         },
-        NodeShape::Cylinder | NodeShape::LinedCylinder | NodeShape::DataStore => {
+        // `anchor.ts`: `intersect.circle(node, 1, point)`.
+        NodeShape::Anchor => Outline::Ellipse { rx: 1.0, ry: 1.0 },
+        NodeShape::Cylinder | NodeShape::LinedCylinder => {
             let (rx, ry) = intersect::cylinder_radii(w);
             Outline::Cylinder { rx, ry }
         }
+        NodeShape::HorizontalCylinder => {
+            let (rx, ry) = intersect::tilted_cylinder_radii(h);
+            Outline::TiltedCylinder { rx, ry }
+        }
+        NodeShape::Folder => Outline::Polygon(pts(&super::neo::folder_points(lw, lh))),
         NodeShape::Stadium => {
             let r = h / 2.0;
             let mut p = vec![
