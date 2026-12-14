@@ -1595,7 +1595,11 @@ fn colored_marker(id: &str, name: &str, new_name: &str, color: &str, filled: boo
         .map_or(MARKERS.len(), |i| start + i + "</marker>".len());
     let marker = &MARKERS[start..end];
     let color = esc(color);
-    let attrs = if filled {
+    // DOMPurify drops a value that reads as a URI scheme, such as the
+    // `stroke:red` a hand-drawn link passes for its color.
+    let attrs = if !crate::purify::uri_allowed(&color) {
+        String::new()
+    } else if filled {
         format!(r#" stroke="{color}" fill="{color}""#)
     } else {
         format!(r#" stroke="{color}""#)
