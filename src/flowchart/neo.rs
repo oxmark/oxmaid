@@ -2156,6 +2156,14 @@ pub(crate) struct Measured {
     pub(crate) cluster_labels: Vec<Label>,
 }
 
+/// `flowchart.minNodeWidth`, the node labels' minimum width.
+pub(crate) fn min_node_width(fc: &Flowchart) -> f64 {
+    fc.config
+        .lookup("flowchart", "minNodeWidth")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(NODE_WRAP)
+}
+
 pub(crate) fn measure(fc: &Flowchart) -> Measured {
     let hd = super::hand_drawn::Hd::of(fc);
     // Nodes: label, outline and size.
@@ -2166,12 +2174,7 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
         .collect();
     let node_html = node_html_labels(fc);
     let html = html_labels(fc);
-    // `flowchart.minNodeWidth`, the labels' minimum width.
-    let min_width = fc
-        .config
-        .lookup("flowchart", "minNodeWidth")
-        .and_then(|v| v.as_f64())
-        .unwrap_or(NODE_WRAP);
+    let min_width = min_node_width(fc);
     let node_labels: Vec<Label> = fc
         .nodes
         .iter()
@@ -2211,7 +2214,7 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
             let min = if round || n.label.is_empty() {
                 0.0
             } else {
-                NODE_WRAP
+                min_width
             };
             // A `font-size` label style sizes the label's text.
             let size = label_font_size(&node_styles[i].1);
@@ -4130,6 +4133,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         );
     }
     let mut node_svg = vec![String::new(); fc.nodes.len()];
+    let min_width = min_node_width(fc);
     for (i, n) in fc.nodes.iter().enumerate() {
         if placement.as_ref().is_some_and(|pl| pl.nodes[i].is_none()) {
             continue;
@@ -4142,6 +4146,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             &node_labels[i],
             &node_styles[i].1,
             node_centers[i],
+            min_width,
         );
     }
     let parts = Parts {
@@ -4301,6 +4306,7 @@ pub(crate) fn declaration_order(fc: &Flowchart) -> Vec<usize> {
     out
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn write_node(
     out: &mut String,
     id: &str,
@@ -4309,6 +4315,7 @@ pub(crate) fn write_node(
     label: &Label,
     label_style: &str,
     c: Point,
+    min_width: f64,
 ) {
     let classes: String = n.classes.iter().map(|c| format!(" {}", esc(c))).collect();
     // `insertNode`: a linked node's shape goes in an `<a>`, which then takes
@@ -4429,12 +4436,15 @@ pub(crate) fn write_node(
         }
         return;
     }
-    let min =
-        if label.width > 0.0 && !matches!(n.shape, NodeShape::Circle | NodeShape::DoubleCircle) {
-            NODE_WRAP
-        } else {
-            0.0
-        };
+    // `addHtmlSpan` widens a label narrower than `flowchart.minNodeWidth`.
+    let min = if label.width > 0.0
+        && label.width <= min_width
+        && !matches!(n.shape, NodeShape::Circle | NodeShape::DoubleCircle)
+    {
+        min_width
+    } else {
+        0.0
+    };
     let _ = write!(
         out,
         r#"<g class="{label_class}" style="{}" transform="{}"><rect></rect><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
