@@ -1326,6 +1326,37 @@ fn state_circle(kind: NodeShape, theme: &crate::theme::Theme) -> Shape {
     }
 }
 
+/// `anchor.ts`: a black dot of radius 1, drawn by rough.js with no
+/// roughness, sized by its `getBBox`.
+fn anchor(seed: i32, css_styles: &[String]) -> Shape {
+    let mut o = crate::rough::Options::mermaid_classic(1.0, seed);
+    o.stroke = false;
+    let dot = crate::rough::circle(0.0, 0.0, 2.0, &o);
+    let (bx, by, bw, bh) = dot.bbox().unwrap_or((-1.0, -1.0, 2.0, 2.0));
+    let mut svg = format!(
+        r#"<g class="anchor" style="{}">"#,
+        esc(&css_styles.join(","))
+    );
+    for set in &dot.sets {
+        let _ = write!(
+            svg,
+            r#"<path d="{}" stroke="none" stroke-width="0" fill="black"></path>"#,
+            set.d()
+        );
+    }
+    svg.push_str("</g>");
+    Shape {
+        w: bw,
+        h: bh,
+        svg,
+        label_dx: 0.0,
+        label_dy: 0.0,
+        bbox: Some((bx, by, bw, bh)),
+        draw: None,
+        rough_at: None,
+    }
+}
+
 /// `card.ts`: a rectangle with its top left corner cut off.
 pub(crate) fn card_points(w: f64, h: f64) -> [(f64, f64); 6] {
     const NOTCH: f64 = 12.0;
@@ -1376,6 +1407,8 @@ fn half_extent(kind: NodeShape, w: f64, h: f64, vertical: bool, d: f64, forward:
             let r = w / 2.0;
             (r * r - d * d).max(0.0).sqrt()
         }
+        // `intersect.circle(node, 1, point)`.
+        NodeShape::Anchor => (1.0 - d * d).max(0.0).sqrt(),
         NodeShape::Ellipse => full * (1.0 - (d / (across / 2.0)).powi(2)).max(0.0).sqrt(),
         NodeShape::Hexagon => {
             let m = h / 3.5;
@@ -1502,9 +1535,9 @@ fn outline_intersect(kind: NodeShape, c: Point, w: f64, h: f64, point: Point) ->
             Some(intersect_polygon(c, w, h, &poly, point))
         }
         NodeShape::NotchedRect => Some(intersect_polygon(c, w, h, &card_points(w, h), point)),
-        NodeShape::Circle | NodeShape::DoubleCircle => {
+        NodeShape::Circle | NodeShape::DoubleCircle | NodeShape::Anchor => {
             // intersectEllipse with rx = ry = r.
-            let r = w / 2.0;
+            let r = if kind == NodeShape::Anchor { 1.0 } else { w / 2.0 };
             let px = c.x - point.x;
             let py = c.y - point.y;
             let det = (r * r * py * py + r * r * px * px).sqrt();
@@ -1957,6 +1990,7 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
                     rough_at: None,
                 }
             }
+            None if n.shape == NodeShape::Anchor => anchor(fc.config.hand_drawn_seed(), &n.style_text),
             None if n.shape == NodeShape::LinedRect => {
                 let mut sh = shape(n.shape, l, s);
                 let st = super::hand_drawn::NodeStyles::new(fc, n, s);
@@ -3651,7 +3685,7 @@ pub(crate) fn write_node(
         && shape.w < 15.0;
     if matches!(
         n.shape,
-        NodeShape::Choice | NodeShape::Fork | NodeShape::Bolt
+        NodeShape::Choice | NodeShape::Fork | NodeShape::Bolt | NodeShape::Anchor
     ) || unlabeled
     {
         out.push_str("</g>");

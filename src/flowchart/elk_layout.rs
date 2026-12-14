@@ -129,6 +129,8 @@ pub(crate) fn outline(kind: NodeShape, label: &Label, shape: &Shape) -> Outline 
             rx: w / 2.0,
             ry: h / 2.0,
         },
+        // `anchor.ts`: `intersect.circle(node, 1, point)`.
+        NodeShape::Anchor => Outline::Ellipse { rx: 1.0, ry: 1.0 },
         NodeShape::Cylinder | NodeShape::LinedCylinder | NodeShape::DataStore => {
             let (rx, ry) = intersect::cylinder_radii(w);
             Outline::Cylinder { rx, ry }
