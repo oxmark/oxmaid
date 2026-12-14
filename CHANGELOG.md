@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.6.0](https://github.com/oxmark/oxmaid/compare/v0.5.0...v0.6.0) (2026-12-14)
+
+
+### Features
+
+* draw the hand-drawn look for state, mind map and agentflow diagrams ([#93](https://github.com/oxmark/oxmaid/issues/93)) ([51ce6c3](https://github.com/oxmark/oxmaid/commit/51ce6c35a60831e2a3b5d10c17a5efaa2904a5b8))
+
+
+### Bug Fixes
+
+* **class:** draw hand-drawn class and requirement diagrams like Mermaid 12.4.1 ([#89](https://github.com/oxmark/oxmaid/issues/89)) ([89c5616](https://github.com/oxmark/oxmaid/commit/89c56166c80639a929de0d86baeea1afd3754490))
+* close the venn, sequence and other small gaps with Mermaid 12.4.1 ([#91](https://github.com/oxmark/oxmaid/issues/91)) ([860e576](https://github.com/oxmark/oxmaid/commit/860e576b6c64c76ee62da43f703064d6d89d9285))
+* **er:** draw the hand-drawn look like Mermaid 12.4.1 ([#90](https://github.com/oxmark/oxmaid/issues/90)) ([fb74b2b](https://github.com/oxmark/oxmaid/commit/fb74b2be4d2704be253871541626415e9b557aab))
+* **flowchart:** close the raw flowchart gaps with Mermaid 12.4.1 ([#87](https://github.com/oxmark/oxmaid/issues/87)) ([2ac7089](https://github.com/oxmark/oxmaid/commit/2ac7089735ae9f702e9a9413e16237073bdc2eeb))
+* **flowchart:** match Mermaid 12.4.1's hand-drawn look ([#86](https://github.com/oxmark/oxmaid/issues/86)) ([f401f51](https://github.com/oxmark/oxmaid/commit/f401f51f8bb5833f2cfe24dbc9d2f8c51b7ebb74))
+* read SVG lengths like Blink and close the last layout gaps ([#94](https://github.com/oxmark/oxmaid/issues/94)) ([3b1dc36](https://github.com/oxmark/oxmaid/commit/3b1dc36b0ac353a517e74821d84201698bb1c504))
+* **swimlane:** port Mermaid 12.4's lane routing and hand-drawn look ([#88](https://github.com/oxmark/oxmaid/issues/88)) ([fe9f99a](https://github.com/oxmark/oxmaid/commit/fe9f99a026447dff52f0182e668e5e74d535b045))
+* **text:** measure glyphs, fallbacks and line fits like Chromium ([#92](https://github.com/oxmark/oxmaid/issues/92)) ([3a6ab4a](https://github.com/oxmark/oxmaid/commit/3a6ab4ac797f8647ec0c620f54a6bf2e3dd4ba0f))
+
 ## [0.5.0](https://github.com/oxmark/oxmaid/compare/v0.4.0...v0.5.0) (2026-12-12)
 
 
