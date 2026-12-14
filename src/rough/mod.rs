@@ -303,7 +303,7 @@ impl Drawable {
         let mut b: Option<RectF> = None;
         for set in &self.sets {
             if let Some((x0, y0, x1, y1)) = set_bounds(set) {
-                let r = RectF::from_bounds(x0, y0, x1, y1);
+                let r = RectF::from_path_bounds(x0, y0, x1, y1);
                 b = Some(match b {
                     None => r,
                     Some(b) => b.union(r),
@@ -358,6 +358,26 @@ impl RectF {
             (self.x + self.w).max(o.x + o.w),
             (self.y + self.h).max(o.y + o.h),
         )
+    }
+
+    /// A path's tight bounds as `getBBox` gives them (`gfx::SkRectToRectF`):
+    /// a size one ulp larger whenever adding it back to the near edge misses
+    /// the far one, in either direction.
+    pub(crate) fn from_path_bounds(left: f32, top: f32, right: f32, bottom: f32) -> RectF {
+        let size = |min: f32, max: f32| {
+            let s = max - min;
+            if min + s != max && s.is_finite() {
+                f32::from_bits(s.to_bits() + 1)
+            } else {
+                s
+            }
+        };
+        RectF {
+            x: left,
+            y: top,
+            w: size(left, right),
+            h: size(top, bottom),
+        }
     }
 
     /// `SetByBounds` (also how Skia's bounds become a `RectF`), which widens
