@@ -633,52 +633,11 @@ fn build_label_segs(
     // `white-space: break-spaces`: a line may break after any space, and
     // spaces keep their width, so each word carries the space after it. A
     // word wider than the box widens it; lines then fill the wider box.
-    let lines: Vec<Vec<f64>> = lines
-        .iter()
-        .map(|line| {
-            let mut pieces = Vec::new();
-            let mut current = 0.0;
-            let mut open = false;
-            for (t, s) in line {
-                // Chromium places the text of a run on its layout-unit
-                // grid: a piece spans from its rounded-up start to its
-                // rounded-up end.
-                let at = |end: usize| layout_units(arial_width(&t[..end], font_size(), *s));
-                let (mut start, mut end) = (0.0, 0usize);
-                for (piece, broke) in split_breaks(t) {
-                    end += piece.len();
-                    if !broke {
-                        continue;
-                    }
-                    let stop = at(end);
-                    pieces.push(current + stop - start);
-                    (current, start, open) = (0.0, stop, false);
-                }
-                if end > 0 && at(end) > start {
-                    current += at(end) - start;
-                    open = true;
-                }
-            }
-            if open {
-                pieces.push(current);
-            }
-            pieces
-        })
-        .collect();
-    let widest = lines.iter().flatten().fold(wrap, |m, w| m.max(*w));
+    let lines: Vec<Vec<Piece>> = lines.iter().map(|line| break_pieces(line)).collect();
+    let widest = lines.iter().flatten().fold(wrap, |m, p| m.max(p.width));
     let mut count = 0usize;
     for pieces in &lines {
-        let mut used = 0.0;
-        let mut rows = 1;
-        for w in pieces {
-            if used > 0.0 && used + w > widest + 1e-9 {
-                rows += 1;
-                used = *w;
-            } else {
-                used += w;
-            }
-        }
-        count += rows;
+        count += fill_rows(pieces, widest);
     }
     Label {
         html,
@@ -689,6 +648,138 @@ fn build_label_segs(
         raw_block,
         svg: None,
     }
+}
+
+/// A piece of a `break-spaces` line that ends at a break opportunity.
+#[derive(Debug, Clone, Copy)]
+struct Piece {
+    /// Its width on its text node's layout-unit grid.
+    width: f64,
+    /// The text node (counted per line) it ends in.
+    run: usize,
+    /// The grid width of its text in earlier nodes.
+    lead: f64,
+    /// Its start and end advance in the node it ends in, unrounded.
+    start: f64,
+    end: f64,
+}
+
+/// Splits a line's runs at their break opportunities. Chromium places a
+/// text node's glyphs on its layout-unit grid, a piece spanning from its
+/// rounded-up start to its rounded-up end; spaces opening the line are
+/// measured apart, the rest of their node starting a grid of its own.
+fn break_pieces(line: &[(String, FontStyle)]) -> Vec<Piece> {
+    let mut pieces = Vec::new();
+    let mut open: Option<Piece> = None;
+    let mut run = 0usize;
+    let mut leading = true;
+    for (t, s) in line {
+        let mut t = t.as_str();
+        if leading {
+            let rest = t.trim_start_matches(' ');
+            if rest.len() < t.len() {
+                let end = arial_width(&t[..t.len() - rest.len()], font_size(), *s);
+                if let Some(p) = open.take() {
+                    pieces.push(p);
+                }
+                pieces.push(Piece {
+                    width: layout_units(end),
+                    run,
+                    lead: 0.0,
+                    start: 0.0,
+                    end,
+                });
+                run += 1;
+                t = rest;
+            }
+            leading = t.is_empty();
+        }
+        if t.is_empty() {
+            continue;
+        }
+        let adv = |end: usize| arial_width(&t[..end], font_size(), *s);
+        let (mut start, mut end) = (0.0, 0usize);
+        for (piece, broke) in split_breaks(t) {
+            end += piece.len();
+            if !broke {
+                continue;
+            }
+            let stop = adv(end);
+            let width = layout_units(stop) - layout_units(start);
+            let p = match open.take() {
+                Some(p) => Piece {
+                    width: p.width + width,
+                    run,
+                    lead: p.width,
+                    start,
+                    end: stop,
+                },
+                None => Piece {
+                    width,
+                    run,
+                    lead: 0.0,
+                    start,
+                    end: stop,
+                },
+            };
+            pieces.push(p);
+            start = stop;
+        }
+        if end > 0 {
+            let stop = adv(end);
+            if layout_units(stop) > layout_units(start) {
+                let width = layout_units(stop) - layout_units(start);
+                open = Some(match open.take() {
+                    Some(p) => Piece {
+                        width: p.width + width,
+                        run,
+                        lead: p.width,
+                        start,
+                        end: stop,
+                    },
+                    None => Piece {
+                        width,
+                        run,
+                        lead: 0.0,
+                        start,
+                        end: stop,
+                    },
+                });
+            }
+        }
+        run += 1;
+    }
+    pieces.extend(open);
+    pieces
+}
+
+/// The number of rows `break-spaces` fills with `pieces` in a box `width`
+/// wide. A line fits while its advance, unrounded within the text node it
+/// ends in, overflows the box by at most a layout unit.
+fn fill_rows(pieces: &[Piece], width: f64) -> usize {
+    let mut rows = 1;
+    // The line's start: its first piece, and the grid width of the line's
+    // text before the node it now ends in.
+    let mut first = 0usize;
+    for (i, p) in pieces.iter().enumerate() {
+        if i == first {
+            continue;
+        }
+        let before: f64 = pieces[first..i]
+            .iter()
+            .filter(|q| q.run != p.run)
+            .map(|q| q.width)
+            .sum();
+        let from = pieces[first..=i]
+            .iter()
+            .find(|q| q.run == p.run)
+            .unwrap_or(p);
+        if before + from.lead + (p.end - from.start) > width + 1.0 / 64.0 + 1e-9 {
+            rows += 1;
+            first = i;
+        }
+    }
+    rows
 }
 
 /// Lays a label out as SVG text (`createText` with `useHtmlLabels` off),
