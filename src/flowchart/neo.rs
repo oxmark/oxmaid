@@ -1526,6 +1526,18 @@ fn anchor(seed: i32, css_styles: &[String]) -> Shape {
     }
 }
 
+/// The pixel `font-size` of a label style (`font-size:30px !important`).
+fn label_font_size(label_style: &str) -> Option<f64> {
+    label_style.split(';').find_map(|d| {
+        let (k, v) = d.split_once(':')?;
+        if k.trim() != "font-size" {
+            return None;
+        }
+        let v = v.trim().trim_end_matches("!important").trim();
+        v.strip_suffix("px")?.trim().parse().ok()
+    })
+}
+
 /// Whether a node is drawn by `icon.ts`: an icon with no other `form`.
 pub(crate) fn is_icon(n: &Node) -> bool {
     n.icon.is_some() && !matches!(n.form.as_deref(), Some("circle" | "square" | "rounded"))
@@ -2027,7 +2039,8 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
     let node_labels: Vec<Label> = fc
         .nodes
         .iter()
-        .map(|n| {
+        .enumerate()
+        .map(|(i, n)| {
             if n.shape == NodeShape::Hourglass {
                 // `hourglass.ts` empties the label.
                 return if node_html {
@@ -2064,7 +2077,22 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
             } else {
                 NODE_WRAP
             };
-            build_label(&n.label, n.label_type, NODE_WRAP, min)
+            // A `font-size` label style sizes the label's text.
+            let size = label_font_size(&node_styles[i].1);
+            let previous = size.map(|size| {
+                FONT.with(|f| {
+                    let mut font = f.get();
+                    let previous = font;
+                    font.size = size;
+                    f.set(font);
+                    previous
+                })
+            });
+            let l = build_label(&n.label, n.label_type, NODE_WRAP, min);
+            if let Some(previous) = previous {
+                FONT.with(|f| f.set(previous));
+            }
+            l
         })
         .collect();
     let mut neo_rough = None;
