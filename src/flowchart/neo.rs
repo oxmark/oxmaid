@@ -2236,12 +2236,13 @@ fn elk_geometry(
             add(l, t, f(l + f64::from(m.w)), f(t + f64::from(m.h)));
             continue;
         }
-        add(
-            r.x + dx + o.x,
-            r.y + o.y,
-            r.x + r.w + dx + o.x,
-            r.y + r.h + o.y,
-        );
+        // The shape's own box, single precision, through the node's
+        // translation.
+        let c = node_centers[i];
+        let m = crate::rough::RectF::from_f64((r.x - c.x + dx, r.y - c.y, r.w, r.h))
+            .translate((c.x + o.x) as f32, (c.y + o.y) as f32);
+        let (l, t) = (f64::from(m.x), f64::from(m.y));
+        add(l, t, f64::from(m.x + m.w), f64::from(m.y + m.h));
     }
     for (s, r) in cluster_rects.iter().enumerate() {
         let Some(r) = r.as_ref().filter(|_| !hand_drawn) else {
