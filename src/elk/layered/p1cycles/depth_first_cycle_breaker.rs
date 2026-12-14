@@ -34,9 +34,9 @@ pub(crate) fn process(a: &mut Arena, g: GraphId) {
         dfs(a, &mut st, source);
     }
     // Unvisited nodes are part of a cycle.
-    for i in 0..node_count {
+    for (i, &node) in nodes.iter().enumerate() {
         if !st.visited[i] {
-            dfs(a, &mut st, nodes[i]);
+            dfs(a, &mut st, node);
         }
     }
 
