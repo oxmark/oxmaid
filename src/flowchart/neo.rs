@@ -2147,6 +2147,7 @@ fn elk_geometry(
     edge_labels: &[Option<Label>],
     cluster_labels: &[Label],
     collapsed_sizes: &[Option<(f64, f64)>],
+    collapsed_rough: &[Option<CollapsedRough>],
 ) -> LaidOut {
     let origin = Point { x: 0.0, y: 0.0 };
     // `getSubGraphTitleMargins`.
@@ -2248,7 +2249,14 @@ fn elk_geometry(
         let o = shifts.map_or(zero, |sh| sh.clusters[s]);
         add(r.x + o.x, r.y + o.y, r.x + r.w + o.x, r.y + r.h + o.y);
     }
-    for (c, size) in pl.collapsed.iter().zip(collapsed_sizes) {
+    for (s, (c, size)) in pl.collapsed.iter().zip(collapsed_sizes).enumerate() {
+        if let (Some(c), Some((_, Some((bx, by, bw, bh))))) = (c, &collapsed_rough[s]) {
+            // The hand-drawn outline's box, through the node's translation.
+            let f = |v: f64| f64::from(v as f32);
+            let (x, y) = (f(bx + f(c.x)), f(by + f(c.y)));
+            add(x, y, f(x + bw), f(y + bh));
+            continue;
+        }
         if let (Some(c), Some((w, h))) = (c, size) {
             add(c.x - w / 2.0, c.y - h / 2.0, c.x + w / 2.0, c.y + h / 2.0);
         }
@@ -2502,7 +2510,19 @@ fn apply_line_hops(
     }
 }
 
-/// `collapsedGroup.ts`: a subgraph drawn as one compact node.
+/// A collapsed subgraph's hand-drawn outline and its box.
+type CollapsedRough = (String, Option<(f64, f64, f64, f64)>);
+
+/// `collapsedGroup.ts`: the box around a collapsed subgraph's title.
+fn collapsed_size(label: &Label) -> (f64, f64) {
+    (
+        (label.width + 16.0).max(80.0),
+        label.height + 8.0 + 20.0 + 16.0,
+    )
+}
+
+/// `collapsedGroup.ts`: a subgraph drawn as one compact node; `rough`, the
+/// hand-drawn look's outline.
 #[allow(clippy::too_many_arguments)]
 fn write_collapsed(
     out: &mut String,
@@ -2513,6 +2533,7 @@ fn write_collapsed(
     c: Point,
     theme: &crate::theme::Theme,
     declared: usize,
+    rough: Option<&str>,
 ) {
     let sg = &fc.subgraphs[s];
     let classes: String = sg.classes.iter().map(|c| format!(" {}", esc(c))).collect();
@@ -2522,24 +2543,31 @@ fn write_collapsed(
         String::new()
     };
     let (fill, stroke) = (theme.s("clusterBkg"), theme.s("clusterBorder"));
-    let (w, h) = (
-        (label.width + 16.0).max(80.0),
-        label.height + 8.0 + 20.0 + 16.0,
-    );
+    let (w, h) = collapsed_size(label);
     let (x, y) = (-w / 2.0, -h / 2.0);
-    let _ = write!(
-        out,
-        r#"<g class="node{classes}" id="{id}-{}"{color} data-look="neo" transform="translate({}, {})"><rect class="basic label-container collapsed-group" style="" rx="8" ry="8" x="{}" y="{}" width="{}" height="{}" fill="{}" stroke="{}"></rect>"#,
-        esc(&sg.id),
-        js(c.x),
-        js(c.y),
-        js(x),
-        js(y),
-        js(w),
-        js(h),
-        esc(&fill),
-        esc(&stroke)
-    );
+    if let Some(rough) = rough {
+        let _ = write!(
+            out,
+            r#"<g class="rough-node{classes}" id="{id}-{}"{color} data-look="handDrawn" transform="translate({}, {})">{rough}"#,
+            esc(&sg.id),
+            js(c.x),
+            js(c.y),
+        );
+    } else {
+        let _ = write!(
+            out,
+            r#"<g class="node{classes}" id="{id}-{}"{color} data-look="neo" transform="translate({}, {})"><rect class="basic label-container collapsed-group" style="" rx="8" ry="8" x="{}" y="{}" width="{}" height="{}" fill="{}" stroke="{}"></rect>"#,
+            esc(&sg.id),
+            js(c.x),
+            js(c.y),
+            js(x),
+            js(y),
+            js(w),
+            js(h),
+            esc(&fill),
+            esc(&stroke)
+        );
+    }
     let _ = write!(
         out,
         r#"<g class="label" style="" transform="translate({}, {})"><rect></rect><foreignObject width="{}" height="{}">{}</foreignObject></g>"#,
@@ -2665,11 +2693,31 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
                 .then(|| build_label(&sg.title, sg.label_type, NODE_WRAP, 0.0))
         })
         .collect();
+    // The hand-drawn look draws them with rough.js, sized by the drawing.
+    let collapsed_rough: Vec<Option<CollapsedRough>> = match super::hand_drawn::Hd::of(fc) {
+        Some(hd) => collapsed_labels
+            .iter()
+            .map(|l| {
+                l.as_ref().map(|l| {
+                    let (w, h) = collapsed_size(l);
+                    super::hand_drawn::collapsed_group(
+                        w,
+                        h,
+                        &theme.s("clusterBkg"),
+                        &theme.s("clusterBorder"),
+                        &hd,
+                    )
+                })
+            })
+            .collect(),
+        None => vec![None; collapsed_labels.len()],
+    };
     let collapsed_sizes: Vec<Option<(f64, f64)>> = collapsed_labels
         .iter()
-        .map(|l| {
-            l.as_ref()
-                .map(|l| ((l.width + 16.0).max(80.0), l.height + 8.0 + 20.0 + 16.0))
+        .zip(&collapsed_rough)
+        .map(|(l, r)| match r {
+            Some((_, Some((_, _, w, h)))) => Some((*w, *h)),
+            _ => l.as_ref().map(collapsed_size),
         })
         .collect();
     let grid = fc.config.layout.as_deref() == Some("grid");
@@ -2752,6 +2800,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             &edge_labels,
             &cluster_labels,
             &collapsed_sizes,
+            &collapsed_rough,
         )
     } else {
         old_geometry(fc, &graph, &edge_labels, &cluster_labels)
@@ -3424,11 +3473,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
                 };
                 split_styles(props).1
             })
-            .replacen(
-                "edgeLabel markdown-node-label",
-                "edgeLabel",
-                1
-            )
+            .replacen("edgeLabel markdown-node-label", "edgeLabel", 1)
         );
     }
     let mut node_svg = vec![String::new(); fc.nodes.len()];
@@ -3481,7 +3526,17 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
                     let (Some(c), Some(l)) = (pl.collapsed[s], &collapsed_labels[s]) else {
                         continue;
                     };
-                    write_collapsed(&mut out, &id, fc, s, l, c, theme, declared[s]);
+                    write_collapsed(
+                        &mut out,
+                        &id,
+                        fc,
+                        s,
+                        l,
+                        c,
+                        theme,
+                        declared[s],
+                        collapsed_rough[s].as_ref().map(|r| r.0.as_str()),
+                    );
                 }
             }
             for n in &node_svg {

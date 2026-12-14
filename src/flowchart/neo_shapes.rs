@@ -222,7 +222,12 @@ pub(crate) fn handles(kind: NodeShape) -> bool {
 }
 
 /// The outline a node of this module's links end on.
-pub(crate) fn outline(kind: NodeShape, label: &Label, drawn: &Shape, padding: f64) -> Option<Outline> {
+pub(crate) fn outline(
+    kind: NodeShape,
+    label: &Label,
+    drawn: &Shape,
+    padding: f64,
+) -> Option<Outline> {
     if drawn.draw.is_some() || !handles(kind) {
         return None;
     }

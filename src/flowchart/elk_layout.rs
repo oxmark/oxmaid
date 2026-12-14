@@ -195,21 +195,21 @@ pub(crate) fn outline(kind: NodeShape, label: &Label, shape: &Shape) -> Outline 
         NodeShape::NotchedRect => Outline::Polygon(pts(&super::neo::card_points(w, h))),
         // `triangle.ts` and `flippedTriangle.ts`: as tall as wide.
         NodeShape::Triangle => Outline::Polygon(pts(&[(0.0, 0.0), (h, 0.0), (h / 2.0, -h)])),
-        NodeShape::FlippedTriangle => {
-            Outline::Polygon(pts(&[(0.0, -h), (h, -h), (h / 2.0, 0.0)]))
-        }
+        NodeShape::FlippedTriangle => Outline::Polygon(pts(&[(0.0, -h), (h, -h), (h / 2.0, 0.0)])),
         // `slopedRect.ts`: the box drawn half as tall again.
         NodeShape::SlopedRect => {
             let ih = h / 1.5;
             let (x, y) = (-w / 2.0, -ih / 2.0);
-            Outline::Polygon(pts(&[(x, y), (x, y + ih), (x + w, y + ih), (x + w, y - ih / 2.0)]))
+            Outline::Polygon(pts(&[
+                (x, y),
+                (x, y + ih),
+                (x + w, y + ih),
+                (x + w, y - ih / 2.0),
+            ]))
         }
-        NodeShape::Hourglass => Outline::Polygon(pts(&[
-            (0.0, 0.0),
-            (30.0, 0.0),
-            (0.0, 30.0),
-            (30.0, 30.0),
-        ])),
+        NodeShape::Hourglass => {
+            Outline::Polygon(pts(&[(0.0, 0.0), (30.0, 0.0), (0.0, 30.0), (30.0, 30.0)]))
+        }
         NodeShape::Bolt => Outline::Polygon(pts(&[
             (35.0, 0.0),
             (0.0, 38.5),

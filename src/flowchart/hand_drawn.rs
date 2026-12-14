@@ -401,6 +401,36 @@ pub(crate) fn circle_points(
         .collect()
 }
 
+/// `collapsedGroup.ts` in the hand-drawn look: `rc.path` of the rounded
+/// box, solid, and the drawing's `getBBox` (relative to the node's center).
+pub(crate) fn collapsed_group(
+    w: f64,
+    h: f64,
+    fill: &str,
+    stroke: &str,
+    hd: &Hd,
+) -> (String, Option<(f64, f64, f64, f64)>) {
+    let p = Paint {
+        fill: fill.to_string(),
+        stroke: stroke.to_string(),
+        stroke_width: "1.3".into(),
+        dash: "0 0".into(),
+    };
+    let mut o = p.options(hd, true);
+    o.fill_style = rough::FillStyle::Solid;
+    let d = rough::path(&rounded_rect_path(-w / 2.0, -h / 2.0, w, h, 8.0), &o);
+    let svg = group(
+        &d,
+        &p,
+        r#" class="basic label-container collapsed-group" style="""#,
+    );
+    let b = d.bbox().map(|(x, y, w, h)| {
+        let r = rough::RectF::from_f64((x, y, w, h));
+        (f64::from(r.x), f64::from(r.y), w, h)
+    });
+    (svg, b)
+}
+
 /// The size the layout gets: the outline's `getBBox`.
 fn sized(d: &rough::Drawable, svg: String, fallback: (f64, f64)) -> Shape {
     sized_at(d, svg, fallback, (0.0, 0.0))
