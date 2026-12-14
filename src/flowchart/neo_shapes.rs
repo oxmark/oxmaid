@@ -213,6 +213,7 @@ pub(crate) fn handles(kind: NodeShape) -> bool {
             | NodeShape::TaggedDocument
             | NodeShape::TaggedRect
             | NodeShape::HorizontalCylinder
+            | NodeShape::LinedCylinder
     )
 }
 
@@ -791,6 +792,45 @@ pub(crate) fn shape(kind: NodeShape, c: &Ctx) -> Option<(Shape, Outline)> {
                 "\u{2}translate({}, {})",
                 js(-(lw / 2.0) - rx - ox),
                 js(-(lh / 2.0) - oy)
+            );
+            (s, outline)
+        }
+        NodeShape::LinedCylinder => {
+            // `linedCylinder.ts`: a plain path, not rough.js.
+            let w = lw + 32.0;
+            let rx = w / 2.0;
+            let ry = rx / (2.5 + w / 50.0);
+            let h = lh + ry + 48.0;
+            let outer = h * 0.1;
+            let outline = Outline::Cylinder { rx, ry };
+            outline_only!(outline);
+            let d = format!(
+                "M0,{ry} a{rx},{ry} 0,0,0 {w},0 a{rx},{ry} 0,0,0 {mw},0 l0,{h} a{rx},{ry} 0,0,0 {w},0 l0,{mh} M0,{off} a{rx},{ry} 0,0,0 {w},0",
+                rx = js(rx),
+                ry = js(ry),
+                w = js(w),
+                mw = js(-w),
+                h = js(h),
+                mh = js(-h),
+                off = js(ry + outer)
+            );
+            let style = c.paint.as_ref().map_or("", |p| p.2);
+            let (dx, dy) = (-w / 2.0, -(h / 2.0 + ry));
+            let svg = format!(
+                r#"<path d="{d}" class="basic label-container outer-path" style="{}" transform="translate({}, {})"></path>"#,
+                esc(style),
+                js(dx),
+                js(dy)
+            );
+            // Chromium walks the relative path in `f32`.
+            let bottom = (ry as f32 + h as f32) + ry as f32;
+            let b = RectF::from_path_bounds(0.0, 0.0, w as f32, bottom);
+            let mut s = sized(Some(b), svg, (w, h + 2.0 * ry), (dx, dy));
+            let _ = write!(
+                s.svg,
+                "\u{2}translate({}, {})",
+                js(-(lw / 2.0) - ox),
+                js(-(lh / 2.0) + ry - oy)
             );
             (s, outline)
         }
