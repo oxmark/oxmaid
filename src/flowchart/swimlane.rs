@@ -30,9 +30,6 @@ use std::fmt::Write;
 const DEFAULT_LANE: &str = "__swimlane_default__";
 /// `markerOffsets` of the point, circle and cross arrow heads.
 const AXIS_TOLERANCE: f64 = 0.5;
-/// Height of a one-line SVG `<text>` label in 14px Arial, as `getBBox()`
-/// reports it (16px in `float`).
-const SVG_LINE_HEIGHT: f64 = 16.0 - 1.0 / 1_048_576.0;
 const CORNER_RADIUS: f64 = 5.0;
 const VIEW_PADDING: f64 = 8.0;
 
@@ -41,8 +38,12 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     if look == Some("classic") {
         return super::swimlane_legacy::render(fc, o);
     }
-    let id = esc(&o.id_prefix);
     let theme = Theme::resolve(&fc.config, "flowchart");
+    neo::with_theme_font(&theme, &fc.config, || render_neo(fc, o, &theme))
+}
+
+fn render_neo(fc: &Flowchart, o: &RenderOptions, theme: &Theme) -> String {
+    let id = esc(&o.id_prefix);
     let palette = matches!(theme.name.as_str(), "redux-color" | "redux-dark-color");
     let html_labels = fc
         .config
@@ -273,7 +274,11 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
                     bh,
                 )
             } else {
-                svg_text(title)
+                let l = neo::build_svg_label(title, label_type, w, false, false);
+                let svg = l.svg.as_ref().map_or_else(String::new, |t| {
+                    neo::svg_text_group(t, false, r#" style="stroke: none""#, "")
+                });
+                (svg, l.width, l.height)
             };
             let (label_svg, bw, bh) = text;
             let width = if w <= bw + padding { bw + padding } else { w };
@@ -679,44 +684,6 @@ fn stylesheet(fc: &Flowchart, theme: &Theme, id: &str) -> String {
         theme.s("clusterBorder")
     );
     crate::styles::stylesheet(&o, &diagram, &crate::styles::user_styles(&fc.config))
-}
-
-/// A one-line SVG `<text>` label (`createText` without HTML labels), with
-/// its `getBBox()` width and height.
-fn svg_text(text: &str) -> (String, f64, f64) {
-    let lines: Vec<&str> = crate::text::split_breaks(text);
-    let mut out = String::from(
-        r#"<g><rect class="background" style="stroke: none"></rect><text y="-10.1" style="">"#,
-    );
-    let mut width: f64 = 0.0;
-    let mut height: f64 = 0.0;
-    for (i, line) in lines.iter().enumerate() {
-        let _ = write!(
-            out,
-            r#"<tspan class="text-outer-tspan row" x="0" y="{}em" dy="1.1em">"#,
-            js(i as f64 * 1.1 - 0.1)
-        );
-        for (k, word) in line.split(' ').filter(|w| !w.is_empty()).enumerate() {
-            let _ = write!(
-                out,
-                r#"<tspan font-style="normal" class="text-inner-tspan" font-weight="normal">{}{}</tspan>"#,
-                if k == 0 { "" } else { " " },
-                esc(word)
-            );
-        }
-        out.push_str("</tspan>");
-        if !line.trim().is_empty() {
-            let words: Vec<crate::text::svg_label::Word> = line
-                .split(' ')
-                .filter(|w| !w.is_empty())
-                .map(|w| (w.to_string(), crate::text::FontStyle::Regular))
-                .collect();
-            width = width.max(crate::text::svg_label::bbox(&[words], 14.0, false, false).w);
-            height = SVG_LINE_HEIGHT + i as f64 * 15.4;
-        }
-    }
-    out.push_str("</text></g>");
-    (out, width, height)
 }
 
 /// `classDef` rules without HTML labels: on the shapes, and the text color
