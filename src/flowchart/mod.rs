@@ -48,7 +48,7 @@ pub(crate) fn write_link_open(out: &mut String, node: &Node) -> bool {
 
 /// The declarations of `linkStyle default` then the link's own `linkStyle`,
 /// as written, without the ones that could inject markup or scripts.
-fn link_style_text<'a>(chart: &'a Flowchart, edge: &'a Edge) -> Vec<&'a str> {
+pub(crate) fn link_style_text<'a>(chart: &'a Flowchart, edge: &'a Edge) -> Vec<&'a str> {
     chart
         .default_link_style_text
         .iter()
