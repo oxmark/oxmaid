@@ -20,6 +20,9 @@ pub(crate) struct Hd {
     pub(crate) node_border: String,
     /// `themeVariables.radius`.
     pub(crate) radius: f64,
+    /// `themeVariables.noteBkgColor` and `noteBorderColor`.
+    pub(crate) note_bkg: String,
+    pub(crate) note_border: String,
 }
 
 impl Hd {
@@ -46,6 +49,8 @@ impl Hd {
                     r.to_num()
                 }
             },
+            note_bkg: theme.s("noteBkgColor"),
+            note_border: theme.s("noteBorderColor"),
         }
     }
 }
@@ -98,7 +103,7 @@ impl NodeStyles {
         }
     }
 
-    fn get(&self, k: &str) -> Option<&str> {
+    pub(crate) fn get(&self, k: &str) -> Option<&str> {
         self.map
             .iter()
             .find(|(key, _)| key == k)

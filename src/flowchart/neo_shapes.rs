@@ -216,6 +216,8 @@ pub(crate) fn handles(kind: NodeShape) -> bool {
             | NodeShape::LinedCylinder
             | NodeShape::Text
             | NodeShape::Odd
+            | NodeShape::Note
+            | NodeShape::Choice
     )
 }
 
@@ -885,6 +887,53 @@ pub(crate) fn shape(kind: NodeShape, c: &Ctx) -> Option<(Shape, Outline)> {
                 js(-(lh / 2.0) - oy)
             );
             (s, Outline::Polygon(pts(&points)))
+        }
+        NodeShape::Note => {
+            // `note.ts`: `rc.rectangle` in the note colors.
+            let (w, h) = (lw + c.padding * 2.0, lh + c.padding * 2.0);
+            let (x, y) = (-w / 2.0, -h / 2.0);
+            outline_only!(Outline::Rect);
+            let (st, hd, _) = c.paint.as_ref().expect("a drawing context");
+            let mut p = Paint::new(st, hd);
+            if st.get("fill").is_none() {
+                p.fill.clone_from(&hd.note_bkg);
+            }
+            if st.get("stroke").is_none() {
+                p.stroke.clone_from(&hd.note_border);
+            }
+            let mut o = p.options(hd, false);
+            o.roughness = 0.0;
+            o.fill_style = rough::FillStyle::Solid;
+            let d = rough::rectangle(x, y, w, h, &o);
+            let svg = c.group(&d, &p, r#" class="basic label-container outer-path""#);
+            let mut s = sized(union_box(&[&d]), svg, (w, h), (0.0, 0.0));
+            let _ = write!(
+                s.svg,
+                "\u{2}translate({}, {})",
+                js(-lw / 2.0 - ox),
+                js(-(lh / 2.0) - oy)
+            );
+            (s, Outline::Rect)
+        }
+        NodeShape::Choice => {
+            // `choice.ts`: no label, 28 wide whatever the drawing's box.
+            let points = [(0.0, 14.0), (14.0, 0.0), (0.0, -14.0), (-14.0, 0.0)];
+            outline_only!(Outline::Polygon(pts(&points)));
+            let (d, p) = c.path(&neo_points_path(&points), false);
+            let svg = c.group(&d, &p, "");
+            (
+                Shape {
+                    w: 28.0,
+                    h: 28.0,
+                    svg,
+                    label_dx: 0.0,
+                    label_dy: 0.0,
+                    bbox: None,
+                    draw: None,
+                    rough_at: None,
+                },
+                Outline::Polygon(pts(&points)),
+            )
         }
         _ => return None,
     })

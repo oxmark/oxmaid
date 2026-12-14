@@ -3677,10 +3677,16 @@ pub(crate) fn write_node(
         }
         return;
     }
+    // `note.ts` classes its label `noteLabel` too.
+    let label_class = if n.shape == NodeShape::Note {
+        "label noteLabel"
+    } else {
+        "label"
+    };
     if let Some(t) = &label.svg {
         let _ = write!(
             out,
-            r#"<g class="label" style="{}" transform="{}"><rect></rect>{}</g></g>"#,
+            r#"<g class="{label_class}" style="{}" transform="{}"><rect></rect>{}</g></g>"#,
             esc(label_style),
             label_at(shape.label_dx, shape.label_dy - label.height / 2.0),
             svg_text_group(
@@ -3703,7 +3709,7 @@ pub(crate) fn write_node(
         };
     let _ = write!(
         out,
-        r#"<g class="label" style="{}" transform="{}"><rect></rect><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
+        r#"<g class="{label_class}" style="{}" transform="{}"><rect></rect><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
         esc(label_style),
         label_at(
             shape.label_dx - label.width / 2.0,
