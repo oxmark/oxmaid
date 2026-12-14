@@ -102,13 +102,13 @@ rewrites it).
 | event modeling | 6 | 6 | 0 | 0 | 0 |
 | flowchart | 745 | 445 | 101 | 199 | 0 |
 | gantt | 52 | 2 | 0 | 0 | 50 |
-| gitgraph | 135 | 72 | 0 | 1 | 62 |
+| gitgraph | 135 | 73 | 0 | 0 | 62 |
 | grid | 37 | 33 | 3 | 1 | 0 |
 | info | 2 | 2 | 0 | 0 | 0 |
-| ishikawa | 13 | 12 | 0 | 1 | 0 |
+| ishikawa | 13 | 12 | 1 | 0 | 0 |
 | journey | 18 | 18 | 0 | 0 | 0 |
 | kanban | 11 | 11 | 0 | 0 | 0 |
-| mindmap | 34 | 33 | 0 | 1 | 0 |
+| mindmap | 34 | 34 | 0 | 0 | 0 |
 | packet | 6 | 6 | 0 | 0 | 0 |
 | pie | 24 | 24 | 0 | 0 | 0 |
 | quadrant chart | 14 | 14 | 0 | 0 | 0 |
@@ -116,17 +116,17 @@ rewrites it).
 | railroad | 9 | 9 | 0 | 0 | 0 |
 | requirement | 171 | 0 | 150 | 21 | 0 |
 | sankey | 18 | 18 | 0 | 0 | 0 |
-| sequence | 193 | 190 | 0 | 3 | 0 |
-| state | 147 | 90 | 24 | 4 | 29 |
+| sequence | 193 | 193 | 0 | 0 | 0 |
+| state | 147 | 91 | 24 | 3 | 29 |
 | swimlane | 50 | 19 | 0 | 31 | 0 |
 | timeline | 30 | 30 | 0 | 0 | 0 |
 | tree view | 15 | 15 | 0 | 0 | 0 |
-| treemap | 26 | 25 | 0 | 1 | 0 |
-| usecase | 28 | 17 | 10 | 1 | 0 |
-| venn | 21 | 14 | 0 | 7 | 0 |
+| treemap | 26 | 26 | 0 | 0 | 0 |
+| usecase | 28 | 18 | 10 | 0 | 0 |
+| venn | 21 | 21 | 0 | 0 | 0 |
 | wardley | 10 | 10 | 0 | 0 | 0 |
 | xychart | 48 | 47 | 0 | 1 | 0 |
-| **total** | **2467** | **1359** | **562** | **384** | **162** |
+| **total** | **2467** | **1374** | **563** | **368** | **162** |
 <!-- conformance:end -->
 
 The flowchart, sequence and class parsers are also checked against Mermaid's
