@@ -597,15 +597,7 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         };
         body.push_str(&def);
     }
-    let mut css = String::new();
-    let sheet = stylesheet();
-    let mut parts = sheet.split("#ID");
-    css.push_str(parts.next().unwrap_or_default());
-    for part in parts {
-        css.push('#');
-        css.push_str(&id);
-        css.push_str(part);
-    }
+    let mut css = stylesheet(fc, &theme, &id);
     if html_labels {
         css.push_str(&neo::class_css(fc, &id));
     } else {
@@ -626,19 +618,20 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     svg.replacen("<g></g>", &format!("<g>{body}</g>{defs}"), 1)
 }
 
-/// The redux-color flowchart stylesheet swimlanes are drawn with.
-const CSS: &str = include_str!("swimlane.css");
-
-/// The flowchart stylesheet with the swimlane rules Mermaid adds.
-fn stylesheet() -> String {
-    const ANCHOR: &str = "#ID .node .neo-node{stroke:#28253D;}";
-    CSS.replacen(
-        ANCHOR,
-        &format!(
-            "#ID .swimlane.cluster:not([data-color-id]) rect{{stroke:#BDBCCC!important;}}#ID [data-look=\"neo\"].cluster rect{{filter:none;}}{ANCHOR}"
-        ),
-        1,
-    )
+/// Swimlanes' `getStyles`: the flowchart styles, then the lane rules.
+fn stylesheet(fc: &Flowchart, theme: &Theme, id: &str) -> String {
+    let svg_id = crate::css::id_selector(id);
+    let o = crate::styles::StyleOptions {
+        theme,
+        look: fc.config.look.as_deref().unwrap_or("neo"),
+        svg_id: &svg_id,
+    };
+    let diagram = format!(
+        "{}\n  .swimlane.cluster:not([data-color-id]) rect {{\n    stroke: {} !important;\n  }}\n  [data-look=\"neo\"].cluster rect {{\n    filter: none;\n  }}\n",
+        super::styles::diagram_styles(&o),
+        theme.s("clusterBorder")
+    );
+    crate::styles::stylesheet(&o, &diagram, &crate::styles::user_styles(&fc.config))
 }
 
 /// A one-line SVG `<text>` label (`createText` without HTML labels), with
