@@ -3343,7 +3343,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
         }
         paths.push((k, d, head, style, tail));
     }
-    if let (Some(pl), None) = (&placement, hd_seed) {
+    if let Some(pl) = &placement {
         apply_line_hops(&pl.data, fc, &polylines, &mut paths, grid);
     }
     if !hd_bounds.is_empty() {
