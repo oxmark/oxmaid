@@ -2785,12 +2785,15 @@ fn elk_geometry(
         let m = if fc.nodes[i].shape == NodeShape::Rect && o.x == 0.0 && o.y == 0.0 && !hand_drawn {
             // Blink reads the rectangle and the node's translation in single
             // precision, then maps the box through it.
+            // (The rectangle's attributes through the CSS length fast
+            // path, the translation through the SVG number parser.)
             let b = |v: f64| super::path_length::blink_number(&js(v).to_string());
+            let l = crate::svg::css_length;
             RectF {
-                x: b(-shapes[i].w / 2.0),
-                y: b(-shapes[i].h / 2.0),
-                w: b(shapes[i].w),
-                h: b(shapes[i].h),
+                x: l(-shapes[i].w / 2.0),
+                y: l(-shapes[i].h / 2.0),
+                w: l(shapes[i].w),
+                h: l(shapes[i].h),
             }
             .translate(b(c.x), b(c.y))
         } else {
