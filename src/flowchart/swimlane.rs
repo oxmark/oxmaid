@@ -224,6 +224,14 @@ fn render_neo(fc: &Flowchart, o: &RenderOptions, theme: &Theme) -> String {
     let mut bbox = BBox::default();
     let by_id = layout.index();
     let cluster_bkg = theme.s("clusterBkg");
+    // The hand-drawn look draws lanes and links with rough.js.
+    let hd_seed =
+        (fc.config.look.as_deref() == Some("handDrawn")).then(|| fc.config.hand_drawn_seed());
+    let look = if hd_seed.is_some() {
+        "handDrawn"
+    } else {
+        "neo"
+    };
     let cluster_border = theme.s("clusterBorder");
 
     // Clusters, in node order.
@@ -319,13 +327,32 @@ fn render_neo(fc: &Flowchart, o: &RenderOptions, theme: &Theme) -> String {
             };
             let _ = write!(
                 clusters,
-                r#"<g class="cluster swimlane{classes}" id="{dom_id}" data-id="{}" data-et="cluster" data-look="neo"{color}>"#,
+                r#"<g class="cluster swimlane{classes}" id="{dom_id}" data-id="{}" data-et="cluster" data-look="{look}"{color}>"#,
                 esc(&n.id),
             );
             for (class, [rx, ry, rw, rh], fill) in [
                 ("swimlane-body", body_rect, "none"),
                 ("swimlane-title", title_rect, cluster_bkg.as_str()),
             ] {
+                if let Some(seed) = hd_seed {
+                    let title = class == "swimlane-title";
+                    // `title_fill_weight`: the TB title band's hachures are 3 wide.
+                    let weight = if title && !horizontal { 3.0 } else { 1.5 };
+                    let (svg, b) = rough_lane_rect(
+                        [rx, ry, rw, rh],
+                        fill,
+                        &cluster_border,
+                        &props,
+                        seed,
+                        weight,
+                        title,
+                    );
+                    if let Some((bx, by, bw, bh)) = b {
+                        bbox.rect(bx, by, bw, bh);
+                    }
+                    let _ = write!(clusters, r#"<g class="{class}">{svg}</g>"#);
+                    continue;
+                }
                 bbox.rect(rx, ry, rw, rh);
                 let _ = write!(
                     clusters,
@@ -354,17 +381,32 @@ fn render_neo(fc: &Flowchart, o: &RenderOptions, theme: &Theme) -> String {
             w
         };
         let (rx, ry) = (x - width / 2.0, y - h / 2.0);
-        bbox.rect(rx, ry, width, h);
-        let _ = write!(
-            clusters,
-            r#"<g class="cluster{classes}" id="{id}-{}" data-look="neo"{color}><rect style="{}" x="{}" y="{}" width="{}" height="{}"></rect>"#,
-            esc(&n.id),
-            esc(&style),
-            js(rx),
-            js(ry),
-            js(width),
-            js(h)
-        );
+        match (sg, super::hand_drawn::Hd::of(fc)) {
+            (Some(sg), Some(hd)) => {
+                let (svg, b) = super::hand_drawn::cluster(fc, sg, (rx, ry, width, h), &hd);
+                if let Some((bx, by, bw, bh)) = b {
+                    bbox.rect(bx, by, bw, bh);
+                }
+                let _ = write!(
+                    clusters,
+                    r#"<g class="cluster{classes}" id="{id}-{}" data-look="handDrawn"{color}>{svg}"#,
+                    esc(&n.id),
+                );
+            }
+            _ => {
+                bbox.rect(rx, ry, width, h);
+                let _ = write!(
+                    clusters,
+                    r#"<g class="cluster{classes}" id="{id}-{}" data-look="neo"{color}><rect style="{}" x="{}" y="{}" width="{}" height="{}"></rect>"#,
+                    esc(&n.id),
+                    esc(&style),
+                    js(rx),
+                    js(ry),
+                    js(width),
+                    js(h)
+                );
+            }
+        }
         let _ = write!(
             clusters,
             r#"<g class="cluster-label"{} transform="translate({}, {})"><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
@@ -435,9 +477,25 @@ fn render_neo(fc: &Flowchart, o: &RenderOptions, theme: &Theme) -> String {
                 (shown, d, len)
             }
         };
-        for p in &shown {
-            bbox.point(p.x, p.y);
-        }
+        // The hand-drawn look: `rc.path(linePath, { roughness: 0.3 })`.
+        let d = match hd_seed {
+            Some(seed) => {
+                let mut o = crate::rough::Options::default();
+                o.roughness = 0.3;
+                o.seed = seed;
+                let shape = crate::rough::path(&d, &o);
+                if let Some((bx, by, bw, bh)) = shape.bbox() {
+                    bbox.rect(bx, by, bw, bh);
+                }
+                shape.sets.first().map(|s| s.to_path()).unwrap_or_default()
+            }
+            None => {
+                for p in &shown {
+                    bbox.point(p.x, p.y);
+                }
+                d
+            }
+        };
         let (thickness, pattern) = match e.stroke {
             Stroke::Normal => ("normal", "solid"),
             Stroke::Thick => ("thick", "solid"),
@@ -458,7 +516,7 @@ fn render_neo(fc: &Flowchart, o: &RenderOptions, theme: &Theme) -> String {
         };
         let (os, oe) = (marker_gap(e.start), marker_gap(e.end));
         let mut style = String::new();
-        if !animated {
+        if !animated && hd_seed.is_none() {
             let dash = if e.stroke == Stroke::Dotted {
                 let pairs = ((len - os - oe) / 4.0).floor().max(0.0) as usize;
                 format!("0 {} {} {}", js(os), vec!["2 2"; pairs].join(" "), js(oe))
@@ -470,19 +528,27 @@ fn render_neo(fc: &Flowchart, o: &RenderOptions, theme: &Theme) -> String {
         let mut list = String::new();
         super::write_link_styles(&mut list, fc, e);
         let decls: Vec<&str> = list.split(';').filter(|s| !s.is_empty()).collect();
-        for d in &decls {
-            let _ = write!(style, "{d};");
+        if hd_seed.is_none() {
+            for d in &decls {
+                let _ = write!(style, "{d};");
+            }
+            style.push(';');
         }
-        style.push(';');
         for d in &decls {
             let _ = write!(style, ";{d}");
         }
         let head = format!(
-            r#" id="{id}-{}" class="edge-thickness-{thickness} edge-pattern-{pattern} edge-thickness-normal edge-pattern-solid flowchart-link{animation_class}""#,
+            r#"{} id="{id}-{}" class="edge-thickness-{thickness} edge-pattern-{pattern}{} edge-thickness-normal edge-pattern-solid flowchart-link{animation_class}""#,
+            if hd_seed.is_some() {
+                r##" stroke="#000" stroke-width="1" fill="none""##
+            } else {
+                ""
+            },
             esc(&e.id),
+            if hd_seed.is_some() { " transition" } else { "" },
         );
         let mut tail = format!(
-            r#" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="neo""#,
+            r#" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="{look}""#,
             esc(&e.id),
             base64(points_json(&points).as_bytes())
         );
@@ -510,6 +576,12 @@ fn render_neo(fc: &Flowchart, o: &RenderOptions, theme: &Theme) -> String {
             ("marker-end", marker_name(e.end, true)),
         ] {
             let Some(m) = m else { continue };
+            // Only the neo look draws the margin markers.
+            let m = if hd_seed.is_some() {
+                m.trim_end_matches("-margin")
+            } else {
+                m
+            };
             let base = format!("{id}_swimlane-{m}");
             let marker_id = match &color {
                 Some(c) => {
@@ -1182,34 +1254,34 @@ fn points_json(points: &[Pt]) -> String {
 /// The drawing's `getBBox()`, accumulated in `float` as Chromium does.
 #[derive(Default)]
 struct BBox {
-    b: Option<(f32, f32, f32, f32)>,
+    b: Option<crate::rough::RectF>,
 }
 
 impl BBox {
-    fn add(&mut self, x0: f32, y0: f32, x1: f32, y1: f32) {
+    /// `getBBox` of the drawing: its parts' boxes united one by one
+    /// (`UnionEvenIfEmpty`).
+    fn add(&mut self, r: crate::rough::RectF) {
         self.b = Some(match self.b {
-            None => (x0, y0, x1, y1),
-            Some((a, b, c, d)) => (a.min(x0), b.min(y0), c.max(x1), d.max(y1)),
+            None => r,
+            Some(b) => b.union(r),
         });
     }
 
     fn rect(&mut self, x: f64, y: f64, w: f64, h: f64) {
-        let (x, y, w, h) = (x as f32, y as f32, w as f32, h as f32);
-        self.add(x, y, x + w, y + h);
+        self.add(crate::rough::RectF::from_f64((x, y, w, h)));
     }
 
     fn point(&mut self, x: f64, y: f64) {
-        let (x, y) = (x as f32, y as f32);
-        self.add(x, y, x, y);
+        self.add(crate::rough::RectF::from_f64((x, y, 0.0, 0.0)));
     }
 
     fn view_box(&self) -> (f64, f64, f64, f64) {
-        let (x0, y0, x1, y1) = self.b.unwrap_or_default();
+        let (x, y, w, h) = self.b.map_or((0.0, 0.0, 0.0, 0.0), |b| b.to_f64());
         (
-            f64::from(x0) - VIEW_PADDING,
-            f64::from(y0) - VIEW_PADDING,
-            f64::from(x1 - x0) + 2.0 * VIEW_PADDING,
-            f64::from(y1 - y0) + 2.0 * VIEW_PADDING,
+            x - VIEW_PADDING,
+            y - VIEW_PADDING,
+            w + 2.0 * VIEW_PADDING,
+            h + 2.0 * VIEW_PADDING,
         )
     }
 }
@@ -1222,4 +1294,95 @@ fn arrow_type(a: Arrow) -> &'static str {
         Arrow::Circle => "arrow_circle",
         Arrow::Cross => "arrow_cross",
     }
+}
+
+/// A hand-drawn lane band (`swimlane.js`): `rc.rectangle` with the lane's
+/// paint, its first path (the hachures) styled with the background
+/// declarations and its second with the border ones on the title band.
+fn rough_lane_rect(
+    [x, y, w, h]: [f64; 4],
+    fill: &str,
+    stroke: &str,
+    props: &[(String, String)],
+    seed: i32,
+    fill_weight: f64,
+    styled: bool,
+) -> (String, Option<(f64, f64, f64, f64)>) {
+    let get = |k: &str| {
+        props
+            .iter()
+            .rev()
+            .find(|(key, v)| key == k && !v.is_empty())
+            .map(|(_, v)| v.as_str())
+    };
+    let stroke_width =
+        get("stroke-width").map_or_else(|| "1.3".to_string(), |w| w.replacen("px", "", 1));
+    let dash = match get("stroke-dasharray") {
+        None => "0 0".to_string(),
+        Some(s) => {
+            let nums: Vec<f64> = s
+                .split_whitespace()
+                .map(|v| v.parse::<f64>().unwrap_or(f64::NAN))
+                .collect();
+            let f = |v: f64| if v.is_nan() { 0.0 } else { v };
+            let (a, b) = if nums.len() == 1 {
+                (f(nums[0]), f(nums[0]))
+            } else {
+                (f(nums[0]), f(nums.get(1).copied().unwrap_or(0.0)))
+            };
+            format!("{} {}", js(a), js(b))
+        }
+    };
+    let mut o =
+        crate::rough::Options::mermaid_node(stroke_width.trim().parse().unwrap_or(1.3), seed);
+    o.fill_weight = fill_weight;
+    o.stroke = stroke != "none";
+    let d = crate::rough::rectangle(x, y, w, h, &o);
+    // `styles2String`: the border and background declarations.
+    let (mut border, mut background) = (Vec::new(), Vec::new());
+    let mut seen: Vec<&str> = Vec::new();
+    for (k, _) in props.iter().rev() {
+        if seen.contains(&k.as_str()) {
+            continue;
+        }
+        seen.push(k);
+    }
+    for k in seen.iter().rev() {
+        let v = get(k).unwrap_or("");
+        let decl = format!("{k}:{v} !important");
+        if k.contains("stroke") {
+            border.push(decl.clone());
+        }
+        if *k == "fill" {
+            background.push(decl);
+        }
+    }
+    let background = background.join(";").replacen("fill", "stroke", 1);
+    let border = border.join(";");
+    let mut out = String::new();
+    for (i, set) in d.sets.iter().enumerate() {
+        let path = set.to_path();
+        let (color, width, dashes) = match set.kind {
+            crate::rough::SetKind::FillSketch => (fill, js(fill_weight), "0 0"),
+            _ => (stroke, stroke_width.clone(), dash.as_str()),
+        };
+        let style = if !styled {
+            String::new()
+        } else {
+            format!(
+                r#" style="{}""#,
+                esc(if i == 0 { &background } else { &border })
+            )
+        };
+        let _ = write!(
+            out,
+            r#"<path d="{path}" stroke="{}" stroke-width="{width}" fill="none" stroke-dasharray="{dashes}"{style}></path>"#,
+            esc(color),
+        );
+    }
+    let b = d.bbox().map(|(x, y, w, h)| {
+        let r = crate::rough::RectF::from_f64((x, y, w, h));
+        (f64::from(r.x), f64::from(r.y), w, h)
+    });
+    (out, b)
 }
