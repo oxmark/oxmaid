@@ -1120,7 +1120,118 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
             ];
             plain(total, h, polygon(&pts, w, h, style))
         }
-        NodeShape::Cylinder | NodeShape::LinedCylinder | NodeShape::DataStore => {
+        NodeShape::LinedCylinder => {
+            // `linedCylinder.ts`: a cylinder with a line under its top.
+            let w = lw + 32.0;
+            let rx = w / 2.0;
+            let ry = rx / (2.5 + w / 50.0);
+            let h = lh + ry + 48.0;
+            let d = format!(
+                "M0,{ry} a{rx},{ry} 0,0,0 {w},0 a{rx},{ry} 0,0,0 {mw},0 l0,{h} a{rx},{ry} 0,0,0 {w},0 l0,{mh} M0,{line} a{rx},{ry} 0,0,0 {w},0",
+                ry = js(ry),
+                rx = js(rx),
+                w = js(w),
+                mw = js(-w),
+                h = js(h),
+                mh = js(-h),
+                line = js(ry + h * 0.1),
+            );
+            let svg = format!(
+                r#"<path d="{d}" class="basic label-container outer-path"{} transform="translate({}, {})"></path>"#,
+                style_attr(style),
+                js(-w / 2.0),
+                js(-(h / 2.0 + ry))
+            );
+            // `getBBox` walks the relative path in single precision: the
+            // bottom is the end of the side line plus the radius.
+            let (ry32, h32) = (ry as f32, h as f32);
+            let bottom = (ry32 + h32) + ry32;
+            Shape {
+                w,
+                h: f64::from(bottom),
+                svg,
+                label_dx: 0.0,
+                label_dy: ry,
+                // The path's translation, in single precision.
+                bbox: Some((
+                    f64::from((-w / 2.0) as f32),
+                    f64::from((-(h / 2.0 + ry)) as f32),
+                    w,
+                    f64::from(bottom),
+                )),
+                draw: None,
+                rough_at: None,
+            }
+        }
+        NodeShape::HorizontalCylinder => {
+            // `tiltedCylinder.ts`: a cylinder on its side.
+            let h = lh + 12.0;
+            let ry = h / 2.0;
+            let rx = ry / (2.5 + h / 50.0);
+            let w = lw + rx + 12.0;
+            let d = format!(
+                "M0,0\n    a{rx},{ry} 0,0,1 0,{mh}\n    l{w},0\n    a{rx},{ry} 0,0,1 0,{h}\n    M{w},{mh}\n    a{rx},{ry} 0,0,0 0,{h}\n    l{mw},0",
+                rx = js(rx),
+                ry = js(ry),
+                h = js(h),
+                mh = js(-h),
+                w = js(w),
+                mw = js(-w),
+            );
+            let svg = format!(
+                r#"<path d="{d}" class="basic label-container outer-path"{} transform="translate({}, {} )"></path>"#,
+                style_attr(style),
+                js(-w / 2.0),
+                js(h / 2.0)
+            );
+            Shape {
+                w: f64::from((w + 2.0 * rx) as f32),
+                h,
+                svg,
+                label_dx: -rx,
+                label_dy: 0.0,
+                bbox: None,
+                draw: None,
+                rough_at: None,
+            }
+        }
+        NodeShape::DataStore => {
+            // `datastore.ts`: a rectangle dashed to show only its top and
+            // bottom sides.
+            let (w, h) = (lw + 4.0 * NODE_PADDING, lh + 2.0 * NODE_PADDING);
+            let mut svg = rect(w, h, None);
+            svg.insert_str(
+                svg.len() - "></rect>".len(),
+                &format!(r#" stroke-dasharray="{} {}""#, js(w), js(h)),
+            );
+            plain(w, h, svg)
+        }
+        NodeShape::Folder => {
+            let p = folder_points(lw, lh);
+            let total = p[4].1 * 2.0;
+            let mut d = String::new();
+            for (i, (x, y)) in p.iter().enumerate() {
+                let _ = write!(d, "{}{},{} ", if i == 0 { 'M' } else { 'L' }, js(*x), js(*y));
+            }
+            d.push('Z');
+            let svg = format!(
+                r#"<path d="{d}" class="basic label-container"{}></path>"#,
+                style_attr(style)
+            );
+            let tab = ((lh + NODE_PADDING * 2.0) * 0.16).min(14.0).max(8.0);
+            Shape {
+                w: p[3].0 * 2.0,
+                h: f64::from(total as f32),
+                svg,
+                label_dx: 0.0,
+                // The middle of the body, under the tab.
+                label_dy: -total / 2.0 + tab + (total - tab) / 2.0,
+                bbox: None,
+                draw: None,
+                rough_at: None,
+            }
+        }
+        NodeShape::Cylinder => {
             let w = lw + 24.0;
             let rx = w / 2.0;
             let ry = rx / (2.5 + w / 50.0);
@@ -1522,6 +1633,24 @@ pub(crate) fn icon_outline(n: &Node, label: &Label, shape: &Shape) -> crate::elk
     Outline::Polygon(pts.iter().map(|&(x, y)| P::new(x, y)).collect())
 }
 
+/// `folder.ts`: a rectangle with a tab on its top left, around a label.
+pub(crate) fn folder_points(lw: f64, lh: f64) -> [(f64, f64); 6] {
+    let w = (lw + NODE_PADDING * 2.0).max(90.0);
+    let content = lh + NODE_PADDING * 2.0;
+    let tab = (content * 0.16).min(14.0).max(8.0);
+    let total = content + tab;
+    let tab_w = (w * 0.38).max(28.0);
+    let top = -total / 2.0;
+    [
+        (-w / 2.0, top),
+        (-w / 2.0 + tab_w, top),
+        (-w / 2.0 + tab_w, top + tab),
+        (w / 2.0, top + tab),
+        (w / 2.0, total / 2.0),
+        (-w / 2.0, total / 2.0),
+    ]
+}
+
 /// `card.ts`: a rectangle with its top left corner cut off.
 pub(crate) fn card_points(w: f64, h: f64) -> [(f64, f64); 6] {
     const NOTCH: f64 = 12.0;
@@ -1600,7 +1729,7 @@ fn half_extent(kind: NodeShape, w: f64, h: f64, vertical: bool, d: f64, forward:
                 w / 2.0 - r + (r * r - d * d).max(0.0).sqrt()
             }
         }
-        NodeShape::Cylinder | NodeShape::LinedCylinder | NodeShape::DataStore if vertical => {
+        NodeShape::Cylinder | NodeShape::LinedCylinder if vertical => {
             let rx = w / 2.0;
             let ry = rx / (2.5 + w / 50.0);
             full - ry + ry * (1.0 - (d / rx).powi(2)).max(0.0).sqrt()
