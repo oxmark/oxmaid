@@ -1785,9 +1785,13 @@ pub fn render(chart: &GitGraph, options: &RenderOptions) -> String {
                 .num(t, "y", y)
                 .attr(t, "class", "gitTitleText");
             let advance = layout_units(arial_width(title, 18.0, FontStyle::Regular));
-            // `text-anchor: middle` moves the chunk by half its length, in floats.
             if let Some(mut b) = text_box(title, x, y, 18.0, false) {
-                b.x -= (advance / 2.0) as f32;
+                // Chromium's `ApplyAnchoring`, in floats: the shift is the start
+                // minus the middle of the chunk's extent.
+                let start = x as f32;
+                let end = start + advance as f32;
+                let shift = start - (start + end) / 2.0;
+                b.x = (start + shift) + (b.x - start);
                 s.set_box(t, b);
             }
         }

@@ -105,6 +105,20 @@ impl BBox {
         }
     }
 
+    /// A node group's translation mapping its box: each corner moved in
+    /// single precision, then `gfx::BoundingRect` of the corners.
+    fn map_translate(self, dx: f64, dy: f64) -> Self {
+        let (dx, dy) = (dx as f32, dy as f32);
+        let (left, top) = (self.x + dx, self.y + dy);
+        let (right, bottom) = ((self.x + self.w) + dx, (self.y + self.h) + dy);
+        BBox {
+            x: left,
+            y: top,
+            w: super::arcs::span(left, right),
+            h: super::arcs::span(top, bottom),
+        }
+    }
+
     /// `RectF::UnionEvenIfEmpty`, through `SetByBounds`.
     fn union(self, o: BBox) -> Self {
         let x = self.x.min(o.x);
@@ -1397,7 +1411,7 @@ pub fn render(map: &Mindmap, options: &RenderOptions) -> String {
                 "transform",
                 format!("translate({}, {})", js_num(x), js_num(y)),
             );
-            let b = boxes[i].offset(x, y);
+            let b = boxes[i].map_translate(x, y);
             nodes_box = Some(nodes_box.map_or(b, |t| t.union(b)));
         }
 

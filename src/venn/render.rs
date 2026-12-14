@@ -7,6 +7,7 @@ use crate::color;
 use crate::config::Value;
 use crate::doc;
 use crate::dom::{js_num, normalize_color, Dom, NodeId};
+use crate::rough;
 use crate::styles::{fill, stylesheet, user_styles, StyleOptions};
 use crate::theme::{Theme, V};
 use crate::RenderOptions;
@@ -183,12 +184,15 @@ pub fn render(diagram: &Venn, options: &RenderOptions) -> String {
         dom.style(text, "fill", text_fill);
         areas_dom.push((d, g, path, text));
     }
+    let mut chart_paths: Vec<String> = Vec::with_capacity(areas_dom.len());
     for &(d, _, path, text) in &areas_dom {
         let d_attr = chart
             .circles_of(&d.sets)
             .map(|c| intersection_area_path(&c))
             .unwrap_or_else(|| "M 0 0".into());
-        dom.attr(path, "d", d_attr.trim().to_string());
+        let d_attr = d_attr.trim().to_string();
+        chart_paths.push(d_attr.clone());
+        dom.attr(path, "d", d_attr);
         if let Some(centre) = chart.text_centre(&d.sets) {
             dom.num(text, "x", centre.x.floor())
                 .num(text, "y", centre.y.floor());
@@ -202,18 +206,22 @@ pub fn render(diagram: &Venn, options: &RenderOptions) -> String {
         }
     }
 
-    if !diagram.text_nodes.is_empty() {
-        let layout = solve(
+    let hand_drawn = look == "handDrawn";
+    // `venn.layout`, for the text nodes and the hand-drawn circles.
+    let layout = (hand_drawn || !diagram.text_nodes.is_empty()).then(|| {
+        solve(
             &areas(render_sets.iter()),
             svg_width,
             svg_height - title_height,
-            number("padding", 15.0),
-        );
+            number("padding", 8.0),
+        )
+    });
+    if let Some(layout) = layout.as_ref().filter(|_| !diagram.text_nodes.is_empty()) {
         render_text_nodes(
             &mut dom,
             group,
             &render_sets,
-            &layout,
+            layout,
             &diagram.text_nodes,
             scale,
             style_by_key,
@@ -253,16 +261,37 @@ pub fn render(diagram: &Venn, options: &RenderOptions) -> String {
                 .filter(|v| !v.is_empty())
                 .map(str::to_string)
                 .unwrap_or_else(|| js_num(5.0 * scale));
-            set_color(&mut dom, path, "fill", &base);
-            match fill_opacity {
-                Some(v) => set_number(&mut dom, path, "fill-opacity", v),
-                None => {
-                    dom.style_raw(path, "fill-opacity", "0.1".into());
+            if hand_drawn {
+                let circle = layout
+                    .as_ref()
+                    .and_then(|l| l.circles_of(&d.sets))
+                    .and_then(|c| c.first().copied());
+                if let Some(c) = circle {
+                    let mut options = rough::Options::default();
+                    options.roughness = 0.7;
+                    options.seed = cfg.hand_drawn_seed();
+                    options.fill = true;
+                    options.fill_style = rough::FillStyle::Hachure;
+                    options.fill_weight = 2.0;
+                    options.hachure_gap = 8.0;
+                    options.hachure_angle = -41.0 + i as f64 * 60.0;
+                    options.stroke_width = parse_float(&stroke_width);
+                    let fill = color::adjust_channels(&base, &[('a', -0.7)]);
+                    let shape = rough::circle(c.x, c.y, c.radius * 2.0, &options);
+                    dom.replace_raw(path, rough_svg(&shape, &options, &stroke, &fill));
                 }
+            } else {
+                set_color(&mut dom, path, "fill", &base);
+                match fill_opacity {
+                    Some(v) => set_number(&mut dom, path, "fill-opacity", v),
+                    None => {
+                        dom.style_raw(path, "fill-opacity", "0.1".into());
+                    }
+                }
+                set_color(&mut dom, path, "stroke", &stroke);
+                set_number(&mut dom, path, "stroke-width", &stroke_width);
+                dom.style_raw(path, "stroke-opacity", "0.95".into());
             }
-            set_color(&mut dom, path, "stroke", &stroke);
-            set_number(&mut dom, path, "stroke-width", &stroke_width);
-            dom.style_raw(path, "stroke-opacity", "0.95".into());
             let text_color = custom("color")
                 .filter(|v| !v.is_empty())
                 .map(str::to_string)
@@ -291,11 +320,33 @@ pub fn render(diagram: &Venn, options: &RenderOptions) -> String {
             .unwrap_or_else(|| default_text_color.clone());
         set_color(&mut dom, text, "fill", &text_fill);
     }
-    for &(d, _, path, _) in &areas_dom {
+    for (k, &(d, _, path, _)) in areas_dom.iter().enumerate() {
         if d.sets.len() == 1 {
             continue;
         }
         let fill = style_by_key.get(&d.sets).and_then(|s| s.get("fill"));
+        if hand_drawn {
+            match fill.filter(|f| !f.is_empty()) {
+                Some(fill) => {
+                    let mut options = rough::Options::default();
+                    options.roughness = 0.7;
+                    options.seed = cfg.hand_drawn_seed();
+                    options.fill = true;
+                    options.fill_style = rough::FillStyle::CrossHatch;
+                    options.fill_weight = 2.0;
+                    options.hachure_gap = 6.0;
+                    options.hachure_angle = 60.0;
+                    options.stroke = false;
+                    let fill = color::adjust_channels(fill, &[('a', -0.3)]);
+                    let shape = rough::path(&chart_paths[k], &options);
+                    dom.replace_raw(path, rough_svg(&shape, &options, "none", &fill));
+                }
+                None => {
+                    dom.style_raw(path, "fill-opacity", "0".into());
+                }
+            }
+            continue;
+        }
         let opacity = if fill.is_some_and(|f| !f.is_empty()) {
             "1"
         } else {
@@ -317,6 +368,62 @@ pub fn render(diagram: &Venn, options: &RenderOptions) -> String {
         flag("useMaxWidth", true),
     );
     doc::finish(dom, id, "venn", None, None, css)
+}
+
+/// rough.js's `RoughSVG.draw`: the shape as a `<g>` of paths.
+fn rough_svg(shape: &rough::Drawable, o: &rough::Options, stroke: &str, fill: &str) -> String {
+    let mut out = String::from("<g>");
+    let mut push = |d: &str, stroke: &str, width: f64, fill: &str| {
+        out.push_str("<path d=\"");
+        out.push_str(d);
+        out.push_str("\" stroke=\"");
+        crate::dom::escape_attr(stroke, &mut out);
+        out.push_str("\" stroke-width=\"");
+        out.push_str(&js_num(width));
+        out.push_str("\" fill=\"");
+        crate::dom::escape_attr(fill, &mut out);
+        out.push_str("\"></path>");
+    };
+    for set in &shape.sets {
+        match set.kind {
+            rough::SetKind::Path => push(set.d(), stroke, o.stroke_width, "none"),
+            rough::SetKind::FillPath => push(set.d(), "none", 0.0, fill),
+            rough::SetKind::FillSketch => {
+                let weight = if o.fill_weight < 0.0 {
+                    o.stroke_width / 2.0
+                } else {
+                    o.fill_weight
+                };
+                push(set.d(), fill, weight, "none");
+            }
+        }
+    }
+    out.push_str("</g>");
+    out
+}
+
+/// JavaScript's `parseFloat`.
+fn parse_float(s: &str) -> f64 {
+    let s = s.trim_start();
+    let b = s.as_bytes();
+    let mut end = 0;
+    if matches!(b.first(), Some(b'+' | b'-')) {
+        end = 1;
+    }
+    let mut dot = false;
+    let mut digits = false;
+    while end < b.len() {
+        match b[end] {
+            b'0'..=b'9' => digits = true,
+            b'.' if !dot => dot = true,
+            _ => break,
+        }
+        end += 1;
+    }
+    if !digits {
+        return f64::NAN;
+    }
+    s[..end].trim_end_matches('.').parse().unwrap_or(f64::NAN)
 }
 
 fn areas<'a>(regions: impl Iterator<Item = &'a Region>) -> Vec<Area> {

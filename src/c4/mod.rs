@@ -7,7 +7,7 @@ use crate::config::DiagramConfig;
 pub(crate) mod bold_metrics;
 pub(crate) mod label;
 mod parser;
-mod path_bounds;
+pub(crate) mod path_bounds;
 mod render;
 
 pub use parser::parse;
