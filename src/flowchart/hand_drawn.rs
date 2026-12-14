@@ -314,7 +314,7 @@ fn style_attr(style: &str) -> String {
 }
 
 /// `createRoundedRectPathD`.
-fn rounded_rect_path(x: f64, y: f64, w: f64, h: f64, r: f64) -> String {
+pub(crate) fn rounded_rect_path(x: f64, y: f64, w: f64, h: f64, r: f64) -> String {
     let v = [
         "M".to_string(),
         js(x + r).to_string(),
