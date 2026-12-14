@@ -238,6 +238,7 @@ pub(crate) fn blink_number_bytes(b: &[u8]) -> f32 {
 /// [`total_length`] with the numbers read as Blink's SVG path parser reads
 /// them (see [`blink_number`]), segment lengths still summed in single
 /// precision.
+#[allow(dead_code)]
 pub(crate) fn total_length_blink(d: &str) -> f32 {
     measure(d, true, false)
 }

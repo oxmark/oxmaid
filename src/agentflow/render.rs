@@ -23,7 +23,7 @@ use crate::flowchart::neo::{
     build_label, class_props, label_div, marker_gap, marker_name, shape, split_styles, style_attr,
     Label, Shape, EDGE_WRAP, MARKERS, NODE_WRAP, VIEW_PADDING,
 };
-use crate::flowchart::path_length::total_length_blink;
+use crate::flowchart::path_length::chromium_length;
 use crate::flowchart::{self, Arrow, Direction, EdgeEnd, Flowchart, Node, NodeShape, Stroke};
 use crate::layered::mermaid as layered_mermaid;
 use crate::layered::route_path::RoutedEdge;
@@ -365,7 +365,7 @@ fn render_themed(
             straight_path(line, e, laid.edges[k].curve.as_deref())
         };
         // Chromium measures the path drawn, in single precision.
-        let len = f64::from(total_length_blink(&d));
+        let len = f64::from(chromium_length(&d));
         let animated = e.animate || e.animation.is_some();
         let (os, oe) = (marker_gap(e.start), marker_gap(e.end));
         let mut style = String::new();
@@ -401,7 +401,7 @@ fn render_themed(
     for hop in hops {
         let path = &mut drawn[hop.path].1;
         if let Some((s, e)) = hop.dasharray {
-            let len = f64::from(total_length_blink(&hop.d));
+            let len = f64::from(chromium_length(&hop.d));
             path.style = rewrite_dasharray_style(&path.style, len, s, e);
         }
         path.d = hop.d;
