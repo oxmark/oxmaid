@@ -1754,6 +1754,20 @@ fn pt(p: P) -> Point {
 }
 
 /// Grows `b` to take in a box.
+/// A hand-drawn node's outline box mapped through its `translate(…)`, as
+/// Blink maps a box: each edge offset in single precision.
+fn translated_box(c: Point, n: &ElkNode) -> (f64, f64, f64, f64) {
+    let (tx, ty) = (translate_number(c.x), translate_number(c.y));
+    let (lx, ly) = ((n.shift.0 - n.w / 2.0) as f32, (n.shift.1 - n.h / 2.0) as f32);
+    let (lr, lb) = (lx + n.w as f32, ly + n.h as f32);
+    (
+        f64::from(tx + lx),
+        f64::from(ty + ly),
+        f64::from(tx + lr),
+        f64::from(ty + lb),
+    )
+}
+
 fn take_in(b: &mut (f64, f64, f64, f64), x: f64, y: f64, w: f64, h: f64) {
     b.0 = b.0.min(x);
     b.1 = b.1.min(y);
@@ -1828,9 +1842,8 @@ fn elk_place(
             } else {
                 // The outline's box, offset by the node's translation in
                 // single precision.
-                let x = f64::from(translate_number(c.x) + (n.shift.0 - n.w / 2.0) as f32);
-                let y = f64::from(translate_number(c.y) + (n.shift.1 - n.h / 2.0) as f32);
-                take_in(&mut bounds, x, y, w, h);
+                let (x0, y0, x1, y1) = translated_box(c, n);
+                take_in(&mut bounds, x0, y0, x1 - x0, y1 - y0);
             }
             (c, n.w, n.h)
         })
@@ -2147,9 +2160,8 @@ fn dagre_place(
         if n.shift == (0.0, 0.0) {
             take_in(&mut bounds, c.x - w / 2.0 + o.x, c.y - h / 2.0 + o.y, w, h);
         } else {
-            let x = f64::from(translate_number(c.x) + (n.shift.0 - n.w / 2.0) as f32);
-            let y = f64::from(translate_number(c.y) + (n.shift.1 - n.h / 2.0) as f32);
-            take_in(&mut bounds, x + o.x, y + o.y, w, h);
+            let (x0, y0, x1, y1) = translated_box(c, n);
+            take_in(&mut bounds, x0 + o.x, y0 + o.y, x1 - x0, y1 - y0);
         }
         placed_nodes.push((c, n.w, n.h));
     }
@@ -3000,7 +3012,8 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
         let mut o = rough::Options::default();
         o.roughness = 0.3;
         o.seed = ctx.seed;
-        let (mut bx0, mut by0, mut bx1, mut by1) = (x0, y0, x1, y1);
+        // `getBBox`: the union of single-precision boxes.
+        let (mut bx0, mut by0, mut bx1, mut by1) = (x0, y0, f32r(x1), f32r(y1));
         let mut grown = false;
         for path in &mut paths {
             let shape = rough::path(&path.1, &o);
@@ -3014,7 +3027,8 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
             path.1 = shape.sets.first().map(|s| s.to_path()).unwrap_or_default();
         }
         if grown {
-            out.replace_range(..header_len, &header(bx0, by0, bx1, by1));
+            let (w, h) = (f32r(bx1 - bx0), f32r(by1 - by0));
+            out.replace_range(..header_len, &header(bx0, by0, bx0 + w, by0 + h));
         }
     }
     let mut path_svg = vec![String::new(); links.len()];
