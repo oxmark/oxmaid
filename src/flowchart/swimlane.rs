@@ -9,6 +9,7 @@ use super::neo::{
     self, build_label, class_props, label_div, marker_gap, marker_name, shape, split_styles,
     style_attr, write_node, Label, Shape, CLUSTER_COLORS, NODE_WRAP,
 };
+use super::path_length::chromium_length;
 use super::{Arrow, Direction, Flowchart, LabelType, NodeShape, Stroke};
 use crate::browser_math::{BrowserMath, BrowserMath64};
 use crate::dom::js_num as js;
@@ -424,13 +425,13 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
                         js(p.y)
                     );
                 }
-                let len = polyline_length(&line);
+                let len = f64::from(chromium_length(&d));
                 (line, d, len)
             }
             _ => {
                 let shown = offset_markers(&points, e.start, e.end);
                 let d = rounded_path(&shown, CORNER_RADIUS);
-                let len = path_length(&shown, CORNER_RADIUS);
+                let len = f64::from(chromium_length(&d));
                 (shown, d, len)
             }
         };
@@ -1059,19 +1060,6 @@ fn fix_corners(points: &[Pt]) -> Vec<Pt> {
     out
 }
 
-/// Length of a polyline, measured in `float` as Chromium does.
-fn polyline_length(points: &[Pt]) -> f64 {
-    let mut total: f32 = 0.0;
-    for w in points.windows(2) {
-        let (dx, dy) = (
-            (w[1].x as f32) - (w[0].x as f32),
-            (w[1].y as f32) - (w[0].y as f32),
-        );
-        total += (dx * dx + dy * dy).sqrt();
-    }
-    f64::from(total)
-}
-
 /// `applyMarkerOffsetsToPoints`.
 fn offset_markers(points: &[Pt], start: Arrow, end: Arrow) -> Vec<Pt> {
     let mut out = points.to_vec();
@@ -1154,63 +1142,6 @@ fn rounded_path(points: &[Pt], radius: f64) -> String {
         }
     }
     d
-}
-
-/// `getTotalLength()` of [`rounded_path`], measured as Chromium does: in
-/// `float`, segment by segment.
-fn path_length(points: &[Pt], radius: f64) -> f64 {
-    let f = |p: Pt| (p.x as f32, p.y as f32);
-    let Some(&first) = points.first() else {
-        return 0.0;
-    };
-    let mut at = f(first);
-    let mut total: f32 = 0.0;
-    for piece in rounded_pieces(points, radius) {
-        match piece {
-            Piece::Line(p) => {
-                let to = f(p);
-                let (dx, dy) = (to.0 - at.0, to.1 - at.1);
-                total += (dx * dx + dy * dy).sqrt();
-                at = to;
-            }
-            Piece::Quad(c, p) => {
-                let (c, to) = (f(c), f(p));
-                total = quad_segs([at, c, to], total);
-                at = to;
-            }
-        }
-    }
-    f64::from(total)
-}
-
-/// Length of a quadratic as Blink's path traversal measures it: the
-/// control polygon, split in halves until within a millionth of its chord.
-fn quad_segs(p: [(f32, f32); 3], distance: f32) -> f32 {
-    let dist = |a: (f32, f32), b: (f32, f32)| {
-        let (dx, dy) = (a.0 - b.0, a.1 - b.1);
-        (dx * dx + dy * dy).sqrt()
-    };
-    let mid = |a: (f32, f32), b: (f32, f32)| ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
-    let mut stack: Vec<[(f32, f32); 3]> = Vec::new();
-    let mut total: f32 = 0.0;
-    let mut cur = p;
-    loop {
-        let [s, c, e] = cur;
-        let length = dist(s, c) + dist(c, e);
-        if length - dist(s, e) > 1e-6 && stack.len() < 20 {
-            let (lc, rc) = (mid(s, c), mid(c, e));
-            let m = mid(lc, rc);
-            cur = [s, lc, m];
-            stack.push([m, rc, e]);
-            continue;
-        }
-        total += length;
-        match stack.pop() {
-            Some(next) => cur = next,
-            None => break,
-        }
-    }
-    distance + total
 }
 
 /// `data-points`: the docked route as JSON.
