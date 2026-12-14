@@ -8,8 +8,8 @@ use super::geometry::{
     dedupe, orthogonal_segments, orthogonalize, overlap_length, simplify, Seg, EPS,
 };
 use super::jogs::{
-    lift_obstacle_hugging_same_side_rails, shortcut_redundant_orthogonal_jogs,
-    swap_destination_terminal_tails,
+    collapse_redundant_rectangular_doglegs, lift_obstacle_hugging_same_side_rails,
+    shortcut_redundant_orthogonal_jogs, swap_destination_terminal_tails,
 };
 use super::labels::anchor_labels;
 use super::nudge::nudge_shared_interior_subpaths;
@@ -296,7 +296,7 @@ pub(super) fn post_process(layout: &mut Layout, direction: &str) {
     trace(layout, "nudgeSharedInteriorSubpaths");
     separate_shared_rendered_terminal_lanes(layout);
     trace(layout, "separateSharedRenderedTerminalLanes");
-    // collapseRedundantRectangularDoglegs
+    collapse_redundant_rectangular_doglegs(layout);
     trace(layout, "collapseRedundantRectangularDoglegs");
     lift_obstacle_hugging_same_side_rails(layout);
     trace(layout, "liftObstacleHuggingSameSideRails");

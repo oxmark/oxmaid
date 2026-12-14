@@ -477,3 +477,117 @@ pub(super) fn swap_destination_terminal_tails(layout: &mut Layout) {
         }
     }
 }
+
+/// `withoutDogleg`: the polyline with the rectangular dogleg starting at
+/// `i` cut out, when there is one.
+fn without_dogleg(points: &[Pt], i: usize) -> Option<Vec<Pt>> {
+    if i + 4 >= points.len() {
+        return None;
+    }
+    let [p0, p1, p2, p3, p4] = [
+        points[i],
+        points[i + 1],
+        points[i + 2],
+        points[i + 3],
+        points[i + 4],
+    ];
+    let (h, v) = (
+        |a: Pt, b: Pt| is_horizontal(a, b, EPS),
+        |a: Pt, b: Pt| is_vertical(a, b, EPS),
+    );
+    let terminal_vertical = h(p0, p1)
+        && v(p1, p2)
+        && h(p2, p3)
+        && v(p3, p4)
+        && same_x(p0, p3, EPS)
+        && same_x(p0, p4, EPS)
+        && same_x(p1, p2, EPS)
+        && (p1.x - p0.x) * (p3.x - p2.x) < 0.0;
+    let terminal_horizontal = v(p0, p1)
+        && h(p1, p2)
+        && v(p2, p3)
+        && h(p3, p4)
+        && same_y(p0, p3, EPS)
+        && same_y(p0, p4, EPS)
+        && same_y(p1, p2, EPS)
+        && (p1.y - p0.y) * (p3.y - p2.y) < 0.0;
+    let spliced = |keep: usize| {
+        let mut c = points[..=i].to_vec();
+        c.push(points[i + keep]);
+        c.extend_from_slice(&points[i + keep + 1..]);
+        dedupe(&c, EPS)
+    };
+    if terminal_vertical || terminal_horizontal {
+        return Some(spliced(4));
+    }
+    if i + 5 >= points.len() {
+        return None;
+    }
+    let p5 = points[i + 5];
+    let vertical = v(p0, p1)
+        && h(p1, p2)
+        && v(p2, p3)
+        && h(p3, p4)
+        && v(p4, p5)
+        && same_x(p0, p4, EPS)
+        && same_x(p0, p5, EPS)
+        && same_x(p2, p3, EPS)
+        && (p2.x - p1.x) * (p4.x - p3.x) < 0.0;
+    let horizontal = h(p0, p1)
+        && v(p1, p2)
+        && h(p2, p3)
+        && v(p3, p4)
+        && h(p4, p5)
+        && same_y(p0, p4, EPS)
+        && same_y(p0, p5, EPS)
+        && same_y(p2, p3, EPS)
+        && (p2.y - p1.y) * (p4.y - p3.y) < 0.0;
+    (vertical || horizontal).then(|| spliced(5))
+}
+
+/// `collapseRedundantRectangularDoglegs` (`direction/materializedGeometry.ts`):
+/// a link that leaves its line, runs alongside it and comes back takes the
+/// straight line instead, when that is safe.
+pub(super) fn collapse_redundant_rectangular_doglegs(layout: &mut Layout) {
+    let rects = node_rect_entries(layout);
+    let visible = visible_edges(layout);
+    for _ in 0..MAX_ITERATIONS {
+        let mut fixed = None;
+        'edges: for &k in &visible {
+            let points = dedupe(layout.edges[k].points.as_deref().unwrap_or(&[]), EPS);
+            let ids = endpoint_ids(layout, k);
+            for i in 0..(points.len() + 1).saturating_sub(5) {
+                let Some(candidate) = without_dogleg(&points, i) else {
+                    continue;
+                };
+                // `candidateIsSafe`.
+                let segs = orthogonal_segments(&candidate, EPS);
+                if segs.len() + 1 != candidate.len() || !clear_of_obstacles(&segs, &ids, &rects) {
+                    continue;
+                }
+                let blocked = layout.edges.iter().enumerate().any(|(o, other)| {
+                    if o == k || other.is_layout_only {
+                        return false;
+                    }
+                    let Some(op) = other.points.as_deref().filter(|p| p.len() >= 2) else {
+                        return false;
+                    };
+                    let others = orthogonal_segments(&dedupe(op, EPS), EPS);
+                    segs.iter().any(|c| {
+                        others.iter().any(|s| {
+                            shared_length(c, s, 0.5) >= MIN_SHARED
+                                || strictly_cross(c.a, c.b, s.a, s.b, EPS)
+                        })
+                    })
+                });
+                if blocked {
+                    continue;
+                }
+                fixed = Some((k, candidate));
+                break 'edges;
+            }
+        }
+        let Some((k, path)) = fixed else { return };
+        layout.edges[k].points = Some(path);
+    }
+}
