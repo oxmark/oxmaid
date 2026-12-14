@@ -288,6 +288,15 @@ pub struct Node {
     /// The layout keys of the node's `@{ ... }` data (`row`, `column`,
     /// `horizontalAlign`, `verticalAlign`), as a map; `None` without any.
     pub layout_metadata: Option<crate::config::Value>,
+    /// `@{ icon: ... }`: an icon drawn with the label.
+    pub icon: Option<String>,
+    /// `@{ form: ... }` of an icon (`square`, `circle`, `rounded`).
+    pub form: Option<String>,
+    /// `@{ pos: t }`: the label above the icon.
+    pub pos: Option<String>,
+    /// `@{ w: ..., h: ... }`: the asset size.
+    pub asset_width: Option<f64>,
+    pub asset_height: Option<f64>,
 }
 
 /// Line style of a link.

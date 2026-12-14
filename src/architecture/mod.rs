@@ -2,7 +2,7 @@
 
 mod cyto;
 mod fcose;
-mod icons;
+pub(crate) mod icons;
 mod inter;
 mod layout;
 mod parser;

@@ -1405,6 +1405,123 @@ fn anchor(seed: i32, css_styles: &[String]) -> Shape {
     }
 }
 
+/// Whether a node is drawn by `icon.ts`: an icon with no other `form`.
+pub(crate) fn is_icon(n: &Node) -> bool {
+    n.icon.is_some() && !matches!(n.form.as_deref(), Some("circle" | "square" | "rounded"))
+}
+
+/// The size of an icon (`Math.max(assetHeight, assetWidth)`).
+fn icon_size(n: &Node) -> f64 {
+    let (h, w) = (n.asset_height.unwrap_or(48.0), n.asset_width.unwrap_or(48.0));
+    if h.is_nan() || w.is_nan() {
+        f64::NAN
+    } else {
+        h.max(w)
+    }
+}
+
+/// `icon.ts`: the icon (no icon pack is registered, so Mermaid's unknown
+/// icon) over or under its label, in an invisible box. The part drawn after
+/// the label follows a `\u{2}`; the label offset is its top left corner.
+fn icon_shape(n: &Node, label: &Label, color: &str, seed: i32) -> Shape {
+    let size = icon_size(n);
+    let top = n.pos.as_deref() == Some("t");
+    let pad = if n.label.is_empty() { 0.0 } else { 8.0 };
+    let (bw, bh) = (label.width, label.height);
+    let (outer_w, outer_h) = (size.max(bw), size + bh + pad);
+    let mut o = crate::rough::Options::mermaid_classic(1.0, seed);
+    o.stroke = false;
+    let rect_d = |x: f64, y: f64, w: f64, h: f64| {
+        crate::rough::rectangle(x, y, w, h, &o)
+            .sets
+            .iter()
+            .map(|s| s.d().to_string())
+            .collect::<Vec<_>>()
+    };
+    let icon_y = if top {
+        bh / 2.0 + pad / 2.0
+    } else {
+        -bh / 2.0 - pad / 2.0
+    };
+    let mut svg = format!(r#"<g transform="translate(0,{})">"#, js(icon_y));
+    for d in rect_d(-size / 2.0, -size / 2.0, size, size) {
+        let _ = write!(
+            svg,
+            r#"<path d="{d}" stroke="none" stroke-width="0" fill="none"></path>"#
+        );
+    }
+    svg.push_str("</g>\u{2}<g>");
+    for d in rect_d(-outer_w / 2.0, -outer_h / 2.0, outer_w, outer_h) {
+        let _ = write!(
+            svg,
+            r#"<path d="{d}" stroke="none" stroke-width="0" fill="transparent"></path>"#
+        );
+    }
+    let _ = write!(
+        svg,
+        r#"</g><g transform="translate({},{})" style="color: {};"><g><svg xmlns="http://www.w3.org/2000/svg" width="{}" height="{}" viewBox="0 0 80 80">{}</svg></g></g>"#,
+        js(-size / 2.0),
+        js(icon_y - size / 2.0),
+        esc(color),
+        js(size),
+        js(size),
+        crate::architecture::icons::UNKNOWN
+    );
+    let f = |v: f64| f64::from(v as f32);
+    Shape {
+        w: f(outer_w),
+        h: f(outer_h),
+        svg,
+        label_dx: -bw / 2.0,
+        label_dy: if top {
+            -outer_h / 2.0
+        } else {
+            outer_h / 2.0 - bh
+        },
+        bbox: None,
+        draw: None,
+        rough_at: None,
+    }
+}
+
+/// The outline `icon.ts` intersects links with: its box without a label,
+/// else the icon and the label below or above it.
+pub(crate) fn icon_outline(n: &Node, label: &Label, shape: &Shape) -> crate::elk::mermaid::Outline {
+    use crate::elk::mermaid::{Outline, P};
+    if n.label.is_empty() {
+        return Outline::Rect;
+    }
+    let size = icon_size(n);
+    let pad = 8.0;
+    let (bw, bh, h) = (label.width, label.height, shape.h);
+    let top = n.pos.as_deref() == Some("t");
+    let pts: [(f64, f64); 8] = if top {
+        [
+            (-bw / 2.0, -h / 2.0),
+            (bw / 2.0, -h / 2.0),
+            (bw / 2.0, -h / 2.0 + bh + pad),
+            (size / 2.0, -h / 2.0 + bh + pad),
+            (size / 2.0, h / 2.0),
+            (-size / 2.0, h / 2.0),
+            (-size / 2.0, -h / 2.0 + bh + pad),
+            (-bw / 2.0, -h / 2.0 + bh + pad),
+        ]
+    } else {
+        [
+            (-size / 2.0, -h / 2.0),
+            (size / 2.0, -h / 2.0),
+            (size / 2.0, -h / 2.0 + size),
+            (bw / 2.0, -h / 2.0 + size),
+            // Mermaid's `bbox.width / 2 / 2`.
+            (bw / 2.0 / 2.0, h / 2.0),
+            (-bw / 2.0, h / 2.0),
+            (-bw / 2.0, -h / 2.0 + size),
+            (-size / 2.0, -h / 2.0 + size),
+        ]
+    };
+    Outline::Polygon(pts.iter().map(|&(x, y)| P::new(x, y)).collect())
+}
+
 /// `card.ts`: a rectangle with its top left corner cut off.
 pub(crate) fn card_points(w: f64, h: f64) -> [(f64, f64); 6] {
     const NOTCH: f64 = 12.0;
@@ -1792,6 +1909,16 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
                 }
                 return l;
             }
+            if is_icon(n) && hd.is_none() {
+                // The icon's label has no minimum width, and its paragraph
+                // a 2px padding (`.icon-shape p`).
+                let mut l = build_label(&n.label, n.label_type, NODE_WRAP, 0.0);
+                if !n.label.is_empty() {
+                    l.width += 4.0;
+                    l.height += 4.0;
+                }
+                return l;
+            }
             let round = matches!(n.shape, NodeShape::Circle | NodeShape::DoubleCircle);
             let min = if round || n.label.is_empty() {
                 0.0
@@ -2033,6 +2160,17 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
                 }
             }
             None if n.shape == NodeShape::Anchor => anchor(fc.config.hand_drawn_seed(), &n.style_text),
+            None if is_icon(n) => {
+                let stroke = super::hand_drawn::compiled_styles(fc, n)
+                    .into_iter()
+                    .rev()
+                    .find(|(k, _)| k == "stroke")
+                    .map(|(_, v)| v);
+                let color = stroke.unwrap_or_else(|| {
+                    crate::theme::Theme::resolve(&fc.config, "flowchart").s("nodeBorder")
+                });
+                icon_shape(n, l, &color, fc.config.hand_drawn_seed())
+            }
             None if n.shape == NodeShape::LinedRect => {
                 let mut sh = shape(n.shape, l, s);
                 let st = super::hand_drawn::NodeStyles::new(fc, n, s);
@@ -3696,6 +3834,22 @@ pub(crate) fn write_node(
         .map(|t| format!(r#" title="{}""#, esc(t)))
         .unwrap_or_default();
     let linked = n.link.is_some();
+    if let Some((head, tail)) = shape.svg.split_once('\u{2}') {
+        // `icon.ts`: `labelHelper`'s group, with a background label.
+        let _ = write!(
+            out,
+            r#"<g class="icon-shape default" id="{id}-flowchart-{}-{}" data-look="neo"{title} transform="{transform}">{head}<g class="label" style="{}" transform="translate({},{})"><rect></rect><foreignObject width="{}" height="{}">{}</foreignObject></g>{tail}</g>"#,
+            esc(&n.id),
+            n.dom_index,
+            esc(label_style),
+            js(shape.label_dx),
+            js(shape.label_dy),
+            js(label.width),
+            js(label.height),
+            label_div_styled(label, Some(NODE_WRAP), 0.0, "labelBkg", "nodeLabel", label_style)
+        );
+        return;
+    }
     // The hand-drawn look's shapes carry the size they are drawn at.
     let (node_class, look) = if shape.draw.is_some() {
         ("rough-node", "handDrawn")
@@ -3828,7 +3982,12 @@ fn node_outlines(
     fc.nodes
         .iter()
         .enumerate()
-        .map(|(i, n)| super::elk_layout::outline(n.shape, &labels[i], &shapes[i]))
+        .map(|(i, n)| {
+            if is_icon(n) && shapes[i].svg.contains('\u{2}') {
+                return icon_outline(n, &labels[i], &shapes[i]);
+            }
+            super::elk_layout::outline(n.shape, &labels[i], &shapes[i])
+        })
         .collect()
 }
 

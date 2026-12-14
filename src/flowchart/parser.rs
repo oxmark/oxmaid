@@ -1721,6 +1721,34 @@ fn apply_node_data(node: &mut Node, data: &Value) -> std::result::Result<(), Str
             node.label = clean_label(label, node.label_type);
         }
     }
+    // Truthy strings, as `if (doc?.icon)` reads them.
+    let text = |key: &str| {
+        data.get(key)
+            .and_then(Value::as_str)
+            .filter(|v| !v.is_empty())
+            .map(str::to_string)
+    };
+    if let Some(icon) = text("icon") {
+        node.icon = Some(icon);
+    }
+    if let Some(form) = text("form") {
+        node.form = Some(form);
+    }
+    if let Some(pos) = text("pos") {
+        node.pos = Some(pos);
+    }
+    // `Number(doc.w)`.
+    let number = |key: &str| match data.get(key)? {
+        Value::Num(n) if *n != 0.0 => Some(*n),
+        Value::Str(s) if !s.is_empty() => Some(s.trim().parse().unwrap_or(f64::NAN)),
+        _ => None,
+    };
+    if let Some(w) = number("w") {
+        node.asset_width = Some(w);
+    }
+    if let Some(h) = number("h") {
+        node.asset_height = Some(h);
+    }
     let has_asset = data.get("icon").is_some() || data.get("img").is_some();
     if has_asset && data.get("label").is_none() && node.label == node.id {
         node.label.clear();
