@@ -92,7 +92,7 @@ rewrites it).
 <!-- conformance:start -->
 | Diagram | Cases | Byte-identical | With seed | Known gaps | Random in Mermaid |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| agentflow | 39 | 15 | 0 | 24 | 0 |
+| agentflow | 39 | 16 | 20 | 3 | 0 |
 | architecture | 20 | 10 | 0 | 0 | 10 |
 | block | 58 | 41 | 6 | 0 | 11 |
 | c4 | 32 | 32 | 0 | 0 | 0 |
@@ -118,7 +118,7 @@ rewrites it).
 | sankey | 18 | 18 | 0 | 0 | 0 |
 | sequence | 193 | 190 | 0 | 3 | 0 |
 | state | 147 | 90 | 24 | 4 | 29 |
-| swimlane | 50 | 19 | 0 | 31 | 0 |
+| swimlane | 50 | 31 | 17 | 2 | 0 |
 | timeline | 30 | 30 | 0 | 0 | 0 |
 | tree view | 15 | 15 | 0 | 0 | 0 |
 | treemap | 26 | 25 | 0 | 1 | 0 |
@@ -126,7 +126,7 @@ rewrites it).
 | venn | 21 | 14 | 0 | 7 | 0 |
 | wardley | 10 | 10 | 0 | 0 | 0 |
 | xychart | 48 | 47 | 0 | 1 | 0 |
-| **total** | **2467** | **1414** | **711** | **180** | **162** |
+| **total** | **2467** | **1427** | **748** | **130** | **162** |
 <!-- conformance:end -->
 
 The flowchart, sequence and class parsers are also checked against Mermaid's

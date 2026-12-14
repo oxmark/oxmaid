@@ -1,13 +1,23 @@
 //! `postProcessSwimlaneLayout` (`postProcessing.ts`) and the direction
 //! transforms (`direction/lrTransform.ts`).
 
+use super::crossings::resolve_rendered_orthogonal_crossings;
 use super::detour::simplify_detoured_edges;
 use super::endpoints::{clip_edge_endpoints, prepare_edge_endpoints};
-use super::geometry::{orthogonalize, simplify};
+use super::geometry::{
+    dedupe, orthogonal_segments, orthogonalize, overlap_length, simplify, Seg, EPS,
+};
+use super::jogs::{
+    collapse_redundant_rectangular_doglegs, lift_obstacle_hugging_same_side_rails,
+    shortcut_redundant_orthogonal_jogs, swap_destination_terminal_tails,
+};
 use super::labels::anchor_labels;
-use super::siblings::straighten_collinear_sibling_detours;
+use super::nudge::nudge_shared_interior_subpaths;
+use super::siblings::{port_swap_to_l_shape, straighten_collinear_sibling_detours};
 use super::sugiyama::{flow_axis_stretch, js_max, js_min};
-use super::{js_sort, num_ord, Bounds, LNode, LaneModel, Layout};
+use super::terminal_align::align_terminal_legs_and_refresh;
+use super::terminal_lanes::separate_shared_rendered_terminal_lanes;
+use super::{js_sort, map_order, num_ord, Bounds, LNode, LaneModel, Layout};
 use std::collections::HashSet;
 
 const LANE_TITLE_BAND: f64 = 36.0;
@@ -256,26 +266,163 @@ pub(super) fn post_process(layout: &mut Layout, direction: &str) {
             }
         }
     }
-    // Passes of `postProcessSwimlaneLayout` not ported yet are marked; they
-    // leave most layouts unchanged.
     simplify_detoured_edges(layout);
     straighten_collinear_sibling_detours(layout);
-    // portSwapToLShape
+    port_swap_to_l_shape(layout);
     anchor_labels(layout);
     clip_edge_endpoints(layout);
-    // collapseShortTerminalStub, nudgeSharedInteriorSubpaths,
-    // separateSharedRenderedTerminalLanes, collapseRedundantRectangularDoglegs,
-    // liftObstacleHuggingSameSideRails,
-    // swapDestinationTerminalTailsToReduceCrossings
+    // collapseShortTerminalStub
+    nudge_shared_interior_subpaths(layout);
+    separate_shared_rendered_terminal_lanes(layout);
+    collapse_redundant_rectangular_doglegs(layout);
+    lift_obstacle_hugging_same_side_rails(layout);
+    swap_destination_terminal_tails(layout);
+    finalize_rendered_edges(layout);
+    nudge_shared_interior_subpaths(layout);
+    finalize_rendered_edges(layout);
+    align_terminal_legs_and_refresh(layout);
     for _ in 0..2 {
-        // resolveRenderedOrthogonalCrossings, separateSharedRenderedTerminalLanes,
-        // reassignCrossingExternalRailChannels, shortcutRedundantOrthogonalJogs
-        anchor_labels(layout);
-        prepare_edge_endpoints(layout);
-        // liftObstacleHuggingSameSideRails
-        anchor_labels(layout);
-        prepare_edge_endpoints(layout);
-        // then nudgeSharedInteriorSubpaths between the two rounds
+        lift_top_lane_title_bands(layout, direction);
+        shift_left_lane_title_bands(layout, direction);
     }
-    // liftTopLaneTitleBandsAboveRails, shiftLeftLaneTitleBandsLeftOfRails
+}
+
+/// `finalizeRenderedEdges`.
+fn finalize_rendered_edges(layout: &mut Layout) {
+    resolve_rendered_orthogonal_crossings(layout);
+    separate_shared_rendered_terminal_lanes(layout);
+    // reassignCrossingExternalRailChannels
+    shortcut_redundant_orthogonal_jogs(layout);
+    anchor_labels(layout);
+    prepare_edge_endpoints(layout);
+    lift_obstacle_hugging_same_side_rails(layout);
+    anchor_labels(layout);
+    prepare_edge_endpoints(layout);
+}
+
+/// A lane's title band, when it is a valid box.
+fn lane_title(model: &LaneModel, n: &LNode, horizontal_band: bool) -> Option<Bounds> {
+    if !model.is_lane(&n.id) {
+        return None;
+    }
+    let r = n.group_title_rect?;
+    let finite = [r.left, r.right, r.top, r.bottom]
+        .iter()
+        .all(|v| v.is_finite());
+    if !finite || r.right <= r.left || r.bottom <= r.top {
+        return None;
+    }
+    let (w, h) = (r.right - r.left, r.bottom - r.top);
+    let size = if horizontal_band { n.height } else { n.width };
+    let pos = if horizontal_band { n.y } else { n.x };
+    if !pos.is_some_and(f64::is_finite) || !size.is_some_and(|s| s.is_finite() && s > 0.0) {
+        return None;
+    }
+    let ok = if horizontal_band {
+        h > 0.0 && w >= h
+    } else {
+        w > 0.0 && h >= w
+    };
+    ok.then_some(r)
+}
+
+/// The visible links' orthogonal segments.
+fn visible_segments(layout: &Layout) -> Vec<Seg> {
+    layout
+        .edges
+        .iter()
+        .filter(|e| !e.is_layout_only)
+        .flat_map(|e| orthogonal_segments(&dedupe(e.points.as_deref().unwrap_or(&[]), EPS), EPS))
+        .collect()
+}
+
+fn crosses_band_horizontally(s: &Seg, r: &Bounds) -> bool {
+    s.horizontal
+        && s.a.y >= r.top - EPS
+        && s.a.y <= r.bottom + EPS
+        && overlap_length(s.a.x, s.b.x, r.left, r.right) >= 8.0
+}
+
+/// `liftTopLaneTitleBandsAboveRails`.
+fn lift_top_lane_title_bands(layout: &mut Layout, direction: &str) {
+    if matches!(direction, "LR" | "RL" | "BT") {
+        return;
+    }
+    let model = LaneModel::new(&layout.nodes);
+    let lanes: Vec<(usize, Bounds)> = map_order(layout)
+        .into_iter()
+        .filter_map(|i| lane_title(&model, &layout.nodes[i], true).map(|r| (i, r)))
+        .collect();
+    if lanes.is_empty() {
+        return;
+    }
+    let mut delta: f64 = 0.0;
+    for s in visible_segments(layout) {
+        for (_, r) in &lanes {
+            if crosses_band_horizontally(&s, r) {
+                delta = delta.max(r.bottom - s.a.y + 4.0);
+            }
+        }
+    }
+    if delta <= EPS {
+        return;
+    }
+    for (i, r) in lanes {
+        let n = &mut layout.nodes[i];
+        let (Some(y), Some(h)) = (n.y, n.height) else {
+            continue;
+        };
+        n.y = Some(y - delta / 2.0);
+        n.height = Some(h + delta);
+        n.group_title_rect = Some(Bounds {
+            top: r.top - delta,
+            bottom: r.bottom - delta,
+            ..r
+        });
+    }
+}
+
+/// `shiftLeftLaneTitleBandsLeftOfRails`.
+fn shift_left_lane_title_bands(layout: &mut Layout, direction: &str) {
+    if direction != "LR" {
+        return;
+    }
+    let model = LaneModel::new(&layout.nodes);
+    let lanes: Vec<(usize, Bounds)> = map_order(layout)
+        .into_iter()
+        .filter_map(|i| lane_title(&model, &layout.nodes[i], false).map(|r| (i, r)))
+        .collect();
+    if lanes.is_empty() {
+        return;
+    }
+    let mut delta: f64 = 0.0;
+    for s in visible_segments(layout) {
+        for (_, r) in &lanes {
+            let vertical = s.vertical
+                && s.a.x >= r.left - EPS
+                && s.a.x <= r.right + EPS
+                && overlap_length(s.a.y, s.b.y, r.top, r.bottom) >= 8.0;
+            if vertical {
+                delta = delta.max(r.right - s.a.x + 4.0);
+            } else if crosses_band_horizontally(&s, r) {
+                delta = delta.max(r.right - s.a.x.min(s.b.x) + 4.0);
+            }
+        }
+    }
+    if delta <= EPS {
+        return;
+    }
+    for (i, r) in lanes {
+        let n = &mut layout.nodes[i];
+        let (Some(x), Some(w)) = (n.x, n.width) else {
+            continue;
+        };
+        n.x = Some(x - delta / 2.0);
+        n.width = Some(w + delta);
+        n.group_title_rect = Some(Bounds {
+            left: r.left - delta,
+            right: r.right - delta,
+            ..r
+        });
+    }
 }

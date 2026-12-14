@@ -1851,10 +1851,17 @@ fn solid_link(cur: &mut Cursor, ch: char) -> Result<LinkParts> {
             format!("unterminated link text, expected `{pattern}>` after it"),
         )
     })?;
-    let text = edge_text(cur, end)?;
-    let m = cur.count_run(ch);
+    // The closing link may start with `x`, `o` or `<` (`\s*[xo<]?--+[-xo>]`):
+    // Jison ends the text before it, and it counts in the link's length.
+    let lead = end > cur.pos && matches!(cur.chunk.text[end - 1], 'x' | 'o' | '<');
+    let text = edge_text(cur, if lead { end - 1 } else { end })?;
+    if lead {
+        cur.bump();
+    }
+    let run = cur.count_run(ch);
+    let m = run + usize::from(lead);
     let head = link_head(cur);
-    if head.is_none() && m < 3 {
+    if head.is_none() && run < 3 {
         return Err(cur.err_at(
             end,
             format!("expected `{pattern}>` or `{pattern}{ch}` to close the link text"),
