@@ -877,7 +877,11 @@ fn elk_layout(
             // `getBBox` adds up the drawn coordinates in single precision.
             let at = |a: f64, b: f64| f64::from(a as f32 + b as f32);
             extend(match p {
-                Paint::Cluster(_) => [r.x, r.y, at(r.x, r.w), at(r.y, r.h)],
+                Paint::Cluster(_) => {
+                    // The flow's `<rect>` attributes, as Chromium reads them.
+                    let [x, y, w, h] = [r.x, r.y, r.w, r.h].map(crate::svg::css_length);
+                    [x, y, x + w, y + h].map(f64::from)
+                }
                 Paint::Node(i) => {
                     let [a, b, d, e] = extents[i];
                     [at(c.x, a), at(c.y, b), at(c.x, d), at(c.y, e)]
