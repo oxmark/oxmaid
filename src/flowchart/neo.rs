@@ -723,7 +723,14 @@ fn cssom_style(style: &str) -> String {
                 Some(v) => (v.trim(), " !important"),
                 None => (v, ""),
             };
-            Some(format!("{}: {}{important};", k.trim(), css_color(v)))
+            let k = k.trim();
+            // The CSSOM spells color keywords in lowercase.
+            let v = if k == "color" && v.bytes().all(|b| b.is_ascii_alphabetic()) {
+                v.to_ascii_lowercase()
+            } else {
+                css_color(v)
+            };
+            Some(format!("{k}: {v}{important};"))
         })
         .collect::<Vec<_>>()
         .join(" ")
@@ -3407,7 +3414,16 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             js(l.width),
             js(l.height),
             // Only node labels take the markdown class.
-            label_div(l, Some(EDGE_WRAP), 0.0, "labelBkg", "edgeLabel").replacen(
+            label_div_styled(l, Some(EDGE_WRAP), 0.0, "labelBkg", "edgeLabel", &{
+                // `styles2String(edge)`: the link's own styles, else the default.
+                let props = if e.styles.is_empty() {
+                    &fc.default_link_styles
+                } else {
+                    &e.styles
+                };
+                split_styles(props).1
+            })
+            .replacen(
                 "edgeLabel markdown-node-label",
                 "edgeLabel",
                 1
