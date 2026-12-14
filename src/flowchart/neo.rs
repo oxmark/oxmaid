@@ -2597,6 +2597,18 @@ fn elk_geometry(
             add(x, y, f(x + bw), f(y + bh));
             continue;
         }
+        if fc.nodes[i].shape == NodeShape::Rect && o.x == 0.0 && o.y == 0.0 && !hand_drawn {
+            // Blink reads the rectangle and the node's translation in single
+            // precision, then maps the box through it.
+            let b = |v: f64| super::path_length::blink_number(&js(v).to_string());
+            let c = node_centers[i];
+            let (x, y) = (b(-shapes[i].w / 2.0), b(-shapes[i].h / 2.0));
+            let (x1, y1) = (x + b(shapes[i].w), y + b(shapes[i].h));
+            let (tx, ty) = (f64::from(b(c.x)), f64::from(b(c.y)));
+            let m = |v: f32, t: f64| f64::from((f64::from(v) + t) as f32);
+            add(m(x, tx), m(y, ty), m(x1, tx), m(y1, ty));
+            continue;
+        }
         add(
             r.x + dx + o.x,
             r.y + o.y,
