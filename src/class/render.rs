@@ -2780,21 +2780,24 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
         let (a, b, c, e) = (f32r(x0), f32r(y0), f32r(x1), f32r(y1));
         (x0, y0, x1, y1) = (a, b, a + f32r(c - a), b + f32r(e - b));
     }
-    let (vx, vy) = (x0 - VIEW_PADDING, y0 - VIEW_PADDING);
-    let (vw, vh) = (x1 - x0 + 2.0 * VIEW_PADDING, y1 - y0 + 2.0 * VIEW_PADDING);
+    let header = |x0: f64, y0: f64, x1: f64, y1: f64| {
+        let (vx, vy) = (x0 - VIEW_PADDING, y0 - VIEW_PADDING);
+        let (vw, vh) = (x1 - x0 + 2.0 * VIEW_PADDING, y1 - y0 + 2.0 * VIEW_PADDING);
+        format!(
+            r#"<svg id="{id}" width="100%" xmlns="http://www.w3.org/2000/svg" class="classDiagram" style="max-width: {}px;" viewBox="{} {} {} {}" role="graphics-document document" aria-roledescription="classDiagram""#,
+            js(vw),
+            js(vx),
+            js(vy),
+            js(vw),
+            js(vh)
+        )
+    };
 
     let mut out = String::with_capacity(16 * 1024);
     let acc_title = d.acc_title.as_deref().filter(|t| !t.is_empty());
     let acc_descr = d.acc_descr.as_deref().filter(|t| !t.is_empty());
-    let _ = write!(
-        out,
-        r#"<svg id="{id}" width="100%" xmlns="http://www.w3.org/2000/svg" class="classDiagram" style="max-width: {}px;" viewBox="{} {} {} {}" role="graphics-document document" aria-roledescription="classDiagram""#,
-        js(vw),
-        js(vx),
-        js(vy),
-        js(vw),
-        js(vh)
-    );
+    out.push_str(&header(x0, y0, x1, y1));
+    let header_len = out.len();
     if acc_descr.is_some() {
         let _ = write!(out, r#" aria-describedby="chart-desc-{id}""#);
     }
@@ -2984,6 +2987,29 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
                 path.2 = rewrite_dasharray_style(&path.2, path_length(&rw.d), s, e);
             }
             path.1 = rw.d;
+        }
+    }
+    // The hand-drawn look: `rc.path(linePath, { roughness: 0.3 })`, whose
+    // outline `getBBox` adds to the drawing's box.
+    if ctx.look == "handDrawn" {
+        let mut o = rough::Options::default();
+        o.roughness = 0.3;
+        o.seed = ctx.seed;
+        let (mut bx0, mut by0, mut bx1, mut by1) = (x0, y0, x1, y1);
+        let mut grown = false;
+        for path in &mut paths {
+            let shape = rough::path(&path.1, &o);
+            if let Some((bx, by, bw, bh)) = shape.bbox() {
+                bx0 = bx0.min(bx);
+                by0 = by0.min(by);
+                bx1 = bx1.max(f32r(bx + bw));
+                by1 = by1.max(f32r(by + bh));
+                grown = true;
+            }
+            path.1 = shape.sets.first().map(|s| s.to_path()).unwrap_or_default();
+        }
+        if grown {
+            out.replace_range(..header_len, &header(bx0, by0, bx1, by1));
         }
     }
     let mut path_svg = vec![String::new(); links.len()];
