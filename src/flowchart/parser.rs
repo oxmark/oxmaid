@@ -55,7 +55,7 @@ fn parse_graph(src: &str, agentflow: bool) -> Result<Flowchart> {
     }
     p.chart.title = p.chart.config.title.clone();
     let mut header = false;
-    for_each_chunk(&source.lines, true, agentflow, |chunk| {
+    for_each_chunk(src, &source.lines, true, agentflow, |chunk| {
         if header && p.accessibility(chunk)? {
             return Ok(());
         }
@@ -102,6 +102,7 @@ struct Chunk {
 }
 
 fn for_each_chunk(
+    src: &str,
     lines: &[Line<'_>],
     join_links: bool,
     join_after_agentflow_link: bool,
@@ -112,8 +113,28 @@ fn for_each_chunk(
         pos: Vec::new(),
     };
     let mut open = false;
+    let mut raw_lines: Option<Vec<&str>> = None;
     for (index, line) in lines.iter().enumerate() {
         if open {
+            let previous = lines[index - 1].number;
+            if line.number > previous + 1 {
+                // Blank lines inside a string stay (a markdown paragraph
+                // break); `cleanupComments` drops `%%` lines with the
+                // blank lines before them.
+                let raw = raw_lines.get_or_insert_with(|| src.split('\n').collect());
+                let mut blanks = 0;
+                for skipped in raw.get(previous..line.number - 1).unwrap_or_default() {
+                    if skipped.trim().is_empty() {
+                        blanks += 1;
+                    } else if skipped.trim_start().starts_with("%%") {
+                        blanks = 0;
+                    }
+                }
+                for _ in 0..blanks {
+                    chunk.text.push('\n');
+                    chunk.pos.push((line.number, 1));
+                }
+            }
             chunk.text.push('\n');
             chunk.pos.push((line.number, line.offset + 1));
             // Keep the indentation: YAML in `@{ ... }` depends on it.
@@ -961,13 +982,23 @@ impl Parser {
             return Err(cur.err("expected a class name after `classDef`"));
         }
         cur.skip_ws();
-        let styles = parse_styles(&cur.style_rest()?);
+        let rest = cur.style_rest()?;
+        let styles = parse_styles(&rest);
+        let text: Vec<String> = style_parts(&rest)
+            .into_iter()
+            .map(|p| p.trim().to_string())
+            .filter(|p| !p.is_empty())
+            .collect();
         for name in names.split(',').filter(|n| !n.is_empty()) {
             match self.chart.class_defs.iter_mut().find(|c| c.name == name) {
-                Some(def) => def.styles.extend(styles.iter().cloned()),
+                Some(def) => {
+                    def.styles.extend(styles.iter().cloned());
+                    def.style_text.extend(text.iter().cloned());
+                }
                 None => self.chart.class_defs.push(ClassDef {
                     name: name.to_string(),
                     styles: styles.clone(),
+                    style_text: text.clone(),
                 }),
             }
         }
@@ -990,6 +1021,9 @@ impl Parser {
         for id in ids.split(',') {
             if let Some(&i) = self.index.get(id) {
                 self.chart.nodes[i].classes.push(class.to_string());
+            }
+            if let Some(e) = self.chart.edges.iter_mut().find(|e| e.id == id) {
+                e.classes.push(class.to_string());
             }
             if let Some(s) = self.subgraphs.iter_mut().find(|s| s.sg.id == id) {
                 s.sg.classes.push(class.to_string());
@@ -1687,6 +1721,34 @@ fn apply_node_data(node: &mut Node, data: &Value) -> std::result::Result<(), Str
             node.label = clean_label(label, node.label_type);
         }
     }
+    // Truthy strings, as `if (doc?.icon)` reads them.
+    let text = |key: &str| {
+        data.get(key)
+            .and_then(Value::as_str)
+            .filter(|v| !v.is_empty())
+            .map(str::to_string)
+    };
+    if let Some(icon) = text("icon") {
+        node.icon = Some(icon);
+    }
+    if let Some(form) = text("form") {
+        node.form = Some(form);
+    }
+    if let Some(pos) = text("pos") {
+        node.pos = Some(pos);
+    }
+    // `Number(doc.w)`.
+    let number = |key: &str| match data.get(key)? {
+        Value::Num(n) if *n != 0.0 => Some(*n),
+        Value::Str(s) if !s.is_empty() => Some(s.trim().parse().unwrap_or(f64::NAN)),
+        _ => None,
+    };
+    if let Some(w) = number("w") {
+        node.asset_width = Some(w);
+    }
+    if let Some(h) = number("h") {
+        node.asset_height = Some(h);
+    }
     let has_asset = data.get("icon").is_some() || data.get("img").is_some();
     if has_asset && data.get("label").is_none() && node.label == node.id {
         node.label.clear();
@@ -1835,6 +1897,19 @@ fn dotted_link(cur: &mut Cursor) -> Result<LinkParts> {
 /// `fill:#f9f,stroke:#333,stroke-width:4px`. A `\,` keeps a comma inside a
 /// value, as in Mermaid.
 fn parse_styles(s: &str) -> Vec<StyleProp> {
+    style_parts(s)
+        .into_iter()
+        .filter_map(|p| match p.split_once(':') {
+            Some((k, v)) => (!k.trim().is_empty() && !v.trim().is_empty())
+                .then(|| (k.trim().to_string(), v.trim().to_string())),
+            // Mermaid keeps a bare word (`style A red`) as is; it has no effect.
+            None => (!p.trim().is_empty()).then(|| (p.trim().to_string(), String::new())),
+        })
+        .collect()
+}
+
+/// The declarations of a style list, split on `,` and `;` (but not `\,`).
+fn style_parts(s: &str) -> Vec<String> {
     let s = s.trim().trim_end_matches(';');
     let mut parts = Vec::new();
     let mut current = String::new();
@@ -1851,14 +1926,6 @@ fn parse_styles(s: &str) -> Vec<StyleProp> {
     }
     parts.push(current);
     parts
-        .into_iter()
-        .filter_map(|p| match p.split_once(':') {
-            Some((k, v)) => (!k.trim().is_empty() && !v.trim().is_empty())
-                .then(|| (k.trim().to_string(), v.trim().to_string())),
-            // Mermaid keeps a bare word (`style A red`) as is; it has no effect.
-            None => (!p.trim().is_empty()).then(|| (p.trim().to_string(), String::new())),
-        })
-        .collect()
 }
 
 /// Normalizes a label: trims, strips surrounding quotes, turns `<br>` (and,
@@ -1901,11 +1968,23 @@ pub(crate) fn clean_label(s: &str, ty: LabelType) -> String {
     let decoded = decode_entities(&out);
     if ty == LabelType::Markdown {
         // Markdown: a newline and the indentation after it is one line break.
-        decoded
-            .split('\n')
-            .map(str::trim_start)
-            .collect::<Vec<_>>()
-            .join("\n")
+        // A blank line starts a paragraph, which keeps its indentation.
+        let mut out = String::with_capacity(decoded.len());
+        let mut paragraph_start = true;
+        for (i, line) in decoded.split('\n').enumerate() {
+            if i > 0 {
+                out.push('\n');
+            }
+            if line.trim().is_empty() {
+                paragraph_start = true;
+            } else if paragraph_start {
+                out.push_str(line);
+                paragraph_start = false;
+            } else {
+                out.push_str(line.trim_start());
+            }
+        }
+        out
     } else {
         decoded
     }
