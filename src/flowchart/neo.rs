@@ -2262,22 +2262,46 @@ fn elk_geometry(
             add(c.x - w / 2.0, c.y - h / 2.0, c.x + w / 2.0, c.y + h / 2.0);
         }
     }
-    for (k, line) in pl.points.iter().enumerate() {
-        let Some(line) = line.as_ref().filter(|_| !hand_drawn) else {
+    // `<g class="edgePaths">`: the paths' boxes united one by one, each
+    // union widened as `SetByBounds` does.
+    let mut edge_paths: Option<crate::rough::RectF> = None;
+    let order: Vec<usize> = pl
+        .edge_order
+        .clone()
+        .unwrap_or_else(|| (0..pl.points.len()).collect());
+    for &k in &order {
+        let Some(line) = pl.points[k].as_ref().filter(|_| !hand_drawn) else {
             continue;
         };
         let o = shifts.map_or(zero, |s| s.edges[k]);
+        let mut b = (
+            f64::INFINITY,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::NEG_INFINITY,
+        );
+        let mut grow = |x: f64, y: f64| {
+            b = (b.0.min(x), b.1.min(y), b.2.max(x), b.3.max(y));
+        };
         if let Some(r) = pl.layered.as_ref().and_then(|l| l[k].as_ref()) {
             // The path spells its points with two decimals.
             let r2 = crate::layered::route_path::round2;
             for p in r.drawn_points() {
-                add(r2(p.x), r2(p.y), r2(p.x), r2(p.y));
+                grow(r2(p.x), r2(p.y));
             }
-            continue;
+        } else {
+            for p in drawn_points(&fc.edges[k], line) {
+                grow(p.x + o.x, p.y + o.y);
+            }
         }
-        for p in drawn_points(&fc.edges[k], line) {
-            add(p.x + o.x, p.y + o.y, p.x + o.x, p.y + o.y);
+        if b.0 <= b.2 {
+            let r = path_box(b);
+            edge_paths = Some(edge_paths.map_or(r, |e| e.union(r)));
         }
+    }
+    if let Some(e) = edge_paths {
+        let (x, y) = (f64::from(e.x), f64::from(e.y));
+        add(x, y, f64::from(e.x + e.w), f64::from(e.y + e.h));
     }
     for (k, (c, l)) in label_centers.iter().zip(edge_labels).enumerate() {
         if let (Some(c), Some(l)) = (c, l) {
@@ -2509,6 +2533,14 @@ fn apply_line_hops(
         }
         path.1 = rw.d;
     }
+}
+
+/// The box `getBBox` gives a path spanning these bounds: Blink reads the
+/// numbers in single precision, Skia's bounds become a `RectF` (see
+/// [`crate::rough::RectF::from_path_bounds`]).
+fn path_box((x0, y0, x1, y1): (f64, f64, f64, f64)) -> crate::rough::RectF {
+    let read = |v: f64| super::path_length::blink_number(&js(v).to_string());
+    crate::rough::RectF::from_path_bounds(read(x0), read(y0), read(x1), read(y1))
 }
 
 /// A collapsed subgraph's hand-drawn outline and its box.
