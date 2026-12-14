@@ -559,8 +559,8 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, st: &NodeStyles, hd: &Hd) ->
                 &outer_d,
                 &p,
                 &format!(
-                    r#" class="basic label-container"{css} label-offset-y="{}" transform="translate({}, {})""#,
-                    js(ry),
+                    // DOMPurify drops the `label-offset-y` Mermaid sets.
+                    r#" class="basic label-container"{css} transform="translate({}, {})""#,
                     js(tx),
                     js(ty)
                 ),
