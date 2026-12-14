@@ -118,7 +118,7 @@ rewrites it).
 | sankey | 18 | 18 | 0 | 0 | 0 |
 | sequence | 193 | 190 | 0 | 3 | 0 |
 | state | 147 | 90 | 24 | 4 | 29 |
-| swimlane | 50 | 31 | 9 | 10 | 0 |
+| swimlane | 50 | 31 | 17 | 2 | 0 |
 | timeline | 30 | 30 | 0 | 0 | 0 |
 | tree view | 15 | 15 | 0 | 0 | 0 |
 | treemap | 26 | 25 | 0 | 1 | 0 |
@@ -126,7 +126,7 @@ rewrites it).
 | venn | 21 | 14 | 0 | 7 | 0 |
 | wardley | 10 | 10 | 0 | 0 | 0 |
 | xychart | 48 | 47 | 0 | 1 | 0 |
-| **total** | **2467** | **1427** | **740** | **138** | **162** |
+| **total** | **2467** | **1427** | **748** | **130** | **162** |
 <!-- conformance:end -->
 
 The flowchart, sequence and class parsers are also checked against Mermaid's
