@@ -141,7 +141,15 @@ pub fn render(chart: &State, options: &RenderOptions) -> String {
                 edge_label(&t.label, wrap, text_width, line_height)
             })
             .collect();
+        let hd_ctx = super::emit::Ctx {
+            theme: &theme,
+            look,
+            id: &options.id_prefix,
+            class_defs: &chart.class_defs,
+            seed: chart.config.hand_drawn_seed(),
+        };
         let measures = elk_layout::Measures {
+            hd: (look == "handDrawn").then_some(&hd_ctx),
             text: &text,
             labels: &edge_labels,
             notes: &notes,

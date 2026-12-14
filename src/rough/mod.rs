@@ -372,6 +372,24 @@ impl RectF {
         )
     }
 
+    /// The box of a group drawn with the attribute `translate(tx, ty)`:
+    /// Blink reads the attribute's numbers back digit by digit in single
+    /// precision, and moves the box's corners in double precision.
+    pub(crate) fn translate_attr(self, tx: f64, ty: f64) -> RectF {
+        let parse = |v: f64| {
+            f64::from(crate::flowchart::path_length::blink_number_bytes(
+                crate::dom::js_num(v).to_string().as_bytes(),
+            ))
+        };
+        let (tx, ty) = (parse(tx), parse(ty));
+        RectF::from_bounds(
+            (f64::from(self.x) + tx) as f32,
+            (f64::from(self.y) + ty) as f32,
+            (f64::from(self.x + self.w) + tx) as f32,
+            (f64::from(self.y + self.h) + ty) as f32,
+        )
+    }
+
     /// `UnionEvenIfEmpty`.
     pub(crate) fn union(self, o: RectF) -> RectF {
         RectF::from_bounds(

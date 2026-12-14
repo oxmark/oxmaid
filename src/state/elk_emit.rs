@@ -5,7 +5,7 @@
 use crate::browser_math::{BrowserMath, BrowserMath64};
 use std::fmt::Write;
 
-use super::elk_layout::{EdgeItem, EdgeLabel, Item, Laid};
+use super::elk_layout::{EdgeItem, EdgeLabel, HdLeaf, Item, Laid};
 use super::emit::{
     attr, emit_with, html_text, js_num_pair, label_html, node_label, points_attr, rough_rect,
     state_node, Ctx,
@@ -19,12 +19,31 @@ use crate::elk::mermaid::{self, P};
 use crate::elk::Rect;
 use crate::flowchart::path_length::{chromium_length, total_length};
 use crate::layout::Point;
+use crate::rough::RectF;
 use crate::RenderOptions;
 
-/// A bounding box being grown, as `getBBox` unions its children.
-struct BBox(f64, f64, f64, f64);
+/// A bounding box being grown, as `getBBox` unions its children; in the
+/// hand-drawn look, also the boxes of the root's groups (clusters, edge
+/// paths, edge labels, nodes) in single precision.
+struct BBox(f64, f64, f64, f64, HdBox);
+
+#[derive(Default)]
+struct HdBox {
+    groups: [Option<RectF>; 4],
+    group: usize,
+}
 
 impl BBox {
+    /// Adds an element's box to the current root group.
+    fn add_hd(&mut self, r: Option<RectF>) {
+        let Some(r) = r else { return };
+        let g = &mut self.4.groups[self.4.group];
+        *g = Some(g.map_or(r, |g| g.union(r)));
+    }
+    /// The root group's box: its groups united in turn.
+    fn hd_root(&self) -> Option<RectF> {
+        self.4.groups.iter().flatten().copied().reduce(RectF::union)
+    }
     fn add(&mut self, x0: f64, y0: f64, x1: f64, y1: f64) {
         if !(x0.is_finite() && y0.is_finite() && x1.is_finite() && y1.is_finite()) {
             return;
@@ -399,7 +418,9 @@ pub(super) fn emit_elk(
             f64::INFINITY,
             f64::NEG_INFINITY,
             f64::NEG_INFINITY,
+            HdBox::default(),
         );
+        let hd = ctx.look == "handDrawn";
         let data = &laid.data;
         let by_id = |id: &str| data.nodes.iter().rev().find(|n| n.id == id);
         inner.push_str(r#"<g class="root"><g class="clusters">"#);
@@ -443,9 +464,18 @@ pub(super) fn emit_elk(
             }
             path_bbox(&e.d, &mut bbox);
         }
-        for e in &edges {
+        bbox.4.group = 1;
+        for e in &mut edges {
+            if hd {
+                // `rc.path(linePath, { roughness: 0.3, seed })`.
+                let (d, b) = super::hand_drawn::edge_path(ctx, &e.d);
+                e.d = d;
+                e.hd = true;
+                bbox.add_hd(b);
+            }
             inner.push_str(&e.svg());
         }
+        bbox.4.group = 2;
         inner.push_str(r#"</g><g class="edgeLabels">"#);
         for edge in &data.edges {
             let Some(EdgeItem::Transition(t)) = laid.edge_items.get(&edge.id).copied() else {
@@ -458,6 +488,9 @@ pub(super) fn emit_elk(
             let (x, y) = (edge.x.unwrap_or(0.0), edge.y.unwrap_or(0.0));
             let (w, h) = (label.width, label.height);
             bbox.add_center(x, y, w, h);
+            bbox.add_hd(Some(
+                super::hand_drawn::label_box(-w / 2.0, -h / 2.0, w, h).translate_attr(x, y),
+            ));
             let _ = write!(
                 inner,
                 r#"<g class="edgeLabel" transform="translate({}, {})"><g class="label" data-id="{}" transform="translate({}, {})"><foreignObject width="{}" height="{}"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="{}"><span class="edgeLabel"><p>{}</p></span></div></foreignObject></g></g>"#,
@@ -482,6 +515,7 @@ pub(super) fn emit_elk(
             );
         }
         inner.push_str(r#"</g><g class="nodes">"#);
+        bbox.4.group = 3;
         for id in &laid.leaves {
             let (Some(node), Some(item)) = (by_id(id), laid.items.get(id)) else {
                 continue;
@@ -505,12 +539,20 @@ pub(super) fn emit_elk(
                 Item::State(i) => {
                     let state = &chart.nodes[i];
                     node_bbox(state.kind, c, w, h, &mut bbox);
-                    leaf(inner, ctx, state, &text[i], c, rect);
+                    let hd_leaf = laid.hd.get(id);
+                    if let Some(l) = hd_leaf {
+                        bbox.add_hd(l.bbox.map(|b| b.translate_attr(c.x, c.y)));
+                    }
+                    leaf(inner, ctx, state, &text[i], c, rect, hd_leaf);
                 }
                 Item::Note { node: i, note: j } => {
                     bbox.add_center(c.x, c.y, w, h);
                     let dom = laid.dom_ids.get(id).cloned().unwrap_or_default();
-                    note(inner, ctx, &dom, &notes[i][j], c, w, h);
+                    let hd_leaf = laid.hd.get(id);
+                    if let Some(l) = hd_leaf {
+                        bbox.add_hd(l.bbox.map(|b| b.translate_attr(c.x, c.y)));
+                    }
+                    note(inner, ctx, &dom, &notes[i][j], c, w, h, hd_leaf);
                 }
                 Item::NoteGroup { .. } => {}
             }
@@ -554,6 +596,10 @@ pub(super) fn emit_elk(
             );
         }
         inner.push_str("</g></g>");
+        if let Some(r) = bbox.hd_root().filter(|_| hd) {
+            let (x0, y0, w, h) = r.to_f64();
+            return (x0, y0, x0 + w, y0 + h);
+        }
         // getBBox works in single precision.
         let (x0, y0) = (bbox.0, bbox.1);
         let (w, h) = (f(bbox.2 - x0), f(bbox.3 - y0));
@@ -570,7 +616,19 @@ fn node_bbox(kind: StateKind, c: Point, w: f64, h: f64, bbox: &mut BBox) {
     }
 }
 
-fn leaf(out: &mut String, ctx: &Ctx, node: &super::Node, text: &NodeText, c: Point, rect: Rect) {
+fn leaf(
+    out: &mut String,
+    ctx: &Ctx,
+    node: &super::Node,
+    text: &NodeText,
+    c: Point,
+    rect: Rect,
+    hd: Option<&HdLeaf>,
+) {
+    let draw = |out: &mut String| match hd {
+        Some(l) => hd_state_node(out, ctx, node, text, c, rect, l),
+        None => state_node(out, ctx, node, text, c, rect),
+    };
     // `sanitizeUrl`: script-like schemes become `about:blank`, other links
     // stay as written.
     let link = node.link.as_deref().and_then(|l| {
@@ -583,7 +641,7 @@ fn leaf(out: &mut String, ctx: &Ctx, node: &super::Node, text: &NodeText, c: Poi
         })
     });
     let Some(url) = &link else {
-        state_node(out, ctx, node, text, c, rect);
+        draw(out);
         return;
     };
     let _ = write!(out, r#"<a xlink:href="{}""#, attr(url));
@@ -592,7 +650,7 @@ fn leaf(out: &mut String, ctx: &Ctx, node: &super::Node, text: &NodeText, c: Poi
     }
     out.push('>');
     let mut node_svg = String::new();
-    state_node(&mut node_svg, ctx, node, text, c, rect);
+    draw(&mut node_svg);
     if let Some(tip) = &node.tooltip {
         // The tooltip also lands on the node group, last.
         if let Some(end) = node_svg.find('>') {
@@ -603,10 +661,77 @@ fn leaf(out: &mut String, ctx: &Ctx, node: &super::Node, text: &NodeText, c: Poi
     out.push_str("</a>");
 }
 
+/// A leaf state in the hand-drawn look.
+fn hd_state_node(
+    out: &mut String,
+    ctx: &Ctx,
+    node: &super::Node,
+    text: &NodeText,
+    c: Point,
+    rect: Rect,
+    l: &HdLeaf,
+) {
+    let id = ctx.id;
+    let terminal = matches!(node.kind, StateKind::Start | StateKind::End);
+    let class = if terminal {
+        "node default".to_string()
+    } else {
+        format!("rough-node {} statediagram-state", node.classes.join(" "))
+    };
+    let _ = write!(
+        out,
+        r#"<g class="{class}" id="{}" data-look="handDrawn" transform="translate({}, {})">"#,
+        super::emit::dom_id(id, node, ""),
+        js_num(c.x),
+        js_num(c.y)
+    );
+    out.push_str(&l.svg);
+    if node.kind == StateKind::Normal {
+        let label_w = (rect.w - 16.0).max(0.0);
+        out.push_str(&node_label(
+            &text.title,
+            label_w,
+            text.title.height,
+            120.0,
+            120.0,
+        ));
+    }
+    out.push_str("</g>");
+}
+
 /// The `note` shape: a roughjs rectangle and its label.
-fn note(out: &mut String, ctx: &Ctx, dom: &str, text: &Text, c: Point, w: f64, h: f64) {
+#[allow(clippy::too_many_arguments)]
+fn note(
+    out: &mut String,
+    ctx: &Ctx,
+    dom: &str,
+    text: &Text,
+    c: Point,
+    w: f64,
+    h: f64,
+    hd: Option<&HdLeaf>,
+) {
     let id = ctx.id;
     let look = ctx.look;
+    if let Some(l) = hd {
+        let _ = write!(
+            out,
+            r#"<g class="rough-node statediagram-note" id="{id}-{}" data-look="{look}" transform="translate({}, {})">{}"#,
+            attr(dom),
+            js_num(c.x),
+            js_num(c.y),
+            l.svg
+        );
+        out.push_str(
+            &node_label(text, text.width, text.height, 120.0, 120.0).replacen(
+                r#"<g class="label""#,
+                r#"<g class="label noteLabel""#,
+                1,
+            ),
+        );
+        out.push_str("</g>");
+        return;
+    }
     let (x, y) = (-w / 2.0, -h / 2.0);
     let (fill_d, outline_d) = rough_rect(ctx, x, y, w, h);
     let _ = write!(
@@ -665,6 +790,7 @@ fn clusters(
             Item::NoteGroup { .. } => {
                 let (x, y) = (cx - w / 2.0, cy - h / 2.0);
                 bbox.add_rect(x, y, w, h);
+                bbox.add_hd(Some(RectF::from_f64((x, y, w, h))));
                 let dom = laid.dom_ids.get(&node.id).cloned().unwrap_or_default();
                 let _ = write!(
                     out,
@@ -700,6 +826,15 @@ fn clusters(
                 if state.kind == StateKind::Concurrent {
                     let (x, y) = (cx - w / 2.0, cy - h / 2.0);
                     bbox.add_rect(x, y, w, h);
+                    if look == "handDrawn" {
+                        let (svg, b) = super::hand_drawn::divider_frame(ctx, (x, y, w, h));
+                        bbox.add_hd(b);
+                        let _ = write!(
+                            out,
+                            r#"<g class="statediagram-state statediagram-cluster{alt}" id="{dom}" data-look="{look}"{color}>{svg}<g></g></g>"#
+                        );
+                        continue;
+                    }
                     let _ = write!(
                         out,
                         r#"<g class="statediagram-state statediagram-cluster{alt}" id="{dom}" data-look="{look}"{color}><g><rect class="divider" x="{}" y="{}" width="{}" height="{}" data-look="{look}"></rect></g></g>"#,
@@ -723,6 +858,36 @@ fn clusters(
                 let inner_y = cy - h / 2.0 + t.height + 2.0;
                 let inner_h = h - t.height - 6.0;
                 bbox.add_rect(x, y, width, h);
+                if look == "handDrawn" {
+                    let (outer, inner_g, bo, bi) = super::hand_drawn::composite_frames(
+                        ctx,
+                        (x, y, width, h),
+                        (inner_y, inner_h),
+                        !alt.is_empty(),
+                    );
+                    let (lx, ly) = (cx - t.width / 2.0, y + 1.0);
+                    bbox.add_hd(bo);
+                    bbox.add_hd(Some(super::hand_drawn::label_box(
+                        lx, ly, t.width, t.height,
+                    )));
+                    bbox.add_hd(bi);
+                    let _ = write!(
+                        out,
+                        r#"<g class="{}statediagram-state statediagram-cluster{alt}" id="{dom}" data-id="{}" data-look="{look}"{color}>{outer}<g></g><g class="cluster-label" transform="translate({}, {})"><foreignObject width="{}" height="{}"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5;"><span class="nodeLabel">{}</span></div></foreignObject></g><rect></rect>{inner_g}</g>"#,
+                        state
+                            .classes
+                            .iter()
+                            .map(|c| format!("{c} "))
+                            .collect::<String>(),
+                        attr(&state.id),
+                        js_num(lx),
+                        js_num(ly),
+                        js_num(t.width),
+                        js_num(t.height),
+                        label_html(&t.lines),
+                    );
+                    continue;
+                }
                 let _ = write!(
                     out,
                     r#"<g class="{}statediagram-state statediagram-cluster{alt}" id="{dom}" data-id="{}" data-look="{look}"{color}><g><rect class="outer" x="{}" y="{}" width="{}" height="{}" data-look="{look}"></rect></g><g class="cluster-label" transform="translate({}, {})"><foreignObject width="{}" height="{}"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5;"><span class="nodeLabel">{}</span></div></foreignObject></g><rect class="inner" x="{}" y="{}" width="{}" height="{}"></rect></g>"#,
@@ -766,10 +931,42 @@ struct EdgePath {
     routed: Option<usize>,
     /// `layered`: `data-points`, before base64.
     routed_points: Option<String>,
+    /// Drawn by rough.js (the hand-drawn look).
+    hd: bool,
 }
 
 impl EdgePath {
+    fn points_attr(&self) -> String {
+        match self.routed_points.as_deref() {
+            Some(json) => crate::elk::base64(json.as_bytes()),
+            None => points_attr(
+                &self
+                    .points
+                    .iter()
+                    .map(|p| Point { x: p.x, y: p.y })
+                    .collect::<Vec<_>>(),
+            ),
+        }
+    }
+
     fn svg(&self) -> String {
+        if self.hd {
+            let class = self
+                .class
+                .replacen(" transition", " transition transition", 1);
+            let mut s = format!(
+                r##"<path d="{}" stroke="#000" stroke-width="1" fill="none" id="{}" class="{class}" style=";fill:none" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="handDrawn""##,
+                self.d,
+                attr(&self.dom_id),
+                attr(&self.id),
+                self.points_attr(),
+            );
+            if let Some(m) = &self.marker {
+                let _ = write!(s, r#" marker-end="url(#{m})""#);
+            }
+            s.push_str("></path>");
+            return s;
+        }
         let mut s = format!(
             r#"<path d="{}" id="{}" class="{}" style="{}" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="{}""#,
             self.d,
@@ -777,16 +974,7 @@ impl EdgePath {
             self.class,
             self.style,
             attr(&self.id),
-            match self.routed_points.as_deref() {
-                Some(json) => crate::elk::base64(json.as_bytes()),
-                None => points_attr(
-                    &self
-                        .points
-                        .iter()
-                        .map(|p| Point { x: p.x, y: p.y })
-                        .collect::<Vec<_>>()
-                ),
-            },
+            self.points_attr(),
             self.look
         );
         if let Some(m) = &self.marker {
@@ -875,6 +1063,7 @@ fn edge_paths(chart: &State, laid: &Laid, ctx: &Ctx) -> Vec<EdgePath> {
             dom_id: format!("{id}-{}", edge.id),
             routed: routed.map(|_| k),
             routed_points: routed.map(|r| crate::layered::route_path::points_json(&r.route)),
+            hd: false,
         });
     }
     out

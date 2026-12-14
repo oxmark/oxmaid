@@ -150,10 +150,21 @@ fn render_themed(
             build_label(&n.label, n.label_type, NODE_WRAP, min)
         })
         .collect();
+    let hd = flowchart::hand_drawn::Hd::of(fc);
     let shapes: Vec<Shape> = (0..fc.nodes.len())
         .map(|i| {
             let (style, _) = &node_styles[i];
             let label = &node_labels[i];
+            if let Some(hd) = &hd {
+                return if vis.collapsed[i] {
+                    hd_collapsed_shape(label, &flow_stroke, hd)
+                } else if vis.kinds[i] == Some(NodeKind::Refdoc) {
+                    hd_refdoc_shape(label, theme, hd)
+                } else {
+                    let st = flowchart::hand_drawn::NodeStyles::new(fc, &fc.nodes[i], style);
+                    flowchart::hand_drawn::shape(fc.nodes[i].shape, label, &st, hd)
+                };
+            }
             if vis.collapsed[i] {
                 collapsed_shape(label, style, &flow_stroke)
             } else if vis.kinds[i] == Some(NodeKind::Refdoc) {
@@ -189,7 +200,21 @@ fn render_themed(
     // Layout: the `LayoutData` Mermaid's `getData()` builds, laid out by
     // Mermaid's ELK glue.
     let outlines: Vec<Outline> = (0..fc.nodes.len())
-        .map(|i| outline(&fc.nodes[i], vis.collapsed[i], &shapes[i], &node_labels[i]))
+        .map(|i| {
+            let n = &fc.nodes[i];
+            if hd.is_some() && !vis.collapsed[i] {
+                if vis.kinds[i] == Some(NodeKind::Refdoc) {
+                    let pts = hd_refdoc_points(node_labels[i].width, node_labels[i].height).0;
+                    return Outline::Polygon(pts.iter().map(|&(x, y)| Point { x, y }).collect());
+                }
+                if let Some(o) =
+                    flowchart::hand_drawn::outline(n.shape, &node_labels[i], &shapes[i])
+                {
+                    return Outline::Hd(o);
+                }
+            }
+            outline(n, vis.collapsed[i], &shapes[i], &node_labels[i])
+        })
         .collect();
     // What each node draws, around its center, for the bounding box.
     let extents: Vec<[f64; 4]> = (0..fc.nodes.len())
@@ -258,32 +283,42 @@ fn render_themed(
         .lookup("agentflow", "useMaxWidth")
         .and_then(Value::as_bool)
         != Some(false);
+    // The hand-drawn look: the root's groups' boxes (clusters, edge paths,
+    // edge labels, nodes), each uniting its children in turn.
+    let mut hd_groups: [Option<crate::rough::RectF>; 4] = [None; 4];
+    let mut hd_add = |g: usize, r: crate::rough::RectF| {
+        hd_groups[g] = Some(hd_groups[g].map_or(r, |b| b.union(r)));
+    };
 
     // SVG.
     let mut out = String::with_capacity(32 * 1024);
-    if max_width {
-        let _ = write!(
-            out,
-            r#"<svg id="{id}" width="100%" xmlns="http://www.w3.org/2000/svg" class="agentflow" style="max-width: {}px;" viewBox="{} {} {} {}" role="graphics-document document" aria-roledescription="agentflow""#,
-            js(vw),
-            js(vx),
-            js(vy),
-            js(vw),
-            js(vh)
-        );
-    } else {
-        let _ = write!(
-            out,
-            r#"<svg id="{id}" width="{}" xmlns="http://www.w3.org/2000/svg" class="agentflow" height="{}" viewBox="{} {} {} {}" role="graphics-document document" aria-roledescription="agentflow""#,
-            js(vw),
-            js(vh),
-            js(vx),
-            js(vy),
-            js(vw),
-            js(vh)
-        );
-    }
-    flowchart::finish_svg_header(&mut out, fc, &id);
+    let header = |out: &mut String, vx: f64, vy: f64, vw: f64, vh: f64| {
+        if max_width {
+            let _ = write!(
+                out,
+                r#"<svg id="{id}" width="100%" xmlns="http://www.w3.org/2000/svg" class="agentflow" style="max-width: {}px;" viewBox="{} {} {} {}" role="graphics-document document" aria-roledescription="agentflow""#,
+                js(vw),
+                js(vx),
+                js(vy),
+                js(vw),
+                js(vh)
+            );
+        } else {
+            let _ = write!(
+                out,
+                r#"<svg id="{id}" width="{}" xmlns="http://www.w3.org/2000/svg" class="agentflow" height="{}" viewBox="{} {} {} {}" role="graphics-document document" aria-roledescription="agentflow""#,
+                js(vw),
+                js(vh),
+                js(vx),
+                js(vy),
+                js(vw),
+                js(vh)
+            );
+        }
+        flowchart::finish_svg_header(out, fc, &id);
+    };
+    header(&mut out, vx, vy, vw, vh);
+    let header_len = out.len();
     out.push_str("<style>");
     // Escaped like the browser serializes SVG `<style>` text.
     crate::dom::escape_text(&stylesheet(fc, theme, options), &mut out);
@@ -312,21 +347,50 @@ fn render_themed(
         let l = &cluster_labels[s];
         let _ = write!(
             out,
-            r#"<g class="cluster flow-cluster{classes}" id="{id}-{}" data-look="neo""#,
+            r#"<g class="cluster flow-cluster{classes}" id="{id}-{}" data-look="{}""#,
             esc(&sg.id),
+            if hd.is_some() { "handDrawn" } else { "neo" },
         );
         if let Some(slot) = color_id(vis.cluster_order[s]) {
             let _ = write!(out, r#" data-color-id="color-{slot}""#);
         }
-        let _ = write!(
-            out,
-            r#"><rect rx="10" ry="10" x="{}" y="{}" width="{}" height="{}" fill="none" stroke="{}" stroke-width="0.75px"></rect>"#,
-            js(r.x),
-            js(r.y),
-            js(r.w),
-            js(r.h),
-            esc(&flow_stroke)
-        );
+        if let Some(hd) = &hd {
+            // `createContainerGroup`: `rc.path` of the rounded frame, unfilled.
+            let p = flowchart::hand_drawn::Paint {
+                fill: "none".into(),
+                stroke: flow_stroke.clone(),
+                stroke_width: "0.75".into(),
+                dash: "0 0".into(),
+            };
+            let mut o = p.options(hd, true);
+            o.fill_weight = 0.0;
+            let d = crate::rough::path(
+                &flowchart::hand_drawn::rounded_rect_path(r.x, r.y, r.w, r.h, 10.0),
+                &o,
+            );
+            out.push_str("><g>");
+            flowchart::hand_drawn::write_sets(&mut out, &d, &p);
+            out.push_str("</g>");
+            if let Some(b) = d.bbox() {
+                hd_add(0, crate::rough::RectF::from_f64(b));
+            }
+            if !sg.title.trim().is_empty() {
+                hd_add(
+                    0,
+                    fo_box(r.x + (r.w - l.width) / 2.0, r.y, l.width, l.height),
+                );
+            }
+        } else {
+            let _ = write!(
+                out,
+                r#"><rect rx="10" ry="10" x="{}" y="{}" width="{}" height="{}" fill="none" stroke="{}" stroke-width="0.75px"></rect>"#,
+                js(r.x),
+                js(r.y),
+                js(r.w),
+                js(r.h),
+                esc(&flow_stroke)
+            );
+        }
         if !sg.title.trim().is_empty() {
             let _ = write!(
                 out,
@@ -431,12 +495,37 @@ fn render_themed(
             .flatten()
             .map(|p| Point { x: p.x, y: p.y })
             .collect();
+        // The hand-drawn look: `rc.path(linePath, { roughness: 0.3, seed })`.
+        let (d, head, transition, style, look) = match &hd {
+            Some(hd) => {
+                let mut o = crate::rough::Options::default();
+                o.roughness = 0.3;
+                o.seed = hd.seed;
+                let shape = crate::rough::path(&path.d, &o);
+                if let Some(b) = shape.bbox() {
+                    hd_add(1, crate::rough::RectF::from_f64(b));
+                }
+                let mut style = String::new();
+                for decl in flowchart::link_style_text(fc, e) {
+                    style.push(';');
+                    style.push_str(decl);
+                }
+                (
+                    shape.sets.first().map(|s| s.to_path()).unwrap_or_default(),
+                    r##"stroke="#000" stroke-width="1" fill="none" "##,
+                    " transition",
+                    style,
+                    "handDrawn",
+                )
+            }
+            None => (path.d.clone(), "", "", path.style.clone(), "neo"),
+        };
         let _ = write!(
             out,
-            r#"<path d="{}" id="{id}-{}" class="edge-thickness-{thickness} edge-pattern-{pattern} edge-thickness-normal edge-pattern-solid flowchart-link{animation_class}" style="{}" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="neo""#,
-            path.d,
+            r#"<path d="{}" {head}id="{id}-{}" class="edge-thickness-{thickness} edge-pattern-{pattern}{transition} edge-thickness-normal edge-pattern-solid flowchart-link{animation_class}" style="{}" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="{look}""#,
+            d,
             esc(&e.id),
-            esc(&path.style),
+            esc(&style),
             esc(&e.id),
             base64(
                 match &laid.edges[*k].routed {
@@ -446,10 +535,17 @@ fn render_themed(
                 .as_bytes()
             )
         );
-        if let Some(m) = marker_name(e.start, false) {
+        let trim = |m: &'static str| {
+            if hd.is_some() {
+                m.trim_end_matches("-margin")
+            } else {
+                m
+            }
+        };
+        if let Some(m) = marker_name(e.start, false).map(trim) {
             let _ = write!(out, r#" marker-start="url(#{id}_agentflow-{m})""#);
         }
-        if let Some(m) = marker_name(e.end, true) {
+        if let Some(m) = marker_name(e.end, true).map(trim) {
             let _ = write!(out, r#" marker-end="url(#{id}_agentflow-{m})""#);
         }
         out.push_str("></path>");
@@ -485,6 +581,12 @@ fn render_themed(
         if le.points.is_none() {
             continue;
         }
+        if hd.is_some() {
+            hd_add(
+                2,
+                fo_box(-l.width / 2.0, -l.height / 2.0, l.width, l.height).translate_attr(cx, cy),
+            );
+        }
         let _ = write!(
             out,
             r#"<g class="edgeLabel" transform="translate({}, {})"><g class="label" data-id="{}" transform="translate({}, {})"><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
@@ -505,6 +607,17 @@ fn render_themed(
     }) {
         let n = &fc.nodes[i];
         let c = node_rects[i].center();
+        if hd.is_some() {
+            let (sh, l) = (&shapes[i], &node_labels[i]);
+            let label = fo_box(
+                sh.label_dx - l.width / 2.0,
+                sh.label_dy - l.height / 2.0,
+                l.width,
+                l.height,
+            );
+            let b = hd_box(sh.bbox.map(crate::rough::RectF::from_f64), label);
+            hd_add(3, b.translate_attr(c.x, c.y));
+        }
         if vis.collapsed[i] {
             write_collapsed(
                 &mut out,
@@ -531,6 +644,24 @@ fn render_themed(
     }
     out.push_str(&label_nodes);
     out.push_str("</g></g></g>");
+    if let Some(r) = hd_groups
+        .iter()
+        .flatten()
+        .copied()
+        .reduce(crate::rough::RectF::union)
+        .filter(|_| hd.is_some() && title.is_none())
+    {
+        let (bx, by, bw, bh) = r.to_f64();
+        let mut head = String::new();
+        header(
+            &mut head,
+            bx - padding,
+            by - padding,
+            bw + 2.0 * padding,
+            bh + 2.0 * padding,
+        );
+        out.replace_range(..header_len, &head);
+    }
     // `insertLookDefs`.
     let flood = if theme.name.contains("dark") {
         "#FFFFFF"
@@ -970,6 +1101,7 @@ fn leaf(fc: &Flowchart, i: usize, collapsed: bool, s: &Shape, o: &Outline, wrap:
         outline: match o {
             Outline::Rect => MOutline::Rect,
             Outline::Polygon(pts) => MOutline::Polygon(pts.iter().map(p).collect()),
+            Outline::Hd(o) => o.clone(),
         },
         width: Some(s.w),
         height: Some(s.h),
@@ -990,9 +1122,14 @@ fn write_node(
 ) {
     let classes: String = n.classes.iter().map(|c| format!(" {}", esc(c))).collect();
     let linked = flowchart::write_link_open(out, n);
+    let (class, look) = if shape.draw.is_some() {
+        ("rough-node", "handDrawn")
+    } else {
+        ("node", "neo")
+    };
     let _ = write!(
         out,
-        r#"<g class="node default{classes}" id="{id}-agentflow-{}-{}" data-look="neo" transform="translate({}, {})">"#,
+        r#"<g class="{class} default{classes}" id="{id}-agentflow-{}-{}" data-look="{look}" transform="translate({}, {})">"#,
         esc(&n.id),
         n.dom_index,
         js(c.x),
@@ -1032,19 +1169,33 @@ fn write_collapsed(
     slot: Option<usize>,
 ) {
     let classes: String = n.classes.iter().map(|c| format!(" {}", esc(c))).collect();
-    let _ = write!(out, r#"<g class="node{classes}" id="{id}-{}""#, esc(&n.id));
+    let (class, look) = if shape.draw.is_some() {
+        ("rough-node", "handDrawn")
+    } else {
+        ("node", "neo")
+    };
+    let _ = write!(
+        out,
+        r#"<g class="{class}{classes}" id="{id}-{}""#,
+        esc(&n.id)
+    );
     if let Some(slot) = slot {
         let _ = write!(out, r#" data-color-id="color-{slot}""#);
     }
     let _ = write!(
         out,
-        r#" data-look="neo" transform="translate({}, {})">"#,
+        r#" data-look="{look}" transform="translate({}, {})">"#,
         js(c.x),
         js(c.y)
     );
-    let (rect, rest) = shape
-        .svg
-        .split_at(shape.svg.find("</rect>").map_or(0, |i| i + 7));
+    let (rect, rest) = shape.svg.split_at(
+        shape
+            .svg
+            .find("</rect>")
+            .map(|i| i + 7)
+            .or_else(|| shape.svg.find("</g>").map(|i| i + 4))
+            .unwrap_or(0),
+    );
     out.push_str(rect);
     let _ = write!(
         out,
@@ -1108,7 +1259,11 @@ fn collapsed_shape(label: &Label, style: &str, stroke: &str) -> Shape {
 fn refdoc_points(bw: f64, bh: f64) -> Vec<(f64, f64)> {
     let w = bw + 32.0;
     let h = bh + 24.0;
-    let wave = h / 4.0;
+    wave_points(w, h, h / 4.0)
+}
+
+/// `linedWaveEdgedRect`'s outline points for a box of `w` by `h`.
+fn wave_points(w: f64, h: f64, wave: f64) -> Vec<(f64, f64)> {
     let fh = h + wave;
     let x1 = -w / 2.0 - (w / 2.0) * 0.1;
     let x2 = w / 2.0 + (w / 2.0) * 0.1;
@@ -1129,6 +1284,116 @@ fn refdoc_points(bw: f64, bh: f64) -> Vec<(f64, f64)> {
         (-w / 2.0, -fh / 2.0),
     ]);
     pts
+}
+
+/// `linedWaveEdgedRect` in the hand-drawn look: the points, `w`, `h` and
+/// the wave's amplitude (the node's padding, 15, around the label).
+fn hd_refdoc_points(bw: f64, bh: f64) -> (Vec<(f64, f64)>, f64, f64, f64) {
+    let (w, h) = (bw + 30.0, bh + 30.0);
+    let wave = h / 8.0;
+    (wave_points(w, h, wave), w, h, wave)
+}
+
+/// The box `(x, y, w, h)` of a drawing's `getBBox` united with a label box.
+fn hd_box(d: Option<crate::rough::RectF>, label: crate::rough::RectF) -> crate::rough::RectF {
+    d.map_or(label, |d| d.union(label))
+}
+
+/// A `<foreignObject>` box at `(x, y)`, through its group's `translate`.
+fn fo_box(x: f64, y: f64, w: f64, h: f64) -> crate::rough::RectF {
+    crate::rough::RectF::from_f64((0.0, 0.0, w, h)).translate_attr(x, y)
+}
+
+/// `linedWaveEdgedRect` in the hand-drawn look: `rc.polygon` with
+/// `userNodeOverrides`, sized by the node group's `getBBox`.
+fn hd_refdoc_shape(label: &Label, theme: &Theme, hd: &flowchart::hand_drawn::Hd) -> Shape {
+    let (bw, bh) = (label.width, label.height);
+    let (pts, w, h, wave) = hd_refdoc_points(bw, bh);
+    let points: Vec<crate::rough::Point> = pts.iter().map(|&(x, y)| [x, y]).collect();
+    let d = crate::rough::polygon(&points, &crate::rough::Options::mermaid_node(1.3, hd.seed));
+    let p = flowchart::hand_drawn::Paint {
+        fill: theme.s("mainBkg"),
+        stroke: theme.s("nodeBorder"),
+        stroke_width: "1.3".into(),
+        dash: "0 0".into(),
+    };
+    let mut svg = format!(
+        r#"<g class="basic label-container outer-path" transform="translate(0,{})">"#,
+        js(-wave / 2.0)
+    );
+    flowchart::hand_drawn::write_sets_with(&mut svg, &d, &p, true);
+    svg.push_str("</g>");
+    let (lx, ly) = (
+        -w / 2.0 + 15.0 + (w / 2.0) * 0.1 / 2.0,
+        -h / 2.0 + 15.0 - wave,
+    );
+    let outline = d
+        .bbox()
+        .map(|b| crate::rough::RectF::from_f64(b).translate_attr(0.0, -wave / 2.0));
+    let b = hd_box(outline, fo_box(lx, ly, bw, bh));
+    Shape {
+        w: f64::from(b.w),
+        h: f64::from(b.h),
+        svg,
+        label_dx: lx + bw / 2.0,
+        label_dy: ly + bh / 2.0,
+        bbox: Some(b.to_f64()),
+        draw: Some((w, h)),
+        rough_at: None,
+    }
+}
+
+/// `collapsedGroup` with the `flow` container style, hand-drawn: `rc.path`
+/// of the rounded box, unfilled.
+fn hd_collapsed_shape(label: &Label, stroke: &str, hd: &flowchart::hand_drawn::Hd) -> Shape {
+    let mut s = collapsed_shape(label, "", stroke);
+    let (w, h) = (s.w, s.h);
+    let p = flowchart::hand_drawn::Paint {
+        fill: "none".into(),
+        stroke: stroke.to_string(),
+        stroke_width: "0.75".into(),
+        dash: "0 0".into(),
+    };
+    let mut o = p.options(hd, true);
+    o.fill_weight = 0.0;
+    let d = crate::rough::path(
+        &flowchart::hand_drawn::rounded_rect_path(-w / 2.0, -h / 2.0, w, h, 10.0),
+        &o,
+    );
+    let mut svg = String::from(r#"<g class="basic label-container flow-collapsed" style="">"#);
+    flowchart::hand_drawn::write_sets(&mut svg, &d, &p);
+    svg.push_str("</g>");
+    let rest = s.svg.find("</rect>").map_or("", |i| &s.svg[i + 7..]);
+    svg.push_str(rest);
+    let (bw, bh) = (label.width, label.height);
+    let mut b = hd_box(
+        d.bbox().map(crate::rough::RectF::from_f64),
+        fo_box(-bw / 2.0, s.label_dy - bh / 2.0, bw, bh),
+    );
+    // The separator and the indicator dots.
+    let sep = -h / 2.0 + COLLAPSED_PADDING + bh + SEPARATOR_GAP;
+    let f = |v: f64| v as f32;
+    b = b.union(crate::rough::RectF::from_bounds(
+        f(-w / 2.0 + 8.0),
+        f(sep),
+        f(w / 2.0 - 8.0),
+        f(sep),
+    ));
+    let cy = sep + INDICATOR_ROW_HEIGHT / 2.0;
+    for cx in [-10.0, 0.0, 10.0] {
+        b = b.union(crate::rough::RectF::from_bounds(
+            f(cx - 2.5),
+            f(cy - 2.5),
+            f(cx + 2.5),
+            f(cy + 2.5),
+        ));
+    }
+    s.svg = svg;
+    s.w = f64::from(b.w);
+    s.h = f64::from(b.h);
+    s.bbox = Some(b.to_f64());
+    s.draw = Some((w, h));
+    s
 }
 
 /// `linedWaveEdgedRect` in the neo look: a rough.js polygon with roughness 0.
@@ -1277,6 +1542,8 @@ enum Outline {
     Rect,
     /// `intersect.polygon` with these points.
     Polygon(Vec<Point>),
+    /// The hand-drawn look's outline, as the flowchart's.
+    Hd(MOutline),
 }
 
 fn outline(n: &Node, collapsed: bool, s: &Shape, label: &Label) -> Outline {
