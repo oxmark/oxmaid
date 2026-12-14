@@ -10,6 +10,7 @@ mod elk_layout;
 mod hand_drawn;
 mod lanes;
 pub(crate) mod neo;
+mod neo_shapes;
 mod parser;
 pub(crate) mod path_length;
 mod render;

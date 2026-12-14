@@ -110,14 +110,14 @@ impl NodeStyles {
 /// The paint of a rough.js node (`userNodeOverrides`).
 #[derive(Clone)]
 pub(crate) struct Paint {
-    fill: String,
-    stroke: String,
-    stroke_width: String,
-    dash: String,
+    pub(crate) fill: String,
+    pub(crate) stroke: String,
+    pub(crate) stroke_width: String,
+    pub(crate) dash: String,
 }
 
 impl Paint {
-    fn new(st: &NodeStyles, hd: &Hd) -> Self {
+    pub(crate) fn new(st: &NodeStyles, hd: &Hd) -> Self {
         let dash = match st.get("stroke-dasharray") {
             None => "0 0".to_string(),
             Some(s) => {
@@ -147,7 +147,7 @@ impl Paint {
 
     /// The rough.js options, for a shape drawn with `rc.<method>`. `path`
     /// draws no fill when the fill is `none`.
-    fn options(&self, hd: &Hd, path: bool) -> rough::Options {
+    pub(crate) fn options(&self, hd: &Hd, path: bool) -> rough::Options {
         let sw: f64 = self.stroke_width.trim().parse().unwrap_or(1.3);
         let mut o = rough::Options::mermaid_node(sw, hd.seed);
         o.stroke = self.stroke != "none";
@@ -165,7 +165,12 @@ pub(crate) fn write_sets(out: &mut String, shape: &rough::Drawable, p: &Paint) {
 
 /// `write_sets`, for `rc.polygon` and `rc.curve` when `even_odd`: their
 /// fills get `fill-rule="evenodd"`.
-fn write_sets_with(out: &mut String, shape: &rough::Drawable, p: &Paint, even_odd: bool) {
+pub(crate) fn write_sets_with(
+    out: &mut String,
+    shape: &rough::Drawable,
+    p: &Paint,
+    even_odd: bool,
+) {
     let rule = if even_odd {
         r#" fill-rule="evenodd""#
     } else {

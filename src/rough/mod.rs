@@ -313,6 +313,17 @@ impl Drawable {
         b.map(RectF::to_f64)
     }
 
+    /// The box `getBBox` gives one `<path>` holding all the sets' `d`s
+    /// (Mermaid's `mergePaths`).
+    pub(crate) fn merged_bbox(&self) -> Option<(f64, f64, f64, f64)> {
+        let b = self
+            .sets
+            .iter()
+            .filter_map(set_bounds)
+            .reduce(|a, b| (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)))?;
+        Some(RectF::from_path_bounds(b.0, b.1, b.2, b.3).to_f64())
+    }
+
     /// The `d` of the first set of the given kind.
     pub(crate) fn d(&self, kind: SetKind) -> Option<String> {
         self.sets

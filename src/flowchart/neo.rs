@@ -1951,6 +1951,22 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
                 let theme = crate::theme::Theme::resolve(&fc.config, "flowchart");
                 state_circle(n.shape, &theme)
             }
+            None if super::neo_shapes::handles(n.shape) => {
+                let any = neo_rough.get_or_insert_with(|| super::hand_drawn::Hd::any_look(fc));
+                let ctx = super::neo_shapes::Ctx {
+                    paint: Some((super::hand_drawn::NodeStyles::new(fc, n, s), any, s)),
+                    label: l,
+                    padding: fc
+                        .config
+                        .lookup("flowchart", "padding")
+                        .and_then(|v| v.as_f64())
+                        .unwrap_or(15.0),
+                };
+                match super::neo_shapes::shape(n.shape, &ctx) {
+                    Some((sh, _)) => sh,
+                    None => shape(n.shape, l, s),
+                }
+            }
             None => shape(n.shape, l, s),
         })
         .collect();
@@ -3620,11 +3636,20 @@ pub(crate) fn write_node(
             n.dom_index,
         );
     }
-    if shape.svg.contains('\u{1}') {
-        out.push_str(&shape.svg.replace('\u{1}', id));
+    // A shape that places its label itself appends the label's transform.
+    let (svg, label_at) = match shape.svg.split_once('\u{2}') {
+        Some((svg, at)) => (svg, Some(at)),
+        None => (shape.svg.as_str(), None),
+    };
+    if svg.contains('\u{1}') {
+        out.push_str(&svg.replace('\u{1}', id));
     } else {
-        out.push_str(&shape.svg);
+        out.push_str(svg);
     }
+    let label_at = |dx: f64, dy: f64| match label_at {
+        Some(at) => at.to_string(),
+        None => format!("translate({}, {})", js(dx), js(dy)),
+    };
     let unlabeled = matches!(
         n.shape,
         NodeShape::SmallCircle | NodeShape::FramedCircle | NodeShape::FilledCircle
@@ -3634,6 +3659,7 @@ pub(crate) fn write_node(
         n.shape,
         NodeShape::Choice | NodeShape::Fork | NodeShape::Bolt
     ) || unlabeled
+        || (n.shape == NodeShape::CrossedCircle && shape.draw.is_none())
     {
         out.push_str("</g>");
         if linked {
@@ -3644,10 +3670,9 @@ pub(crate) fn write_node(
     if let Some(t) = &label.svg {
         let _ = write!(
             out,
-            r#"<g class="label" style="{}" transform="translate({}, {})"><rect></rect>{}</g></g>"#,
+            r#"<g class="label" style="{}" transform="{}"><rect></rect>{}</g></g>"#,
             esc(label_style),
-            js(shape.label_dx),
-            js(shape.label_dy - label.height / 2.0),
+            label_at(shape.label_dx, shape.label_dy - label.height / 2.0),
             svg_text_group(
                 t,
                 false,
@@ -3668,10 +3693,12 @@ pub(crate) fn write_node(
         };
     let _ = write!(
         out,
-        r#"<g class="label" style="{}" transform="translate({}, {})"><rect></rect><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
+        r#"<g class="label" style="{}" transform="{}"><rect></rect><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
         esc(label_style),
-        js(shape.label_dx - label.width / 2.0),
-        js(shape.label_dy - label.height / 2.0),
+        label_at(
+            shape.label_dx - label.width / 2.0,
+            shape.label_dy - label.height / 2.0
+        ),
         js(label.width),
         js(label.height),
         label_div_styled(label, Some(NODE_WRAP), min, "", "nodeLabel", label_style)
