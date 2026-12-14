@@ -280,15 +280,23 @@ fn render_neo(fc: &Flowchart, o: &RenderOptions, theme: &Theme) -> String {
                     ),
                     bw,
                     bh,
+                    None,
                 )
             } else {
-                let l = neo::build_svg_label(title, label_type, w, false, false);
+                // `createText` without `markdown: false`: the title is markdown,
+                // and a `\n` the parser turned into a line break stays as typed.
+                let raw = if label_type == LabelType::Markdown {
+                    title.to_string()
+                } else {
+                    title.replace('\n', "\\n")
+                };
+                let l = neo::build_svg_label(&raw, LabelType::Markdown, w, false, false);
                 let svg = l.svg.as_ref().map_or_else(String::new, |t| {
                     neo::svg_text_group(t, false, r#" style="stroke: none""#, "")
                 });
-                (svg, l.width, l.height)
+                (svg, l.width, l.height, l.svg.map(|t| t.bbox))
             };
-            let (label_svg, bw, bh) = text;
+            let (label_svg, bw, bh, text_box) = text;
             let width = if w <= bw + padding { bw + padding } else { w };
             let lane_top = y - h / 2.0;
             let lane_left = x - width / 2.0;
@@ -365,6 +373,24 @@ fn render_neo(fc: &Flowchart, o: &RenderOptions, theme: &Theme) -> String {
                     esc(fill),
                     esc(&cluster_border)
                 );
+            }
+            // The title's text, through the label's transform.
+            if let Some(t) = text_box.filter(|t| t.w > 0.0 || t.h > 0.0) {
+                let (tx, ty, tw, th) = (t.x, t.y, t.w, t.h);
+                if horizontal {
+                    let cx = title_rect[0] + title_rect[2] / 2.0;
+                    let (u0, u1) = (tx - bw / 2.0, tx + tw - bw / 2.0);
+                    let v0 = ty - bh / 2.0;
+                    bbox.rect(cx + v0, y - u1, th, u1 - u0);
+                } else {
+                    let th_band = title_rect[3];
+                    bbox.rect(
+                        x - bw / 2.0 + tx,
+                        lane_top + (th_band - bh) / 2.0 + ty,
+                        tw,
+                        th,
+                    );
+                }
             }
             let _ = write!(
                 clusters,
