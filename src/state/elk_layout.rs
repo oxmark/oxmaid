@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 
 use super::geometry::{self, LayoutSettings, NodeText, Text};
+use super::hand_drawn;
 use super::{NoteSide, State, StateKind, Step};
 use crate::config::Value;
 use crate::elk::mermaid::{self, ElkConfig, LayoutData, OptValue, Outline, Size, P};
@@ -51,6 +52,17 @@ pub(super) struct Laid {
     pub grid_paint: Option<Vec<Option<crate::grid::GridEdgePaint>>>,
     /// `layered`: the routed edges, by `data.edges` index.
     pub routed: Option<Vec<Option<RoutedEdge>>>,
+    /// The hand-drawn look: each leaf's rough shape and its box (shape and
+    /// label), by layout node id.
+    pub hd: HashMap<String, HdLeaf>,
+}
+
+/// A leaf drawn in the hand-drawn look.
+pub(super) struct HdLeaf {
+    /// The node group's shape children, before the label.
+    pub svg: String,
+    /// The node group's box, in its own coordinates.
+    pub bbox: Option<crate::rough::RectF>,
 }
 
 /// The ELK algorithm Mermaid lays the diagram out with, when `layout` names
@@ -142,6 +154,8 @@ pub(super) struct Measures<'a> {
     pub note_titles: &'a [Vec<Text>],
     pub settings: &'a LayoutSettings,
     pub look: &'a str,
+    /// The hand-drawn look's drawing context.
+    pub hd: Option<&'a super::emit::Ctx<'a>>,
 }
 
 /// Builds Mermaid's layout data for the chart and lays it out.
@@ -194,6 +208,7 @@ pub(super) fn layout(chart: &State, m: &Measures) -> Option<Laid> {
                 data.nodes.push(node);
             }
         };
+    let hd_leaves: std::cell::RefCell<Vec<(String, (f64, f64), HdLeaf)>> = Default::default();
     let state_node = |i: usize| -> mermaid::Node {
         let node = &chart.nodes[i];
         let text = &m.text[i];
@@ -256,6 +271,34 @@ pub(super) fn layout(chart: &State, m: &Measures) -> Option<Laid> {
         out.outline = outline;
         out.width = Some(w);
         out.height = Some(h);
+        if let Some(ctx) = m.hd {
+            let has_description = !text.description.lines.is_empty();
+            if let Some((svg, b)) = hand_drawn::leaf_shape(ctx, node, w, h, has_description) {
+                // `insertMeasuredNode`: the node group's `getBBox`, label included.
+                let b = if matches!(node.kind, StateKind::Normal) {
+                    let lw = (w - 16.0).max(0.0);
+                    let lh = text.title.height;
+                    let l = hand_drawn::label_box(-lw / 2.0, -lh / 2.0, lw, lh);
+                    Some(b.map_or(l, |b| b.union(l)))
+                } else {
+                    b
+                };
+                if let Some(r) = b {
+                    let (bw, bh) = (f64::from(r.w), f64::from(r.h));
+                    out.width = Some(bw);
+                    out.height = Some(bh);
+                    if let Outline::Ellipse { .. } = out.outline {
+                        out.outline = Outline::Ellipse {
+                            rx: bw / 2.0,
+                            ry: bw / 2.0,
+                        };
+                    }
+                }
+                hd_leaves
+                    .borrow_mut()
+                    .push((node.id.clone(), (w, h), HdLeaf { svg, bbox: b }));
+            }
+        }
         out.wrapping_width = Some(120.0);
         out
     };
@@ -307,6 +350,25 @@ pub(super) fn layout(chart: &State, m: &Measures) -> Option<Laid> {
                 let note_id = format!("{}----note-{counter}", node.id);
                 let title = &m.note_titles[i][j];
                 let text = &m.notes[i][j];
+                let mut note_size = (text.width + 30.0, text.height + 30.0);
+                if let Some(ctx) = m.hd {
+                    let (svg, b) = hand_drawn::note_shape(ctx, note_size.0, note_size.1);
+                    let l = hand_drawn::label_box(
+                        -text.width / 2.0,
+                        -text.height / 2.0,
+                        text.width,
+                        text.height,
+                    );
+                    let b = Some(b.map_or(l, |b| b.union(l)));
+                    hd_leaves.borrow_mut().push((
+                        format!("{}----note-{counter}", node.id),
+                        note_size,
+                        HdLeaf { svg, bbox: b },
+                    ));
+                    if let Some(r) = b {
+                        note_size = (f64::from(r.w), f64::from(r.h));
+                    }
+                }
                 push(
                     &mut data,
                     &mut node_index,
@@ -338,8 +400,8 @@ pub(super) fn layout(chart: &State, m: &Measures) -> Option<Laid> {
                         shape: Some("note".into()),
                         padding: Some(15.0),
                         outline: Outline::Rect,
-                        width: Some(text.width + 30.0),
-                        height: Some(text.height + 30.0),
+                        width: Some(note_size.0),
+                        height: Some(note_size.1),
                         wrapping_width: Some(120.0),
                         ..mermaid::Node::default()
                     },
@@ -430,6 +492,12 @@ pub(super) fn layout(chart: &State, m: &Measures) -> Option<Laid> {
             )
         })
         .collect();
+    let mut sizes: HashMap<String, (f64, f64)> = sizes;
+    let mut hd = HashMap::new();
+    for (id, size, leaf) in hd_leaves.into_inner() {
+        sizes.insert(id.clone(), size);
+        hd.insert(id, leaf);
+    }
     let mut routed = None;
     let grid_paint = if grid {
         let label_sizes: Vec<Option<(f64, f64)>> = data
@@ -476,6 +544,7 @@ pub(super) fn layout(chart: &State, m: &Measures) -> Option<Laid> {
         sizes,
         grid_paint,
         routed,
+        hd,
     })
 }
 

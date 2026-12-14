@@ -4,6 +4,7 @@ mod elk_emit;
 mod elk_layout;
 pub(crate) mod emit;
 mod geometry;
+mod hand_drawn;
 
 mod parser;
 mod render;

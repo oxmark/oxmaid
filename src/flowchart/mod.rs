@@ -7,7 +7,7 @@ use std::fmt::Write;
 use crate::svg::{esc, safe_css_value};
 
 mod elk_layout;
-mod hand_drawn;
+pub(crate) mod hand_drawn;
 mod lanes;
 pub(crate) mod neo;
 mod neo_shapes;
