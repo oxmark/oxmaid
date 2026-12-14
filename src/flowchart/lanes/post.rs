@@ -5,6 +5,7 @@ use super::crossings::resolve_rendered_orthogonal_crossings;
 use super::detour::simplify_detoured_edges;
 use super::endpoints::{clip_edge_endpoints, prepare_edge_endpoints};
 use super::geometry::{orthogonalize, simplify};
+use super::jogs::shortcut_redundant_orthogonal_jogs;
 use super::labels::anchor_labels;
 use super::siblings::{port_swap_to_l_shape, straighten_collinear_sibling_detours};
 use super::sugiyama::{flow_axis_stretch, js_max, js_min};
@@ -316,7 +317,7 @@ fn finalize_rendered_edges(layout: &mut Layout) {
     trace(layout, "separateSharedRenderedTerminalLanes");
     // reassignCrossingExternalRailChannels
     trace(layout, "reassignCrossingExternalRailChannels");
-    // shortcutRedundantOrthogonalJogs
+    shortcut_redundant_orthogonal_jogs(layout);
     trace(layout, "shortcutRedundantOrthogonalJogs");
     anchor_labels(layout);
     trace(layout, "anchorLabelsToPolyline");
