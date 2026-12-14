@@ -208,7 +208,9 @@ pub(super) fn layout(chart: &State, m: &Measures) -> Option<Laid> {
                 data.nodes.push(node);
             }
         };
-    let hd_leaves: std::cell::RefCell<Vec<(String, (f64, f64), HdLeaf)>> = Default::default();
+    // The hand-drawn leaves: layout id, drawn size and drawing.
+    type HdLeaves = Vec<(String, (f64, f64), HdLeaf)>;
+    let hd_leaves: std::cell::RefCell<HdLeaves> = Default::default();
     let state_node = |i: usize| -> mermaid::Node {
         let node = &chart.nodes[i];
         let text = &m.text[i];

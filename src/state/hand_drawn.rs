@@ -131,8 +131,7 @@ fn style_of<'a>(ctx: &'a Ctx, node: &'a Node, key: &str) -> Option<&'a str> {
         .flat_map(|d| d.styles.iter());
     classes
         .chain(node.styles.iter())
-        .filter(|(k, _)| k.trim() == key)
-        .last()
+        .rfind(|(k, _)| k.trim() == key)
         .map(|(_, v)| v.trim())
         .filter(|v| !v.is_empty())
 }
