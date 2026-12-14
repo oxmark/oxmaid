@@ -212,6 +212,7 @@ pub(crate) fn handles(kind: NodeShape) -> bool {
             | NodeShape::CrossedCircle
             | NodeShape::TaggedDocument
             | NodeShape::TaggedRect
+            | NodeShape::HorizontalCylinder
     )
 }
 
@@ -756,6 +757,42 @@ pub(crate) fn shape(kind: NodeShape, c: &Ctx) -> Option<(Shape, Outline)> {
                 sized(union_box(&[&rd, &td]), svg, (w + tw, h), (0.0, 0.0)),
                 Outline::Polygon(pts(&rect)),
             )
+        }
+        NodeShape::HorizontalCylinder => {
+            // `tiltedCylinder.ts`: a plain path, not rough.js.
+            let pad = 12.0;
+            let h = lh + pad;
+            let ry = h / 2.0;
+            let rx = ry / (2.5 + h / 50.0);
+            let w = lw + rx + pad;
+            let outline = Outline::TiltedCylinder { rx, ry };
+            outline_only!(outline);
+            let d = format!(
+                "M0,0\n    a{rx},{ry} 0,0,1 0,{mh}\n    l{w},0\n    a{rx},{ry} 0,0,1 0,{h}\n    M{w},{mh}\n    a{rx},{ry} 0,0,0 0,{h}\n    l{mw},0",
+                rx = js(rx),
+                ry = js(ry),
+                h = js(h),
+                mh = js(-h),
+                w = js(w),
+                mw = js(-w)
+            );
+            let style = c.paint.as_ref().map_or("", |p| p.2);
+            let svg = format!(
+                r#"<path d="{d}" class="basic label-container outer-path" style="{}" transform="translate({}, {} )"></path>"#,
+                esc(style),
+                js(-w / 2.0),
+                js(h / 2.0)
+            );
+            // The arcs reach `rx` past either end.
+            let b = RectF::from_path_bounds(-rx as f32, -h as f32, (w + rx) as f32, 0.0);
+            let mut s = sized(Some(b), svg, (w, h), (-w / 2.0, h / 2.0));
+            let _ = write!(
+                s.svg,
+                "\u{2}translate({}, {})",
+                js(-(lw / 2.0) - rx - ox),
+                js(-(lh / 2.0) - oy)
+            );
+            (s, outline)
         }
         _ => return None,
     })
