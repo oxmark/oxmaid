@@ -20,6 +20,7 @@ mod endpoints;
 mod geometry;
 mod jogs;
 mod labels;
+mod nudge;
 mod post;
 mod router;
 mod siblings;

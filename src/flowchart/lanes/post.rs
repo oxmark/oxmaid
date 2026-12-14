@@ -12,6 +12,7 @@ use super::jogs::{
     swap_destination_terminal_tails,
 };
 use super::labels::anchor_labels;
+use super::nudge::nudge_shared_interior_subpaths;
 use super::siblings::{port_swap_to_l_shape, straighten_collinear_sibling_detours};
 use super::sugiyama::{flow_axis_stretch, js_max, js_min};
 use super::terminal_align::align_terminal_legs_and_refresh;
@@ -291,7 +292,7 @@ pub(super) fn post_process(layout: &mut Layout, direction: &str) {
     trace(layout, "clipEdgeEndpointsToNodeBoundaries");
     // collapseShortTerminalStub
     trace(layout, "collapseShortTerminalStub");
-    // nudgeSharedInteriorSubpaths
+    nudge_shared_interior_subpaths(layout);
     trace(layout, "nudgeSharedInteriorSubpaths");
     separate_shared_rendered_terminal_lanes(layout);
     trace(layout, "separateSharedRenderedTerminalLanes");
@@ -302,7 +303,7 @@ pub(super) fn post_process(layout: &mut Layout, direction: &str) {
     swap_destination_terminal_tails(layout);
     trace(layout, "swapDestinationTerminalTailsToReduceCrossings");
     finalize_rendered_edges(layout);
-    // nudgeSharedInteriorSubpaths
+    nudge_shared_interior_subpaths(layout);
     trace(layout, "nudgeSharedInteriorSubpaths");
     finalize_rendered_edges(layout);
     align_terminal_legs_and_refresh(layout);
