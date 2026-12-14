@@ -30,6 +30,9 @@ pub(crate) struct Placement {
     pub clusters: Vec<Option<(Point, f64, f64)>>,
     /// Centers of the subgraphs drawn as collapsed nodes.
     pub collapsed: Vec<Option<Point>>,
+    /// dagre layouts: centers of the empty subgraphs drawn as plain nodes
+    /// (a group without children is an ordinary dagre node).
+    pub group_nodes: Vec<Option<Point>>,
     /// Subgraphs in paint order.
     pub cluster_order: Vec<usize>,
     /// Edge label centers.
@@ -58,6 +61,7 @@ pub(crate) struct Placement {
 /// The translation of the root holding each node, subgraph and edge.
 #[derive(Clone, Debug)]
 pub(crate) struct Shifts {
+    /// By flowchart node, then by subgraph for [`Placement::group_nodes`].
     pub nodes: Vec<Point>,
     pub clusters: Vec<Point>,
     pub edges: Vec<Point>,
@@ -586,6 +590,7 @@ pub(crate) fn place_grid(
         nodes,
         clusters,
         collapsed,
+        group_nodes: vec![None; fc.subgraphs.len()],
         cluster_order,
         labels: labels_at,
         points,
@@ -639,7 +644,7 @@ pub(crate) fn place_layered(mut data: LayoutData, fc: &Flowchart) -> Option<Plac
     match crate::layered::mermaid::run(&mut data, &settings) {
         Ok(routes) => Some(placement(data, fc, Some(routes))),
         Err(_) => {
-            let mut pl = place_dagre(data, fc)?;
+            let mut pl = place_dagre(data, fc, &[])?;
             pl.fallback = true;
             Some(pl)
         }
@@ -737,6 +742,7 @@ fn placement(
         nodes,
         clusters,
         collapsed,
+        group_nodes: vec![None; fc.subgraphs.len()],
         cluster_order,
         labels,
         points,
@@ -751,8 +757,13 @@ fn placement(
     }
 }
 
-/// Lays the flowchart out with Mermaid's dagre renderer.
-pub(crate) fn place_dagre(mut data: LayoutData, fc: &Flowchart) -> Option<Placement> {
+/// Lays the flowchart out with Mermaid's dagre renderer. `group_sizes`:
+/// by subgraph, the size of an empty one drawn as a plain node.
+pub(crate) fn place_dagre(
+    mut data: LayoutData,
+    fc: &Flowchart,
+    group_sizes: &[Option<(f64, f64)>],
+) -> Option<Placement> {
     for (d, e) in data.edges.iter_mut().zip(
         fc.edges
             .iter()
@@ -779,6 +790,23 @@ pub(crate) fn place_dagre(mut data: LayoutData, fc: &Flowchart) -> Option<Placem
         title_total: num("flowchart.subGraphTitleMargin.top").unwrap_or(0.0)
             + num("flowchart.subGraphTitleMargin.bottom").unwrap_or(0.0),
     };
+    // `recursiveRender` inserts a group without children as an ordinary
+    // node, which then has a size.
+    for (s, size) in group_sizes.iter().enumerate() {
+        let Some((w, h)) = *size else { continue };
+        let id = fc.subgraphs[s].id.as_str();
+        if data
+            .nodes
+            .iter()
+            .any(|n| n.parent_id.as_deref() == Some(id))
+        {
+            continue;
+        }
+        if let Some(n) = data.nodes.iter_mut().find(|n| n.is_group && n.id == id) {
+            n.width = Some(w);
+            n.height = Some(h);
+        }
+    }
     let mut counter = 0;
     let laid = crate::dagre::mermaid::layout(&mut data, opts, &mut counter).ok()?;
     let p = |x: Option<f64>, y: Option<f64>| Some(Point { x: x?, y: y? });
@@ -807,6 +835,7 @@ pub(crate) fn place_dagre(mut data: LayoutData, fc: &Flowchart) -> Option<Placem
         .collect();
     let mut clusters = vec![None; fc.subgraphs.len()];
     let collapsed = vec![None; fc.subgraphs.len()];
+    let mut group_nodes = vec![None; fc.subgraphs.len()];
     let mut cluster_order = Vec::new();
     // Every cluster drawn, in any root.
     fn all_clusters(r: &DagreRoot, out: &mut Vec<usize>) {
@@ -868,19 +897,33 @@ pub(crate) fn place_dagre(mut data: LayoutData, fc: &Flowchart) -> Option<Placem
         .map(|(i, n)| (n.id.as_str(), i))
         .collect();
     let mut shifts = Shifts {
-        nodes: vec![Point { x: 0.0, y: 0.0 }; fc.nodes.len()],
+        nodes: vec![Point { x: 0.0, y: 0.0 }; fc.nodes.len() + fc.subgraphs.len()],
         clusters: vec![Point { x: 0.0, y: 0.0 }; fc.subgraphs.len()],
         edges: vec![Point { x: 0.0, y: 0.0 }; fc.edges.len()],
     };
+    struct Maps<'a> {
+        data: &'a LayoutData,
+        nodes: &'a HashMap<&'a str, usize>,
+        sgs: &'a HashMap<&'a str, usize>,
+        fc_index: &'a [usize],
+        node_count: usize,
+    }
+    /// Items by flowchart index; an empty subgraph's node is numbered
+    /// after the nodes.
     fn map_root(
         r: &DagreRoot,
         at: Point,
-        data: &LayoutData,
-        nodes: &HashMap<&str, usize>,
-        sgs: &HashMap<&str, usize>,
-        fc_index: &[usize],
+        m: &Maps,
         shifts: &mut Shifts,
+        group_nodes: &mut [Option<Point>],
     ) -> DagreRoot {
+        let Maps {
+            data,
+            nodes,
+            sgs,
+            fc_index,
+            node_count,
+        } = *m;
         let clusters: Vec<usize> = r
             .clusters
             .iter()
@@ -898,7 +941,14 @@ pub(crate) fn place_dagre(mut data: LayoutData, fc: &Flowchart) -> Option<Placem
             .iter()
             .filter_map(|item| match item {
                 DagreItem::Node(i) => {
-                    let n = *nodes.get(data.nodes[*i].id.as_str())?;
+                    let d = &data.nodes[*i];
+                    if d.is_group {
+                        let s = *sgs.get(d.id.as_str())?;
+                        group_nodes[s] = Some(Point { x: d.x?, y: d.y? });
+                        shifts.nodes[node_count + s] = at;
+                        return Some(DagreItem::Node(node_count + s));
+                    }
+                    let n = *nodes.get(d.id.as_str())?;
                     shifts.nodes[n] = at;
                     Some(DagreItem::Node(n))
                 }
@@ -908,7 +958,11 @@ pub(crate) fn place_dagre(mut data: LayoutData, fc: &Flowchart) -> Option<Placem
                         y: at.y + inner.translate.1,
                     };
                     Some(DagreItem::Root(Box::new(map_root(
-                        inner, p, data, nodes, sgs, fc_index, shifts,
+                        inner,
+                        p,
+                        m,
+                        shifts,
+                        group_nodes,
                     ))))
                 }
             })
@@ -923,11 +977,15 @@ pub(crate) fn place_dagre(mut data: LayoutData, fc: &Flowchart) -> Option<Placem
     let root = map_root(
         &laid.root,
         Point { x: 0.0, y: 0.0 },
-        &data,
-        &node_index,
-        &sg_index,
-        &fc_index,
+        &Maps {
+            data: &data,
+            nodes: &node_index,
+            sgs: &sg_index,
+            fc_index: &fc_index,
+            node_count: fc.nodes.len(),
+        },
         &mut shifts,
+        &mut group_nodes,
     );
     for e in &fc.edges {
         if collapse.edge(fc, e).is_none() {
@@ -955,6 +1013,7 @@ pub(crate) fn place_dagre(mut data: LayoutData, fc: &Flowchart) -> Option<Placem
         nodes,
         clusters,
         collapsed,
+        group_nodes,
         cluster_order,
         labels,
         points,
