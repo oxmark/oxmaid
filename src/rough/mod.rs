@@ -361,6 +361,17 @@ impl RectF {
         )
     }
 
+    /// `AffineTransform::MapRect` for a translation: Skia moves the rect's
+    /// edges in floats, and the box comes back as `SkRectToRectF` makes it.
+    pub(crate) fn translate(self, tx: f32, ty: f32) -> RectF {
+        RectF::from_path_bounds(
+            self.x + tx,
+            self.y + ty,
+            (self.x + self.w) + tx,
+            (self.y + self.h) + ty,
+        )
+    }
+
     /// `UnionEvenIfEmpty`.
     pub(crate) fn union(self, o: RectF) -> RectF {
         RectF::from_bounds(

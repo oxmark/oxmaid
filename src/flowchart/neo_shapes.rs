@@ -131,14 +131,8 @@ fn sized(b: Option<RectF>, svg: String, fallback: (f64, f64), (dx, dy): (f64, f6
         svg,
         label_dx: 0.0,
         label_dy: 0.0,
-        bbox: b.map(|b| {
-            (
-                f64::from(b.x) + dx,
-                f64::from(b.y) + dy,
-                f64::from(b.w),
-                f64::from(b.h),
-            )
-        }),
+        // The outline's box, through its own `translate`.
+        bbox: b.map(|b| b.translate(dx as f32, dy as f32).to_f64()),
         draw: None,
         rough_at: Some(fallback),
     }

@@ -2231,10 +2231,9 @@ fn elk_geometry(
             let (tx, ty) = (c.x + o.x, c.y + o.y);
             // (`AffineTransform::MapRect`: the origin moves, in floats.)
             let f = |v: f64| f64::from(v as f32);
-            // Skia maps the rect's edges, `RectF` takes back its width.
-            let (l, t) = (f(bx + f(tx)), f(by + f(ty)));
-            let (r, b) = (f(f(bx + bw) + f(tx)), f(f(by + bh) + f(ty)));
-            add(l, t, f(l + f(r - l)), f(t + f(b - t)));
+            let m = crate::rough::RectF::from_f64((bx, by, bw, bh)).translate(tx as f32, ty as f32);
+            let (l, t) = (f64::from(m.x), f64::from(m.y));
+            add(l, t, f(l + f64::from(m.w)), f(t + f64::from(m.h)));
             continue;
         }
         add(
@@ -3917,4 +3916,3 @@ mod tests {
         assert_eq!(css_color("#f96"), "rgb(255, 153, 102)");
     }
 }
-

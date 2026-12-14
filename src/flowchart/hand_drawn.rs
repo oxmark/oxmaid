@@ -438,11 +438,15 @@ fn sized(d: &rough::Drawable, svg: String, fallback: (f64, f64)) -> Shape {
 
 /// [`sized`] for an outline drawn with a `translate(dx, dy)`.
 fn sized_at(d: &rough::Drawable, svg: String, fallback: (f64, f64), (dx, dy): (f64, f64)) -> Shape {
-    let b = d.bbox().map(|(x, y, w, h)| {
-        let r = rough::RectF::from_f64((x, y, w, h));
-        (f64::from(r.x) + dx, f64::from(r.y) + dy, w, h)
+    let own = d.bbox();
+    // `updateNodeBounds`: the outline's own box; the node's, through the
+    // outline's `translate`.
+    let (w, h) = own.map_or(fallback, |b| (b.2, b.3));
+    let b = own.map(|b| {
+        rough::RectF::from_f64(b)
+            .translate(dx as f32, dy as f32)
+            .to_f64()
     });
-    let (w, h) = b.map_or(fallback, |b| (b.2, b.3));
     Shape {
         w,
         h,
