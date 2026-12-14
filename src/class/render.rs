@@ -1611,6 +1611,24 @@ struct Placed {
     grid: Option<Vec<(Option<crate::grid::GridEdgePaint>, Option<String>)>>,
     /// `layered`: the routed links, by link.
     routed: Option<Vec<Option<RoutedEdge>>>,
+    /// The hand-drawn look: the boxes `getBBox` unites, apart from the
+    /// rough link paths.
+    hd: Option<HdBounds>,
+}
+
+/// What a hand-drawn drawing's box is made of, in Chromium's single
+/// precision: the class nodes' union, and everything else as plain bounds.
+#[derive(Default)]
+struct HdBounds {
+    nodes: Option<rough::RectF>,
+    other: Option<(f64, f64, f64, f64)>,
+}
+
+impl HdBounds {
+    fn node(&mut self, (x0, y0, x1, y1): (f64, f64, f64, f64)) {
+        let r = rough::RectF::from_bounds(x0 as f32, y0 as f32, x1 as f32, y1 as f32);
+        self.nodes = Some(self.nodes.map_or(r, |n| n.union(r)));
+    }
 }
 
 /// `config.elk`, with the schema defaults Mermaid fills in.
@@ -1771,6 +1789,19 @@ fn translated_box(c: Point, n: &ElkNode) -> (f64, f64, f64, f64) {
     )
 }
 
+/// [`take_in`] for the hand-drawn look's other boxes.
+fn hd_other(hd: &mut Option<HdBounds>, x: f64, y: f64, w: f64, h: f64) {
+    if let Some(hd) = hd.as_mut() {
+        let b = hd.other.get_or_insert((
+            f64::INFINITY,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::NEG_INFINITY,
+        ));
+        take_in(b, x, y, w, h);
+    }
+}
+
 fn take_in(b: &mut (f64, f64, f64, f64), x: f64, y: f64, w: f64, h: f64) {
     b.0 = b.0.min(x);
     b.1 = b.1.min(y);
@@ -1822,6 +1853,7 @@ fn elk_place(
     #[cfg(test)]
     tests::LAST.with(|l| *l.borrow_mut() = Some((before, data.clone())));
     let by_id = |id: &str| data.nodes.iter().find(|n| n.id == id && !n.is_group);
+    let mut hd = (d.config.look.as_deref() == Some("handDrawn")).then(HdBounds::default);
     let mut bounds = (
         f64::INFINITY,
         f64::INFINITY,
@@ -1842,11 +1874,15 @@ fn elk_place(
             let (w, h) = (f32r(n.w), f32r(n.h));
             if n.shift == (0.0, 0.0) {
                 take_in(&mut bounds, c.x - w / 2.0, c.y - h / 2.0, w, h);
+                hd_other(&mut hd, c.x - w / 2.0, c.y - h / 2.0, w, h);
             } else {
                 // The outline's box, offset by the node's translation in
                 // single precision.
                 let (x0, y0, x1, y1) = translated_box(c, n);
                 take_in(&mut bounds, x0, y0, x1 - x0, y1 - y0);
+                if let Some(hd) = hd.as_mut() {
+                    hd.node((x0, y0, x1, y1));
+                }
             }
             (c, n.w, n.h)
         })
@@ -1876,6 +1912,7 @@ fn elk_place(
             label_y: ny - nh / 2.0,
         };
         take_in(&mut bounds, f.x, f.y, f.w, f.h);
+        hd_other(&mut hd, f.x, f.y, f.w, f.h);
         clusters.push((s, f));
     }
     let mut lines = Vec::with_capacity(links.len());
@@ -1946,6 +1983,13 @@ fn elk_place(
                 lb.width,
                 lb.height,
             );
+            hd_other(
+                &mut hd,
+                c.x - lb.width / 2.0,
+                c.y - lb.height / 2.0,
+                lb.width,
+                lb.height,
+            );
         }
         let mut ends = [None, None];
         for (k, (t, key)) in [
@@ -1978,6 +2022,13 @@ fn elk_place(
                     t.width,
                     t.height,
                 );
+                hd_other(
+                    &mut hd,
+                    p.x - t.width / 2.0,
+                    p.y - t.height / 2.0,
+                    t.width,
+                    t.height,
+                );
             }
             ends[k] = placed;
         }
@@ -1999,6 +2050,7 @@ fn elk_place(
         dagre: None,
         root: None,
         grid: grid.then_some(grid_links),
+        hd,
         routed,
     })
 }
@@ -2151,6 +2203,7 @@ fn dagre_place(
         f64::NEG_INFINITY,
     );
     let by_id = |id: &str| data.nodes.iter().position(|n| n.id == id);
+    let mut hd = (d.config.look.as_deref() == Some("handDrawn")).then(HdBounds::default);
     let mut placed_nodes = Vec::new();
     for n in nodes.iter().filter(|n| n.group.is_none()) {
         let o = &data.nodes[by_id(&n.id)?];
@@ -2162,9 +2215,13 @@ fn dagre_place(
         let o = node_at[placed_nodes.len()];
         if n.shift == (0.0, 0.0) {
             take_in(&mut bounds, c.x - w / 2.0 + o.x, c.y - h / 2.0 + o.y, w, h);
+            hd_other(&mut hd, c.x - w / 2.0 + o.x, c.y - h / 2.0 + o.y, w, h);
         } else {
             let (x0, y0, x1, y1) = translated_box(c, n);
             take_in(&mut bounds, x0 + o.x, y0 + o.y, x1 - x0, y1 - y0);
+            if let Some(hd) = hd.as_mut() {
+                hd.node((x0 + o.x, y0 + o.y, x1 + o.x, y1 + o.y));
+            }
         }
         placed_nodes.push((c, n.w, n.h));
     }
@@ -2204,6 +2261,7 @@ fn dagre_place(
         };
         let o = cluster_at[s];
         take_in(&mut bounds, f.x + o.x, f.y + o.y, f.w, f.h);
+        hd_other(&mut hd, f.x + o.x, f.y + o.y, f.w, f.h);
         clusters.push((s, f));
     }
     let mut lines = Vec::with_capacity(links.len());
@@ -2258,6 +2316,13 @@ fn dagre_place(
                 lb.width,
                 lb.height,
             );
+            hd_other(
+                &mut hd,
+                c.x - lb.width / 2.0 + o.x,
+                c.y - lb.height / 2.0 + o.y,
+                lb.width,
+                lb.height,
+            );
         }
         // `positionEdgeLabel`: the cardinalities follow the path as cut at
         // the clusters, else dagre's route.
@@ -2279,6 +2344,13 @@ fn dagre_place(
             };
             take_in(
                 &mut bounds,
+                p.x - t.width / 2.0 + o.x,
+                p.y - t.height / 2.0 + o.y,
+                t.width,
+                t.height,
+            );
+            hd_other(
+                &mut hd,
                 p.x - t.width / 2.0 + o.x,
                 p.y - t.height / 2.0 + o.y,
                 t.width,
@@ -2306,6 +2378,7 @@ fn dagre_place(
         root: Some(root),
         grid: None,
         routed: None,
+        hd,
     })
 }
 
@@ -2387,6 +2460,7 @@ fn geometry_place(
         root: None,
         grid: None,
         routed: None,
+        hd: None,
     }
 }
 
@@ -3015,23 +3089,38 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
         let mut o = rough::Options::default();
         o.roughness = 0.3;
         o.seed = ctx.seed;
-        // `getBBox`: the union of single-precision boxes.
-        let (mut bx0, mut by0, mut bx1, mut by1) = (x0, y0, f32r(x1), f32r(y1));
-        let mut grown = false;
+        let mut edges: Option<rough::RectF> = None;
         for path in &mut paths {
             let shape = rough::path(&path.1, &o);
-            if let Some((bx, by, bw, bh)) = shape.bbox() {
-                bx0 = bx0.min(bx);
-                by0 = by0.min(by);
-                bx1 = bx1.max(f32r(bx + bw));
-                by1 = by1.max(f32r(by + bh));
-                grown = true;
+            if let Some(b) = shape.bbox() {
+                let r = rough::RectF::from_f64(b);
+                edges = Some(edges.map_or(r, |e| e.union(r)));
             }
             path.1 = shape.sets.first().map(|s| s.to_path()).unwrap_or_default();
         }
-        if grown {
-            let (w, h) = (f32r(bx1 - bx0), f32r(by1 - by0));
-            out.replace_range(..header_len, &header(bx0, by0, bx0 + w, by0 + h));
+        // `getBBox` of the root group: its groups' boxes (clusters, link
+        // paths, labels, nodes) united one by one.
+        let hd = placed.hd.as_ref().filter(|_| title.is_none());
+        let root = match hd {
+            Some(hd) => {
+                let other = hd.other.map(|(a, b, c, e)| {
+                    rough::RectF::from_bounds(a as f32, b as f32, c as f32, e as f32)
+                });
+                [edges, other, hd.nodes]
+                    .into_iter()
+                    .flatten()
+                    .reduce(rough::RectF::union)
+            }
+            None => edges.map(|e| {
+                let (bx, by, bw, bh) = e.to_f64();
+                let (x0, y0) = (x0.min(bx), y0.min(by));
+                let (x1, y1) = (f32r(x1).max(f32r(bx + bw)), f32r(y1).max(f32r(by + bh)));
+                rough::RectF::from_f64((x0, y0, f32r(x1 - x0), f32r(y1 - y0)))
+            }),
+        };
+        if let Some(r) = root {
+            let (x, y, w, h) = r.to_f64();
+            out.replace_range(..header_len, &header(x, y, x + w, y + h));
         }
     }
     let mut path_svg = vec![String::new(); links.len()];
