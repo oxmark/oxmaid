@@ -2609,6 +2609,28 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
         .iter()
         .map(|n| text_label(&n.text, FontStyle::Regular))
         .collect();
+    // The hand-drawn look sizes a note by its rough outline (`getBBox`).
+    let hd_notes: Vec<Option<(f64, f64, f64, f64)>> = note_labels
+        .iter()
+        .map(|l| {
+            let (w, h) = (
+                l.width + 2.0 * NOTE_PADDING,
+                l.height.max(LINE_HEIGHT) + 2.0 * NOTE_PADDING,
+            );
+            (look == "handDrawn")
+                .then(|| {
+                    rough::rectangle(
+                        -w / 2.0,
+                        -h / 2.0,
+                        w,
+                        h,
+                        &rough_options(true, &ctx.note_border, ctx.seed),
+                    )
+                    .bbox()
+                })
+                .flatten()
+        })
+        .collect();
     let iface_labels: Vec<Label> = d
         .interfaces
         .iter()
@@ -2802,7 +2824,7 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
                 }),
             });
         }
-        for (n, g) in d.notes.iter().zip(&gnodes[nc..]) {
+        for ((n, g), hd) in d.notes.iter().zip(&gnodes[nc..]).zip(&hd_notes) {
             nodes.push(ElkNode {
                 id: n.id.clone(),
                 parent: ns_id(ns_index(&n.parent)),
@@ -2810,9 +2832,9 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
                 label: None,
                 shape: "note",
                 padding: Some(class_padding.unwrap_or(6.0)),
-                w: g.w,
-                h: g.h,
-                shift: (0.0, 0.0),
+                w: hd.map_or(g.w, |b| b.2),
+                h: hd.map_or(g.h, |b| b.3),
+                shift: hd.map_or((0.0, 0.0), |b| (b.0 + b.2 / 2.0, b.1 + b.3 / 2.0)),
             });
         }
         for (i, g) in d.interfaces.iter().zip(&gnodes[nc + nn..]) {
@@ -3319,7 +3341,8 @@ fn render_themed(d: &ClassDiagram, o: &RenderOptions, theme: &Theme) -> String {
     let note_label_style = "text-align:left !important;white-space:nowrap !important";
     let hand_drawn = look == "handDrawn";
     for (k, (n, l)) in d.notes.iter().zip(&note_labels).enumerate() {
-        let (c, rw, rh) = placed.nodes[nc + k];
+        let c = placed.nodes[nc + k].0;
+        let (rw, rh) = (gnodes[nc + k].w, gnodes[nc + k].h);
         let out = &mut node_svg[nc + k];
         let _ = write!(
             out,
