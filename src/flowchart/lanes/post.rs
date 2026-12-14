@@ -8,6 +8,7 @@ use super::geometry::{orthogonalize, simplify};
 use super::labels::anchor_labels;
 use super::siblings::straighten_collinear_sibling_detours;
 use super::sugiyama::{flow_axis_stretch, js_max, js_min};
+use super::terminal_lanes::separate_shared_rendered_terminal_lanes;
 use super::{js_sort, num_ord, Bounds, LNode, LaneModel, Layout};
 use std::collections::HashSet;
 
@@ -240,6 +241,19 @@ fn apply_lr(layout: &mut Layout, direction: &str) -> bool {
 }
 
 pub(super) fn post_process(layout: &mut Layout, direction: &str) {
+    if std::env::var_os("OXMAID_LANES_TRACE").is_some() {
+        let nodes: Vec<String> = layout
+            .nodes
+            .iter()
+            .map(|n| {
+                format!(
+                    "[{:?},{:?},{:?},{:?},{:?}]",
+                    n.id, n.x, n.y, n.width, n.height
+                )
+            })
+            .collect();
+        eprintln!("PRE[{}]", nodes.join(","));
+    }
     let has_content = layout.nodes.iter().any(|n| !n.is_group);
     if (direction == "LR" || direction == "RL") && has_content && !apply_lr(layout, direction) {
         return;
@@ -272,7 +286,7 @@ pub(super) fn post_process(layout: &mut Layout, direction: &str) {
     trace(layout, "collapseShortTerminalStub");
     // nudgeSharedInteriorSubpaths
     trace(layout, "nudgeSharedInteriorSubpaths");
-    // separateSharedRenderedTerminalLanes
+    separate_shared_rendered_terminal_lanes(layout);
     trace(layout, "separateSharedRenderedTerminalLanes");
     // collapseRedundantRectangularDoglegs
     trace(layout, "collapseRedundantRectangularDoglegs");
@@ -298,7 +312,7 @@ pub(super) fn post_process(layout: &mut Layout, direction: &str) {
 fn finalize_rendered_edges(layout: &mut Layout) {
     resolve_rendered_orthogonal_crossings(layout);
     trace(layout, "resolveRenderedOrthogonalCrossings");
-    // separateSharedRenderedTerminalLanes
+    separate_shared_rendered_terminal_lanes(layout);
     trace(layout, "separateSharedRenderedTerminalLanes");
     // reassignCrossingExternalRailChannels
     trace(layout, "reassignCrossingExternalRailChannels");

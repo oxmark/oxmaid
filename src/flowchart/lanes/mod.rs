@@ -23,6 +23,7 @@ mod post;
 mod router;
 mod siblings;
 mod sugiyama;
+mod terminal_lanes;
 
 use std::cmp::Ordering;
 use std::collections::HashMap;
