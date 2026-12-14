@@ -19,6 +19,7 @@ use crate::elk::mermaid::{
 };
 use crate::elk::mermaid::{Edge as ElkEdge, Node as ElkNode};
 use crate::elk::{self, End, GEdge, GNode, Geometry, Rect};
+use crate::flowchart::path_length::blink_number;
 use crate::flowchart::Direction;
 use crate::layered::route_path::RoutedEdge;
 use crate::layout::{self, LayoutConfig, LayoutEdge, LayoutNode, Point};
@@ -1975,13 +1976,17 @@ pub fn render(diagram: &Requirement, options: &RenderOptions) -> String {
     for (i, node) in nodes.iter().enumerate() {
         let c = placed.centers[i];
         match node.hd_bbox {
-            // The outline's box, offset by the translation in single
-            // precision.
+            // The outline's box mapped through the translation, read back
+            // as Blink parses it: each edge offset in single precision.
             Some((bx, by, bw, bh)) => {
-                let x0 = f64::from(c.x as f32 + bx as f32);
-                let y0 = f64::from(c.y as f32 + by as f32);
-                bounds.add(x0, y0);
-                bounds.add(x0 + bw, y0 + bh);
+                let tx = blink_number(&js_num(c.x));
+                let ty = blink_number(&js_num(c.y));
+                let (lx, ly) = (bx as f32, by as f32);
+                bounds.add(f64::from(tx + lx), f64::from(ty + ly));
+                bounds.add(
+                    f64::from(tx + (lx + bw as f32)),
+                    f64::from(ty + (ly + bh as f32)),
+                );
             }
             None => {
                 bounds.add(c.x - node.width / 2.0, c.y - node.height / 2.0);

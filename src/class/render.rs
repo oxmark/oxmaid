@@ -1758,7 +1758,10 @@ fn pt(p: P) -> Point {
 /// Blink maps a box: each edge offset in single precision.
 fn translated_box(c: Point, n: &ElkNode) -> (f64, f64, f64, f64) {
     let (tx, ty) = (translate_number(c.x), translate_number(c.y));
-    let (lx, ly) = ((n.shift.0 - n.w / 2.0) as f32, (n.shift.1 - n.h / 2.0) as f32);
+    let (lx, ly) = (
+        (n.shift.0 - n.w / 2.0) as f32,
+        (n.shift.1 - n.h / 2.0) as f32,
+    );
     let (lr, lb) = (lx + n.w as f32, ly + n.h as f32);
     (
         f64::from(tx + lx),
