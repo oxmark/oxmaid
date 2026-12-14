@@ -3512,10 +3512,8 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             }
         }
         // Mermaid measures the drawn path with `getTotalLength()`.
-        let len = if len > 0.0 && (dg.is_some() || grid) {
+        let len = if len > 0.0 {
             f64::from(super::path_length::chromium_length(&d))
-        } else if len > 0.0 {
-            f64::from(super::path_length::total_length(&d))
         } else {
             len
         };
