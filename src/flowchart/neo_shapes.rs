@@ -215,6 +215,7 @@ pub(crate) fn handles(kind: NodeShape) -> bool {
             | NodeShape::HorizontalCylinder
             | NodeShape::LinedCylinder
             | NodeShape::Text
+            | NodeShape::Odd
     )
 }
 
@@ -861,6 +862,29 @@ pub(crate) fn shape(kind: NodeShape, c: &Ctx) -> Option<(Shape, Outline)> {
                 },
                 Outline::Rect,
             )
+        }
+        NodeShape::Odd => {
+            // `rectLeftInvArrow.ts`.
+            let w = lw + 42.0;
+            let h = lh + 24.0;
+            let (x, y) = (-w / 2.0, -h / 2.0);
+            let notch = y / 2.0;
+            let points = [(x + notch, y), (x, 0.0), (x + notch, -y), (-x, -y), (-x, y)];
+            outline_only!(Outline::Polygon(pts(&points)));
+            let (d, p) = c.path(&neo_points_path(&points), false);
+            let attrs = format!(
+                r#" class="basic label-container outer-path" transform="translate({},0)""#,
+                js(-notch / 2.0)
+            );
+            let svg = c.group(&d, &p, &attrs);
+            let mut s = sized(union_box(&[&d]), svg, (w - notch, h), (-notch / 2.0, 0.0));
+            let _ = write!(
+                s.svg,
+                "\u{2}translate({}, {})",
+                js(-notch / 2.0 - lw / 2.0 - ox),
+                js(-(lh / 2.0) - oy)
+            );
+            (s, Outline::Polygon(pts(&points)))
         }
         _ => return None,
     })
