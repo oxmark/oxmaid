@@ -187,6 +187,18 @@ fn parse_plain(text: &str) -> Vec<Seg> {
                     Some(n) => (true, n.trim()),
                     None => (false, inner),
                 };
+                if !closing && is_img_tag(name) {
+                    // DOMPurify keeps an image and its allowed `src`;
+                    // `configureLabelImages` styles it once laid out.
+                    push_text(&mut segs, &std::mem::take(&mut buf), tag_style(&stack));
+                    let src = img_src(name)
+                        .filter(|u| crate::purify::uri_allowed(u))
+                        .map(|u| format!(r#" src="{}""#, esc(&u)))
+                        .unwrap_or_default();
+                    segs.push(Seg::Tag(format!("<img{src}{IMG_STYLE}>")));
+                    rest = &rest[end + 1..];
+                    continue;
+                }
                 if let Some(&name) = INLINE_TAGS
                     .iter()
                     .find(|tag| tag.eq_ignore_ascii_case(name))
@@ -212,6 +224,102 @@ fn parse_plain(text: &str) -> Vec<Seg> {
     push_text(&mut segs, &buf, tag_style(&stack));
     close_tags(&mut segs, stack.into_iter().rev());
     segs
+}
+
+/// Where `configureLabelImages` puts an image's style.
+const IMG_STYLE: &str = "\u{3}";
+
+/// Whether a tag's inside (`img src='a.svg'`) opens an image.
+fn is_img_tag(inner: &str) -> bool {
+    let name = inner.split(|c: char| c.is_whitespace() || c == '/').next();
+    name.is_some_and(|n| n.eq_ignore_ascii_case("img"))
+}
+
+/// The `src` attribute of an image tag's inside.
+fn img_src(inner: &str) -> Option<String> {
+    let lower = inner.to_ascii_lowercase();
+    let mut from = 3;
+    while let Some(i) = lower[from..].find("src").map(|i| i + from) {
+        let before = lower[..i].chars().next_back();
+        let after = lower[i + 3..].trim_start();
+        if before.is_some_and(char::is_whitespace) {
+            if let Some(value) = after.strip_prefix('=') {
+                let value = value.trim_start();
+                let offset = inner.len() - value.len();
+                let raw = &inner[offset..];
+                return Some(match raw.chars().next() {
+                    Some(q @ ('"' | '\'')) => {
+                        raw[1..].split(q).next().unwrap_or_default().to_string()
+                    }
+                    _ => raw
+                        .split(|c: char| c.is_whitespace() || c == '/')
+                        .next()
+                        .unwrap_or_default()
+                        .to_string(),
+                });
+            }
+        }
+        from = i + 3;
+    }
+    None
+}
+
+/// `configureLabelImages`: an image-only label shows its (broken) images
+/// at five times the font size; beside text they take the full width. The
+/// oracle loads no image: Chromium draws a broken one 16px high alone,
+/// 20px high at full width, and an image without `src` as nothing.
+fn image_label(segs: &[Seg], html: String, min_width: f64, markdown: bool) -> Label {
+    let has_text = segs
+        .iter()
+        .any(|s| matches!(s, Seg::Text(t, _) if !t.trim().is_empty()));
+    let style = if has_text {
+        r#" style="display: flex; flex-direction: column; width: 100%;""#.to_string()
+    } else {
+        // The default `fontSize` (16) times five.
+        let w = js(16.0 * 5.0);
+        format!(
+            r#" style="display: flex; flex-direction: column; min-width: {w}px; max-width: {w}px;""#
+        )
+    };
+    let html = html.replace(IMG_STYLE, &style);
+    // Block images split the text into lines of their own.
+    let (mut height, mut width) = (0.0, 0.0f64);
+    let mut line: Vec<(String, FontStyle)> = Vec::new();
+    let close = |line: &mut Vec<(String, FontStyle)>, height: &mut f64, width: &mut f64| {
+        let runs = collapse_spaces(line);
+        if runs.iter().any(|(t, _)| !t.is_empty()) {
+            *height += line_height();
+            let w: f64 = runs
+                .iter()
+                .map(|(t, s)| layout_units(arial_width(t, font_size(), *s)))
+                .sum();
+            *width = width.max(w);
+        }
+        line.clear();
+    };
+    for seg in segs {
+        match seg {
+            Seg::Tag(t) if t.starts_with("<img") => {
+                close(&mut line, &mut height, &mut width);
+                if t.contains(" src=") {
+                    height += if has_text { 20.0 } else { 16.0 };
+                }
+            }
+            Seg::Text(t, style) => line.push((t.clone(), *style)),
+            Seg::Break => close(&mut line, &mut height, &mut width),
+            Seg::Tag(_) => {}
+        }
+    }
+    close(&mut line, &mut height, &mut width);
+    Label {
+        html,
+        width: width.max(min_width),
+        height,
+        wrapped: false,
+        markdown,
+        raw_block: false,
+        svg: None,
+    }
 }
 
 fn close_tags<'a>(segs: &mut Vec<Seg>, tags: impl Iterator<Item = &'a str>) {
@@ -477,6 +585,9 @@ fn build_label_segs(
                 lines.push(Vec::new());
             }
         }
+    }
+    if html.contains(IMG_STYLE) {
+        return image_label(&segs, html, min_width, markdown);
     }
     if text.trim().is_empty() && !text.contains('\n') {
         let empty = text.is_empty();
