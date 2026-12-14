@@ -6,7 +6,7 @@ use super::detour::simplify_detoured_edges;
 use super::endpoints::{clip_edge_endpoints, prepare_edge_endpoints};
 use super::geometry::{orthogonalize, simplify};
 use super::labels::anchor_labels;
-use super::siblings::straighten_collinear_sibling_detours;
+use super::siblings::{port_swap_to_l_shape, straighten_collinear_sibling_detours};
 use super::sugiyama::{flow_axis_stretch, js_max, js_min};
 use super::terminal_lanes::separate_shared_rendered_terminal_lanes;
 use super::{js_sort, num_ord, Bounds, LNode, LaneModel, Layout};
@@ -276,7 +276,7 @@ pub(super) fn post_process(layout: &mut Layout, direction: &str) {
     trace(layout, "simplifyDetouredEdges");
     straighten_collinear_sibling_detours(layout);
     trace(layout, "straightenCollinearSiblingDetours");
-    // portSwapToLShape
+    port_swap_to_l_shape(layout);
     trace(layout, "portSwapToLShape");
     anchor_labels(layout);
     trace(layout, "anchorLabelsToPolyline");
