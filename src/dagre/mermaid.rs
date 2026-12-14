@@ -814,12 +814,19 @@ pub(crate) fn layout(
     let mut g: MGraph = Graph::new(true, true, true, |_| GN::default(), GE::default);
     for (i, n) in data.nodes.iter().enumerate() {
         let id = Id::from(n.id.as_str());
+        // A group without children is drawn as an ordinary node, with the
+        // size it was given.
+        let sized = !n.is_group
+            || !data
+                .nodes
+                .iter()
+                .any(|c| c.parent_id.as_deref() == Some(n.id.as_str()));
         g.set_node(
             &id,
             GN {
                 idx: Some(i),
-                width: if n.is_group { None } else { n.width },
-                height: if n.is_group { None } else { n.height },
+                width: if sized { n.width } else { None },
+                height: if sized { n.height } else { None },
                 ..GN::default()
             },
         );

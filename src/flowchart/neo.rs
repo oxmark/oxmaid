@@ -1479,11 +1479,11 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
                 js(-w / 2.0),
                 js(-total / 2.0)
             );
-            // `getBBox`: Chromium walks the relative path in `f32`.
-            let bottom = (ry as f32 + body as f32) + ry as f32;
+            // `getBBox`: Chromium walks the relative path in `f32`, its
+            // arcs as conics.
             Shape {
                 w,
-                h: f64::from(crate::rough::RectF::from_path_bounds(0.0, 0.0, w as f32, bottom).h),
+                h: f64::from(crate::mindmap::arcs::path_bbox(&d).h),
                 svg,
                 label_dx: 0.0,
                 label_dy: NODE_PADDING / 1.5,
@@ -1502,7 +1502,9 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
                 style_attr(style),
                 js(r)
             );
-            plain(2.0 * r, 2.0 * r, svg)
+            // `getBBox()`: the radius as Chromium reads the attribute.
+            let d = 2.0 * f64::from(crate::svg::css_length(r));
+            plain(d, d, svg)
         }
         NodeShape::DoubleCircle => {
             let inner = (lw * lw + lh * lh).sqrt() / 2.0 + 16.0;
@@ -1513,7 +1515,8 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
                 js(outer),
                 js(inner)
             );
-            plain(2.0 * outer, 2.0 * outer, svg)
+            let d = 2.0 * f64::from(crate::svg::css_length(outer));
+            plain(d, d, svg)
         }
         NodeShape::Ellipse => {
             let (w, h) = (lw + 2.0 * NODE_PADDING, lh + 2.0 * NODE_PADDING);
@@ -2248,6 +2251,14 @@ pub(crate) struct Measured {
     pub(crate) cluster_labels: Vec<Label>,
 }
 
+/// `flowchart.minNodeWidth`, the node labels' minimum width.
+pub(crate) fn min_node_width(fc: &Flowchart) -> f64 {
+    fc.config
+        .lookup("flowchart", "minNodeWidth")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(NODE_WRAP)
+}
+
 pub(crate) fn measure(fc: &Flowchart) -> Measured {
     let hd = super::hand_drawn::Hd::of(fc);
     // Nodes: label, outline and size.
@@ -2258,12 +2269,7 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
         .collect();
     let node_html = node_html_labels(fc);
     let html = html_labels(fc);
-    // `flowchart.minNodeWidth`, the labels' minimum width.
-    let min_width = fc
-        .config
-        .lookup("flowchart", "minNodeWidth")
-        .and_then(|v| v.as_f64())
-        .unwrap_or(NODE_WRAP);
+    let min_width = min_node_width(fc);
     let node_labels: Vec<Label> = fc
         .nodes
         .iter()
@@ -2303,7 +2309,7 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
             let min = if round || n.label.is_empty() {
                 0.0
             } else {
-                NODE_WRAP
+                min_width
             };
             // A `font-size` label style sizes the label's text.
             let size = label_font_size(&node_styles[i].1);
@@ -2758,7 +2764,64 @@ fn old_geometry(
     }
 }
 
+/// An empty subgraph as dagre draws it: `recursiveRender` inserts a group
+/// without children as an ordinary node of its `rect` shape.
+struct GroupNode {
+    node: Node,
+    label: Label,
+    shape: Shape,
+    label_style: String,
+}
+
+/// The empty subgraphs a dagre layout draws as nodes (with HTML labels and
+/// the neo look).
+fn group_nodes(fc: &Flowchart, collapse: &super::elk_layout::Collapse) -> Vec<Option<GroupNode>> {
+    let drawn = fc.config.layout.as_deref() == Some("dagre")
+        && node_html_labels(fc)
+        && super::hand_drawn::Hd::of(fc).is_none();
+    let mut out: Vec<Option<GroupNode>> = Vec::with_capacity(fc.subgraphs.len());
+    for (s, sg) in fc.subgraphs.iter().enumerate() {
+        let empty = drawn
+            && !collapse.is_node(s)
+            && !collapse.hidden(s)
+            && !fc.nodes.iter().any(|n| n.subgraph == Some(s))
+            && !fc.subgraphs.iter().any(|c| c.parent == Some(s));
+        if !empty {
+            out.push(None);
+            continue;
+        }
+        // `cssCompiledStyles`: the subgraph's classes alone.
+        let props: Vec<(String, String)> = sg
+            .classes
+            .iter()
+            .filter_map(|name| fc.class_defs.iter().find(|c| &c.name == name))
+            .flat_map(|c| c.styles.iter().cloned())
+            .collect();
+        let (style, label_style) = split_styles(&props);
+        // No `minWidth` for a group.
+        let label = build_label(&sg.title, sg.label_type, NODE_WRAP, 0.0);
+        let shape = shape(NodeShape::Rect, &label, &style);
+        let node = Node {
+            id: sg.id.clone(),
+            label: sg.title.clone(),
+            label_type: sg.label_type,
+            shape: NodeShape::Rect,
+            classes: sg.classes.clone(),
+            subgraph: sg.parent,
+            ..Node::default()
+        };
+        out.push(Some(GroupNode {
+            node,
+            label,
+            shape,
+            label_style,
+        }));
+    }
+    out
+}
+
 /// The layout of Mermaid's ELK integration.
+#[allow(clippy::too_many_arguments)]
 fn elk_geometry(
     fc: &Flowchart,
     pl: &super::elk_layout::Placement,
@@ -2767,6 +2830,7 @@ fn elk_geometry(
     cluster_labels: &[Label],
     collapsed_sizes: &[Option<(f64, f64)>],
     collapsed_rough: &[Option<CollapsedRough>],
+    groups: &[Option<GroupNode>],
 ) -> LaidOut {
     let origin = Point { x: 0.0, y: 0.0 };
     // `getSubGraphTitleMargins`.
@@ -2874,12 +2938,15 @@ fn elk_geometry(
         let m = if fc.nodes[i].shape == NodeShape::Rect && o.x == 0.0 && o.y == 0.0 && !hand_drawn {
             // Blink reads the rectangle and the node's translation in single
             // precision, then maps the box through it.
+            // (The rectangle's attributes through the CSS length fast
+            // path, the translation through the SVG number parser.)
             let b = |v: f64| super::path_length::blink_number(&js(v).to_string());
+            let l = crate::svg::css_length;
             RectF {
-                x: b(-shapes[i].w / 2.0),
-                y: b(-shapes[i].h / 2.0),
-                w: b(shapes[i].w),
-                h: b(shapes[i].h),
+                x: l(-shapes[i].w / 2.0),
+                y: l(-shapes[i].h / 2.0),
+                w: l(shapes[i].w),
+                h: l(shapes[i].h),
             }
             .translate(b(c.x), b(c.y))
         } else {
@@ -2888,6 +2955,29 @@ fn elk_geometry(
             RectF::from_f64((r.x - c.x + dx, r.y - c.y, r.w, r.h))
                 .translate((c.x + o.x) as f32, (c.y + o.y) as f32)
         };
+        node_boxes.push(m);
+        add(
+            f64::from(m.x),
+            f64::from(m.y),
+            f64::from(m.x + m.w),
+            f64::from(m.y + m.h),
+        );
+    }
+    for (s, g) in groups.iter().enumerate() {
+        let (Some(g), Some(c)) = (g, pl.group_nodes.get(s).copied().flatten()) else {
+            continue;
+        };
+        let o = shifts.map_or(zero, |sh| sh.nodes[fc.nodes.len() + s]);
+        let b = |v: f64| super::path_length::blink_number(&js(v).to_string());
+        let l = crate::svg::css_length;
+        let (w, h) = (g.shape.w, g.shape.h);
+        let m = RectF {
+            x: l(-w / 2.0),
+            y: l(-h / 2.0),
+            w: l(w),
+            h: l(h),
+        }
+        .translate(b(c.x + o.x), b(c.y + o.y));
         node_boxes.push(m);
         add(
             f64::from(m.x),
@@ -3426,6 +3516,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             _ => l.as_ref().map(collapsed_size),
         })
         .collect();
+    let groups = group_nodes(fc, &collapse);
     let grid = fc.config.layout.as_deref() == Some("grid");
     // grid: the edge labels are helper nodes, measured as node labels.
     let edge_labels: Vec<Option<Label>> = if grid {
@@ -3482,7 +3573,11 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             &measured_clusters,
             &collapsed_sizes,
         );
-        super::elk_layout::place_dagre(data, fc)
+        let sizes: Vec<Option<(f64, f64)>> = groups
+            .iter()
+            .map(|g| g.as_ref().map(|g| (g.shape.w, g.shape.h)))
+            .collect();
+        super::elk_layout::place_dagre(data, fc, &sizes)
     } else {
         super::elk_layout::elk_algorithm(fc).and_then(|algorithm| {
             let measured_clusters = measured_cluster_labels(fc, &cluster_labels);
@@ -3507,6 +3602,7 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             &cluster_labels,
             &collapsed_sizes,
             &collapsed_rough,
+            &groups,
         )
     } else {
         old_geometry(fc, &graph, &edge_labels, &cluster_labels)
@@ -4221,7 +4317,8 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             .replacen("edgeLabel markdown-node-label", "edgeLabel", 1)
         );
     }
-    let mut node_svg = vec![String::new(); fc.nodes.len()];
+    let mut node_svg = vec![String::new(); fc.nodes.len() + fc.subgraphs.len()];
+    let min_width = min_node_width(fc);
     for (i, n) in fc.nodes.iter().enumerate() {
         if placement.as_ref().is_some_and(|pl| pl.nodes[i].is_none()) {
             continue;
@@ -4234,6 +4331,25 @@ fn render_svg(fc: &Flowchart, o: &RenderOptions, theme: &crate::theme::Theme) ->
             &node_labels[i],
             &node_styles[i].1,
             node_centers[i],
+            min_width,
+        );
+    }
+    for (s, g) in groups.iter().enumerate() {
+        let (Some(g), Some(c)) = (
+            g,
+            placement
+                .as_ref()
+                .and_then(|pl| pl.group_nodes.get(s).copied().flatten()),
+        ) else {
+            continue;
+        };
+        write_group_node(
+            &mut node_svg[fc.nodes.len() + s],
+            &id,
+            g,
+            c,
+            theme,
+            declared[s],
         );
     }
     let parts = Parts {
@@ -4374,6 +4490,56 @@ impl Parts<'_> {
     }
 }
 
+/// An empty subgraph's node: [`write_node`]'s markup for the group's `rect`,
+/// with the group's id (no `domId`), its classes without `default` and its
+/// color slot (`stampColorSlot` in `squareRect`).
+fn write_group_node(
+    out: &mut String,
+    id: &str,
+    g: &GroupNode,
+    c: Point,
+    theme: &crate::theme::Theme,
+    declared: usize,
+) {
+    let mut svg = String::new();
+    write_node(
+        &mut svg,
+        id,
+        &g.node,
+        &g.shape,
+        &g.label,
+        &g.label_style,
+        c,
+        0.0,
+    );
+    let classes: String = g
+        .node
+        .classes
+        .iter()
+        .map(|c| format!(" {}", esc(c)))
+        .collect();
+    let head = format!(
+        r#"<g class="node default{classes}" id="{id}-flowchart-{}-0" data-look="neo""#,
+        esc(&g.node.id)
+    );
+    let color = if matches!(theme.name.as_str(), "redux-color" | "redux-dark-color") {
+        format!(r#" data-color-id="color-{}""#, declared % CLUSTER_COLORS)
+    } else {
+        String::new()
+    };
+    let new_head = format!(
+        r#"<g class="node{classes}" id="{id}-{}"{color} data-look="neo""#,
+        esc(&g.node.id)
+    );
+    match svg.strip_prefix(head.as_str()) {
+        Some(rest) => {
+            out.push_str(&new_head);
+            out.push_str(rest);
+        }
+        None => out.push_str(&svg),
+    }
+}
+
 /// Subgraph indices in the order their `subgraph` lines appear. Subgraphs
 /// are stored in closing order, where a parent follows its children.
 pub(crate) fn declaration_order(fc: &Flowchart) -> Vec<usize> {
@@ -4393,6 +4559,7 @@ pub(crate) fn declaration_order(fc: &Flowchart) -> Vec<usize> {
     out
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn write_node(
     out: &mut String,
     id: &str,
@@ -4401,6 +4568,7 @@ pub(crate) fn write_node(
     label: &Label,
     label_style: &str,
     c: Point,
+    min_width: f64,
 ) {
     let classes: String = n.classes.iter().map(|c| format!(" {}", esc(c))).collect();
     // `insertNode`: a linked node's shape goes in an `<a>`, which then takes
@@ -4521,12 +4689,15 @@ pub(crate) fn write_node(
         }
         return;
     }
-    let min =
-        if label.width > 0.0 && !matches!(n.shape, NodeShape::Circle | NodeShape::DoubleCircle) {
-            NODE_WRAP
-        } else {
-            0.0
-        };
+    // `addHtmlSpan` widens a label narrower than `flowchart.minNodeWidth`.
+    let min = if label.width > 0.0
+        && label.width <= min_width
+        && !matches!(n.shape, NodeShape::Circle | NodeShape::DoubleCircle)
+    {
+        min_width
+    } else {
+        0.0
+    };
     let _ = write!(
         out,
         r#"<g class="{label_class}" style="{}" transform="{}"><rect></rect><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
