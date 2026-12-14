@@ -1226,7 +1226,17 @@ pub(crate) fn shape(kind: NodeShape, label: &Label, style: &str) -> Shape {
                 label_dx: 0.0,
                 // The middle of the body, under the tab.
                 label_dy: -total / 2.0 + tab + (total - tab) / 2.0,
-                bbox: None,
+                // `getBBox` of the path, in single precision.
+                bbox: {
+                    let b = |v: f64| super::path_length::blink_number(&js(v).to_string());
+                    let (x0, y0, x1, y1) = (b(p[0].0), b(p[0].1), b(p[3].0), b(p[4].1));
+                    Some((
+                        f64::from(x0),
+                        f64::from(y0),
+                        f64::from(x1 - x0),
+                        f64::from(y1 - y0),
+                    ))
+                },
                 draw: None,
                 rough_at: None,
             }
@@ -2574,7 +2584,16 @@ fn elk_geometry(
                 add(f(x), f(y), f(x + bw), f(y + bh));
                 continue;
             }
-            let (x, y) = (f(bx + f(tx)), f(by + f(ty)));
+            // The translation as Blink reads it from the attribute, when
+            // the node is its only transform.
+            let parse = |v: f64| {
+                if o.x == 0.0 && o.y == 0.0 {
+                    f64::from(super::path_length::blink_number(&js(v).to_string()))
+                } else {
+                    f(v)
+                }
+            };
+            let (x, y) = (f(bx + parse(tx)), f(by + parse(ty)));
             add(x, y, f(x + bw), f(y + bh));
             continue;
         }
