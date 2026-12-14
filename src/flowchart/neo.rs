@@ -2266,8 +2266,10 @@ fn elk_geometry(
         };
         let o = shifts.map_or(zero, |s| s.edges[k]);
         if let Some(r) = pl.layered.as_ref().and_then(|l| l[k].as_ref()) {
+            // The path spells its points with two decimals.
+            let r2 = crate::layered::route_path::round2;
             for p in r.drawn_points() {
-                add(p.x, p.y, p.x, p.y);
+                add(r2(p.x), r2(p.y), r2(p.x), r2(p.y));
             }
             continue;
         }

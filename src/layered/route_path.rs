@@ -84,11 +84,16 @@ fn js_round(v: f64) -> f64 {
     }
 }
 
+/// A coordinate as `num` spells it: rounded to two decimals.
+pub(crate) fn round2(value: f64) -> f64 {
+    js_round(value * 100.0) / 100.0
+}
+
 /// `num`: a finite number with at most two decimals, without trailing zeros.
 /// (Two-decimal values have a unique shortest spelling, which Rust's
 /// `Display` writes as `String(n)` does.)
 fn num(d: &mut String, value: f64) {
-    let n = js_round(value * 100.0) / 100.0;
+    let n = round2(value);
     if n == 0.0 {
         d.push('0');
     } else {
