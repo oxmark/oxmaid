@@ -23,7 +23,7 @@ use crate::flowchart::neo::{
     build_label, class_props, label_div, marker_gap, marker_name, shape, split_styles, style_attr,
     Label, Shape, EDGE_WRAP, MARKERS, NODE_WRAP, VIEW_PADDING,
 };
-use crate::flowchart::path_length::total_length_blink;
+use crate::flowchart::path_length::chromium_length;
 use crate::flowchart::{self, Arrow, Direction, EdgeEnd, Flowchart, Node, NodeShape, Stroke};
 use crate::layered::mermaid as layered_mermaid;
 use crate::layered::route_path::RoutedEdge;
@@ -157,7 +157,7 @@ fn render_themed(
             if vis.collapsed[i] {
                 collapsed_shape(label, style, &flow_stroke)
             } else if vis.kinds[i] == Some(NodeKind::Refdoc) {
-                refdoc_shape(label, style, theme)
+                refdoc_shape(label, style, theme, fc.config.hand_drawn_seed())
             } else {
                 let mut s = shape(fc.nodes[i].shape, label, style);
                 // `getBBox` answers in single precision.
@@ -200,6 +200,9 @@ fn render_themed(
             } else if vis.kinds[i] == Some(NodeKind::Refdoc) {
                 let l = &node_labels[i];
                 let wave = (l.height + 24.0) / 4.0;
+                if let Some((x, y, w, h)) = shapes[i].bbox {
+                    return [x, y - wave / 2.0, x + w, y + h - wave / 2.0];
+                }
                 let pts = refdoc_points(l.width, l.height);
                 let (y0, y1) = pts
                     .iter()
@@ -362,7 +365,7 @@ fn render_themed(
             straight_path(line, e, laid.edges[k].curve.as_deref())
         };
         // Chromium measures the path drawn, in single precision.
-        let len = f64::from(total_length_blink(&d));
+        let len = f64::from(chromium_length(&d));
         let animated = e.animate || e.animation.is_some();
         let (os, oe) = (marker_gap(e.start), marker_gap(e.end));
         let mut style = String::new();
@@ -398,7 +401,7 @@ fn render_themed(
     for hop in hops {
         let path = &mut drawn[hop.path].1;
         if let Some((s, e)) = hop.dasharray {
-            let len = f64::from(total_length_blink(&hop.d));
+            let len = f64::from(chromium_length(&hop.d));
             path.style = rewrite_dasharray_style(&path.style, len, s, e);
         }
         path.d = hop.d;
@@ -1131,15 +1134,67 @@ fn refdoc_points(bw: f64, bh: f64) -> Vec<(f64, f64)> {
 /// `linedWaveEdgedRect` in the neo look: a rough.js polygon with roughness 0.
 ///
 /// rough.js still draws each side as two curves whose control points sit at
-/// a random fraction of the side (`Math.random`), so Mermaid's output varies
-/// between runs; the fraction is fixed here.
-fn refdoc_shape(label: &Label, style: &str, theme: &Theme) -> Shape {
+/// a random fraction of the side: seeded by `handDrawnSeed`, or `Math.random`
+/// (fixed here) without one.
+fn refdoc_shape(label: &Label, style: &str, theme: &Theme, seed: i32) -> Shape {
     let (bw, bh) = (label.width, label.height);
     let w = bw + 32.0;
     let h = bh + 24.0;
     let wave = h / 4.0;
     let pts = refdoc_points(bw, bh);
-    let (x1, x2) = (pts[0].0, pts[pts.len() - 5].0);
+    let (fill_d, stroke_d, bbox) = if seed != 0 {
+        // `rc.polygon(points, options)`, seeded.
+        let points: Vec<crate::rough::Point> = pts.iter().map(|&(x, y)| [x, y]).collect();
+        let shape =
+            crate::rough::polygon(&points, &crate::rough::Options::mermaid_classic(1.3, seed));
+        let d = |kind| shape.d(kind).unwrap_or_default();
+        (
+            d(crate::rough::SetKind::FillPath),
+            d(crate::rough::SetKind::Path),
+            shape.bbox(),
+        )
+    } else {
+        let (fill_d, stroke_d) = refdoc_fixed_paths(&pts);
+        (fill_d, stroke_d, None)
+    };
+    let style = esc(style);
+    let svg = format!(
+        r#"<g class="basic label-container outer-path" transform="translate(0,{})"><path d="{fill_d}" stroke="none" stroke-width="0" fill="{}" fill-rule="evenodd" style="{style}"></path><path d="{stroke_d}" stroke="{}" stroke-width="1.3" fill="none" stroke-dasharray="0 0" style="{style}"></path></g>"#,
+        js(-wave / 2.0),
+        esc(&theme.s("mainBkg")),
+        esc(&theme.s("nodeBorder")),
+    );
+    // `getBBox` answers in single precision.
+    let f = |v: f64| v as f32;
+    let (bw_, bh_) = match bbox {
+        Some((_, _, w, h)) => (w, h),
+        None => {
+            let (x1, x2) = (pts[0].0, pts[pts.len() - 5].0);
+            let (y0, y1) = pts
+                .iter()
+                .fold((f32::INFINITY, f32::NEG_INFINITY), |(a, b), p| {
+                    (a.min(f(p.1)), b.max(f(p.1)))
+                });
+            (f64::from(f(x2) - f(x1)), f64::from(y1 - y0))
+        }
+    };
+    Shape {
+        w: bw_,
+        h: bh_,
+        svg,
+        // The label box's top left is where Mermaid puts it.
+        label_dx: -w / 2.0 + 15.0 + (w / 2.0) * 0.1 / 2.0 + bw / 2.0,
+        label_dy: -h / 2.0 + 15.0 - wave + bh / 2.0,
+        bbox,
+        draw: None,
+        rough_at: None,
+    }
+}
+
+/// The paths of the unseeded outline: rough.js draws each side as two curves
+/// whose control points sit at a random fraction of the side
+/// (`Math.random`), fixed here.
+fn refdoc_fixed_paths(pts: &[(f64, f64)]) -> (String, String) {
     let mut fill_d = String::new();
     for (i, (x, y)) in pts.iter().enumerate() {
         let _ = write!(
@@ -1171,31 +1226,7 @@ fn refdoc_shape(label: &Label, style: &str, theme: &Theme) -> Shape {
             );
         }
     }
-    let style = esc(style);
-    let svg = format!(
-        r#"<g class="basic label-container outer-path" transform="translate(0,{})"><path d="{fill_d}" stroke="none" stroke-width="0" fill="{}" fill-rule="evenodd" style="{style}"></path><path d="{stroke_d}" stroke="{}" stroke-width="1.3" fill="none" stroke-dasharray="0 0" style="{style}"></path></g>"#,
-        js(-wave / 2.0),
-        esc(&theme.s("mainBkg")),
-        esc(&theme.s("nodeBorder")),
-    );
-    // `getBBox` answers in single precision.
-    let f = |v: f64| v as f32;
-    let (y0, y1) = pts
-        .iter()
-        .fold((f32::INFINITY, f32::NEG_INFINITY), |(a, b), p| {
-            (a.min(f(p.1)), b.max(f(p.1)))
-        });
-    Shape {
-        w: f64::from(f(x2) - f(x1)),
-        h: f64::from(y1 - y0),
-        svg,
-        // The label box's top left is where Mermaid puts it.
-        label_dx: -w / 2.0 + 15.0 + (w / 2.0) * 0.1 / 2.0 + bw / 2.0,
-        label_dy: -h / 2.0 + 15.0 - wave + bh / 2.0,
-        bbox: None,
-        draw: None,
-        rough_at: None,
-    }
+    (fill_d, stroke_d)
 }
 
 /// `generateRoundedPath(points, 5)`.

@@ -362,7 +362,7 @@ fn assign_layers_lane_aware_compact(g0: &Graph, model: &LaneModel, lr: bool) -> 
         rank.insert(v.clone(), l);
         next_free.insert(lane, l + 1);
     }
-    let layers = layers_from_ranks(&g, &order, &rank);
+    let layers = layers_from_ranks(&g, &order, &rank, true);
     Layering { layers, rank }
 }
 
@@ -370,22 +370,37 @@ fn assign_layers_lane_aware_compact(g0: &Graph, model: &LaneModel, lr: bool) -> 
 /// longest-path ranks relaxed towards the average of their neighbours.
 /// Mermaid first reorders the longest-path ranks to reduce crossings
 /// (`optimizeRanksByCrossings`); that step is not ported.
-fn assign_layers_gravity(g0: &Graph) -> Layering {
+fn assign_layers_gravity(g0: &Graph, model: &LaneModel) -> Layering {
     let g = normalize(g0);
     let order = topo_sort_if_acyclic(&g).unwrap_or_else(|| {
         let mut v = g.nodes.clone();
         js_default_sort(&mut v);
         v
     });
-    // `assignLayers_LongestPath` without the lane filter.
+    // `assignLayers_LongestPath` without the lane filter, compacting a node
+    // with one incoming link from another lane onto its source's rank
+    // (`compactSingleInput`).
+    let top_lane = TopLane::new(&g, model);
     let mut rank: HashMap<String, i64> = HashMap::new();
     for v in &order {
-        let mut mx: Option<i64> = None;
-        for e in g.edges.iter().filter(|e| &e.dst == v) {
-            let r = rank.get(&e.src).copied().unwrap_or(0) + 1;
-            mx = Some(mx.map_or(r, |m| m.max(r)));
-        }
-        rank.insert(v.clone(), mx.unwrap_or(0));
+        let inc: Vec<&EdgeRef> = g.edges.iter().filter(|e| &e.dst == v).collect();
+        let r = match inc.as_slice() {
+            [] => 0,
+            [e] => {
+                let ru = rank.get(&e.src).copied().unwrap_or(0);
+                if top_lane.of(&e.src) != top_lane.of(v) {
+                    ru
+                } else {
+                    ru + 1
+                }
+            }
+            _ => inc
+                .iter()
+                .map(|e| rank.get(&e.src).copied().unwrap_or(0) + 1)
+                .max()
+                .unwrap_or(0),
+        };
+        rank.insert(v.clone(), r);
     }
     let mut preds: HashMap<String, Vec<String>> = HashMap::new();
     let mut succs: HashMap<String, Vec<String>> = HashMap::new();
@@ -457,21 +472,27 @@ fn assign_layers_gravity(g0: &Graph) -> Layering {
             }
         }
     }
-    let layers = layers_from_ranks(&g, &order, &rank);
+    let layers = layers_from_ranks(&g, &order, &rank, false);
     Layering { layers, rank }
 }
 
-fn layers_from_ranks(g: &Graph, order: &[String], rank: &HashMap<String, i64>) -> Vec<Vec<String>> {
+/// `buildLayersFromRanks`; `skip_groups` leaves the groups out.
+fn layers_from_ranks(
+    g: &Graph,
+    order: &[String],
+    rank: &HashMap<String, i64>,
+    skip_groups: bool,
+) -> Vec<Vec<String>> {
     let mut max_rank = 0;
     for v in &g.nodes {
-        if g.is_group(v) {
+        if skip_groups && g.is_group(v) {
             continue;
         }
         max_rank = max_rank.max(rank.get(v).copied().unwrap_or(0));
     }
     let mut layers = vec![Vec::new(); max_rank as usize + 1];
     for v in order {
-        if g.is_group(v) {
+        if skip_groups && g.is_group(v) {
             continue;
         }
         let r = rank.get(v).copied().unwrap_or(0).max(0) as usize;
@@ -1511,12 +1532,184 @@ pub(super) fn layout(layout: &mut Layout) {
     let mut layering = if layout.ignore_cross_lane_edges {
         assign_layers_lane_aware_compact(&acyclic, &model, lr)
     } else {
-        assign_layers_gravity(&acyclic)
+        assign_layers_gravity(&acyclic, &model)
     };
     let gd = make_proper_layering(&mut layering, &acyclic);
     let top = TopLane::new(&gd, &model);
-    let lane_order = top_lane_order(layout, &model);
+    let source_order = top_lane_order(layout, &model);
+    let lane_order = if layout.automatic_lane_ordering {
+        lane_ordering::optimize_top_lane_order(layout, &g0, &model, source_order)
+    } else {
+        source_order
+    };
     let ordered = order_layers(&layering.layers, &gd, &top, &lane_order);
     let (x, y) = assign_coordinates(&ordered, &gd, layout, &model, &lane_order);
     write_back(layout, &ordered, &x, &y, &g);
+}
+
+/// `laneOrdering.ts`: `optimizeTopLaneOrder`, the lane order that keeps
+/// linked lanes close, from a greedy pass over the source order and over
+/// seeded shuffles of it.
+mod lane_ordering {
+    use super::{Graph, LaneModel, Layout};
+    use std::collections::HashMap;
+
+    const RESTARTS: u32 = 8;
+
+    fn hash_string(input: &str) -> u32 {
+        let mut hash: u32 = 2_166_136_261;
+        for unit in input.encode_utf16() {
+            hash ^= u32::from(unit);
+            hash = hash.wrapping_mul(16_777_619);
+        }
+        hash
+    }
+
+    fn mulberry32(seed: u32) -> impl FnMut() -> f64 {
+        let mut state = seed;
+        move || {
+            state = state.wrapping_add(0x6d2b_79f5);
+            let mut t = state;
+            t = (t ^ (t >> 15)).wrapping_mul(t | 1);
+            t ^= t.wrapping_add((t ^ (t >> 7)).wrapping_mul(t | 61));
+            f64::from(t ^ (t >> 14)) / 4_294_967_296.0
+        }
+    }
+
+    fn shuffle(order: &[String], seed: u32) -> Vec<String> {
+        let mut out = order.to_vec();
+        let mut random = mulberry32(seed);
+        for i in (1..out.len()).rev() {
+            let j = (random() * (i + 1) as f64).floor() as usize;
+            out.swap(i, j);
+        }
+        out
+    }
+
+    struct Weighted {
+        a: String,
+        b: String,
+        weight: u32,
+    }
+
+    fn cost(order: &[String], weights: &[Weighted]) -> u64 {
+        let position: HashMap<&str, usize> = order
+            .iter()
+            .enumerate()
+            .map(|(i, l)| (l.as_str(), i))
+            .collect();
+        weights
+            .iter()
+            .filter_map(|w| {
+                let (a, b) = (position.get(w.a.as_str())?, position.get(w.b.as_str())?);
+                Some(u64::from(w.weight) * a.abs_diff(*b) as u64)
+            })
+            .sum()
+    }
+
+    fn source_distance(order: &[String], source: &HashMap<&str, usize>) -> usize {
+        order
+            .iter()
+            .enumerate()
+            .map(|(i, l)| i.abs_diff(source.get(l.as_str()).copied().unwrap_or(i)))
+            .sum()
+    }
+
+    fn greedy(start: Vec<String>, weights: &[Weighted]) -> (Vec<String>, u64) {
+        let mut order = start;
+        let mut c = cost(&order, weights);
+        let mut changed = true;
+        let mut sweeps = 0;
+        let max_sweeps = order.len().max(1);
+        while changed && sweeps < max_sweeps {
+            changed = false;
+            sweeps += 1;
+            for i in 0..order.len().saturating_sub(1) {
+                order.swap(i, i + 1);
+                let next = cost(&order, weights);
+                if next < c {
+                    c = next;
+                    changed = true;
+                } else {
+                    order.swap(i, i + 1);
+                }
+            }
+        }
+        (order, c)
+    }
+
+    pub(in super::super) fn optimize_top_lane_order(
+        layout: &Layout,
+        g: &Graph,
+        model: &LaneModel,
+        source_order: Vec<String>,
+    ) -> Vec<String> {
+        if source_order.len() < 2 {
+            return source_order;
+        }
+        let source: HashMap<&str, usize> = source_order
+            .iter()
+            .enumerate()
+            .map(|(i, l)| (l.as_str(), i))
+            .collect();
+        let top_lane = |id: &str| {
+            if g.nodes.iter().any(|n| n == id) {
+                model.lane_id_of(id)
+            } else {
+                None
+            }
+        };
+        // `buildWeightedLaneEdges`, in the order pairs first appear.
+        let mut weights: Vec<Weighted> = Vec::new();
+        for e in &layout.edges {
+            if e.is_layout_only || e.start.is_empty() || e.end.is_empty() {
+                continue;
+            }
+            if !g.by_id.contains_key(&e.start) || !g.by_id.contains_key(&e.end) {
+                continue;
+            }
+            let (Some(la), Some(lb)) = (top_lane(&e.start), top_lane(&e.end)) else {
+                continue;
+            };
+            if la == lb {
+                continue;
+            }
+            let (Some(&ia), Some(&ib)) = (source.get(la.as_str()), source.get(lb.as_str())) else {
+                continue;
+            };
+            let (a, b) = if ia <= ib { (la, lb) } else { (lb, la) };
+            match weights.iter_mut().find(|w| w.a == a && w.b == b) {
+                Some(w) => w.weight += 1,
+                None => weights.push(Weighted { a, b, weight: 1 }),
+            }
+        }
+        if weights.is_empty() {
+            return source_order;
+        }
+        let (order, c) = greedy(source_order.clone(), &weights);
+        let mut best = (source_distance(&order, &source), order, c);
+        // `seedForRestart`'s signature: the pairs sorted with `localeCompare`.
+        let mut sorted: Vec<&Weighted> = weights.iter().collect();
+        super::super::js_sort(&mut sorted, |x, y| {
+            if x.a == y.a {
+                super::super::locale_cmp(&x.b, &y.b)
+            } else {
+                super::super::locale_cmp(&x.a, &y.a)
+            }
+        });
+        let signature: Vec<String> = sorted
+            .iter()
+            .map(|w| format!("{}:{}:{}", w.a, w.b, w.weight))
+            .collect();
+        let prefix = format!("{}#{}#", source_order.join("|"), signature.join("|"));
+        for i in 0..RESTARTS {
+            let seed = hash_string(&format!("{prefix}{i}"));
+            let (order, c) = greedy(shuffle(&source_order, seed), &weights);
+            let d = source_distance(&order, &source);
+            if c < best.2 || (c == best.2 && d < best.0) {
+                best = (d, order, c);
+            }
+        }
+        best.1
+    }
 }

@@ -4484,7 +4484,7 @@ pub(crate) fn elk_layout_data(fc: &Flowchart) -> Option<crate::elk::mermaid::Lay
     Some(data)
 }
 
-fn node_outlines(
+pub(crate) fn node_outlines(
     fc: &Flowchart,
     labels: &[Label],
     shapes: &[Shape],

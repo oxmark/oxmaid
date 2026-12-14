@@ -105,7 +105,7 @@ pub(super) fn port_path(
 }
 
 /// `buildSameSideTrackPath`.
-fn track_path(src: Pt, side: Side, dst: Pt, track: f64) -> Vec<Pt> {
+pub(super) fn track_path(src: Pt, side: Side, dst: Pt, track: f64) -> Vec<Pt> {
     if horizontal(side) {
         vec![src, pt(track, src.y), pt(track, dst.y), dst]
     } else {

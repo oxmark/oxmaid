@@ -2,7 +2,7 @@
 //! two aligned nodes straightened into one segment.
 
 use super::geometry::{
-    is_horizontal, is_vertical, orthogonal_segments_cross, same_axis_segments_overlap,
+    is_horizontal, is_vertical, orthogonal_segments_cross, same_axis_segments_overlap, same_point,
     segment_bounds_overlap_rect,
 };
 use super::{pt, sign, Bounds, LEdge, Layout, Pt};
@@ -257,6 +257,115 @@ pub(super) fn straighten_collinear_sibling_detours(layout: &mut Layout) {
             break;
         }
         if let Some(p) = chosen.or(crowded) {
+            layout.edges[k].points = Some(p);
+        }
+    }
+}
+
+/// `segmentConflictsWithAnyEdge` with `skipDegenerateOther`.
+fn segment_conflicts_skipping_points(
+    a: Pt,
+    b: Pt,
+    edges: &[LEdge],
+    exclude: usize,
+    e: f64,
+) -> bool {
+    edges.iter().enumerate().any(|(k, other)| {
+        k != exclude
+            && !other.is_layout_only
+            && other.points.as_ref().is_some_and(|points| {
+                points.windows(2).any(|w| {
+                    !same_point(w[0], w[1], e)
+                        && (orthogonal_segments_cross(a, b, w[0], w[1], e, 1e-6)
+                            || same_axis_segments_overlap(a, b, w[0], w[1], e))
+                })
+            })
+    })
+}
+
+/// `portSwapToLShape` (`direction/portSwap.ts`): a three-segment link that
+/// leaves its source parallel to its first stretch leaves from the face
+/// toward its target instead, when that makes it a one-bend L.
+pub(super) fn port_swap_to_l_shape(layout: &mut Layout) {
+    const PORT_SHIFT: f64 = 8.0;
+    const TRY_DELTAS: [f64; 5] = [
+        0.0,
+        PORT_SHIFT,
+        -PORT_SHIFT,
+        2.0 * PORT_SHIFT,
+        -2.0 * PORT_SHIFT,
+    ];
+    let (info, rects) = real_node_bounds(layout);
+    for k in 0..layout.edges.len() {
+        let edge = &layout.edges[k];
+        if edge.is_layout_only {
+            continue;
+        }
+        let Some(points) = edge.points.as_ref().filter(|p| p.len() >= 4) else {
+            continue;
+        };
+        let route = super::geometry::dedupe(points, EPS);
+        if !three_segments(&route, EPS) {
+            continue;
+        }
+        let is_hvh = is_horizontal(route[0], route[1], EPS);
+        let p3 = route[3];
+        if edge.start.is_empty() || edge.end.is_empty() {
+            continue;
+        }
+        let (Some(src), Some(dst)) = (info.get(&edge.start), info.get(&edge.end)) else {
+            continue;
+        };
+        if (src.cx - dst.cx).abs() < EPS || (src.cy - dst.cy).abs() < EPS {
+            continue;
+        }
+        let r = src.rect;
+        let mut new_points = None;
+        for delta in TRY_DELTAS {
+            let (np0, np1) = if is_hvh {
+                let y = if dst.cy > src.cy { r.bottom } else { r.top };
+                let x = src.cx + delta;
+                if x <= r.left + EPS || x >= r.right - EPS {
+                    continue;
+                }
+                (pt(x, y), pt(x, p3.y))
+            } else {
+                let x = if dst.cx > src.cx { r.right } else { r.left };
+                let y = src.cy + delta;
+                if y <= r.top + EPS || y >= r.bottom - EPS {
+                    continue;
+                }
+                (pt(x, y), pt(p3.x, y))
+            };
+            let np2 = p3;
+            let first_degenerate = same_point(np0, np1, EPS);
+            let second_degenerate = same_point(np1, np2, EPS);
+            if first_degenerate && second_degenerate {
+                continue;
+            }
+            if !first_degenerate && segment_hits_any_rect(np0, np1, &rects, &[&src.id], 1.0) {
+                continue;
+            }
+            if !second_degenerate && segment_hits_any_rect(np1, np2, &rects, &[&dst.id], 1.0) {
+                continue;
+            }
+            let conflicts = (!first_degenerate
+                && segment_conflicts_skipping_points(np0, np1, &layout.edges, k, EPS))
+                || (!second_degenerate
+                    && segment_conflicts_skipping_points(np1, np2, &layout.edges, k, EPS));
+            if conflicts {
+                continue;
+            }
+            new_points = Some(if first_degenerate {
+                vec![np1, np2]
+            } else if second_degenerate {
+                vec![np0, np1]
+            } else {
+                vec![np0, np1, np2]
+            });
+            break;
+        }
+        if let Some(p) = new_points {
             layout.edges[k].points = Some(p);
         }
     }

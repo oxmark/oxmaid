@@ -6,13 +6,20 @@
 
 use super::lanes::{self, pt, LEdge, LNode, Layout, Pt};
 use super::neo::{
-    self, build_label, class_props, label_div, marker_gap, marker_name, shape, split_styles,
-    style_attr, write_node, Label, Shape, CLUSTER_COLORS, NODE_WRAP,
+    self, build_label, class_props, label_div, marker_gap, marker_name, split_styles, style_attr,
+    write_node, Label, CLUSTER_COLORS, NODE_WRAP,
 };
+use super::path_length::chromium_length;
 use super::{Arrow, Direction, Flowchart, LabelType, NodeShape, Stroke};
 use crate::browser_math::{BrowserMath, BrowserMath64};
 use crate::dom::js_num as js;
 use crate::elk::base64;
+use crate::elk::mermaid::intersect::Outline;
+use crate::elk::mermaid::line_jump::{
+    apply_line_jumps_to_svg, rewrite_dasharray_style, EdgeGeom, JumpStyle, LineJumpConfig,
+    RenderedEdgePath,
+};
+use crate::elk::mermaid::P;
 use crate::layout::Point;
 use crate::options::RenderOptions;
 use crate::svg::esc;
@@ -23,9 +30,6 @@ use std::fmt::Write;
 const DEFAULT_LANE: &str = "__swimlane_default__";
 /// `markerOffsets` of the point, circle and cross arrow heads.
 const AXIS_TOLERANCE: f64 = 0.5;
-/// Height of a one-line SVG `<text>` label in 14px Arial, as `getBBox()`
-/// reports it (16px in `float`).
-const SVG_LINE_HEIGHT: f64 = 16.0 - 1.0 / 1_048_576.0;
 const CORNER_RADIUS: f64 = 5.0;
 const VIEW_PADDING: f64 = 8.0;
 
@@ -34,8 +38,12 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     if look == Some("classic") {
         return super::swimlane_legacy::render(fc, o);
     }
-    let id = esc(&o.id_prefix);
     let theme = Theme::resolve(&fc.config, "flowchart");
+    neo::with_theme_font(&theme, &fc.config, || render_neo(fc, o, &theme))
+}
+
+fn render_neo(fc: &Flowchart, o: &RenderOptions, theme: &Theme) -> String {
+    let id = esc(&o.id_prefix);
     let palette = matches!(theme.name.as_str(), "redux-color" | "redux-dark-color");
     let html_labels = fc
         .config
@@ -56,36 +64,16 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     let horizontal = fc.direction.is_horizontal();
 
     // Node labels, outlines and styles, as `neo` measures them.
-    let node_styles: Vec<(String, String)> = fc
-        .nodes
-        .iter()
-        .map(|n| {
-            let props: Vec<(String, String)> = class_props(fc, &n.classes)
-                .chain(n.styles.iter())
-                .cloned()
-                .collect();
-            split_styles(&props)
-        })
-        .collect();
-    let node_labels: Vec<Label> = fc
-        .nodes
-        .iter()
-        .map(|n| {
-            let round = matches!(n.shape, NodeShape::Circle | NodeShape::DoubleCircle);
-            let min = if round || n.label.is_empty() {
-                0.0
-            } else {
-                NODE_WRAP
-            };
-            build_label(&n.label, n.label_type, NODE_WRAP, min)
-        })
-        .collect();
-    let shapes: Vec<Shape> = fc
-        .nodes
-        .iter()
-        .zip(&node_labels)
-        .zip(&node_styles)
-        .map(|((n, l), (s, _))| shape(n.shape, l, s))
+    let neo::Measured {
+        node_styles,
+        node_labels,
+        shapes,
+        ..
+    } = neo::measure(fc);
+    // Each shape's `node.intersect`.
+    let outlines: Vec<Option<Outline>> = neo::node_outlines(fc, &node_labels, &shapes)
+        .into_iter()
+        .map(Some)
         .collect();
 
     // `getData`: subgraphs (last closed first), then vertices.
@@ -116,8 +104,9 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         nodes.push(LNode {
             id: n.id.clone(),
             parent_id: n.subgraph.map(|s| fc.subgraphs[s].id.clone()),
-            width: Some(shapes[i].w),
-            height: Some(shapes[i].h),
+            // `updateNodeBounds`: the outline's `getBBox`, in floats.
+            width: Some(f64::from(shapes[i].w as f32)),
+            height: Some(f64::from(shapes[i].h as f32)),
             shape: match n.shape {
                 NodeShape::Diamond => "diamond".into(),
                 NodeShape::Hexagon => "hexagon".into(),
@@ -232,6 +221,14 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     let mut bbox = BBox::default();
     let by_id = layout.index();
     let cluster_bkg = theme.s("clusterBkg");
+    // The hand-drawn look draws lanes and links with rough.js.
+    let hd_seed =
+        (fc.config.look.as_deref() == Some("handDrawn")).then(|| fc.config.hand_drawn_seed());
+    let look = if hd_seed.is_some() {
+        "handDrawn"
+    } else {
+        "neo"
+    };
     let cluster_border = theme.s("clusterBorder");
 
     // Clusters, in node order.
@@ -280,11 +277,23 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
                     ),
                     bw,
                     bh,
+                    None,
                 )
             } else {
-                svg_text(title)
+                // `createText` without `markdown: false`: the title is markdown,
+                // and a `\n` the parser turned into a line break stays as typed.
+                let raw = if label_type == LabelType::Markdown {
+                    title.to_string()
+                } else {
+                    title.replace('\n', "\\n")
+                };
+                let l = neo::build_svg_label(&raw, LabelType::Markdown, w, false, false);
+                let svg = l.svg.as_ref().map_or_else(String::new, |t| {
+                    neo::svg_text_group(t, false, r#" style="stroke: none""#, "")
+                });
+                (svg, l.width, l.height, l.svg.map(|t| t.bbox))
             };
-            let (label_svg, bw, bh) = text;
+            let (label_svg, bw, bh, text_box) = text;
             let width = if w <= bw + padding { bw + padding } else { w };
             let lane_top = y - h / 2.0;
             let lane_left = x - width / 2.0;
@@ -323,13 +332,32 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
             };
             let _ = write!(
                 clusters,
-                r#"<g class="cluster swimlane{classes}" id="{dom_id}" data-id="{}" data-et="cluster" data-look="neo"{color}>"#,
+                r#"<g class="cluster swimlane{classes}" id="{dom_id}" data-id="{}" data-et="cluster" data-look="{look}"{color}>"#,
                 esc(&n.id),
             );
             for (class, [rx, ry, rw, rh], fill) in [
                 ("swimlane-body", body_rect, "none"),
                 ("swimlane-title", title_rect, cluster_bkg.as_str()),
             ] {
+                if let Some(seed) = hd_seed {
+                    let title = class == "swimlane-title";
+                    // `title_fill_weight`: the TB title band's hachures are 3 wide.
+                    let weight = if title && !horizontal { 3.0 } else { 1.5 };
+                    let (svg, b) = rough_lane_rect(
+                        [rx, ry, rw, rh],
+                        fill,
+                        &cluster_border,
+                        &props,
+                        seed,
+                        weight,
+                        title,
+                    );
+                    if let Some((bx, by, bw, bh)) = b {
+                        bbox.rect(bx, by, bw, bh);
+                    }
+                    let _ = write!(clusters, r#"<g class="{class}">{svg}</g>"#);
+                    continue;
+                }
                 bbox.rect(rx, ry, rw, rh);
                 let _ = write!(
                     clusters,
@@ -342,6 +370,24 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
                     esc(fill),
                     esc(&cluster_border)
                 );
+            }
+            // The title's text, through the label's transform.
+            if let Some(t) = text_box.filter(|t| t.w > 0.0 || t.h > 0.0) {
+                let (tx, ty, tw, th) = (t.x, t.y, t.w, t.h);
+                if horizontal {
+                    let cx = title_rect[0] + title_rect[2] / 2.0;
+                    let (u0, u1) = (tx - bw / 2.0, tx + tw - bw / 2.0);
+                    let v0 = ty - bh / 2.0;
+                    bbox.rect(cx + v0, y - u1, th, u1 - u0);
+                } else {
+                    let th_band = title_rect[3];
+                    bbox.rect(
+                        x - bw / 2.0 + tx,
+                        lane_top + (th_band - bh) / 2.0 + ty,
+                        tw,
+                        th,
+                    );
+                }
             }
             let _ = write!(
                 clusters,
@@ -358,17 +404,32 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
             w
         };
         let (rx, ry) = (x - width / 2.0, y - h / 2.0);
-        bbox.rect(rx, ry, width, h);
-        let _ = write!(
-            clusters,
-            r#"<g class="cluster{classes}" id="{id}-{}" data-look="neo"{color}><rect style="{}" x="{}" y="{}" width="{}" height="{}"></rect>"#,
-            esc(&n.id),
-            esc(&style),
-            js(rx),
-            js(ry),
-            js(width),
-            js(h)
-        );
+        match (sg, super::hand_drawn::Hd::of(fc)) {
+            (Some(sg), Some(hd)) => {
+                let (svg, b) = super::hand_drawn::cluster(fc, sg, (rx, ry, width, h), &hd);
+                if let Some((bx, by, bw, bh)) = b {
+                    bbox.rect(bx, by, bw, bh);
+                }
+                let _ = write!(
+                    clusters,
+                    r#"<g class="cluster{classes}" id="{id}-{}" data-look="handDrawn"{color}>{svg}"#,
+                    esc(&n.id),
+                );
+            }
+            _ => {
+                bbox.rect(rx, ry, width, h);
+                let _ = write!(
+                    clusters,
+                    r#"<g class="cluster{classes}" id="{id}-{}" data-look="neo"{color}><rect style="{}" x="{}" y="{}" width="{}" height="{}"></rect>"#,
+                    esc(&n.id),
+                    esc(&style),
+                    js(rx),
+                    js(ry),
+                    js(width),
+                    js(h)
+                );
+            }
+        }
         let _ = write!(
             clusters,
             r#"<g class="cluster-label"{} transform="translate({}, {})"><foreignObject width="{}" height="{}">{}</foreignObject></g></g>"#,
@@ -388,6 +449,9 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     // Links.
     let mut paths = String::new();
     let mut colored: Vec<(String, String, String)> = Vec::new();
+    let mut geoms: Vec<EdgeGeom> = Vec::new();
+    let mut rendered: Vec<RenderedEdgePath> = Vec::new();
+    let mut parts: Vec<(String, String)> = Vec::new();
     for edge in layout.edges.iter().filter(|e| !e.is_layout_only) {
         let Some(k) = edge.source else { continue };
         let e = &fc.edges[k];
@@ -398,7 +462,9 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
             continue;
         };
         let (tail, head) = (&layout.nodes[si], &layout.nodes[ti]);
-        let points = dock(raw, tail, head, e.end);
+        let outline = |id: &str| vertex_of.get(id).and_then(|&i| outlines[i].as_ref());
+        let ends = [(tail, outline(&edge.start)), (head, outline(&edge.end))];
+        let points = dock(raw, ends, e.end);
         let curve = e
             .curve
             .clone()
@@ -424,19 +490,35 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
                         js(p.y)
                     );
                 }
-                let len = polyline_length(&line);
+                let len = f64::from(chromium_length(&d));
                 (line, d, len)
             }
             _ => {
                 let shown = offset_markers(&points, e.start, e.end);
                 let d = rounded_path(&shown, CORNER_RADIUS);
-                let len = path_length(&shown, CORNER_RADIUS);
+                let len = f64::from(chromium_length(&d));
                 (shown, d, len)
             }
         };
-        for p in &shown {
-            bbox.point(p.x, p.y);
-        }
+        // The hand-drawn look: `rc.path(linePath, { roughness: 0.3 })`.
+        let d = match hd_seed {
+            Some(seed) => {
+                let mut o = crate::rough::Options::default();
+                o.roughness = 0.3;
+                o.seed = seed;
+                let shape = crate::rough::path(&d, &o);
+                if let Some((bx, by, bw, bh)) = shape.bbox() {
+                    bbox.rect(bx, by, bw, bh);
+                }
+                shape.sets.first().map(|s| s.to_path()).unwrap_or_default()
+            }
+            None => {
+                for p in &shown {
+                    bbox.point(p.x, p.y);
+                }
+                d
+            }
+        };
         let (thickness, pattern) = match e.stroke {
             Stroke::Normal => ("normal", "solid"),
             Stroke::Thick => ("thick", "solid"),
@@ -457,7 +539,7 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         };
         let (os, oe) = (marker_gap(e.start), marker_gap(e.end));
         let mut style = String::new();
-        if !animated {
+        if !animated && hd_seed.is_none() {
             let dash = if e.stroke == Stroke::Dotted {
                 let pairs = ((len - os - oe) / 4.0).floor().max(0.0) as usize;
                 format!("0 {} {} {}", js(os), vec!["2 2"; pairs].join(" "), js(oe))
@@ -469,31 +551,60 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         let mut list = String::new();
         super::write_link_styles(&mut list, fc, e);
         let decls: Vec<&str> = list.split(';').filter(|s| !s.is_empty()).collect();
-        for d in &decls {
-            let _ = write!(style, "{d};");
+        if hd_seed.is_none() {
+            for d in &decls {
+                let _ = write!(style, "{d};");
+            }
+            style.push(';');
         }
-        style.push(';');
         for d in &decls {
             let _ = write!(style, ";{d}");
         }
-        let _ = write!(
-            paths,
-            r#"<path d="{d}" id="{id}-{}" class="edge-thickness-{thickness} edge-pattern-{pattern} edge-thickness-normal edge-pattern-solid flowchart-link{animation_class}" style="{}" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="neo""#,
+        let head = format!(
+            r#"{} id="{id}-{}" class="edge-thickness-{thickness} edge-pattern-{pattern}{} edge-thickness-normal edge-pattern-solid flowchart-link{animation_class}""#,
+            if hd_seed.is_some() {
+                r##" stroke="#000" stroke-width="1" fill="none""##
+            } else {
+                ""
+            },
             esc(&e.id),
-            esc(&style),
+            if hd_seed.is_some() { " transition" } else { "" },
+        );
+        let mut tail = format!(
+            r#" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="{look}""#,
             esc(&e.id),
             base64(points_json(&points).as_bytes())
         );
+        geoms.push(EdgeGeom {
+            id: e.id.clone(),
+            points: raw.iter().map(|p| P::new(p.x, p.y)).collect(),
+            curve: edge.curve.clone(),
+            corner_radius: None,
+            arrow_type_start: Some(arrow_type(e.start).into()),
+            arrow_type_end: Some(arrow_type(e.end).into()),
+        });
         // A colored link gets copies of its markers in that color.
         let color = style
             .split(';')
             .find_map(|d| d.strip_prefix("stroke:"))
             .map(str::to_string);
+        rendered.push(RenderedEdgePath {
+            id: e.id.clone(),
+            data_points: Some(points.iter().map(|p| P::new(p.x, p.y)).collect()),
+            d,
+            style,
+        });
         for (attr, m) in [
             ("marker-start", marker_name(e.start, false)),
             ("marker-end", marker_name(e.end, true)),
         ] {
             let Some(m) = m else { continue };
+            // Only the neo look draws the margin markers.
+            let m = if hd_seed.is_some() {
+                m.trim_end_matches("-margin")
+            } else {
+                m
+            };
             let base = format!("{id}_swimlane-{m}");
             let marker_id = match &color {
                 Some(c) => {
@@ -509,9 +620,39 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
                 }
                 None => base,
             };
-            let _ = write!(paths, r#" {attr}="url(#{marker_id})""#);
+            let _ = write!(tail, r#" {attr}="url(#{marker_id})""#);
         }
-        paths.push_str("></path>");
+        tail.push_str("></path>");
+        parts.push((head, tail));
+    }
+    // `applySwimlaneLineJumps`: hops where links cross.
+    let line_hops = fc.config.lookup("swimlane", "lineHops");
+    if !matches!(line_hops, Some(crate::config::Value::Bool(false))) {
+        let config = LineJumpConfig {
+            enabled: true,
+            jump_radius: 6.0,
+            jump_style: if line_hops.and_then(|v| v.as_str()) == Some("gap") {
+                JumpStyle::Gap
+            } else {
+                JumpStyle::Arc
+            },
+        };
+        for rw in apply_line_jumps_to_svg(&rendered, &geoms, &config) {
+            let path = &mut rendered[rw.path];
+            if let Some((s, e)) = rw.dasharray {
+                let len = f64::from(chromium_length(&rw.d));
+                path.style = rewrite_dasharray_style(&path.style, len, s, e);
+            }
+            path.d = rw.d;
+        }
+    }
+    for (r, (head, tail)) in rendered.iter().zip(&parts) {
+        let _ = write!(
+            paths,
+            r#"<path d="{}"{head} style="{}"{tail}"#,
+            r.d,
+            esc(&r.style)
+        );
     }
 
     // Nodes, then edge-label nodes, in node order.
@@ -597,15 +738,7 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         };
         body.push_str(&def);
     }
-    let mut css = String::new();
-    let sheet = stylesheet();
-    let mut parts = sheet.split("#ID");
-    css.push_str(parts.next().unwrap_or_default());
-    for part in parts {
-        css.push('#');
-        css.push_str(&id);
-        css.push_str(part);
-    }
+    let mut css = stylesheet(fc, theme, &id);
     if html_labels {
         css.push_str(&neo::class_css(fc, &id));
     } else {
@@ -619,64 +752,33 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         fc.acc_descr.as_deref(),
         css,
     );
+    // `insertLookDefs`: the shadow is tinted against the background.
+    let flood = if theme.name.contains("dark") {
+        "#FFFFFF"
+    } else {
+        "#000000"
+    };
     let defs = format!(
-        r##"<defs><filter id="{id}-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><defs><filter id="{id}-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs>"##
+        r##"<defs><filter id="{id}-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="{flood}"></feDropShadow></filter></defs><defs><filter id="{id}-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="{flood}"></feDropShadow></filter></defs>"##
     );
     // The placeholder `<g>` from `root` holds the drawing; the filters follow it.
     svg.replacen("<g></g>", &format!("<g>{body}</g>{defs}"), 1)
 }
 
-/// The redux-color flowchart stylesheet swimlanes are drawn with.
-const CSS: &str = include_str!("swimlane.css");
-
-/// The flowchart stylesheet with the swimlane rules Mermaid adds.
-fn stylesheet() -> String {
-    const ANCHOR: &str = "#ID .node .neo-node{stroke:#28253D;}";
-    CSS.replacen(
-        ANCHOR,
-        &format!(
-            "#ID .swimlane.cluster:not([data-color-id]) rect{{stroke:#BDBCCC!important;}}#ID [data-look=\"neo\"].cluster rect{{filter:none;}}{ANCHOR}"
-        ),
-        1,
-    )
-}
-
-/// A one-line SVG `<text>` label (`createText` without HTML labels), with
-/// its `getBBox()` width and height.
-fn svg_text(text: &str) -> (String, f64, f64) {
-    let lines: Vec<&str> = crate::text::split_breaks(text);
-    let mut out = String::from(
-        r#"<g><rect class="background" style="stroke: none"></rect><text y="-10.1" style="">"#,
+/// Swimlanes' `getStyles`: the flowchart styles, then the lane rules.
+fn stylesheet(fc: &Flowchart, theme: &Theme, id: &str) -> String {
+    let svg_id = crate::css::id_selector(id);
+    let o = crate::styles::StyleOptions {
+        theme,
+        look: fc.config.look.as_deref().unwrap_or("neo"),
+        svg_id: &svg_id,
+    };
+    let diagram = format!(
+        "{}\n  .swimlane.cluster:not([data-color-id]) rect {{\n    stroke: {} !important;\n  }}\n  [data-look=\"neo\"].cluster rect {{\n    filter: none;\n  }}\n",
+        super::styles::diagram_styles(&o),
+        theme.s("clusterBorder")
     );
-    let mut width: f64 = 0.0;
-    let mut height: f64 = 0.0;
-    for (i, line) in lines.iter().enumerate() {
-        let _ = write!(
-            out,
-            r#"<tspan class="text-outer-tspan row" x="0" y="{}em" dy="1.1em">"#,
-            js(i as f64 * 1.1 - 0.1)
-        );
-        for (k, word) in line.split(' ').filter(|w| !w.is_empty()).enumerate() {
-            let _ = write!(
-                out,
-                r#"<tspan font-style="normal" class="text-inner-tspan" font-weight="normal">{}{}</tspan>"#,
-                if k == 0 { "" } else { " " },
-                esc(word)
-            );
-        }
-        out.push_str("</tspan>");
-        if !line.trim().is_empty() {
-            let words: Vec<crate::text::svg_label::Word> = line
-                .split(' ')
-                .filter(|w| !w.is_empty())
-                .map(|w| (w.to_string(), crate::text::FontStyle::Regular))
-                .collect();
-            width = width.max(crate::text::svg_label::bbox(&[words], 14.0, false, false).w);
-            height = SVG_LINE_HEIGHT + i as f64 * 15.4;
-        }
-    }
-    out.push_str("</text></g>");
-    (out, width, height)
+    crate::styles::stylesheet(&o, &diagram, &crate::styles::user_styles(&fc.config))
 }
 
 /// `classDef` rules without HTML labels: on the shapes, and the text color
@@ -857,8 +959,19 @@ fn intersect_polygon(n: &LNode, poly: &[Pt], p: Pt) -> Pt {
 
 /// The node's `intersect`: polygons for diamonds and hexagons, the box for
 /// the other shapes.
-fn intersect(n: &LNode, p: Pt) -> Pt {
+fn intersect((n, outline): (&LNode, Option<&Outline>), p: Pt) -> Pt {
     let (w, h) = (n.width.unwrap_or(0.0), n.height.unwrap_or(0.0));
+    if let Some(o) = outline {
+        let node = crate::elk::mermaid::intersect::Bounds {
+            x: n.x.unwrap_or(0.0),
+            y: n.y.unwrap_or(0.0),
+            width: w,
+            height: h,
+        };
+        if let Some(q) = o.intersect(node, P::new(p.x, p.y)) {
+            return pt(q.x, q.y);
+        }
+    }
     match n.shape.as_str() {
         "diamond" => {
             let s = w;
@@ -952,7 +1065,8 @@ fn marker_offset(a: Arrow) -> f64 {
 }
 
 /// `insertEdge`'s swimlane branch: the route docked on both nodes.
-fn dock(points: &[Pt], tail: &LNode, head: &LNode, end: Arrow) -> Vec<Pt> {
+fn dock(points: &[Pt], ends: [(&LNode, Option<&Outline>); 2], end: Arrow) -> Vec<Pt> {
+    let [tail, head] = ends;
     if points.len() == 2 {
         let (first, last) = (points[0], points[1]);
         return if shares_column(first, last) || shares_row(first, last) {
@@ -1060,19 +1174,6 @@ fn fix_corners(points: &[Pt]) -> Vec<Pt> {
     out
 }
 
-/// Length of a polyline, measured in `float` as Chromium does.
-fn polyline_length(points: &[Pt]) -> f64 {
-    let mut total: f32 = 0.0;
-    for w in points.windows(2) {
-        let (dx, dy) = (
-            (w[1].x as f32) - (w[0].x as f32),
-            (w[1].y as f32) - (w[0].y as f32),
-        );
-        total += (dx * dx + dy * dy).sqrt();
-    }
-    f64::from(total)
-}
-
 /// `applyMarkerOffsetsToPoints`.
 fn offset_markers(points: &[Pt], start: Arrow, end: Arrow) -> Vec<Pt> {
     let mut out = points.to_vec();
@@ -1157,63 +1258,6 @@ fn rounded_path(points: &[Pt], radius: f64) -> String {
     d
 }
 
-/// `getTotalLength()` of [`rounded_path`], measured as Chromium does: in
-/// `float`, segment by segment.
-fn path_length(points: &[Pt], radius: f64) -> f64 {
-    let f = |p: Pt| (p.x as f32, p.y as f32);
-    let Some(&first) = points.first() else {
-        return 0.0;
-    };
-    let mut at = f(first);
-    let mut total: f32 = 0.0;
-    for piece in rounded_pieces(points, radius) {
-        match piece {
-            Piece::Line(p) => {
-                let to = f(p);
-                let (dx, dy) = (to.0 - at.0, to.1 - at.1);
-                total += (dx * dx + dy * dy).sqrt();
-                at = to;
-            }
-            Piece::Quad(c, p) => {
-                let (c, to) = (f(c), f(p));
-                total = quad_segs([at, c, to], total);
-                at = to;
-            }
-        }
-    }
-    f64::from(total)
-}
-
-/// Length of a quadratic as Blink's path traversal measures it: the
-/// control polygon, split in halves until within a millionth of its chord.
-fn quad_segs(p: [(f32, f32); 3], distance: f32) -> f32 {
-    let dist = |a: (f32, f32), b: (f32, f32)| {
-        let (dx, dy) = (a.0 - b.0, a.1 - b.1);
-        (dx * dx + dy * dy).sqrt()
-    };
-    let mid = |a: (f32, f32), b: (f32, f32)| ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
-    let mut stack: Vec<[(f32, f32); 3]> = Vec::new();
-    let mut total: f32 = 0.0;
-    let mut cur = p;
-    loop {
-        let [s, c, e] = cur;
-        let length = dist(s, c) + dist(c, e);
-        if length - dist(s, e) > 1e-6 && stack.len() < 20 {
-            let (lc, rc) = (mid(s, c), mid(c, e));
-            let m = mid(lc, rc);
-            cur = [s, lc, m];
-            stack.push([m, rc, e]);
-            continue;
-        }
-        total += length;
-        match stack.pop() {
-            Some(next) => cur = next,
-            None => break,
-        }
-    }
-    distance + total
-}
-
 /// `data-points`: the docked route as JSON.
 fn points_json(points: &[Pt]) -> String {
     let mut out = String::from("[");
@@ -1233,34 +1277,135 @@ fn points_json(points: &[Pt]) -> String {
 /// The drawing's `getBBox()`, accumulated in `float` as Chromium does.
 #[derive(Default)]
 struct BBox {
-    b: Option<(f32, f32, f32, f32)>,
+    b: Option<crate::rough::RectF>,
 }
 
 impl BBox {
-    fn add(&mut self, x0: f32, y0: f32, x1: f32, y1: f32) {
+    /// `getBBox` of the drawing: its parts' boxes united one by one
+    /// (`UnionEvenIfEmpty`).
+    fn add(&mut self, r: crate::rough::RectF) {
         self.b = Some(match self.b {
-            None => (x0, y0, x1, y1),
-            Some((a, b, c, d)) => (a.min(x0), b.min(y0), c.max(x1), d.max(y1)),
+            None => r,
+            Some(b) => b.union(r),
         });
     }
 
     fn rect(&mut self, x: f64, y: f64, w: f64, h: f64) {
-        let (x, y, w, h) = (x as f32, y as f32, w as f32, h as f32);
-        self.add(x, y, x + w, y + h);
+        self.add(crate::rough::RectF::from_f64((x, y, w, h)));
     }
 
     fn point(&mut self, x: f64, y: f64) {
-        let (x, y) = (x as f32, y as f32);
-        self.add(x, y, x, y);
+        self.add(crate::rough::RectF::from_f64((x, y, 0.0, 0.0)));
     }
 
     fn view_box(&self) -> (f64, f64, f64, f64) {
-        let (x0, y0, x1, y1) = self.b.unwrap_or_default();
+        let (x, y, w, h) = self.b.map_or((0.0, 0.0, 0.0, 0.0), |b| b.to_f64());
         (
-            f64::from(x0) - VIEW_PADDING,
-            f64::from(y0) - VIEW_PADDING,
-            f64::from(x1 - x0) + 2.0 * VIEW_PADDING,
-            f64::from(y1 - y0) + 2.0 * VIEW_PADDING,
+            x - VIEW_PADDING,
+            y - VIEW_PADDING,
+            w + 2.0 * VIEW_PADDING,
+            h + 2.0 * VIEW_PADDING,
         )
     }
+}
+
+/// The arrow types of Mermaid's edge data.
+fn arrow_type(a: Arrow) -> &'static str {
+    match a {
+        Arrow::None => "none",
+        Arrow::Point => "arrow_point",
+        Arrow::Circle => "arrow_circle",
+        Arrow::Cross => "arrow_cross",
+    }
+}
+
+/// A hand-drawn lane band (`swimlane.js`): `rc.rectangle` with the lane's
+/// paint, its first path (the hachures) styled with the background
+/// declarations and its second with the border ones on the title band.
+fn rough_lane_rect(
+    [x, y, w, h]: [f64; 4],
+    fill: &str,
+    stroke: &str,
+    props: &[(String, String)],
+    seed: i32,
+    fill_weight: f64,
+    styled: bool,
+) -> (String, Option<(f64, f64, f64, f64)>) {
+    let get = |k: &str| {
+        props
+            .iter()
+            .rev()
+            .find(|(key, v)| key == k && !v.is_empty())
+            .map(|(_, v)| v.as_str())
+    };
+    let stroke_width =
+        get("stroke-width").map_or_else(|| "1.3".to_string(), |w| w.replacen("px", "", 1));
+    let dash = match get("stroke-dasharray") {
+        None => "0 0".to_string(),
+        Some(s) => {
+            let nums: Vec<f64> = s
+                .split_whitespace()
+                .map(|v| v.parse::<f64>().unwrap_or(f64::NAN))
+                .collect();
+            let f = |v: f64| if v.is_nan() { 0.0 } else { v };
+            let (a, b) = if nums.len() == 1 {
+                (f(nums[0]), f(nums[0]))
+            } else {
+                (f(nums[0]), f(nums.get(1).copied().unwrap_or(0.0)))
+            };
+            format!("{} {}", js(a), js(b))
+        }
+    };
+    let mut o =
+        crate::rough::Options::mermaid_node(stroke_width.trim().parse().unwrap_or(1.3), seed);
+    o.fill_weight = fill_weight;
+    o.stroke = stroke != "none";
+    let d = crate::rough::rectangle(x, y, w, h, &o);
+    // `styles2String`: the border and background declarations.
+    let (mut border, mut background) = (Vec::new(), Vec::new());
+    let mut seen: Vec<&str> = Vec::new();
+    for (k, _) in props.iter().rev() {
+        if seen.contains(&k.as_str()) {
+            continue;
+        }
+        seen.push(k);
+    }
+    for k in seen.iter().rev() {
+        let v = get(k).unwrap_or("");
+        let decl = format!("{k}:{v} !important");
+        if k.contains("stroke") {
+            border.push(decl.clone());
+        }
+        if *k == "fill" {
+            background.push(decl);
+        }
+    }
+    let background = background.join(";").replacen("fill", "stroke", 1);
+    let border = border.join(";");
+    let mut out = String::new();
+    for (i, set) in d.sets.iter().enumerate() {
+        let path = set.to_path();
+        let (color, width, dashes) = match set.kind {
+            crate::rough::SetKind::FillSketch => (fill, js(fill_weight), "0 0"),
+            _ => (stroke, stroke_width.clone(), dash.as_str()),
+        };
+        let style = if !styled {
+            String::new()
+        } else {
+            format!(
+                r#" style="{}""#,
+                esc(if i == 0 { &background } else { &border })
+            )
+        };
+        let _ = write!(
+            out,
+            r#"<path d="{path}" stroke="{}" stroke-width="{width}" fill="none" stroke-dasharray="{dashes}"{style}></path>"#,
+            esc(color),
+        );
+    }
+    let b = d.bbox().map(|(x, y, w, h)| {
+        let r = crate::rough::RectF::from_f64((x, y, w, h));
+        (f64::from(r.x), f64::from(r.y), w, h)
+    });
+    (out, b)
 }
