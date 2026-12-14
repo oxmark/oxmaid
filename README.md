@@ -96,9 +96,9 @@ rewrites it).
 | architecture | 20 | 10 | 0 | 0 | 10 |
 | block | 58 | 41 | 6 | 0 | 11 |
 | c4 | 32 | 32 | 0 | 0 | 0 |
-| class | 229 | 0 | 200 | 29 | 0 |
+| class | 229 | 0 | 229 | 0 | 0 |
 | cynefin | 12 | 12 | 0 | 0 | 0 |
-| er | 208 | 81 | 78 | 49 | 0 |
+| er | 208 | 81 | 118 | 9 | 0 |
 | event modeling | 6 | 6 | 0 | 0 | 0 |
 | flowchart | 745 | 500 | 237 | 8 | 0 |
 | gantt | 52 | 2 | 0 | 0 | 50 |
@@ -114,7 +114,7 @@ rewrites it).
 | quadrant chart | 14 | 14 | 0 | 0 | 0 |
 | radar | 6 | 6 | 0 | 0 | 0 |
 | railroad | 9 | 9 | 0 | 0 | 0 |
-| requirement | 171 | 0 | 153 | 18 | 0 |
+| requirement | 171 | 0 | 171 | 0 | 0 |
 | sankey | 18 | 18 | 0 | 0 | 0 |
 | sequence | 193 | 190 | 0 | 3 | 0 |
 | state | 147 | 90 | 24 | 4 | 29 |
@@ -126,7 +126,7 @@ rewrites it).
 | venn | 21 | 14 | 0 | 7 | 0 |
 | wardley | 10 | 10 | 0 | 0 | 0 |
 | xychart | 48 | 47 | 0 | 1 | 0 |
-| **total** | **2467** | **1427** | **748** | **130** | **162** |
+| **total** | **2467** | **1427** | **835** | **43** | **162** |
 <!-- conformance:end -->
 
 The flowchart, sequence and class parsers are also checked against Mermaid's

@@ -51,7 +51,23 @@ impl Label {
             return Self::default();
         }
         let mut lines = vec![(String::new(), Vec::new())];
-        for seg in parse_markdown(&text) {
+        let mut segs = parse_markdown(&text);
+        // `***a***` is emphasis around strong text, as CommonMark matches
+        // the closing run's inner delimiters first.
+        let t = text.trim();
+        if segs.len() >= 4 && (t.starts_with("***") || t.starts_with("___")) {
+            let n = segs.len();
+            let is = |s: &Seg, tag: &str| matches!(s, Seg::Tag(t) if t == tag);
+            if is(&segs[0], "<strong>")
+                && is(&segs[1], "<em>")
+                && is(&segs[n - 2], "</em>")
+                && is(&segs[n - 1], "</strong>")
+            {
+                segs.swap(0, 1);
+                segs.swap(n - 2, n - 1);
+            }
+        }
+        for seg in segs {
             let line = lines.last_mut().expect("at least one line");
             match seg {
                 Seg::Break => lines.push((String::new(), Vec::new())),
@@ -198,25 +214,67 @@ fn break_tags(text: &str) -> String {
     out
 }
 
-fn generic(text: &str) -> String {
-    if text.matches('~').count() < 2 {
-        return text.to_owned();
+/// Mermaid's `parseGenericTypes`: `List~int~` gives `List<int>`.
+fn generic(input: &str) -> String {
+    // `split(/(,)/)` keeps the commas as their own items.
+    let mut sets: Vec<&str> = Vec::new();
+    for (i, part) in input.split(',').enumerate() {
+        if i > 0 {
+            sets.push(",");
+        }
+        sets.push(part);
     }
-    let mut open = false;
-    text.chars()
-        .map(|ch| {
-            if ch == '~' {
-                open = !open;
-                if open {
-                    '<'
-                } else {
-                    '>'
-                }
-            } else {
-                ch
+    let mut out = String::with_capacity(input.len());
+    let mut last_len = 0;
+    let mut i = 0;
+    while i < sets.len() {
+        let mut this = std::borrow::Cow::Borrowed(sets[i]);
+        if this == "," && i > 0 && i + 1 < sets.len() {
+            let (prev, next) = (sets[i - 1], sets[i + 1]);
+            if prev.matches('~').count() == 1 && next.matches('~').count() == 1 {
+                this = format!("{prev},{next}").into();
+                i += 1;
+                out.truncate(out.len() - last_len);
             }
-        })
-        .collect()
+        }
+        let start = out.len();
+        process_generic_set(&this, &mut out);
+        last_len = out.len() - start;
+        i += 1;
+    }
+    out
+}
+
+/// `processSet`: pairs the outermost tildes into brackets, inwards.
+fn process_generic_set(input: &str, out: &mut String) {
+    let tildes = input.matches('~').count();
+    if tildes <= 1 {
+        out.push_str(input);
+        return;
+    }
+    let mut s = input;
+    if tildes % 2 != 0 && s.starts_with('~') {
+        s = &s[1..];
+        out.push('~');
+    }
+    let mut chars: Vec<char> = s.chars().collect();
+    let (mut lo, mut hi) = (0, chars.len());
+    loop {
+        let first = chars[lo..hi].iter().position(|&c| c == '~').map(|p| p + lo);
+        let last = chars[lo..hi]
+            .iter()
+            .rposition(|&c| c == '~')
+            .map(|p| p + lo);
+        match (first, last) {
+            (Some(f), Some(l)) if f != l => {
+                chars[f] = '<';
+                chars[l] = '>';
+                (lo, hi) = (f + 1, l);
+            }
+            _ => break,
+        }
+    }
+    out.extend(chars);
 }
 
 struct EntityBox {
@@ -238,6 +296,7 @@ struct EntityBox {
 }
 
 impl EntityBox {
+    #[allow(clippy::too_many_arguments)]
     fn new(
         chart: &Er,
         i: usize,
@@ -246,9 +305,11 @@ impl EntityBox {
         text_pad: f64,
         (min_width, min_height): (f64, f64),
         node_html: bool,
+        own_styles: Option<&[String]>,
     ) -> Self {
         let entity = &chart.entities[i];
-        let styles = ordered_styles(&entity.classes, &entity.styles, &chart.class_defs);
+        let own = own_styles.unwrap_or(&entity.styles);
+        let styles = ordered_styles(&entity.classes, own, &chart.class_defs);
         let size = styles
             .iter()
             .find(|(k, _)| k == "font-size")
@@ -302,8 +363,19 @@ impl EntityBox {
             let row = if node_html {
                 let mut data_type = Label::new(&raw[0], size);
                 if raw[0] != attr.data_type {
-                    data_type.html = esc_text(&raw[0]);
+                    // The div's `textContent`: the rendered text, without
+                    // its markup.
+                    let text: String = data_type
+                        .runs
+                        .iter()
+                        .flatten()
+                        .map(|(t, _)| t.as_str())
+                        .collect();
+                    data_type.html = esc_text(&text);
                     data_type.bare = true;
+                    // `addText` measures the div after that: one plain run.
+                    data_type.width = layout_units(arial_width(&text, size, FontStyle::Regular));
+                    data_type.height = size * 1.5;
                 }
                 if data_type.bare {
                     raw[0] = raw[0].replace('<', "&lt;").replace('>', "&gt;");
@@ -409,6 +481,11 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
     let er = |key| config.lookup("er", key);
     let setting = |key, default| positive(er(key), default);
     let neo = config.look.as_deref().unwrap_or("neo") == "neo";
+    let look = config.look.as_deref().unwrap_or("neo");
+    let seed = config.hand_drawn_seed();
+    // The hand-drawn look, with a seed: rough.js shapes as Mermaid draws them.
+    let hand_drawn = look == "handDrawn" && seed != 0;
+    let hd = hand_drawn.then(|| rough::Options::mermaid_node(1.3, seed));
     let padding = setting("diagramPadding", 20.0);
     let cell_padding = setting("entityPadding", 15.0)
         * if er("htmlLabels").and_then(Value::as_bool) == Some(true) {
@@ -442,33 +519,46 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
         .iter()
         .map(|g| Label::new(&g.title, font_size))
         .collect();
-    let boxes: Vec<_> = chart
-        .entities
-        .iter()
-        .enumerate()
-        .filter(|(_, e)| !group_ids.contains_key(e.name.as_str()))
-        .map(|(i, e)| {
-            EntityBox::new(
-                chart,
-                i,
-                font_size,
-                padding
-                    * if e.attributes.is_empty()
-                        || er("htmlLabels").and_then(Value::as_bool) == Some(true)
-                    {
-                        1.0
-                    } else {
-                        1.25
-                    },
-                cell_padding,
-                (
-                    setting("minEntityWidth", 100.0),
-                    setting("minEntityHeight", 75.0),
-                ),
-                node_html,
-            )
-        })
-        .collect();
+    // The background copies of hand-drawn entities replace their own
+    // styles (`cssStyles`), not their classes'.
+    let background = vars.s("background");
+    let bg_own = ["stroke: none".to_string(), format!("fill: {background}")];
+    let make_boxes = |own: Option<&[String]>| -> Vec<EntityBox> {
+        chart
+            .entities
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| !group_ids.contains_key(e.name.as_str()))
+            .map(|(i, e)| {
+                EntityBox::new(
+                    chart,
+                    i,
+                    font_size,
+                    padding
+                        * if e.attributes.is_empty()
+                            || er("htmlLabels").and_then(Value::as_bool) == Some(true)
+                        {
+                            1.0
+                        } else {
+                            1.25
+                        },
+                    cell_padding,
+                    (
+                        setting("minEntityWidth", 100.0),
+                        setting("minEntityHeight", 75.0),
+                    ),
+                    node_html,
+                    own,
+                )
+            })
+            .collect()
+    };
+    let boxes = make_boxes(None);
+    let bg_boxes = if hand_drawn {
+        make_boxes(Some(&bg_own))
+    } else {
+        Vec::new()
+    };
     let edges: Vec<_> = chart
         .relationships
         .iter()
@@ -490,15 +580,191 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
         .and_then(|r| r.path("flowchart.wrappingWidth"))
         .and_then(Value::as_f64)
         .unwrap_or(120.0);
+    let id = options.id_prefix.as_str();
+    let color_slots = color_slots(&vars);
+    // The entities. Under the hand-drawn look, Mermaid draws a plain copy of
+    // each one first (its `-background`), in entity order, then the rough
+    // ones as their async drawing completes: fewer attributes first.
+    let mut node_order: Vec<(usize, BoxMode)> = Vec::with_capacity(boxes.len() * 2);
+    if hand_drawn {
+        node_order.extend((0..boxes.len()).map(|i| (i, BoxMode::Background)));
+        let mut sorted: Vec<usize> = (0..boxes.len()).collect();
+        sorted.sort_by_key(|&i| boxes[i].rows.len());
+        node_order.extend(sorted.into_iter().map(|i| (i, BoxMode::HandDrawn)));
+    } else {
+        node_order.extend((0..boxes.len()).map(|i| (i, BoxMode::Classic)));
+    }
+    // Each node group's content, drawn before the layout, which measures
+    // it, with the box of its rough outlines.
+    let mut drawn: Vec<(usize, BoxMode, String, Option<rough::RectF>)> =
+        Vec::with_capacity(node_order.len());
+    for &(i, mode) in &node_order {
+        let entity = if mode == BoxMode::Background {
+            &bg_boxes[i]
+        } else {
+            &boxes[i]
+        };
+        let raw = &chart.entities[entity.source_index];
+        let rect = Rect::around(Point { x: 0.0, y: 0.0 }, entity.width, entity.height);
+        let own = if mode == BoxMode::Background {
+            &bg_own[..]
+        } else {
+            &raw.styles
+        };
+        let styles = ordered_styles(&raw.classes, own, &chart.class_defs);
+        let (label_style, node_style) = split_styles(&styles);
+        let (group_style, node_style) = match mode {
+            BoxMode::Background => (bg_own.concat(), node_style),
+            // `erBox` joins the styles with nothing, `drawRect` with commas.
+            BoxMode::HandDrawn if entity.rows.is_empty() => (raw.styles.join(","), String::new()),
+            BoxMode::HandDrawn => (raw.styles.concat(), String::new()),
+            BoxMode::Classic => (node_style.clone(), node_style),
+        };
+        // `userNodeOverrides`: the rough fill and stroke.
+        let style_of = |key: &str| {
+            styles
+                .iter()
+                .find(|(k, v)| k == key && !v.is_empty())
+                .map(|(_, v)| v.clone())
+        };
+        let fill = style_of("fill").unwrap_or_else(|| vars.s("mainBkg"));
+        let stroke = style_of("stroke").unwrap_or_else(|| vars.s("nodeBorder"));
+        let mut inner = String::new();
+        let out = &mut inner;
+        let mut local: Option<rough::RectF> = None;
+        if let (true, Some((lines, b))) = (entity.rows.is_empty(), &entity.name.svg) {
+            // `drawRect` with SVG text, which `erBox` then centers.
+            write_rect_container(
+                out,
+                mode,
+                &rect,
+                &node_style,
+                &group_style,
+                hd.as_ref(),
+                (&fill, &stroke),
+                &mut local,
+            );
+            let _ = write!(
+                out,
+                r#"<g class="label" style="{}" transform="translate(0, {})"><rect></rect>{}</g></g>"#,
+                esc(&label_style),
+                js_num(-b.h / 2.0),
+                svg_label::group(
+                    lines,
+                    false,
+                    r#" style="stroke: none""#,
+                    &crate::flowchart::neo::node_text_style(&label_style),
+                    &format!(r#" transform="translate({}, 0)""#, js_num(-b.w / 2.0))
+                )
+            );
+            drawn.push((i, mode, inner, local));
+            continue;
+        }
+        if entity.rows.is_empty() {
+            write_rect_container(
+                out,
+                mode,
+                &rect,
+                &node_style,
+                &group_style,
+                hd.as_ref(),
+                (&fill, &stroke),
+                &mut local,
+            );
+            unite_label(
+                &mut local,
+                -entity.name.width / 2.0,
+                -entity.name.height / 2.0,
+                entity.name.width,
+                entity.name.height,
+            );
+            let _ = write!(
+                out,
+                r#"<g class="label" style="{}" transform="translate({}, {})"><rect></rect><foreignObject width="{}" height="{}">"#,
+                esc(&label_style),
+                js_num(-entity.name.width / 2.0),
+                js_num(-entity.name.height / 2.0),
+                js_num(entity.name.width),
+                js_num(entity.name.height)
+            );
+            let max_width = if entity.min_width_applied {
+                entity.width
+            } else {
+                120.0
+            };
+            write_label_div(
+                out,
+                &styles,
+                &label_style,
+                &format!(
+                    "{} line-height: 1.5; max-width: {}px; text-align: center;",
+                    if entity.name.wrapped {
+                        "display: table; white-space: break-spaces;"
+                    } else {
+                        "display: table-cell; white-space: nowrap;"
+                    },
+                    js_num(max_width)
+                ),
+                if entity.name.wrapped {
+                    format!(" width: {}px;", js_num(max_width))
+                } else {
+                    String::new()
+                },
+                "nodeLabel markdown-node-label",
+                &entity.name.html(),
+            );
+            out.push_str("</foreignObject></g></g>");
+            drawn.push((i, mode, inner, local));
+            continue;
+        }
+        let rough = match mode {
+            BoxMode::HandDrawn => hd.clone(),
+            _ => (seed != 0).then(|| rough::Options::mermaid_classic(1.3, seed)),
+        };
+        write_entity_box(
+            out,
+            entity,
+            &vars,
+            &group_style,
+            &node_style,
+            &label_style,
+            rough.as_ref(),
+            (mode == BoxMode::Background).then_some(background.as_str()),
+            (mode == BoxMode::HandDrawn).then_some((fill.as_str(), stroke.as_str())),
+            &mut local,
+        );
+        out.push_str("</g>");
+        drawn.push((i, mode, inner, local));
+    }
+
+    let mut measured: Vec<Option<rough::RectF>> = vec![None; boxes.len()];
+    for (i, mode, _, local) in &drawn {
+        if *mode == BoxMode::HandDrawn {
+            measured[*i] = *local;
+        }
+    }
     let mut data = super::layout::layout_data(
         chart,
         &boxes
             .iter()
-            .map(|b| super::layout::EntitySize {
-                index: b.source_index,
-                // `getBBox()` measures in single precision.
-                width: f64::from((b.width + b.overhang) as f32),
-                height: f64::from(b.height as f32),
+            .enumerate()
+            .map(|(k, b)| {
+                // Under the hand-drawn look, `insertMeasuredNode` measures
+                // the rough outlines, which stray outside the box, and the
+                // SVG text of a missing column past its right edge.
+                if let Some(r) = measured[k] {
+                    return super::layout::EntitySize {
+                        index: b.source_index,
+                        width: f64::from(r.w),
+                        height: f64::from(r.h),
+                    };
+                }
+                super::layout::EntitySize {
+                    index: b.source_index,
+                    // `getBBox()` measures in single precision.
+                    width: f64::from((b.width + b.overhang) as f32),
+                    height: f64::from(b.height as f32),
+                }
             })
             .collect::<Vec<_>>(),
         // The titles are measured wrapped at `flowchart.wrappingWidth`
@@ -713,6 +979,28 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
         }
     }
 
+    // The hand-drawn look: `rc.path(linePath, { roughness: 0.3, seed })`.
+    let mut edge_bounds: Vec<Option<rough::RectF>> = Vec::new();
+    if hand_drawn {
+        let mut o = rough::Options::default();
+        o.roughness = 0.3;
+        o.seed = seed;
+        edge_bounds = paths
+            .iter_mut()
+            .map(|p| {
+                let (d, style) = p.as_mut()?;
+                let shape = rough::path(d, &o);
+                *d = shape.sets.first().map(|s| s.to_path()).unwrap_or_default();
+                *style = if grid || routed.is_some() {
+                    ";undefined".to_string()
+                } else {
+                    ";fill:none".to_string()
+                };
+                shape.bbox().map(rough::RectF::from_f64)
+            })
+            .collect();
+    }
+
     // The subgraph frames as `insertCluster` draws them: at least as wide as
     // the title and its padding.
     // Their titles are laid out at the laid out width.
@@ -750,10 +1038,98 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
         })
         .collect();
 
+    // The union of the rough outlines, in diagram coordinates.
+    let mut rough_bounds: Option<rough::RectF> = None;
+    let mut nodes_out = String::with_capacity(8 * 1024);
+    for (i, mode, inner, local) in &drawn {
+        let (i, mode) = (*i, *mode);
+        let out = &mut nodes_out;
+        let entity = &boxes[i];
+        let raw = &chart.entities[entity.source_index];
+        let center = Rect::around(entity_center(entity), entity.width, entity.height).center();
+        let _ = write!(
+            out,
+            r#"<g class="{} {}" id="{}-entity-{}-{}{}""#,
+            if mode == BoxMode::HandDrawn {
+                "rough-node"
+            } else {
+                "node"
+            },
+            esc(&raw.classes.join(" ")),
+            esc(id),
+            esc(&raw.name),
+            entity.source_index,
+            if mode == BoxMode::Background {
+                "-background"
+            } else {
+                ""
+            },
+        );
+        if color_slots > 0 {
+            let _ = write!(out, r#" data-color-id="color-{}""#, i % color_slots);
+        }
+        if mode != BoxMode::Background {
+            let _ = write!(out, r#" data-look="{look}""#);
+        }
+        let _ = write!(
+            out,
+            r#" transform="translate({}, {})">"#,
+            js_num(center.x),
+            js_num(center.y)
+        );
+        out.push_str(inner);
+        push_bounds(&mut rough_bounds, center, *local);
+    }
+    // The hand-drawn frames: `rc.path(createRoundedRectPathD(..))`.
+    let cluster_frames: Vec<Option<(String, rough::RectF)>> = clusters
+        .iter()
+        .map(|(_, rect, _, _)| {
+            let mut o = hd.clone()?;
+            o.fill_weight = 3.0;
+            // `createRoundedRectPathD` with no radius.
+            let (x0, y0, x1, y1) = (
+                js_num(rect.x),
+                js_num(rect.y),
+                js_num(rect.x + rect.w),
+                js_num(rect.y + rect.h),
+            );
+            let shape = rough::path(
+                &format!(
+                    "M {x0} {y0} H {x1} A 0 0 0 0 1 {x1} {y0} V {y1} A 0 0 0 0 1 {x1} {y1} H {x0} A 0 0 0 0 1 {x0} {y1} V {y0} A 0 0 0 0 1 {x0} {y0} Z"
+                ),
+                &o,
+            );
+            let (fill, border) = (vars.s("clusterBkg"), vars.s("clusterBorder"));
+            let mut out = String::from("<g>");
+            for set in &shape.sets {
+                let (stroke, width) = if set.kind == rough::SetKind::FillSketch {
+                    (&fill, "3")
+                } else {
+                    (&border, "1.3")
+                };
+                let _ = write!(
+                    out,
+                    r#"<path d="{}" stroke="{}" stroke-width="{width}" fill="none" stroke-dasharray="0 0" style=""></path>"#,
+                    set.to_path(),
+                    esc(stroke)
+                );
+            }
+            out.push_str("</g>");
+            Some((out, rough::RectF::from_f64(shape.bbox()?)))
+        })
+        .collect();
     // `getBBox()` of the drawing: empty boxes do not count.
     let mut bbox = BBox::default();
-    for (_, rect, _, title) in &clusters {
-        bbox.add_rect(rect.x, rect.y, rect.w, rect.h);
+    for ((_, rect, _, title), frame) in clusters.iter().zip(&cluster_frames) {
+        match frame {
+            Some((_, r)) => bbox.add_rect(
+                f64::from(r.x),
+                f64::from(r.y),
+                f64::from(r.w),
+                f64::from(r.h),
+            ),
+            None => bbox.add_rect(rect.x, rect.y, rect.w, rect.h),
+        }
         bbox.add_rect(
             rect.center().x - title.width / 2.0,
             rect.y,
@@ -772,8 +1148,27 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
             f64::from(f(entity.height)),
         );
     }
+    if let Some(r) = rough_bounds {
+        bbox.add_rect(
+            f64::from(r.x),
+            f64::from(r.y),
+            f64::from(r.w),
+            f64::from(r.h),
+        );
+    }
     for (k, p) in paths.iter().enumerate() {
         let Some((d, _)) = p else { continue };
+        if let Some(r) = edge_bounds.get(k) {
+            if let Some(r) = r {
+                bbox.add_rect(
+                    f64::from(r.x),
+                    f64::from(r.y),
+                    f64::from(r.w),
+                    f64::from(r.h),
+                );
+            }
+            continue;
+        }
         match routed.as_ref().and_then(|v| v[k].as_ref()) {
             Some(re) => re.drawn_points().for_each(|p| bbox.add_point(p.x, p.y)),
             None => path_bbox(d, &mut bbox),
@@ -808,12 +1203,76 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
         y1 = y1.max(-title_margin + 0.212 * font_size);
     }
     // `getBBox()` is single precision.
-    let (x0, y0) = (f64::from(x0 as f32), f64::from(y0 as f32));
-    let width = f64::from(x1 as f32 - x0 as f32) + 16.0;
-    let height = f64::from(y1 as f32 - y0 as f32) + 16.0;
+    let (mut x0, mut y0) = (f64::from(x0 as f32), f64::from(y0 as f32));
+    // A union of boxes is one ulp wider when its far edge falls short.
+    let mut united = rough::RectF::from_bounds(x0 as f32, y0 as f32, x1 as f32, y1 as f32);
+    // Under the hand-drawn look, the rough outlines' ulps decide: the box is
+    // united as Chromium does, group by group.
+    if hand_drawn && title.is_none() {
+        let mut root: Option<rough::RectF> = None;
+        let mut group: Option<rough::RectF> = None;
+        for ((_, rect, _, title), frame) in clusters.iter().zip(&cluster_frames) {
+            let mut c = frame.as_ref().map(|(_, r)| *r);
+            unite_label(
+                &mut c,
+                rect.x + (rect.w - title.width) / 2.0,
+                rect.y,
+                title.width,
+                title.height,
+            );
+            if let Some(c) = c {
+                unite(&mut group, c);
+            }
+        }
+        let mut groups = vec![group];
+        groups.push(edge_bounds.iter().flatten().fold(None, |mut g, r| {
+            unite(&mut g, *r);
+            g
+        }));
+        let mut group = None;
+        for (center, (r, label)) in label_centers.iter().zip(&edges) {
+            let Some(c) = center else { continue };
+            let mut inner = None;
+            let (tx, ty) = match &label.svg {
+                Some((_, b)) => {
+                    unite(
+                        &mut inner,
+                        rough::RectF::from_f64((b.x - 2.0, b.y - 2.0, b.w + 4.0, b.h + 4.0)),
+                    );
+                    unite(&mut inner, rough::RectF::from_f64((b.x, b.y, b.w, b.h)));
+                    (-(b.x + b.w / 2.0), -(b.y + b.h / 2.0))
+                }
+                None if r.label.trim().is_empty() => continue,
+                None => {
+                    unite_label(&mut inner, 0.0, 0.0, label.width, label.height);
+                    (-label.width / 2.0, -label.height / 2.0)
+                }
+            };
+            if let Some(i) = inner {
+                unite(&mut group, translated(translated(i, tx, ty), c.x, c.y));
+            }
+        }
+        groups.push(group);
+        let mut group = None;
+        for (i, _, _, local) in &drawn {
+            let entity = &boxes[*i];
+            let center = Rect::around(entity_center(entity), entity.width, entity.height).center();
+            if let Some(l) = local {
+                unite(&mut group, translated(*l, center.x, center.y));
+            }
+        }
+        groups.push(group);
+        for g in groups.into_iter().flatten() {
+            unite(&mut root, g);
+        }
+        if let Some(r) = root {
+            (x0, y0) = (f64::from(r.x), f64::from(r.y));
+            united = r;
+        }
+    }
+    let width = f64::from(united.w) + 16.0;
+    let height = f64::from(united.h) + 16.0;
 
-    let id = options.id_prefix.as_str();
-    let look = config.look.as_deref().unwrap_or("neo");
     let svg_id = crate::css::id_selector(id);
     let style_options = StyleOptions {
         theme: &vars,
@@ -825,21 +1284,20 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
         &er_styles(&style_options),
         &user_styles(config),
     );
-    let color_slots = color_slots(&vars);
     let stroke_width = vars.s("strokeWidth");
 
     let mut body = String::with_capacity(16 * 1024);
     write_markers(&mut body, id, neo, &stroke_width, &vars);
 
     body.push_str(r#"<g class="root"><g class="clusters">"#);
-    for &(i, rect, laid_w, ref title) in &clusters {
+    for (&(i, rect, laid_w, ref title), frame) in clusters.iter().zip(&cluster_frames) {
         let group = &chart.subgraphs[i];
         let styles = ordered_styles(&group.classes, &group.styles, &chart.class_defs);
         let (label_style, node_style) = split_styles(&styles);
         let classes = group.classes.join(" ");
         let _ = write!(
             body,
-            r#"<g class="{}" id="{}-{}" data-look="{look}"><rect style="{}" x="{}" y="{}" width="{}" height="{}"></rect><g class="cluster-label" transform="translate({}, {})"><foreignObject width="{}" height="{}"><div xmlns="http://www.w3.org/1999/xhtml" style="{}"><span class="nodeLabel""#,
+            r#"<g class="{}" id="{}-{}" data-look="{look}">"#,
             esc(&if classes.is_empty() {
                 "cluster".to_string()
             } else {
@@ -847,11 +1305,24 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
             }),
             esc(id),
             esc(&group.id),
-            esc(&node_style),
-            js_num(rect.x),
-            js_num(rect.y),
-            js_num(rect.w),
-            js_num(rect.h),
+        );
+        match frame {
+            Some((svg, _)) => body.push_str(svg),
+            None => {
+                let _ = write!(
+                    body,
+                    r#"<rect style="{}" x="{}" y="{}" width="{}" height="{}"></rect>"#,
+                    esc(&node_style),
+                    js_num(rect.x),
+                    js_num(rect.y),
+                    js_num(rect.w),
+                    js_num(rect.h),
+                );
+            }
+        }
+        let _ = write!(
+            body,
+            r#"<g class="cluster-label" transform="translate({}, {})"><foreignObject width="{}" height="{}"><div xmlns="http://www.w3.org/1999/xhtml" style="{}"><span class="nodeLabel""#,
             js_num(rect.x + (rect.w - title.width) / 2.0),
             js_num(rect.y),
             js_num(title.width),
@@ -888,10 +1359,16 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
         let edge_id = &data.edges[i].id;
         let _ = write!(
             body,
-            r#"<path d="{d}" id="{}-{}" class="edge-thickness-normal edge-pattern-{} relationshipLine" style="{}" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="{look}""#,
+            r#"<path d="{d}" {}id="{}-{}" class="edge-thickness-normal edge-pattern-{}{} relationshipLine" style="{}" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="{look}""#,
+            if hand_drawn {
+                r##"stroke="#000" stroke-width="1" fill="none" "##
+            } else {
+                ""
+            },
             esc(id),
             esc(edge_id),
             if edge.identifying { "solid" } else { "dashed" },
+            if hand_drawn { " transition" } else { "" },
             esc(style),
             esc(edge_id),
             base64(
@@ -973,114 +1450,7 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
     }
 
     body.push_str(r#"</g><g class="nodes">"#);
-    for (i, entity) in boxes.iter().enumerate() {
-        let raw = &chart.entities[entity.source_index];
-        let center = entity_center(entity);
-        let rect = Rect::around(center, entity.width, entity.height);
-        let center = rect.center();
-        let styles = ordered_styles(&raw.classes, &raw.styles, &chart.class_defs);
-        let (label_style, node_style) = split_styles(&styles);
-        let _ = write!(
-            body,
-            r#"<g class="node {}" id="{}-entity-{}-{}""#,
-            esc(&raw.classes.join(" ")),
-            esc(id),
-            esc(&raw.name),
-            entity.source_index
-        );
-        if color_slots > 0 {
-            let _ = write!(body, r#" data-color-id="color-{}""#, i % color_slots);
-        }
-        let _ = write!(
-            body,
-            r#" data-look="{look}" transform="translate({}, {})">"#,
-            js_num(center.x),
-            js_num(center.y)
-        );
-        if let (true, Some((lines, b))) = (entity.rows.is_empty(), &entity.name.svg) {
-            // `drawRect` with SVG text, which `erBox` then centers.
-            let _ = write!(
-                body,
-                r#"<rect class="basic label-container" style="{}" x="{}" y="{}" width="{}" height="{}"></rect><g class="label" style="{}" transform="translate(0, {})"><rect></rect>{}</g></g>"#,
-                esc(&node_style),
-                js_num(-rect.w / 2.0),
-                js_num(-rect.h / 2.0),
-                js_num(rect.w),
-                js_num(rect.h),
-                esc(&label_style),
-                js_num(-b.h / 2.0),
-                svg_label::group(
-                    lines,
-                    false,
-                    r#" style="stroke: none""#,
-                    &crate::flowchart::neo::node_text_style(&label_style),
-                    &format!(r#" transform="translate({}, 0)""#, js_num(-b.w / 2.0))
-                )
-            );
-            continue;
-        }
-        if entity.rows.is_empty() {
-            let _ = write!(
-                body,
-                r#"<rect class="basic label-container" style="{}" x="{}" y="{}" width="{}" height="{}"></rect><g class="label" style="{}" transform="translate({}, {})"><rect></rect><foreignObject width="{}" height="{}">"#,
-                esc(&node_style),
-                js_num(-rect.w / 2.0),
-                js_num(-rect.h / 2.0),
-                js_num(rect.w),
-                js_num(rect.h),
-                esc(&label_style),
-                js_num(-entity.name.width / 2.0),
-                js_num(-entity.name.height / 2.0),
-                js_num(entity.name.width),
-                js_num(entity.name.height)
-            );
-            let max_width = if entity.min_width_applied {
-                entity.width
-            } else {
-                120.0
-            };
-            write_label_div(
-                &mut body,
-                &styles,
-                &label_style,
-                &format!(
-                    "{} line-height: 1.5; max-width: {}px; text-align: center;",
-                    if entity.name.wrapped {
-                        "display: table; white-space: break-spaces;"
-                    } else {
-                        "display: table-cell; white-space: nowrap;"
-                    },
-                    js_num(max_width)
-                ),
-                if entity.name.wrapped {
-                    format!(" width: {}px;", js_num(max_width))
-                } else {
-                    String::new()
-                },
-                "nodeLabel markdown-node-label",
-                &entity.name.html(),
-            );
-            body.push_str("</foreignObject></g></g>");
-            continue;
-        }
-        let seed = config.hand_drawn_seed();
-        let rough = (seed != 0).then(|| {
-            if look == "handDrawn" {
-                rough::Options::mermaid_node(1.3, seed)
-            } else {
-                rough::Options::mermaid_classic(1.3, seed)
-            }
-        });
-        write_entity_box(
-            &mut body,
-            entity,
-            &vars,
-            &node_style,
-            &label_style,
-            rough.as_ref(),
-        );
-        body.push_str("</g>");
-    }
+    body.push_str(&nodes_out);
     // grid: the label helper nodes, after the entities.
     for (k, (c, l)) in helper_centers.iter().zip(&helper_labels).enumerate() {
         let (Some(c), Some(l), Some(helper)) = (c, l, data.edges[k].label_node_id.as_deref())
@@ -1621,32 +1991,166 @@ fn write_label_div(
     );
 }
 
+/// Which copy of an entity a node group draws.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum BoxMode {
+    Classic,
+    /// The plain copy under a hand-drawn entity, filled with the background.
+    Background,
+    HandDrawn,
+}
+
+/// `UnionEvenIfEmpty` into a container's box.
+fn unite(bounds: &mut Option<rough::RectF>, r: rough::RectF) {
+    *bounds = Some(match *bounds {
+        Some(b) => b.union(r),
+        None => r,
+    });
+}
+
+/// A box moved by a `translate`, as Chromium maps it: its corners, in
+/// double precision from the single precision translation, bound again.
+fn translated(r: rough::RectF, tx: f64, ty: f64) -> rough::RectF {
+    // Blink parses the attribute's numbers in single precision, digit by
+    // digit, which can miss the nearest float.
+    let parse = |v: f64| {
+        f64::from(crate::flowchart::path_length::blink_number_bytes(
+            js_num(v).as_bytes(),
+        ))
+    };
+    let (tx, ty) = (parse(tx), parse(ty));
+    rough::RectF::from_bounds(
+        (f64::from(r.x) + tx) as f32,
+        (f64::from(r.y) + ty) as f32,
+        (f64::from(r.x + r.w) + tx) as f32,
+        (f64::from(r.y + r.h) + ty) as f32,
+    )
+}
+
+/// A label `<g>` at `translate(tx, ty)` around a `<foreignObject>` of the
+/// given size, which counts only when not empty.
+fn unite_label(bounds: &mut Option<rough::RectF>, tx: f64, ty: f64, w: f64, h: f64) {
+    if w > 0.0 && h > 0.0 {
+        let r = rough::RectF::from_f64((0.0, 0.0, w, h));
+        unite(bounds, translated(r, tx, ty));
+    }
+}
+
+/// Adds a node's rough outlines, translated to its center, to `bounds`.
+fn push_bounds(bounds: &mut Option<rough::RectF>, center: Point, local: Option<rough::RectF>) {
+    let Some(r) = local else { return };
+    let r = rough::RectF {
+        x: center.x as f32 + r.x,
+        y: center.y as f32 + r.y,
+        ..r
+    };
+    *bounds = Some(match *bounds {
+        Some(b) => b.union(r),
+        None => r,
+    });
+}
+
+/// The box of an entity without attributes (`drawRect`): a `<rect>`, or a
+/// rough.js rectangle under the hand-drawn look.
+#[allow(clippy::too_many_arguments)]
+fn write_rect_container(
+    out: &mut String,
+    mode: BoxMode,
+    rect: &Rect,
+    node_style: &str,
+    group_style: &str,
+    hd: Option<&rough::Options>,
+    (fill, stroke): (&str, &str),
+    bounds: &mut Option<rough::RectF>,
+) {
+    if let (BoxMode::HandDrawn, Some(options)) = (mode, hd) {
+        let shape = rough::rectangle(-rect.w / 2.0, -rect.h / 2.0, rect.w, rect.h, options);
+        *bounds = shape.bbox().map(rough::RectF::from_f64);
+        let _ = write!(
+            out,
+            r#"<g class="basic label-container" style="{}">"#,
+            esc(group_style)
+        );
+        write_rough_sets(out, &shape, Some(fill), stroke, "", &|_: &mut String| {});
+        out.push_str("</g>");
+        return;
+    }
+    unite(
+        bounds,
+        rough::RectF::from_f64((-rect.w / 2.0, -rect.h / 2.0, rect.w, rect.h)),
+    );
+    let _ = write!(
+        out,
+        r#"<rect class="basic label-container" style="{}" x="{}" y="{}" width="{}" height="{}"></rect>"#,
+        esc(node_style),
+        js_num(-rect.w / 2.0),
+        js_num(-rect.h / 2.0),
+        js_num(rect.w),
+        js_num(rect.h),
+    );
+}
+
 /// An entity with attributes: Mermaid's `erBox`. With a `handDrawnSeed`,
 /// its outlines come from the rough.js port, as Mermaid draws them; without
 /// one, rough.js draws its control points at random, so they are fixed here.
+#[allow(clippy::too_many_arguments)]
 fn write_entity_box(
     out: &mut String,
     entity: &EntityBox,
     vars: &ThemeVars,
+    group_style: &str,
     node_style: &str,
     label_style: &str,
     rough: Option<&rough::Options>,
+    background: Option<&str>,
+    colors: Option<(&str, &str)>,
+    bounds: &mut Option<rough::RectF>,
 ) {
     let (w, h) = (entity.width, entity.height);
     let (x, y) = (-w / 2.0, -h / 2.0);
-    let main_bkg = vars.s("mainBkg");
+    // The background copy fills with the theme background and draws no
+    // outline, except around its rows.
+    let main_bkg = match (background, colors) {
+        (Some(bg), _) => bg.to_string(),
+        (None, Some((fill, _))) => fill.to_string(),
+        (None, None) => vars.s("mainBkg"),
+    };
     let border = vars.s("nodeBorder");
+    // The outline and dividers take the entity's own stroke; the rows keep
+    // the theme's.
+    let outline_color = colors.map_or_else(|| border.clone(), |(_, s)| s.to_string());
     let path_style = |out: &mut String| {
         if !node_style.is_empty() {
             let _ = write!(out, r#" style="{}""#, esc(node_style));
         }
     };
-    let rect = |out: &mut String, x: f64, y: f64, w: f64, h: f64, fill: Option<String>| {
+    let bounds = std::cell::RefCell::new(bounds);
+    let add_bounds = |shape: &rough::Drawable| {
+        if let Some(b) = shape.bbox() {
+            unite(&mut bounds.borrow_mut(), rough::RectF::from_f64(b));
+        }
+    };
+    let rect = |out: &mut String,
+                x: f64,
+                y: f64,
+                w: f64,
+                h: f64,
+                fill: Option<String>,
+                outline: Option<&str>| {
         if let Some(options) = rough {
             let mut options = options.clone();
             options.fill = fill.is_some();
+            options.stroke = outline.is_some();
             let shape = rough::rectangle(x, y, w, h, &options);
-            write_rough_sets(out, &shape, fill.as_deref(), &border, "", &path_style);
+            add_bounds(&shape);
+            write_rough_sets(
+                out,
+                &shape,
+                fill.as_deref(),
+                outline.unwrap_or_default(),
+                "",
+                &path_style,
+            );
             return;
         }
         if let Some(fill) = fill {
@@ -1682,8 +2186,20 @@ fn write_entity_box(
         path_style(out);
         out.push_str("></path>");
     };
-    let _ = write!(out, r#"<g class="outer-path" style="{}">"#, esc(node_style));
-    rect(out, x, y, w, h, Some(main_bkg.clone()));
+    let _ = write!(
+        out,
+        r#"<g class="outer-path" style="{}">"#,
+        esc(group_style)
+    );
+    rect(
+        out,
+        x,
+        y,
+        w,
+        h,
+        Some(main_bkg.clone()),
+        background.is_none().then_some(outline_color.as_str()),
+    );
     out.push_str("</g>");
     let row_fill = |name: &str| {
         let v = vars.get(name);
@@ -1695,7 +2211,7 @@ fn write_entity_box(
         let _ = write!(
             out,
             r#"<g style="{}" class="row-rect-{}">"#,
-            esc(node_style),
+            esc(group_style),
             if even { "even" } else { "odd" }
         );
         rect(
@@ -1705,11 +2221,20 @@ fn write_entity_box(
             w,
             *row_h,
             row_fill(if even { "rowEven" } else { "rowOdd" }),
+            Some(&border),
         );
         out.push_str("</g>");
         offset += row_h;
     }
     let text = |out: &mut String, class: &str, tx: f64, ty: f64, label: &Label, raw: &str| {
+        match &label.svg {
+            // An empty `<text>` still counts.
+            Some((_, b)) => unite(
+                &mut bounds.borrow_mut(),
+                translated(rough::RectF::from_f64((b.x, b.y, b.w, b.h)), tx, ty),
+            ),
+            None => unite_label(&mut bounds.borrow_mut(), tx, ty, label.width, label.height),
+        }
         if let Some((lines, _)) = &label.svg {
             let tspans = if label.flat {
                 svg_label::flat_tspans(lines, "row")
@@ -1806,13 +2331,16 @@ fn write_entity_box(
         };
         if let Some(options) = rough {
             let points: Vec<rough::Point> = pts.iter().map(|&(x, y)| [x, y]).collect();
-            let shape = rough::polygon(&points, options);
+            let mut options = options.clone();
+            options.stroke = background.is_none();
+            let shape = rough::polygon(&points, &options);
+            add_bounds(&shape);
             out.push_str(r#"<g class="divider">"#);
             write_rough_sets(
                 out,
                 &shape,
                 Some(&main_bkg),
-                &border,
+                &outline_color,
                 r#" fill-rule="evenodd""#,
                 &path_style,
             );
