@@ -249,19 +249,6 @@ fn apply_lr(layout: &mut Layout, direction: &str) -> bool {
 }
 
 pub(super) fn post_process(layout: &mut Layout, direction: &str) {
-    if std::env::var_os("OXMAID_LANES_TRACE").is_some() {
-        let nodes: Vec<String> = layout
-            .nodes
-            .iter()
-            .map(|n| {
-                format!(
-                    "[{:?},{:?},{:?},{:?},{:?}]",
-                    n.id, n.x, n.y, n.width, n.height
-                )
-            })
-            .collect();
-        eprintln!("PRE[{}]", nodes.join(","));
-    }
     let has_content = layout.nodes.iter().any(|n| !n.is_group);
     if (direction == "LR" || direction == "RL") && has_content && !apply_lr(layout, direction) {
         return;
@@ -279,92 +266,38 @@ pub(super) fn post_process(layout: &mut Layout, direction: &str) {
             }
         }
     }
-    trace(layout, "init");
     simplify_detoured_edges(layout);
-    trace(layout, "simplifyDetouredEdges");
     straighten_collinear_sibling_detours(layout);
-    trace(layout, "straightenCollinearSiblingDetours");
     port_swap_to_l_shape(layout);
-    trace(layout, "portSwapToLShape");
     anchor_labels(layout);
-    trace(layout, "anchorLabelsToPolyline");
     clip_edge_endpoints(layout);
-    trace(layout, "clipEdgeEndpointsToNodeBoundaries");
     // collapseShortTerminalStub
-    trace(layout, "collapseShortTerminalStub");
     nudge_shared_interior_subpaths(layout);
-    trace(layout, "nudgeSharedInteriorSubpaths");
     separate_shared_rendered_terminal_lanes(layout);
-    trace(layout, "separateSharedRenderedTerminalLanes");
     collapse_redundant_rectangular_doglegs(layout);
-    trace(layout, "collapseRedundantRectangularDoglegs");
     lift_obstacle_hugging_same_side_rails(layout);
-    trace(layout, "liftObstacleHuggingSameSideRails");
     swap_destination_terminal_tails(layout);
-    trace(layout, "swapDestinationTerminalTailsToReduceCrossings");
     finalize_rendered_edges(layout);
     nudge_shared_interior_subpaths(layout);
-    trace(layout, "nudgeSharedInteriorSubpaths");
     finalize_rendered_edges(layout);
     align_terminal_legs_and_refresh(layout);
-    trace(layout, "alignTerminalLegsAndRefresh");
     for _ in 0..2 {
         lift_top_lane_title_bands(layout, direction);
-        trace(layout, "liftTopLaneTitleBandsAboveRails");
         shift_left_lane_title_bands(layout, direction);
-        trace(layout, "shiftLeftLaneTitleBandsLeftOfRails");
     }
 }
 
 /// `finalizeRenderedEdges`.
 fn finalize_rendered_edges(layout: &mut Layout) {
     resolve_rendered_orthogonal_crossings(layout);
-    trace(layout, "resolveRenderedOrthogonalCrossings");
     separate_shared_rendered_terminal_lanes(layout);
-    trace(layout, "separateSharedRenderedTerminalLanes");
     // reassignCrossingExternalRailChannels
-    trace(layout, "reassignCrossingExternalRailChannels");
     shortcut_redundant_orthogonal_jogs(layout);
-    trace(layout, "shortcutRedundantOrthogonalJogs");
     anchor_labels(layout);
-    trace(layout, "anchorLabelsToPolyline");
     prepare_edge_endpoints(layout);
-    trace(layout, "prepareEdgeEndpointsForRenderer");
     lift_obstacle_hugging_same_side_rails(layout);
-    trace(layout, "liftObstacleHuggingSameSideRails");
     anchor_labels(layout);
-    trace(layout, "anchorLabelsToPolyline");
     prepare_edge_endpoints(layout);
-    trace(layout, "prepareEdgeEndpointsForRenderer");
-}
-
-/// Debugging aid: with `OXMAID_LANES_TRACE` set, the visible edges' points
-/// after a pass, as one JSON line on stderr.
-fn trace(layout: &Layout, name: &str) {
-    if std::env::var_os("OXMAID_LANES_TRACE").is_none() {
-        return;
-    }
-    let mut out = format!("[\"{name}\",[");
-    for (k, e) in layout
-        .edges
-        .iter()
-        .filter(|e| !e.is_layout_only)
-        .enumerate()
-    {
-        if k > 0 {
-            out.push(',');
-        }
-        out.push('[');
-        for (j, p) in e.points.iter().flatten().enumerate() {
-            if j > 0 {
-                out.push(',');
-            }
-            out.push_str(&format!("[{:?},{:?}]", p.x, p.y));
-        }
-        out.push(']');
-    }
-    out.push_str("]]");
-    eprintln!("{out}");
 }
 
 /// A lane's title band, when it is a valid box.

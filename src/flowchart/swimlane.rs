@@ -741,7 +741,7 @@ fn render_neo(fc: &Flowchart, o: &RenderOptions, theme: &Theme) -> String {
         };
         body.push_str(&def);
     }
-    let mut css = stylesheet(fc, &theme, &id);
+    let mut css = stylesheet(fc, theme, &id);
     if html_labels {
         css.push_str(&neo::class_css(fc, &id));
     } else {
