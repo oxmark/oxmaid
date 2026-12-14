@@ -7,13 +7,12 @@
 //! `"trebuchet ms",verdana,arial` here) and its single-precision rectangle
 //! arithmetic.
 
-use std::fmt::Write;
-
 use super::bold::{BOLD_EXTENT, BOLD_HEXTENT};
 use super::Ishikawa;
 use crate::config::Value;
 use crate::doc;
 use crate::dom::{js_num, Dom, NodeId};
+use crate::rough;
 use crate::styles::{fill, stylesheet, user_styles, StyleOptions};
 use crate::theme::{Theme, V};
 use crate::RenderOptions;
@@ -369,6 +368,22 @@ struct Label<'a> {
 struct Rough {
     line: String,
     fill: String,
+    seed: i32,
+}
+
+impl Rough {
+    /// The options of the outlined, hachure-filled shapes (head, label boxes).
+    fn shape_options(&self) -> rough::Options {
+        let mut o = rough::Options::default();
+        o.roughness = 1.5;
+        o.seed = self.seed;
+        o.fill = true;
+        o.fill_style = rough::FillStyle::Hachure;
+        o.fill_weight = 2.5;
+        o.hachure_gap = 5.0;
+        o.stroke_width = 2.0;
+        o
+    }
 }
 
 struct Ctx<'a> {
@@ -417,23 +432,23 @@ impl Ctx<'_> {
     }
 
     /// `drawLine`: a `<line>`, or a rough.js stroke in a classed `<g>`.
+    /// Returns the element and its bounding box.
     fn line(
         &mut self,
         parent: NodeId,
         a: (f64, f64),
         b: (f64, f64),
         class: &'static str,
-    ) -> NodeId {
+    ) -> (NodeId, Rect) {
         if let Some(r) = self.rough {
-            let g = self.dom.append(parent, "g");
-            let path = self.dom.append(g, "path");
-            self.dom
-                .attr(path, "d", rough_line(a, b))
-                .attr(path, "stroke", r.line.clone())
-                .attr(path, "stroke-width", "2")
-                .attr(path, "fill", "none");
+            let mut o = rough::Options::default();
+            o.roughness = 1.5;
+            o.seed = r.seed;
+            o.stroke_width = 2.0;
+            let shape = rough::line(a.0, a.1, b.0, b.1, &o);
+            let (g, bbox) = self.rough_draw(parent, &shape, &o, false, "");
             self.dom.attr(g, "class", class);
-            return g;
+            return (g, bbox.unwrap_or(Rect::line(a.0, a.1, b.0, b.1)));
         }
         let l = self.dom.append(parent, "line");
         self.dom
@@ -445,56 +460,98 @@ impl Ctx<'_> {
         if class != "ishikawa-spine" {
             self.bones.push(l);
         }
-        l
+        (l, Rect::line(a.0, a.1, b.0, b.1))
     }
 
-    /// `drawArrowMarker`: rough.js has no markers, so a small filled triangle.
-    fn arrow(&mut self, parent: NodeId, x: f64, y: f64, dx: f64, dy: f64) {
-        let Some(r) = self.rough else { return };
+    /// rough.js's `RoughSVG.draw`: the shape's paths in a new `<g>`, and the
+    /// group's `getBBox()`.
+    fn rough_draw(
+        &mut self,
+        parent: NodeId,
+        shape: &rough::Drawable,
+        o: &rough::Options,
+        first: bool,
+        fill: &str,
+    ) -> (NodeId, Option<Rect>) {
+        let r = self.rough.expect("hand-drawn look");
+        let g = if first {
+            self.dom.prepend(parent, "g")
+        } else {
+            self.dom.append(parent, "g")
+        };
+        for set in &shape.sets {
+            let path = self.dom.append(g, "path");
+            self.dom.attr(path, "d", set.to_path());
+            let (stroke, width, fill) = match set.kind {
+                rough::SetKind::Path => (r.line.as_str(), o.stroke_width, "none"),
+                rough::SetKind::FillPath => ("none", 0.0, fill),
+                rough::SetKind::FillSketch => (
+                    fill,
+                    if o.fill_weight < 0.0 {
+                        o.stroke_width / 2.0
+                    } else {
+                        o.fill_weight
+                    },
+                    "none",
+                ),
+            };
+            self.dom
+                .attr(path, "stroke", stroke.to_string())
+                .attr(path, "stroke-width", js_num(width))
+                .attr(path, "fill", fill.to_string());
+        }
+        let bbox = shape.bbox().map(|(x, y, w, h)| Rect {
+            x: x as f32,
+            y: y as f32,
+            w: w as f32,
+            h: h as f32,
+        });
+        (g, bbox)
+    }
+
+    /// `drawArrowMarker`: rough.js has no markers, so a small filled
+    /// triangle. Returns its bounding box.
+    fn arrow(&mut self, parent: NodeId, x: f64, y: f64, dx: f64, dy: f64) -> Option<Rect> {
+        let r = self.rough?;
         let len = (dx * dx + dy * dy).sqrt();
         if len == 0.0 {
-            return;
+            return None;
         }
         let (ux, uy) = (dx / len, dy / len);
         let s = 6.0;
         let (px, py) = (-uy * s, ux * s);
-        let pts = [
-            (x, y),
-            (x - ux * s * 2.0 + px, y - uy * s * 2.0 + py),
-            (x - ux * s * 2.0 - px, y - uy * s * 2.0 - py),
-        ];
-        let g = self.dom.append(parent, "g");
-        let solid = self.dom.append(g, "path");
-        self.dom
-            .attr(solid, "d", polygon_path(&pts))
-            .attr(solid, "stroke", "none")
-            .attr(solid, "stroke-width", "0")
-            .attr(solid, "fill", r.line.clone());
-        let outline = self.dom.append(g, "path");
-        self.dom
-            .attr(outline, "d", rough_polygon(&pts))
-            .attr(outline, "stroke", r.line.clone())
-            .attr(outline, "stroke-width", "1")
-            .attr(outline, "fill", "none");
+        let d = format!(
+            "M {} {} L {} {} L {} {} Z",
+            js_num(x),
+            js_num(y),
+            js_num(x - ux * s * 2.0 + px),
+            js_num(y - uy * s * 2.0 + py),
+            js_num(x - ux * s * 2.0 - px),
+            js_num(y - uy * s * 2.0 - py)
+        );
+        let mut o = rough::Options::default();
+        o.roughness = 1.0;
+        o.seed = r.seed;
+        o.fill = true;
+        o.fill_style = rough::FillStyle::Solid;
+        o.stroke_width = 1.0;
+        let shape = rough::path(&d, &o);
+        let (_, bbox) = self.rough_draw(parent, &shape, &o, false, &r.line);
+        bbox
     }
 
     /// A rough.js shape with a hachure fill, inserted as the first child.
-    fn rough_shape(&mut self, parent: NodeId, outline: &[(f64, f64)], class: &'static str) {
-        let Some(r) = self.rough else { return };
-        let g = self.dom.prepend(parent, "g");
-        let hatch = self.dom.append(g, "path");
-        self.dom
-            .attr(hatch, "d", hachure(outline, 5.0))
-            .attr(hatch, "stroke", r.fill.clone())
-            .attr(hatch, "stroke-width", "2.5")
-            .attr(hatch, "fill", "none");
-        let stroke = self.dom.append(g, "path");
-        self.dom
-            .attr(stroke, "d", rough_polygon(outline))
-            .attr(stroke, "stroke", r.line.clone())
-            .attr(stroke, "stroke-width", "2")
-            .attr(stroke, "fill", "none");
+    fn rough_shape(
+        &mut self,
+        parent: NodeId,
+        shape: &rough::Drawable,
+        class: &'static str,
+    ) -> Option<Rect> {
+        let r = self.rough?;
+        let o = r.shape_options();
+        let (g, bbox) = self.rough_draw(parent, shape, &o, true, &r.fill);
         self.dom.attr(g, "class", class);
+        bbox
     }
 }
 
@@ -546,6 +603,7 @@ pub fn render(diagram: &Ishikawa, options: &RenderOptions) -> String {
         Rough {
             line: color("lineColor", "#333"),
             fill: color("mainBkg", "#fff"),
+            seed: cfg.hand_drawn_seed(),
         }
     });
 
@@ -589,9 +647,10 @@ pub fn render(diagram: &Ishikawa, options: &RenderOptions) -> String {
     let mut spine_x = 0.0;
     let mut spine_y = SPINE_BASE_LENGTH;
     let mut bbox = BBox::default();
-    let spine = rough
-        .is_none()
-        .then(|| cx.line(g, (spine_x, spine_y), (spine_x, spine_y), "ishikawa-spine"));
+    let spine = rough.is_none().then(|| {
+        cx.line(g, (spine_x, spine_y), (spine_x, spine_y), "ishikawa-spine")
+            .0
+    });
     let (head, head_box) = draw_head(&mut cx, g, spine_y, &diagram.nodes[0].text);
 
     let mut pairs = Vec::new();
@@ -679,8 +738,8 @@ pub fn render(diagram: &Ishikawa, options: &RenderOptions) -> String {
             }
         }
         None => {
-            cx.line(g, (spine_x, spine_y), (0.0, spine_y), "ishikawa-spine");
-            bbox.add(spine_box);
+            let (_, b) = cx.line(g, (spine_x, spine_y), (0.0, spine_y), "ishikawa-spine");
+            bbox.add(b);
         }
     }
 
@@ -758,27 +817,22 @@ fn draw_head(cx: &mut Ctx, parent: NodeId, y: f64, label: &str) -> (NodeId, Opti
     let top = -h / 2.0;
     let bottom = h / 2.0;
     let ctrl = w * 2.4;
-    if cx.rough.is_some() {
-        let mut outline = vec![(0.0, top), (0.0, bottom)];
-        for i in 1..=16 {
-            let t = f64::from(i) / 16.0;
-            let mt = 1.0 - t;
-            outline.push((2.0 * mt * t * ctrl, mt * mt * bottom + t * t * top));
-        }
-        cx.rough_shape(group, &outline, "ishikawa-head");
+    let head_path = format!(
+        "M 0 {} L 0 {} Q {} 0 0 {} Z",
+        js_num(top),
+        js_num(bottom),
+        js_num(ctrl),
+        js_num(top)
+    );
+    let mut rough_box = None;
+    if let Some(r) = cx.rough {
+        let shape = rough::path(&head_path, &r.shape_options());
+        rough_box = cx.rough_shape(group, &shape, "ishikawa-head");
     } else {
         let path = cx.dom.prepend(group, "path");
-        cx.dom.attr(path, "class", "ishikawa-head").attr(
-            path,
-            "d",
-            format!(
-                "M 0 {} L 0 {} Q {} 0 0 {} Z",
-                js_num(top),
-                js_num(bottom),
-                js_num(ctrl),
-                js_num(top)
-            ),
-        );
+        cx.dom
+            .attr(path, "class", "ishikawa-head")
+            .attr(path, "d", head_path);
     }
     let shift_x = (w - tw) / 2.0 - tx + 3.0;
     let shift_y = -ty - th / 2.0;
@@ -790,12 +844,12 @@ fn draw_head(cx: &mut Ctx, parent: NodeId, y: f64, label: &str) -> (NodeId, Opti
     // The path's tight bounds: the quadratic peaks at half its control point.
     let (top32, bottom32) = (top as f32, bottom as f32);
     let mut bbox = BBox::default();
-    bbox.add(Rect {
+    bbox.add(rough_box.unwrap_or(Rect {
         x: 0.0,
         y: top32,
         w: ctrl as f32 * 0.5,
         h: bottom32 - top32,
-    });
+    }));
     bbox.add(tb.translate(shift_x as f32, shift_y as f32));
     (group, bbox.0)
 }
@@ -916,14 +970,16 @@ fn draw_branch(
     let end_x = start_x + dx;
     let end_y = start_y + dy;
 
-    cx.line(
+    let (_, line_box) = cx.line(
         parent,
         (start_x, start_y),
         (end_x, end_y),
         "ishikawa-branch",
     );
-    bbox.add(Rect::line(start_x, start_y, end_x, end_y));
-    cx.arrow(parent, start_x, start_y, start_x - end_x, start_y - end_y);
+    bbox.add(line_box);
+    if let Some(b) = cx.arrow(parent, start_x, start_y, start_x - end_x, start_y - end_y) {
+        bbox.add(b);
+    }
 
     // drawCauseLabel
     let lg = cx.dom.append(parent, "g");
@@ -953,9 +1009,10 @@ fn draw_branch(
         f64::from(tb.w) + 40.0,
         f64::from(tb.h) + 4.0,
     );
-    if cx.rough.is_some() {
-        let pts = [(rx, ry), (rx + rw, ry), (rx + rw, ry + rh), (rx, ry + rh)];
-        cx.rough_shape(lg, &pts, "ishikawa-label-box");
+    let mut rough_box = None;
+    if let Some(r) = cx.rough {
+        let shape = rough::rectangle(rx, ry, rw, rh, &r.shape_options());
+        rough_box = cx.rough_shape(lg, &shape, "ishikawa-label-box");
     } else {
         let rect = cx.dom.prepend(lg, "rect");
         cx.dom
@@ -966,12 +1023,12 @@ fn draw_branch(
             .num(rect, "height", rh);
     }
     let mut label_box = BBox::default();
-    label_box.add(Rect {
+    label_box.add(rough_box.unwrap_or(Rect {
         x: rx as f32,
         y: ry as f32,
         w: rw as f32,
         h: rh as f32,
-    });
+    }));
     label_box.add(tb);
     bbox.add_box(label_box);
     *left = left.min(f64::from(tb.x));
@@ -1013,6 +1070,7 @@ fn draw_branch(
         cx.dom.attr(grp, "class", "ishikawa-sub-group");
         let child_count = children[e.node].len();
         let (bx0, by0, bx1);
+        let mut sub_box = BBox::default();
         let (class, baseline) = if e.depth % 2 == 0 {
             let dyp = par.y1 - par.y0;
             bx0 = lerp(
@@ -1027,8 +1085,10 @@ fn draw_branch(
                 } else {
                     BONE_STUB
                 };
-            cx.line(grp, (bx0, y), (bx1, y), "ishikawa-sub-branch");
-            cx.arrow(grp, bx0, y, 1.0, 0.0);
+            sub_box.add(cx.line(grp, (bx0, y), (bx1, y), "ishikawa-sub-branch").1);
+            if let Some(b) = cx.arrow(grp, bx0, y, 1.0, 0.0) {
+                sub_box.add(b);
+            }
             ("ishikawa-label align", Baseline::Middle)
         } else {
             let k = par.drawn;
@@ -1040,8 +1100,10 @@ fn draw_branch(
             );
             by0 = par.y0;
             bx1 = bx0 + diagonal_x * ((y - by0) / diagonal_y);
-            cx.line(grp, (bx0, by0), (bx1, y), "ishikawa-sub-branch");
-            cx.arrow(grp, bx0, by0, bx0 - bx1, by0 - y);
+            sub_box.add(cx.line(grp, (bx0, by0), (bx1, y), "ishikawa-sub-branch").1);
+            if let Some(b) = cx.arrow(grp, bx0, by0, bx0 - bx1, by0 - y) {
+                sub_box.add(b);
+            }
             (
                 odd_class,
                 if direction < 0.0 {
@@ -1051,8 +1113,6 @@ fn draw_branch(
                 },
             )
         };
-        let mut sub_box = BBox::default();
-        sub_box.add(Rect::line(bx0, by0, bx1, y));
         let (_, tb) = cx.text(
             grp,
             &Label {
@@ -1144,93 +1204,4 @@ fn wrap_text(text: &str, max: f64) -> String {
 
 fn lerp(a: f64, b: f64, t: f64) -> f64 {
     a + (b - a) * t
-}
-
-// Hand-drawn look. Rough.js draws from a random seed, so the shapes only
-// follow its structure: a double stroke per line, a hachure fill under each
-// outline.
-
-fn rough_line(a: (f64, f64), b: (f64, f64)) -> String {
-    let mut d = String::new();
-    for (k, t) in [0.25, 0.32].into_iter().enumerate() {
-        if k > 0 {
-            d.push(' ');
-        }
-        let _ = write!(
-            d,
-            "M{} {} C{} {}, {} {}, {} {}",
-            js_num(a.0),
-            js_num(a.1),
-            js_num(a.0 + (b.0 - a.0) * t),
-            js_num(a.1 + (b.1 - a.1) * t),
-            js_num(a.0 + (b.0 - a.0) * 2.0 * t),
-            js_num(a.1 + (b.1 - a.1) * 2.0 * t),
-            js_num(b.0),
-            js_num(b.1)
-        );
-    }
-    d
-}
-
-fn rough_polygon(pts: &[(f64, f64)]) -> String {
-    let mut d = String::new();
-    for (i, &a) in pts.iter().enumerate() {
-        let b = pts[(i + 1) % pts.len()];
-        if i > 0 {
-            d.push(' ');
-        }
-        d.push_str(&rough_line(a, b));
-    }
-    d
-}
-
-fn polygon_path(pts: &[(f64, f64)]) -> String {
-    let mut d = String::new();
-    for (i, p) in pts.iter().enumerate() {
-        let _ = write!(
-            d,
-            "{}{} {} ",
-            if i == 0 { "M" } else { "L" },
-            js_num(p.0),
-            js_num(p.1)
-        );
-    }
-    d.push('Z');
-    d
-}
-
-/// Hachure lines at rough.js's default -41° angle, `gap` apart, clipped to
-/// the polygon.
-fn hachure(pts: &[(f64, f64)], gap: f64) -> String {
-    let (sin, cos) = (-41f64).to_radians().sin_cos();
-    // Rotate so the hachure lines are horizontal, scan, rotate back.
-    let rot = |p: (f64, f64), s: f64| (p.0 * cos - p.1 * s, p.0 * s + p.1 * cos);
-    let r: Vec<_> = pts.iter().map(|&p| rot(p, sin)).collect();
-    let (lo, hi) = r
-        .iter()
-        .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), p| {
-            (a.min(p.1), b.max(p.1))
-        });
-    let mut d = String::new();
-    let mut y = lo + gap;
-    while y < hi {
-        let mut xs = Vec::new();
-        for i in 0..r.len() {
-            let (a, b) = (r[i], r[(i + 1) % r.len()]);
-            if (a.1 <= y) != (b.1 <= y) {
-                xs.push(a.0 + (y - a.1) / (b.1 - a.1) * (b.0 - a.0));
-            }
-        }
-        xs.sort_by(f64::total_cmp);
-        for seg in xs.chunks_exact(2) {
-            let a = rot((seg[0], y), -sin);
-            let b = rot((seg[1], y), -sin);
-            if !d.is_empty() {
-                d.push(' ');
-            }
-            d.push_str(&rough_line(a, b));
-        }
-        y += gap;
-    }
-    d
 }
