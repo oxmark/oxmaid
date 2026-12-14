@@ -6,14 +6,15 @@
 
 use super::lanes::{self, pt, LEdge, LNode, Layout, Pt};
 use super::neo::{
-    self, build_label, class_props, label_div, marker_gap, marker_name, shape, split_styles,
-    style_attr, write_node, Label, Shape, CLUSTER_COLORS, NODE_WRAP,
+    self, build_label, class_props, label_div, marker_gap, marker_name, split_styles, style_attr,
+    write_node, Label, CLUSTER_COLORS, NODE_WRAP,
 };
 use super::path_length::chromium_length;
 use super::{Arrow, Direction, Flowchart, LabelType, NodeShape, Stroke};
 use crate::browser_math::{BrowserMath, BrowserMath64};
 use crate::dom::js_num as js;
 use crate::elk::base64;
+use crate::elk::mermaid::intersect::Outline;
 use crate::elk::mermaid::line_jump::{
     apply_line_jumps_to_svg, rewrite_dasharray_style, EdgeGeom, JumpStyle, LineJumpConfig,
     RenderedEdgePath,
@@ -62,36 +63,19 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
     let horizontal = fc.direction.is_horizontal();
 
     // Node labels, outlines and styles, as `neo` measures them.
-    let node_styles: Vec<(String, String)> = fc
-        .nodes
-        .iter()
-        .map(|n| {
-            let props: Vec<(String, String)> = class_props(fc, &n.classes)
-                .chain(n.styles.iter())
-                .cloned()
-                .collect();
-            split_styles(&props)
-        })
-        .collect();
-    let node_labels: Vec<Label> = fc
-        .nodes
-        .iter()
-        .map(|n| {
-            let round = matches!(n.shape, NodeShape::Circle | NodeShape::DoubleCircle);
-            let min = if round || n.label.is_empty() {
-                0.0
-            } else {
-                NODE_WRAP
-            };
-            build_label(&n.label, n.label_type, NODE_WRAP, min)
-        })
-        .collect();
-    let shapes: Vec<Shape> = fc
+    let neo::Measured {
+        node_styles,
+        node_labels,
+        shapes,
+        ..
+    } = neo::measure(fc);
+    // Each shape's `node.intersect`.
+    let outlines: Vec<Option<Outline>> = fc
         .nodes
         .iter()
         .zip(&node_labels)
-        .zip(&node_styles)
-        .map(|((n, l), (s, _))| shape(n.shape, l, s))
+        .zip(&shapes)
+        .map(|((n, l), s)| Some(super::elk_layout::outline(n.shape, l, s)))
         .collect();
 
     // `getData`: subgraphs (last closed first), then vertices.
@@ -122,8 +106,9 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
         nodes.push(LNode {
             id: n.id.clone(),
             parent_id: n.subgraph.map(|s| fc.subgraphs[s].id.clone()),
-            width: Some(shapes[i].w),
-            height: Some(shapes[i].h),
+            // `updateNodeBounds`: the outline's `getBBox`, in floats.
+            width: Some(f64::from(shapes[i].w as f32)),
+            height: Some(f64::from(shapes[i].h as f32)),
             shape: match n.shape {
                 NodeShape::Diamond => "diamond".into(),
                 NodeShape::Hexagon => "hexagon".into(),
@@ -407,7 +392,9 @@ pub(crate) fn render(fc: &Flowchart, o: &RenderOptions) -> String {
             continue;
         };
         let (tail, head) = (&layout.nodes[si], &layout.nodes[ti]);
-        let points = dock(raw, tail, head, e.end);
+        let outline = |id: &str| vertex_of.get(id).and_then(|&i| outlines[i].as_ref());
+        let ends = [(tail, outline(&edge.start)), (head, outline(&edge.end))];
+        let points = dock(raw, ends, e.end);
         let curve = e
             .curve
             .clone()
@@ -910,8 +897,19 @@ fn intersect_polygon(n: &LNode, poly: &[Pt], p: Pt) -> Pt {
 
 /// The node's `intersect`: polygons for diamonds and hexagons, the box for
 /// the other shapes.
-fn intersect(n: &LNode, p: Pt) -> Pt {
+fn intersect((n, outline): (&LNode, Option<&Outline>), p: Pt) -> Pt {
     let (w, h) = (n.width.unwrap_or(0.0), n.height.unwrap_or(0.0));
+    if let Some(o) = outline {
+        let node = crate::elk::mermaid::intersect::Bounds {
+            x: n.x.unwrap_or(0.0),
+            y: n.y.unwrap_or(0.0),
+            width: w,
+            height: h,
+        };
+        if let Some(q) = o.intersect(node, P::new(p.x, p.y)) {
+            return pt(q.x, q.y);
+        }
+    }
     match n.shape.as_str() {
         "diamond" => {
             let s = w;
@@ -1005,7 +1003,8 @@ fn marker_offset(a: Arrow) -> f64 {
 }
 
 /// `insertEdge`'s swimlane branch: the route docked on both nodes.
-fn dock(points: &[Pt], tail: &LNode, head: &LNode, end: Arrow) -> Vec<Pt> {
+fn dock(points: &[Pt], ends: [(&LNode, Option<&Outline>); 2], end: Arrow) -> Vec<Pt> {
+    let [tail, head] = ends;
     if points.len() == 2 {
         let (first, last) = (points[0], points[1]);
         return if shares_column(first, last) || shares_row(first, last) {
