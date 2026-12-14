@@ -92,15 +92,15 @@ rewrites it).
 <!-- conformance:start -->
 | Diagram | Cases | Byte-identical | With seed | Known gaps | Random in Mermaid |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| agentflow | 39 | 15 | 0 | 24 | 0 |
+| agentflow | 39 | 16 | 20 | 3 | 0 |
 | architecture | 20 | 10 | 0 | 0 | 10 |
 | block | 58 | 41 | 6 | 0 | 11 |
 | c4 | 32 | 32 | 0 | 0 | 0 |
-| class | 229 | 0 | 190 | 39 | 0 |
+| class | 229 | 0 | 200 | 29 | 0 |
 | cynefin | 12 | 12 | 0 | 0 | 0 |
 | er | 208 | 81 | 78 | 49 | 0 |
 | event modeling | 6 | 6 | 0 | 0 | 0 |
-| flowchart | 745 | 445 | 101 | 199 | 0 |
+| flowchart | 745 | 445 | 109 | 191 | 0 |
 | gantt | 52 | 2 | 0 | 0 | 50 |
 | gitgraph | 135 | 72 | 0 | 1 | 62 |
 | grid | 37 | 33 | 3 | 1 | 0 |
@@ -114,11 +114,11 @@ rewrites it).
 | quadrant chart | 14 | 14 | 0 | 0 | 0 |
 | radar | 6 | 6 | 0 | 0 | 0 |
 | railroad | 9 | 9 | 0 | 0 | 0 |
-| requirement | 171 | 0 | 150 | 21 | 0 |
+| requirement | 171 | 0 | 153 | 18 | 0 |
 | sankey | 18 | 18 | 0 | 0 | 0 |
 | sequence | 193 | 190 | 0 | 3 | 0 |
 | state | 147 | 90 | 24 | 4 | 29 |
-| swimlane | 50 | 19 | 0 | 31 | 0 |
+| swimlane | 50 | 31 | 9 | 10 | 0 |
 | timeline | 30 | 30 | 0 | 0 | 0 |
 | tree view | 15 | 15 | 0 | 0 | 0 |
 | treemap | 26 | 25 | 0 | 1 | 0 |
@@ -126,7 +126,7 @@ rewrites it).
 | venn | 21 | 14 | 0 | 7 | 0 |
 | wardley | 10 | 10 | 0 | 0 | 0 |
 | xychart | 48 | 47 | 0 | 1 | 0 |
-| **total** | **2467** | **1359** | **562** | **384** | **162** |
+| **total** | **2467** | **1372** | **612** | **321** | **162** |
 <!-- conformance:end -->
 
 The flowchart, sequence and class parsers are also checked against Mermaid's
