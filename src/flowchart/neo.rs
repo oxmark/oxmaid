@@ -1956,11 +1956,7 @@ pub(crate) fn measure(fc: &Flowchart) -> Measured {
                 let ctx = super::neo_shapes::Ctx {
                     paint: Some((super::hand_drawn::NodeStyles::new(fc, n, s), any, s)),
                     label: l,
-                    padding: fc
-                        .config
-                        .lookup("flowchart", "padding")
-                        .and_then(|v| v.as_f64())
-                        .unwrap_or(15.0),
+                    padding: node_padding(fc),
                 };
                 match super::neo_shapes::shape(n.shape, &ctx) {
                     Some((sh, _)) => sh,
@@ -3739,11 +3735,23 @@ fn node_outlines(
     labels: &[Label],
     shapes: &[Shape],
 ) -> Vec<crate::elk::mermaid::Outline> {
+    let padding = node_padding(fc);
     fc.nodes
         .iter()
         .enumerate()
-        .map(|(i, n)| super::elk_layout::outline(n.shape, &labels[i], &shapes[i]))
+        .map(|(i, n)| {
+            super::neo_shapes::outline(n.shape, &labels[i], &shapes[i], padding)
+                .unwrap_or_else(|| super::elk_layout::outline(n.shape, &labels[i], &shapes[i]))
+        })
         .collect()
+}
+
+/// `node.padding`: `flowchart.padding`.
+fn node_padding(fc: &Flowchart) -> f64 {
+    fc.config
+        .lookup("flowchart", "padding")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(15.0)
 }
 
 #[cfg(test)]

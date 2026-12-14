@@ -215,6 +215,19 @@ pub(crate) fn handles(kind: NodeShape) -> bool {
     )
 }
 
+/// The outline a node of this module's links end on.
+pub(crate) fn outline(kind: NodeShape, label: &Label, drawn: &Shape, padding: f64) -> Option<Outline> {
+    if drawn.draw.is_some() || !handles(kind) {
+        return None;
+    }
+    let ctx = Ctx {
+        paint: None,
+        label,
+        padding,
+    };
+    shape(kind, &ctx).map(|(_, o)| o)
+}
+
 /// A neo-look node drawn by this module, and the outline its links end on
 /// (with no drawing context, the outline alone and an empty shape).
 pub(crate) fn shape(kind: NodeShape, c: &Ctx) -> Option<(Shape, Outline)> {
