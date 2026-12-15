@@ -1191,7 +1191,7 @@ impl Layout {
 
     /// The nodes in the grid cells around `a`'s, in the order FDLayout's
     /// scan meets them: by column, then row, then insertion order.
-    fn grid_neighbours(&self, a: usize, out: &mut Vec<usize>) {
+    fn grid_neighbours(&self, a: usize, keep: impl Fn(usize) -> bool, out: &mut Vec<usize>) {
         let (sx, fx, sy, fy) = self.nodes[a].grid;
         match &self.grid {
             Grid::Dense(grid) => {
@@ -1206,7 +1206,7 @@ impl Layout {
                             continue;
                         }
                         for &b in &grid[gx as usize][gy as usize] {
-                            if seen.insert(b) {
+                            if keep(b) && seen.insert(b) {
                                 out.push(b);
                             }
                         }
@@ -1223,7 +1223,7 @@ impl Layout {
                     let (by0, by1) = clip(bsy, bfy, size.1);
                     let (x0, x1) = (ax0.max(bx0), ax1.min(bx1));
                     let (y0, y1) = (ay0.max(by0), ay1.min(by1));
-                    if x0 <= x1 && y0 <= y1 {
+                    if x0 <= x1 && y0 <= y1 && keep(b) {
                         found.push((x0, y0, k, b));
                     }
                 }
@@ -1244,12 +1244,12 @@ impl Layout {
             if refresh {
                 let mut surrounding = Vec::new();
                 let mut candidates = Vec::new();
-                self.grid_neighbours(a, &mut candidates);
                 let owner = self.nodes[a].owner;
+                let keep = |b: usize| {
+                    self.nodes[b].owner == owner && a != b && !processed.contains(&b)
+                };
+                self.grid_neighbours(a, keep, &mut candidates);
                 for b in candidates {
-                    if self.nodes[b].owner != owner || a == b || processed.contains(&b) {
-                        continue;
-                    }
                     let (ra, rb) = (self.nodes[a].rect, self.nodes[b].rect);
                     let dx = (ra.center_x() - rb.center_x()).abs()
                         - ((ra.width / 2.0) + (rb.width / 2.0));
