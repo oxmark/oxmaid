@@ -153,7 +153,7 @@ flowchart LR
   graph-like diagram, not only flowcharts. It counts each pair of Venn sets
   as an edge and each swimlane link as five, since their layouts cost more.
   State composites, class namespaces and architecture groups nest 128
-  levels deep at most, and block diagrams 21. So untrusted input cannot make
+  levels deep at most, and block diagrams 22. So untrusted input cannot make
   layout run for minutes. Raise the limits for trusted input.
 - `oxmaid::detect(src)` returns the diagram kind from the header.
 - Errors carry a kind, a line and a column (`Error::kind()`, `line()`, `column()`, `message()`).

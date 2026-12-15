@@ -67,8 +67,8 @@ pub fn parse(src: &str) -> Result<Block> {
     })
 }
 
-/// The most `setBlockWidths` calls accepted (about 0.2 s of layout): 21
-/// nested composites.
+/// The most `setBlockWidths` calls accepted (about 0.2 s of layout): 22
+/// nested composites around one block.
 const MAX_SIZING_CALLS: u64 = 1 << 24;
 
 /// How many times Mermaid's `setBlockWidths` runs for `idx`: it sizes every
