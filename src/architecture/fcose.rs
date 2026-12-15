@@ -14,14 +14,14 @@ const GRAPH_MARGIN: f64 = 15.0;
 const CONVERGENCE_CHECK_PERIOD: u32 = 100;
 const GRID_CALCULATION_CHECK_PERIOD: u32 = 10;
 
-/// FDLayout's repulsion grid: dense cells, or for a graph spread over too
-/// many cells, the nodes with their cell ranges.
-enum Grid {
-    Dense(Vec<Vec<Vec<usize>>>),
-    Sparse {
-        size: (i64, i64),
-        members: Vec<(usize, (i64, i64, i64, i64))>,
-    },
+/// FDLayout's repulsion grid: its cells (none when the graph spread over
+/// too many of them), plus the nodes with their cell ranges, which find the
+/// same neighbours in the same order when scanning cells would cost more.
+#[derive(Default)]
+struct Grid {
+    cells: Option<Vec<Vec<Vec<usize>>>>,
+    size: (i64, i64),
+    members: Vec<(usize, (i64, i64, i64, i64))>,
 }
 const MAX_NODE_DISPLACEMENT_INCREMENTAL: f64 = 100.0;
 const COOLING_FACTOR_INCREMENTAL: f64 = 0.3;
@@ -337,7 +337,7 @@ pub(super) fn run(
         max_node_displacement: MAX_NODE_DISPLACEMENT_INCREMENTAL,
         cooling_cycle: 0.0,
         max_cooling_cycle: 0.0,
-        grid: Grid::Dense(Vec::new()),
+        grid: Grid::default(),
         id_to_node: HashMap::new(),
         dummy_vertical: OMap::new(),
         dummy_horizontal: OMap::new(),
@@ -1164,8 +1164,8 @@ impl Layout {
             }
             let cells = (start_x, finish_x, start_y, finish_y);
             self.nodes[n].grid = cells;
+            members.push((n, cells));
             if !dense {
-                members.push((n, cells));
                 continue;
             }
             for gx in start_x..=finish_x {
@@ -1179,13 +1179,10 @@ impl Layout {
                 }
             }
         }
-        self.grid = if dense {
-            Grid::Dense(grid)
-        } else {
-            Grid::Sparse {
-                size: (size_x, size_y),
-                members,
-            }
+        self.grid = Grid {
+            cells: dense.then_some(grid),
+            size: (size_x, size_y),
+            members,
         };
     }
 
@@ -1193,8 +1190,14 @@ impl Layout {
     /// scan meets them: by column, then row, then insertion order.
     fn grid_neighbours(&self, a: usize, keep: impl Fn(usize) -> bool, out: &mut Vec<usize>) {
         let (sx, fx, sy, fy) = self.nodes[a].grid;
-        match &self.grid {
-            Grid::Dense(grid) => {
+        let Grid {
+            cells,
+            size,
+            members,
+        } = &self.grid;
+        let scanned = i128::from(fx - sx + 3) * i128::from(fy - sy + 3);
+        match cells {
+            Some(grid) if scanned <= members.len() as i128 => {
                 let mut seen = HashSet::new();
                 for gx in (sx - 1)..(fx + 2) {
                     for gy in (sy - 1)..(fy + 2) {
@@ -1213,7 +1216,7 @@ impl Layout {
                     }
                 }
             }
-            Grid::Sparse { size, members } => {
+            _ => {
                 let clip = |lo: i64, hi: i64, size: i64| (lo.max(0), hi.min(size - 1));
                 let (ax0, ax1) = clip(sx - 1, fx + 1, size.0);
                 let (ay0, ay1) = clip(sy - 1, fy + 1, size.1);
@@ -1245,9 +1248,8 @@ impl Layout {
                 let mut surrounding = Vec::new();
                 let mut candidates = Vec::new();
                 let owner = self.nodes[a].owner;
-                let keep = |b: usize| {
-                    self.nodes[b].owner == owner && a != b && !processed.contains(&b)
-                };
+                let keep =
+                    |b: usize| self.nodes[b].owner == owner && a != b && !processed.contains(&b);
                 self.grid_neighbours(a, keep, &mut candidates);
                 for b in candidates {
                     let (ra, rb) = (self.nodes[a].rect, self.nodes[b].rect);
