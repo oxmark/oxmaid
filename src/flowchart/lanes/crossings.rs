@@ -69,34 +69,55 @@ pub(super) fn strictly_cross(a1: Pt, b1: Pt, a2: Pt, b2: Pt, e: f64) -> bool {
     vx > hx0 + e && vx < hx1 - e && hy > vy0 + e && hy < vy1 - e
 }
 
-/// `bendPoints`.
-fn bend_points(points: &[Pt]) -> Vec<Pt> {
-    let segs = orthogonal_segments(&dedupe(points, EPS), EPS);
-    (1..segs.len())
-        .filter(|&i| segs[i - 1].horizontal != segs[i].horizontal)
-        .map(|i| segs[i].a)
-        .collect()
-}
-
-fn distance_to_segment(p: Pt, s: &Seg) -> f64 {
+/// `distanceToSegment(p, s) < tolerance`. The hypotenuse is never shorter
+/// than either side, so a far point needs no square root.
+fn near_segment(p: Pt, s: &Seg, tolerance: f64) -> bool {
     let dx = (s.a.x.min(s.b.x) - p.x)
         .max(0.0)
         .max(p.x - s.a.x.max(s.b.x));
     let dy = (s.a.y.min(s.b.y) - p.y)
         .max(0.0)
         .max(p.y - s.a.y.max(s.b.y));
-    js_hypot(dx, dy)
+    if dx >= tolerance || dy >= tolerance {
+        return false;
+    }
+    js_hypot(dx, dy) < tolerance
 }
 
 /// `routesTouchAtBend`.
 pub(super) fn routes_touch_at_bend(first: &[Pt], second: &[Pt], tolerance: f64) -> bool {
-    let touches = |bends_of: &[Pt], path: &[Pt]| {
-        let segs = orthogonal_segments(&dedupe(path, EPS), EPS);
-        bend_points(bends_of)
-            .iter()
-            .any(|&b| segs.iter().any(|s| distance_to_segment(b, s) < tolerance))
-    };
-    touches(first, second) || touches(second, first)
+    Route::new(first).touches_at_bend(&Route::new(second), tolerance)
+}
+
+/// A route's deduplicated points, with the segments and bends that
+/// `routesTouchAtBend` and the crossing counts read, computed once.
+struct Route {
+    points: Vec<Pt>,
+    segs: Vec<Seg>,
+    bends: Vec<Pt>,
+}
+
+impl Route {
+    fn new(points: &[Pt]) -> Self {
+        let points = dedupe(points, EPS);
+        let segs = orthogonal_segments(&points, EPS);
+        // `bendPoints`: dedupe is idempotent, so these are its segments.
+        let bends = (1..segs.len())
+            .filter(|&i| segs[i - 1].horizontal != segs[i].horizontal)
+            .map(|i| segs[i].a)
+            .collect();
+        Route { points, segs, bends }
+    }
+
+    /// `routesTouchAtBend(this, other)`.
+    fn touches_at_bend(&self, other: &Route, tolerance: f64) -> bool {
+        let touches = |bends: &[Pt], segs: &[Seg]| {
+            bends
+                .iter()
+                .any(|&b| segs.iter().any(|s| near_segment(b, s, tolerance)))
+        };
+        touches(&self.bends, &other.segs) || touches(&other.bends, &self.segs)
+    }
 }
 
 /// `Number.prototype.toFixed(3)`: half-way cases round away from zero.
@@ -105,6 +126,12 @@ pub(super) fn to_fixed3(v: f64) -> String {
         return "0.000".into();
     }
     let s = format!("{:.3}", v);
+    // Only a value whose thousandths end in an exact half can be a tie:
+    // skip the exact expansion when it is clearly not one.
+    let thousandths = v.abs() * 1000.0;
+    if thousandths < 1e9 && (thousandths - thousandths.floor() - 0.5).abs() > 1e-6 {
+        return s;
+    }
     let exact = format!("{:.80}", v.abs());
     let frac = exact.split('.').nth(1).unwrap_or("");
     let tie = frac.len() > 4 && &frac[3..4] == "5" && frac[4..].bytes().all(|b| b == b'0');
@@ -142,17 +169,35 @@ pub(super) fn to_fixed3(v: f64) -> String {
     }
 }
 
-fn path_key(points: &[Pt]) -> String {
-    let mut key = String::new();
-    for (i, p) in points.iter().enumerate() {
-        if i > 0 {
-            key.push('|');
-        }
-        key.push_str(&to_fixed3(p.x));
-        key.push(',');
-        key.push_str(&to_fixed3(p.y));
+/// A coordinate as `toFixed(3)` prints it, as a comparable value.
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum Fixed3 {
+    /// Negative sign and thousandths.
+    Num(bool, i128),
+    /// Too large for the above: the printed text.
+    Text(String),
+}
+
+fn fixed3_key(v: f64) -> Fixed3 {
+    let thousandths = v.abs() * 1000.0;
+    if v != 0.0 && thousandths < 1e9 && (thousandths - thousandths.floor() - 0.5).abs() > 1e-6 {
+        // Not a tie, so the nearest integer is what `toFixed(3)` prints.
+        return Fixed3::Num(v < 0.0, thousandths.round() as i128);
     }
-    key
+    let text = to_fixed3(v);
+    let digits: String = text.chars().filter(|c| c.is_ascii_digit()).collect();
+    match digits.parse() {
+        Ok(n) => Fixed3::Num(text.starts_with('-'), n),
+        Err(_) => Fixed3::Text(text),
+    }
+}
+
+/// The `toFixed(3)` path key Mermaid deduplicates candidate paths by.
+fn path_key(points: &[Pt]) -> Vec<(Fixed3, Fixed3)> {
+    points
+        .iter()
+        .map(|p| (fixed3_key(p.x), fixed3_key(p.y)))
+        .collect()
 }
 
 /// `pathLength`: the Manhattan length.
@@ -210,6 +255,8 @@ struct Ctx<'a> {
     /// Visible edges, in edge order.
     visible: Vec<usize>,
     edge_index: HashMap<usize, usize>,
+    /// The current route of each edge, by edge index.
+    routes: Vec<Route>,
 }
 
 fn side_slot(s: Side) -> usize {
@@ -241,10 +288,16 @@ impl<'a> Ctx<'a> {
     fn points_of(&self, edge: usize, replacements: &[(usize, Vec<Pt>)]) -> Vec<Pt> {
         match replacements.iter().find(|(e, _)| *e == edge) {
             Some((_, p)) => dedupe(p, EPS),
-            None => dedupe(
-                self.layout.edges[edge].points.as_deref().unwrap_or(&[]),
-                EPS,
-            ),
+            None => self.routes[edge].points.clone(),
+        }
+    }
+
+    /// `segs(points_of(edge, replacements))`, without rebuilding an
+    /// unreplaced route.
+    fn segs_of(&self, edge: usize, replacements: &[(usize, Vec<Pt>)]) -> Vec<Seg> {
+        match replacements.iter().find(|(e, _)| *e == edge) {
+            Some((_, p)) => segs(&dedupe(p, EPS)),
+            None => self.routes[edge].segs.clone(),
         }
     }
 
@@ -267,15 +320,12 @@ impl<'a> Ctx<'a> {
         let mut pairs = Vec::new();
         let mut edge_set = HashSet::new();
         let mut order = Vec::new();
-        let points: Vec<Vec<Pt>> = self
-            .visible
-            .iter()
-            .map(|&e| self.points_of(e, &[]))
-            .collect();
-        let seg_list: Vec<Vec<Seg>> = points.iter().map(|p| segs(p)).collect();
         for i in 0..self.visible.len() {
             for j in i + 1..self.visible.len() {
-                let n = crossings_between_segments(&seg_list[i], &seg_list[j]);
+                let n = crossings_between_segments(
+                    &self.routes[self.visible[i]].segs,
+                    &self.routes[self.visible[j]].segs,
+                );
                 if n > 0 {
                     count += n;
                     let (first, second) = (self.visible[i], self.visible[j]);
@@ -323,13 +373,16 @@ impl<'a> Ctx<'a> {
             let mut first_segs: Option<Vec<Seg>> = None;
             for j in i + 1..self.visible.len() {
                 let second = self.visible[j];
-                if !first_changed && !changed(second) {
+                let second_changed = changed(second);
+                if !first_changed && !second_changed {
                     continue;
                 }
-                let fs =
-                    first_segs.get_or_insert_with(|| segs(&self.points_of(first, replacements)));
-                replacement_affected +=
-                    crossings_between_segments(fs, &segs(&self.points_of(second, replacements)));
+                let fs = first_segs.get_or_insert_with(|| self.segs_of(first, replacements));
+                replacement_affected += if second_changed {
+                    crossings_between_segments(fs, &self.segs_of(second, replacements))
+                } else {
+                    crossings_between_segments(fs, &self.routes[second].segs)
+                };
             }
         }
         current.count - current_affected + replacement_affected
@@ -404,20 +457,20 @@ impl<'a> Ctx<'a> {
 
     fn path_has_segment_conflict(&self, edge: usize, path: &[Pt]) -> bool {
         let path_segs = segs(path);
+        let route = Route::new(path);
         for &other in &self.visible {
             if other == edge {
                 continue;
             }
-            let other_points = self.points_of(other, &[]);
-            let other_segs = segs(&other_points);
+            let other_route = &self.routes[other];
             for c in &path_segs {
-                for o in &other_segs {
+                for o in &other_route.segs {
                     if shared_length(c, o, 0.5) >= MIN_SHARED {
                         return true;
                     }
                 }
             }
-            if routes_touch_at_bend(path, &other_points, ROUTE_TOUCH_TOLERANCE) {
+            if route.touches_at_bend(other_route, ROUTE_TOUCH_TOLERANCE) {
                 return true;
             }
         }
@@ -648,6 +701,7 @@ impl<'a> Ctx<'a> {
         base: &HashMap<usize, Vec<Seg>>,
     ) -> Vec<usize> {
         let mut conflicts = Vec::new();
+        let route = Route::new(path);
         for &other in &self.visible {
             if other == edge {
                 continue;
@@ -657,7 +711,7 @@ impl<'a> Ctx<'a> {
                 other_segs
                     .iter()
                     .any(|o| shared_length(c, o, 0.5) >= MIN_SHARED)
-            }) || routes_touch_at_bend(path, &self.points_of(other, &[]), ROUTE_TOUCH_TOLERANCE)
+            }) || route.touches_at_bend(&self.routes[other], ROUTE_TOUCH_TOLERANCE)
             {
                 conflicts.push(other);
             }
@@ -953,6 +1007,11 @@ pub(super) fn resolve_rendered_orthogonal_crossings(layout: &mut Layout) {
                 outside,
                 visible: visible.clone(),
                 edge_index: edge_index.clone(),
+                routes: layout
+                    .edges
+                    .iter()
+                    .map(|e| Route::new(e.points.as_deref().unwrap_or(&[])))
+                    .collect(),
             };
             let current = ctx.crossing_snapshot();
             let current_crossings = current.count;
