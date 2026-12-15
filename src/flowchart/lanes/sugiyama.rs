@@ -757,6 +757,36 @@ fn transpose_improve(
         }
         s
     };
+    // Swapping two neighbours only changes the crossings between their own
+    // edges, so each swap is scored from the positions of those edges'
+    // other ends instead of recounting the layer (same totals).
+    let upper_index = layer_index(upper);
+    let next_index = next.map(layer_index);
+    let mut ends: HashMap<&String, (Vec<usize>, Vec<usize>)> =
+        current.iter().map(|id| (id, (Vec::new(), Vec::new()))).collect();
+    for e in &edges_in {
+        if let (Some(&u), Some(entry)) = (upper_index.get(&e.src), ends.get_mut(&e.dst)) {
+            entry.0.push(u);
+        }
+    }
+    if let (Some(out), Some(index)) = (&edges_out, &next_index) {
+        for e in out {
+            if let (Some(&v), Some(entry)) = (index.get(&e.dst), ends.get_mut(&e.src)) {
+                entry.1.push(v);
+            }
+        }
+    }
+    // Crossings between the edges of `left` and `right`, `left` first.
+    let pair_crossings = |left: &String, right: &String| -> usize {
+        let (l, r) = (&ends[left], &ends[right]);
+        let mut n = 0;
+        for (a, b) in [(&l.0, &r.0), (&l.1, &r.1)] {
+            for &x in a {
+                n += b.iter().filter(|&&y| x > y).count();
+            }
+        }
+        n
+    };
     let lane_of: HashMap<String, Option<String>> =
         current.iter().map(|id| (id.clone(), top.of(id))).collect();
     let mut improved = true;
@@ -770,13 +800,12 @@ fn transpose_improve(
                 continue;
             }
             let prev = best_score;
-            best.swap(i, i + 1);
-            let s = score(&best);
+            let s = prev - pair_crossings(&best[i], &best[i + 1])
+                + pair_crossings(&best[i + 1], &best[i]);
             if s < prev {
+                best.swap(i, i + 1);
                 best_score = s;
                 improved = true;
-            } else {
-                best.swap(i, i + 1);
             }
             i += 1;
         }
