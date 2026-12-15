@@ -98,6 +98,8 @@ enum St {
     Str,
     BqString,
     Generic,
+    // Never entered, but they keep the positions of the `struct` and `href`
+    // rows in `CONDITIONS`.
     #[allow(dead_code)]
     Struct,
     #[allow(dead_code)]

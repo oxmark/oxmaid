@@ -58,29 +58,20 @@ fn points(v: &Json) -> Vec<Point> {
         .collect()
 }
 
-fn draw(shape: &str, args: &[Json], o: &Options) -> Drawable {
+/// The shape a rough.js case draws, or `None` for the linear paths, curves
+/// and arcs no diagram draws (their fixture cases are skipped).
+fn draw(shape: &str, args: &[Json], o: &Options) -> Option<Drawable> {
     let n = |i: usize| args[i].as_f64().unwrap();
-    match shape {
+    Some(match shape {
         "line" => line(n(0), n(1), n(2), n(3), o),
         "rectangle" => rectangle(n(0), n(1), n(2), n(3), o),
         "polygon" => polygon(&points(&args[0]), o),
         "ellipse" => ellipse(n(0), n(1), n(2), n(3), o),
         "circle" => circle(n(0), n(1), n(2), o),
-        "linearPath" => linear_path_shape(&points(&args[0]), o),
-        "curve" => curve_shape(&points(&args[0]), o),
-        "arc" => arc_shape(
-            n(0),
-            n(1),
-            n(2),
-            n(3),
-            n(4),
-            n(5),
-            args[6].as_bool().unwrap(),
-            o,
-        ),
+        "linearPath" | "curve" | "arc" => return None,
         "path" => path(args[0].as_str().unwrap(), o),
         other => panic!("unknown shape {other}"),
-    }
+    })
 }
 
 #[test]
@@ -91,7 +82,9 @@ fn matches_rough_js() {
     for case in cases {
         let name = case.get("options").unwrap().as_str().unwrap();
         let shape = case.get("shape").unwrap().as_str().unwrap();
-        let drawable = draw(shape, case.get("args").unwrap().as_arr(), &options(name));
+        let Some(drawable) = draw(shape, case.get("args").unwrap().as_arr(), &options(name)) else {
+            continue;
+        };
         let expected: Vec<(String, String)> = case
             .get("sets")
             .unwrap()

@@ -74,7 +74,7 @@ impl Theme {
     }
 
     /// A key of an object-valued variable (`xyChart.titleColor`), as a string.
-    #[allow(dead_code)]
+    #[cfg(test)]
     pub(crate) fn sub(&self, name: &str, key: &str) -> String {
         self.env.get(name).get(key).to_js_string()
     }

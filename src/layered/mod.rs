@@ -4,7 +4,6 @@
 //! - `compound`: `compound.ts`, nested groups laid out level by level.
 //! - this module: `index.ts`, the `LayoutGraph` → `LayoutModel` engine.
 
-#![allow(dead_code)]
 // The port indexes parallel arrays as the original does, to keep the two diffable.
 #![allow(clippy::needless_range_loop)]
 
@@ -112,7 +111,10 @@ pub(crate) struct ModelBox {
     pub height: f64,
 }
 
+// `ports`, group titles, the height and the direction are checked against
+// Mermaid by the oracle tests; the renderer does not need them.
 #[derive(Clone, Debug)]
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) struct ModelEdge {
     pub points: Vec<RoutePoint>,
     pub label: Option<(f64, f64)>,
@@ -120,6 +122,7 @@ pub(crate) struct ModelEdge {
 }
 
 #[derive(Clone, Debug)]
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) struct ModelGroup {
     pub bbox: ModelBox,
     /// Centre of the title band.
@@ -128,6 +131,7 @@ pub(crate) struct ModelGroup {
 
 /// The engine's output. Maps are kept in insertion order, as JS `Map`s are.
 #[derive(Clone, Debug)]
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) struct LayoutModel {
     pub width: f64,
     pub height: f64,

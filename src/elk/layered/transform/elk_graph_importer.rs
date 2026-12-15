@@ -5,9 +5,9 @@
 //! LGraph element its properties are copied to; where the importer mutates
 //! such a shared object, both sides are updated here.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, VecDeque};
 
-use crate::elk::graph::{Connectable, ElkGraph, ElkIndex, LabelOwner};
+use crate::elk::graph::{Connectable, ElkGraph, ElkIndex};
 use crate::elk::layered::graph::*;
 use crate::elk::layered::layered_spacings;
 use crate::elk::layered::options::*;
@@ -1018,15 +1018,4 @@ fn check_edge_validity(elk: &ElkGraph, e: ElkIndex) {
     } else if is_hyperedge(elk, e) {
         panic!("UnsupportedGraphException: Hyperedges are not supported.");
     }
-}
-
-/// The labels of an owner (unused helper kept for symmetry with Java's API).
-#[allow(dead_code)]
-fn owner_labels(elk: &ElkGraph, owner: LabelOwner) -> Vec<ElkIndex> {
-    elk.labels_of(owner).to_vec()
-}
-
-#[allow(dead_code)]
-fn unique<T: Eq + std::hash::Hash + Copy>(v: &[T]) -> HashSet<T> {
-    v.iter().copied().collect()
 }

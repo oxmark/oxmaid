@@ -155,7 +155,6 @@ pub(crate) fn assert_budget(budget: f64) -> Result<(), RouteErr> {
     } else {
         Err(RouteErr::Limit {
             reason: LimitReason::SearchState,
-            invocation: true,
         })
     }
 }
@@ -356,7 +355,6 @@ pub(crate) fn find_shortest_route(
         if total > max_bytes {
             return Err(RouteErr::Limit {
                 reason: LimitReason::EstimatedMemory,
-                invocation: false,
             });
         }
         Ok(())
@@ -463,7 +461,6 @@ pub(crate) fn find_shortest_route(
             }
             return Err(RouteErr::Limit {
                 reason: LimitReason::SearchState,
-                invocation: invocation_start + expanded >= invocation_cap,
             });
         }
         expanded += 1.0;

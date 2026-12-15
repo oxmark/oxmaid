@@ -19,12 +19,14 @@ impl JavaRandom {
         }
     }
 
+    #[cfg(test)]
     /// A generator whose internal (already scrambled) state is `state`, as the
     /// step oracle records it.
     pub fn from_state(state: i64) -> Self {
         JavaRandom { seed: state & MASK }
     }
 
+    #[cfg(test)]
     /// The internal state, for the step oracle.
     pub fn state(&self) -> i64 {
         self.seed
@@ -35,6 +37,7 @@ impl JavaRandom {
         (self.seed >> (48 - bits)) as i32
     }
 
+    #[cfg(test)]
     /// `nextInt()`.
     pub fn next_int(&mut self) -> i32 {
         self.next(32)

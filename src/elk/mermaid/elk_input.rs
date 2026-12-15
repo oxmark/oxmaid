@@ -10,7 +10,7 @@ use super::elk_options::set_option;
 use super::geometry::P;
 use super::render::{ElkLayoutState, ElkSection, ElkShapeResult};
 use super::LayoutOptions;
-use crate::elk::graph::{Connectable, ElkEdge, ElkGraph, ElkIndex, ElkLabel, ElkNode, LabelOwner};
+use crate::elk::graph::{Connectable, ElkEdge, ElkGraph, ElkIndex, ElkLabel, ElkNode};
 use crate::elk::layered::props::Props;
 use crate::elk::layered::recursive_graph_layout_engine;
 use std::collections::HashMap;
@@ -43,16 +43,13 @@ fn finite(v: Option<f64>) -> f64 {
 
 fn new_label(
     g: &mut ElkGraph,
-    owner: LabelOwner,
     text: Option<&str>,
     options: Option<&LayoutOptions>,
     size: (Option<f64>, Option<f64>, Option<f64>, Option<f64>),
 ) -> ElkIndex {
     let mut label = ElkLabel {
-        id: String::new(),
-        owner,
         text: text.unwrap_or("").to_string(),
-        labels: Vec::new(),
+
         x: finite(size.0),
         y: finite(size.1),
         width: finite(size.2),
@@ -138,7 +135,6 @@ pub(crate) fn import(state: &ElkLayoutState) -> Result<ElkImport, String> {
         let lj = &state.elk_graph.edges[k].labels[l];
         let label = new_label(
             &mut im.graph,
-            LabelOwner::Edge(e),
             lj.text.as_deref(),
             Some(&lj.layout_options),
             (None, None, Some(lj.width), Some(lj.height)),
@@ -168,7 +164,6 @@ fn transform_node(state: &ElkLayoutState, i: usize, parent: ElkIndex, im: &mut E
     for l in nj.labels.iter().flatten() {
         let label = new_label(
             &mut im.graph,
-            LabelOwner::Node(n),
             l.text.as_deref(),
             None,
             (l.x, l.y, Some(l.width), Some(l.height)),

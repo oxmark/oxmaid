@@ -16,14 +16,10 @@ impl NNodeId {
 /// `NNode`: a node of the network simplex graph.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct NNode {
-    /// Free for users.
-    pub id: i32,
     /// Used by the algorithm.
     pub(crate) internal_id: usize,
     /// The element this node stands for, as an index the user interprets.
     pub origin: Option<usize>,
-    /// A type name for debugging.
-    pub ty: String,
     /// The layer, the result of the algorithm.
     pub layer: i32,
     pub(crate) outgoing: Vec<NEdgeId>,
@@ -38,16 +34,6 @@ impl NNode {
         NNodeBuilder {
             node: NNode::default(),
         }
-    }
-
-    /// `getOutgoingEdges()`.
-    pub fn outgoing_edges(&self) -> &[NEdgeId] {
-        &self.outgoing
-    }
-
-    /// `getIncomingEdges()`.
-    pub fn incoming_edges(&self) -> &[NEdgeId] {
-        &self.incoming
     }
 
     /// `getConnectedEdges()`: incoming, then outgoing edges.
@@ -70,16 +56,8 @@ pub(crate) struct NNodeBuilder {
 }
 
 impl NNodeBuilder {
-    pub fn id(mut self, id: i32) -> Self {
-        self.node.id = id;
-        self
-    }
     pub fn origin(mut self, origin: usize) -> Self {
         self.node.origin = Some(origin);
-        self
-    }
-    pub fn ty(mut self, ty: &str) -> Self {
-        self.node.ty = ty.to_string();
         self
     }
     /// Adds the node to `graph`.

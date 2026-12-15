@@ -4,7 +4,6 @@
 //! stylesheets Mermaid writes.
 //!
 //! The whole API is kept, ready for the diagrams still to be ported.
-#![allow(dead_code)]
 
 use crate::dom::js_num;
 
@@ -478,11 +477,6 @@ pub(crate) fn adjust_channels(color: &str, deltas: &[(char, f64)]) -> String {
     change(color, &changes)
 }
 
-/// khroma's `adjust` on hue, saturation and lightness.
-pub(crate) fn adjust(color: &str, h: f64, s: f64, l: f64) -> String {
-    adjust_channels(color, &[('h', h), ('s', s), ('l', l)])
-}
-
 fn adjust_channel(color: &str, c: C, amount: f64) -> String {
     let Some(mut ch) = parse(color) else {
         return color.to_string();
@@ -501,14 +495,6 @@ pub(crate) fn darken(color: &str, amount: f64) -> String {
 
 pub(crate) fn lighten(color: &str, amount: f64) -> String {
     adjust_channel(color, C::L, amount)
-}
-
-pub(crate) fn saturate(color: &str, amount: f64) -> String {
-    adjust_channel(color, C::S, amount)
-}
-
-pub(crate) fn desaturate(color: &str, amount: f64) -> String {
-    adjust_channel(color, C::S, -amount)
 }
 
 /// khroma's `rgba(color, alpha)`: the color with its alpha replaced.
@@ -549,14 +535,6 @@ fn mix_channels(c1: &mut Channels, color2: &str, weight: f64) -> String {
         b1 * w1 + b2 * w2,
         a1 * scale + a2 * (1.0 - scale),
     )
-}
-
-/// khroma's `mix`.
-pub(crate) fn mix(color1: &str, color2: &str, weight: f64) -> String {
-    let Some(mut c1) = parse(color1) else {
-        return color1.to_string();
-    };
-    mix_channels(&mut c1, color2, weight)
 }
 
 /// khroma's `invert` (full weight).
@@ -608,20 +586,6 @@ pub(crate) fn channel(color: &str, name: char) -> f64 {
         _ => C::A,
     };
     round10(ch.get(c))
-}
-
-/// khroma's `toHex`: `#rrggbb` (or `#rrggbbaa`).
-pub(crate) fn to_hex(color: &str) -> String {
-    let Some(mut ch) = parse(color) else {
-        return color.to_string();
-    };
-    let (r, g, b, a) = (ch.get(C::R), ch.get(C::G), ch.get(C::B), ch.a);
-    let h = |v: f64| format!("{:02x}", js_round(v) as u8);
-    if a < 1.0 {
-        format!("#{}{}{}{}", h(r), h(g), h(b), h(a * 255.0))
-    } else {
-        format!("#{}{}{}", h(r), h(g), h(b))
-    }
 }
 
 const KEYWORDS: &[(&str, &str)] = &[

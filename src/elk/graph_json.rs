@@ -67,7 +67,7 @@ pub(crate) fn import(root: &Json) -> Result<ElkGraph, String> {
         update_containment(&mut g, e);
     }
     for (e, lj) in edge_labels {
-        let l = new_label(&mut g, LabelOwner::Edge(e), lj);
+        let l = new_label(&mut g, lj);
         g.edges[e as usize].labels.push(l);
     }
     Ok(g)
@@ -111,7 +111,7 @@ fn transform_node<'a>(
         g.nodes[p as usize].children.push(n);
     }
     for lj in j.get("labels").map(Json::as_arr).unwrap_or(&[]) {
-        let l = new_label(g, LabelOwner::Node(n), lj);
+        let l = new_label(g, lj);
         g.nodes[n as usize].labels.push(l);
     }
     for pj in j.get("ports").map(Json::as_arr).unwrap_or(&[]) {
@@ -130,7 +130,7 @@ fn transform_node<'a>(
         g.ports.push(port);
         g.nodes[n as usize].ports.push(p);
         for lj in pj.get("labels").map(Json::as_arr).unwrap_or(&[]) {
-            let l = new_label(g, LabelOwner::Port(p), lj);
+            let l = new_label(g, lj);
             g.ports[p as usize].labels.push(l);
         }
     }
@@ -146,16 +146,14 @@ fn transform_node<'a>(
     Ok(n)
 }
 
-fn new_label(g: &mut ElkGraph, owner: LabelOwner, j: &Json) -> ElkIndex {
+fn new_label(g: &mut ElkGraph, j: &Json) -> ElkIndex {
     let mut label = ElkLabel {
-        id: j.get("id").map(id_value).unwrap_or_default(),
-        owner,
         text: j
             .get("text")
             .and_then(Json::as_str)
             .unwrap_or("")
             .to_string(),
-        labels: Vec::new(),
+
         x: 0.0,
         y: 0.0,
         width: 0.0,

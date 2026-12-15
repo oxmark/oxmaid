@@ -84,8 +84,6 @@ pub(crate) struct ElkLabelJson {
     pub text: Option<String>,
     pub width: f64,
     pub height: f64,
-    /// `orgWidth`/`orgHeight` (center labels only; ELK ignores them).
-    pub org_size: Option<Size>,
     pub terminal: Option<TerminalLabelKey>,
     pub layout_options: LayoutOptions,
     /// The elkjs result.
@@ -897,10 +895,6 @@ fn add_edges_to_elk_graph(data: &LayoutData, state: &mut ElkLayoutState) {
             text: Some(edge.label.clone().unwrap_or_default()),
             width: edge.width.unwrap_or(0.0),
             height: edge.height.unwrap_or(0.0),
-            org_size: Some(Size {
-                width: edge.width.unwrap_or(0.0),
-                height: edge.height.unwrap_or(0.0),
-            }),
             terminal: None,
             layout_options: LayoutOptions(vec![
                 ("edgeLabels.inline".into(), OptValue::str("true")),
@@ -957,7 +951,6 @@ fn terminal_elk_labels(edge: &Edge) -> Vec<ElkLabelJson> {
                 text: text(key),
                 width: size.width + 2.0 * pad,
                 height: size.height + 2.0 * pad,
-                org_size: None,
                 terminal: Some(key),
                 layout_options: LayoutOptions(vec![(
                     "edgeLabels.placement".into(),
@@ -1464,11 +1457,6 @@ fn axis_of(a: P, b: P) -> Option<Axis> {
 pub(crate) struct StraightenedRun {
     pub old: (P, P),
     pub new: (P, P),
-}
-
-/// `straightenTerminalJogs`.
-pub(crate) fn straighten_terminal_jogs(points: &[P]) -> Vec<P> {
-    straighten_terminal_jogs_with_runs(points).0
 }
 
 /// `straightenTerminalJogsWithRuns`.

@@ -157,13 +157,18 @@ pub(crate) struct NodeLabel {
 /// `TerminalLabelKey`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum TerminalLabelKey {
+    // Class diagrams only place `StartRight` and `EndLeft` labels; the other
+    // two come from the ELK oracle fixtures.
+    #[cfg_attr(not(test), allow(dead_code))]
     StartLeft,
     StartRight,
     EndLeft,
+    #[cfg_attr(not(test), allow(dead_code))]
     EndRight,
 }
 
 impl TerminalLabelKey {
+    #[cfg(test)]
     pub fn name(self) -> &'static str {
         match self {
             TerminalLabelKey::StartLeft => "startLeft",
@@ -172,6 +177,7 @@ impl TerminalLabelKey {
             TerminalLabelKey::EndRight => "endRight",
         }
     }
+    #[cfg(test)]
     pub fn from_name(name: &str) -> Option<TerminalLabelKey> {
         Some(match name {
             "startLeft" => TerminalLabelKey::StartLeft,

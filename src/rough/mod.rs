@@ -14,7 +14,6 @@
 //! sharing of one generator between an options object and its copies.
 
 // Not every shape is wired to a diagram yet.
-#![allow(dead_code)]
 
 mod fill;
 mod path;
@@ -268,16 +267,6 @@ impl Options {
         } else {
             Random::new(0).next()
         }
-    }
-
-    /// `cloneOptionsAlterSeed`.
-    fn clone_alter_seed(&self) -> Self {
-        let mut o = self.clone();
-        o.randomizer = None;
-        if o.seed != 0 {
-            o.seed = o.seed.wrapping_add(1);
-        }
-        o
     }
 
     /// `_o(options)`: the copy a generator call works on, with a generator
@@ -626,14 +615,6 @@ pub(crate) fn polygon(points: &[Point], options: &Options) -> Drawable {
     Drawable { sets }
 }
 
-/// `generator.linearPath`.
-pub(crate) fn linear_path_shape(points: &[Point], options: &Options) -> Drawable {
-    let mut o = options.fresh_copy();
-    Drawable {
-        sets: vec![linear_path(points, false, &mut o)],
-    }
-}
-
 /// `generator.ellipse`.
 pub(crate) fn ellipse(x: f64, y: f64, width: f64, height: f64, options: &Options) -> Drawable {
     let mut o = options.fresh_copy();
@@ -696,87 +677,6 @@ pub(crate) fn path(d: &str, options: &Options) -> Drawable {
     }
     if o.stroke {
         sets.push(shape);
-    }
-    Drawable { sets }
-}
-
-/// `generator.curve` for one list of points.
-pub(crate) fn curve_shape(points: &[Point], options: &Options) -> Drawable {
-    let mut o = options.fresh_copy();
-    let outline = curve(&[points.to_vec()], &mut o);
-    let mut sets = Vec::new();
-    if o.fill {
-        if o.fill_style == FillStyle::Solid {
-            let mut fill_o = o.clone();
-            fill_o.disable_multi_stroke = true;
-            fill_o.roughness = if o.roughness != 0.0 {
-                o.roughness + o.fill_shape_roughness_gain
-            } else {
-                0.0
-            };
-            let fill_shape = curve(&[points.to_vec()], &mut fill_o);
-            sets.push(OpSet {
-                kind: SetKind::FillPath,
-                ops: merged_shape(fill_shape.ops),
-                path: Default::default(),
-            });
-        } else {
-            let mut poly = Vec::new();
-            if points.len() < 3 {
-                poly.extend_from_slice(points);
-            } else {
-                let bez = if points.len() == 3 {
-                    path::curve_to_bezier(&[points[0], points[0], points[1], points[2]], 0.0)
-                } else {
-                    path::curve_to_bezier(points, 0.0)
-                };
-                poly.extend(path::points_on_bezier_curves(
-                    &bez,
-                    10.0,
-                    (1.0 + o.roughness) / 2.0,
-                ));
-            }
-            if !poly.is_empty() {
-                sets.push(fill::pattern_fill_polygons(vec![poly], &mut o));
-            }
-        }
-    }
-    if o.stroke {
-        sets.push(outline);
-    }
-    Drawable { sets }
-}
-
-/// `generator.arc`.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn arc_shape(
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
-    start: f64,
-    stop: f64,
-    closed: bool,
-    options: &Options,
-) -> Drawable {
-    let mut o = options.fresh_copy();
-    let outline = arc(x, y, width, height, start, stop, closed, true, &mut o);
-    let mut sets = Vec::new();
-    if closed && o.fill {
-        if o.fill_style == FillStyle::Solid {
-            let mut fill_o = o.clone();
-            fill_o.disable_multi_stroke = true;
-            let mut shape = arc(x, y, width, height, start, stop, true, false, &mut fill_o);
-            shape.kind = SetKind::FillPath;
-            sets.push(shape);
-        } else {
-            sets.push(fill::pattern_fill_arc(
-                x, y, width, height, start, stop, &mut o,
-            ));
-        }
-    }
-    if o.stroke {
-        sets.push(outline);
     }
     Drawable { sets }
 }
@@ -863,39 +763,6 @@ fn linear_path(points: &[Point], close: bool, o: &mut Options) -> OpSet {
     }
 }
 
-fn curve(points_list: &[Vec<Point>], o: &mut Options) -> OpSet {
-    let Some(first) = points_list.first() else {
-        return OpSet::path(Vec::new());
-    };
-    let mut o1 = curve_with_offset(first, 1.0 * (1.0 + o.roughness * 0.2), o);
-    let mut o2 = if o.disable_multi_stroke {
-        Vec::new()
-    } else {
-        let mut alt = o.clone_alter_seed();
-        curve_with_offset(first, 1.5 * (1.0 + o.roughness * 0.22), &mut alt)
-    };
-    for points in &points_list[1..] {
-        if points.is_empty() {
-            continue;
-        }
-        let underlay = curve_with_offset(points, 1.0 * (1.0 + o.roughness * 0.2), o);
-        let overlay = if o.disable_multi_stroke {
-            Vec::new()
-        } else {
-            let mut alt = o.clone_alter_seed();
-            curve_with_offset(points, 1.5 * (1.0 + o.roughness * 0.22), &mut alt)
-        };
-        o1.extend(
-            underlay
-                .into_iter()
-                .filter(|op| !matches!(op, Op::Move(..))),
-        );
-        o2.extend(overlay.into_iter().filter(|op| !matches!(op, Op::Move(..))));
-    }
-    o1.extend(o2);
-    OpSet::path(o1)
-}
-
 #[derive(Clone, Copy)]
 struct EllipseParams {
     increment: f64,
@@ -931,75 +798,6 @@ fn ellipse_with_params(x: f64, y: f64, o: &mut Options, p: EllipseParams) -> (Ve
         o1.extend(curve_ops(&ap2, o));
     }
     (cp1, OpSet::path(o1))
-}
-
-/// Normalizes the angles of an arc like rough.js.
-fn arc_angles(start: f64, stop: f64) -> (f64, f64) {
-    let (mut strt, mut stp) = (start, stop);
-    let tau = std::f64::consts::PI * 2.0;
-    while strt < 0.0 {
-        strt += tau;
-        stp += tau;
-    }
-    if (stp - strt) > tau {
-        strt = 0.0;
-        stp = tau;
-    }
-    (strt, stp)
-}
-
-#[allow(clippy::too_many_arguments)]
-fn arc(
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
-    start: f64,
-    stop: f64,
-    closed: bool,
-    rough_closure: bool,
-    o: &mut Options,
-) -> OpSet {
-    let (cx, cy) = (x, y);
-    let mut rx = (width / 2.0).abs();
-    let mut ry = (height / 2.0).abs();
-    rx += offset_opt(rx * 0.01, o, 1.0);
-    ry += offset_opt(ry * 0.01, o, 1.0);
-    let (strt, stp) = arc_angles(start, stop);
-    let ellipse_inc = (std::f64::consts::PI * 2.0) / o.curve_step_count;
-    let arc_inc = (ellipse_inc / 2.0).min((stp - strt) / 2.0);
-    let mut ops = arc_ops(arc_inc, cx, cy, rx, ry, strt, stp, 1.0, o);
-    if !o.disable_multi_stroke {
-        let o2 = arc_ops(arc_inc, cx, cy, rx, ry, strt, stp, 1.5, o);
-        ops.extend(o2);
-    }
-    if closed {
-        if rough_closure {
-            ops.extend(double_line(
-                cx,
-                cy,
-                cx + rx * jsmath::cos(strt),
-                cy + ry * jsmath::sin(strt),
-                o,
-                false,
-            ));
-            ops.extend(double_line(
-                cx,
-                cy,
-                cx + rx * jsmath::cos(stp),
-                cy + ry * jsmath::sin(stp),
-                o,
-                false,
-            ));
-        } else {
-            ops.push(Op::LineTo(cx, cy));
-            ops.push(Op::LineTo(
-                cx + rx * jsmath::cos(strt),
-                cy + ry * jsmath::sin(strt),
-            ));
-        }
-    }
-    OpSet::path(ops)
 }
 
 /// `svgPath`: a rough stroke along SVG path data.
@@ -1154,30 +952,6 @@ fn line_ops(
     ops
 }
 
-/// `_curveWithOffset`.
-fn curve_with_offset(points: &[Point], off: f64, o: &mut Options) -> Vec<Op> {
-    if points.is_empty() {
-        return Vec::new();
-    }
-    let mut ps: Vec<Point> = Vec::with_capacity(points.len() + 2);
-    for _ in 0..2 {
-        let x = points[0][0] + offset_opt(off, o, 1.0);
-        let y = points[0][1] + offset_opt(off, o, 1.0);
-        ps.push([x, y]);
-    }
-    for i in 1..points.len() {
-        let x = points[i][0] + offset_opt(off, o, 1.0);
-        let y = points[i][1] + offset_opt(off, o, 1.0);
-        ps.push([x, y]);
-        if i == points.len() - 1 {
-            let x = points[i][0] + offset_opt(off, o, 1.0);
-            let y = points[i][1] + offset_opt(off, o, 1.0);
-            ps.push([x, y]);
-        }
-    }
-    curve_ops(&ps, o)
-}
-
 /// `_curve` (with no close point).
 fn curve_ops(points: &[Point], o: &mut Options) -> Vec<Op> {
     let len = points.len();
@@ -1277,37 +1051,6 @@ fn compute_ellipse_points(
         all.push([x, y]);
     }
     (all, core)
-}
-
-/// `_arc`.
-#[allow(clippy::too_many_arguments)]
-fn arc_ops(
-    increment: f64,
-    cx: f64,
-    cy: f64,
-    rx: f64,
-    ry: f64,
-    strt: f64,
-    stp: f64,
-    off: f64,
-    o: &mut Options,
-) -> Vec<Op> {
-    let (cos, sin) = (jsmath::cos, jsmath::sin);
-    let rad_offset = strt + offset_opt(0.1, o, 1.0);
-    let mut points = Vec::new();
-    let x = offset_opt(off, o, 1.0) + cx + 0.9 * rx * cos(rad_offset - increment);
-    let y = offset_opt(off, o, 1.0) + cy + 0.9 * ry * sin(rad_offset - increment);
-    points.push([x, y]);
-    let mut angle = rad_offset;
-    while angle <= stp {
-        let x = offset_opt(off, o, 1.0) + cx + rx * cos(angle);
-        let y = offset_opt(off, o, 1.0) + cy + ry * sin(angle);
-        points.push([x, y]);
-        angle += increment;
-    }
-    points.push([cx + rx * cos(stp), cy + ry * sin(stp)]);
-    points.push([cx + rx * cos(stp), cy + ry * sin(stp)]);
-    curve_ops(&points, o)
 }
 
 /// `_bezierTo`.

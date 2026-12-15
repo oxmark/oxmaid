@@ -89,6 +89,9 @@ pub(crate) struct Layout {
     pub node_gap: f64,
     pub layer_gap: f64,
     pub ignore_cross_lane_edges: bool,
+    // shortcut: Mermaid's `optimizeRanksByCrossings` pass is not ported
+    // yet, so the setting is read but has no effect.
+    #[allow(dead_code)]
     pub optimize_ranks_by_crossings: bool,
     pub automatic_lane_ordering: bool,
 }
@@ -291,102 +294,4 @@ pub(crate) fn run_layout_core(layout: &mut Layout) {
         }
     }
     post::post_process(layout, &direction);
-}
-
-/// The layout as JSON, for comparing with Mermaid's TypeScript.
-#[allow(dead_code)]
-pub(crate) fn to_json(layout: &Layout) -> String {
-    use std::fmt::Write;
-    fn s(v: &str) -> String {
-        let mut o = String::from("\"");
-        for c in v.chars() {
-            match c {
-                '"' => o.push_str("\\\""),
-                '\\' => o.push_str("\\\\"),
-                '\n' => o.push_str("\\n"),
-                c if (c as u32) < 0x20 => {
-                    let _ = write!(o, "\\u{:04x}", c as u32);
-                }
-                c => o.push(c),
-            }
-        }
-        o.push('"');
-        o
-    }
-    fn n(v: Option<f64>) -> String {
-        v.map_or("null".into(), |v| format!("{v:?}"))
-    }
-    let mut out = String::from("{\"direction\":");
-    out.push_str(&s(&layout.direction));
-    let _ = write!(
-        out,
-        ",\"config\":{{\"flowchart\":{{\"nodeSpacing\":{},\"rankSpacing\":{}}},\"swimlane\":{{\"ignoreCrossLaneEdges\":{},\"optimizeRanksByCrossings\":{},\"automaticLaneOrdering\":{}}}}}",
-        layout.node_gap,
-        layout.layer_gap,
-        layout.ignore_cross_lane_edges,
-        layout.optimize_ranks_by_crossings,
-        layout.automatic_lane_ordering
-    );
-    out.push_str(",\"nodes\":[");
-    for (i, node) in layout.nodes.iter().enumerate() {
-        if i > 0 {
-            out.push(',');
-        }
-        let _ = write!(
-            out,
-            "{{\"id\":{},\"isGroup\":{},\"shape\":{},\"width\":{},\"height\":{},\"x\":{},\"y\":{}",
-            s(&node.id),
-            node.is_group,
-            s(&node.shape),
-            n(node.width),
-            n(node.height),
-            n(node.x),
-            n(node.y)
-        );
-        if let Some(p) = &node.parent_id {
-            let _ = write!(out, ",\"parentId\":{}", s(p));
-        }
-        if let Some(p) = node.padding {
-            let _ = write!(out, ",\"padding\":{p:?}");
-        }
-        if node.is_edge_label {
-            out.push_str(",\"isEdgeLabel\":true,\"isDummy\":true");
-        }
-        out.push('}');
-    }
-    out.push_str("],\"edges\":[");
-    for (i, e) in layout.edges.iter().enumerate() {
-        if i > 0 {
-            out.push(',');
-        }
-        let _ = write!(
-            out,
-            "{{\"id\":{},\"start\":{},\"end\":{}",
-            s(&e.id),
-            s(&e.start),
-            s(&e.end)
-        );
-        if let Some(l) = &e.label_node_id {
-            let _ = write!(out, ",\"labelNodeId\":{}", s(l));
-        }
-        if e.is_layout_only {
-            out.push_str(",\"isLayoutOnly\":true");
-        }
-        if let Some(c) = &e.curve {
-            let _ = write!(out, ",\"curve\":{}", s(c));
-        }
-        if let Some(points) = &e.points {
-            out.push_str(",\"points\":[");
-            for (k, p) in points.iter().enumerate() {
-                if k > 0 {
-                    out.push(',');
-                }
-                let _ = write!(out, "{{\"x\":{:?},\"y\":{:?}}}", p.x, p.y);
-            }
-            out.push(']');
-        }
-        out.push('}');
-    }
-    out.push_str("]}");
-    out
 }

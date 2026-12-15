@@ -459,10 +459,7 @@ fn estimated_topology_bytes(
 
 fn enforce_cap(actual: f64, maximum: f64, reason: LimitReason) -> Result<(), RouteErr> {
     if actual > maximum {
-        Err(RouteErr::Limit {
-            reason,
-            invocation: false,
-        })
+        Err(RouteErr::Limit { reason })
     } else {
         Ok(())
     }
@@ -873,21 +870,6 @@ impl Graph<'_> {
             (self.base.arcs(id), self.base.arc_start[id as usize])
         } else {
             (&self.ov.lists[slot as usize], u32::MAX)
-        }
-    }
-
-    #[inline]
-    pub(crate) fn arcs(&self, id: u32) -> &[Arc] {
-        let n = self.base.points.len();
-        let slot = if (id as usize) < n {
-            self.ov.slot[id as usize]
-        } else {
-            self.ov.added_slot[id as usize - n]
-        };
-        if slot == u32::MAX {
-            self.base.arcs(id)
-        } else {
-            &self.ov.lists[slot as usize]
         }
     }
 
