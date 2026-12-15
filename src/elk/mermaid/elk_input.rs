@@ -13,6 +13,7 @@ use super::LayoutOptions;
 use crate::elk::graph::{Connectable, ElkEdge, ElkGraph, ElkIndex, ElkLabel, ElkNode, LabelOwner};
 use crate::elk::layered::props::Props;
 use crate::elk::layered::recursive_graph_layout_engine;
+use std::collections::HashMap;
 
 /// The ELK graph and where each part of the Mermaid graph went in it.
 pub(crate) struct ElkImport {
@@ -82,22 +83,25 @@ pub(crate) fn import(state: &ElkLayoutState) -> Result<ElkImport, String> {
         transform_node(state, c, 0, &mut im);
     }
 
-    let mut edge_labels: Vec<(ElkIndex, usize, usize)> = Vec::new();
-    for (k, ej) in state.elk_graph.edges.iter().enumerate() {
-        let e = im.graph.edges.len() as ElkIndex;
-        let mut edge = ElkEdge {
-            id: ej.id.clone(),
-            container: Some(0),
-            ..ElkEdge::default()
-        };
-        for (ids, list) in [
-            (&ej.sources, &mut edge.sources),
-            (&ej.targets, &mut edge.targets),
-        ] {
+    // elkjs's `nodeIdMap` and `portIdMap`: the root is not registered, so a
+    // node may be called `root` too. The first shape with an id wins.
+    let mut node_ids: HashMap<&str, ElkIndex> = HashMap::new();
+    for (i, n) in im.graph.nodes.iter().enumerate().skip(1) {
+        node_ids.entry(n.id.as_str()).or_insert(i as ElkIndex);
+    }
+    let mut port_ids: HashMap<&str, ElkIndex> = HashMap::new();
+    for (i, p) in im.graph.ports.iter().enumerate() {
+        port_ids.entry(p.id.as_str()).or_insert(i as ElkIndex);
+    }
+    let mut edges = Vec::with_capacity(state.elk_graph.edges.len());
+    for ej in &state.elk_graph.edges {
+        let mut sources = Vec::with_capacity(ej.sources.len());
+        let mut targets = Vec::with_capacity(ej.targets.len());
+        for (ids, list) in [(&ej.sources, &mut sources), (&ej.targets, &mut targets)] {
             for id in ids {
-                let shape = if let Some(n) = im.graph.find_node(id) {
+                let shape = if let Some(&n) = node_ids.get(id.as_str()) {
                     Connectable::Node(n)
-                } else if let Some(p) = im.graph.find_port(id) {
+                } else if let Some(&p) = port_ids.get(id.as_str()) {
                     Connectable::Port(p)
                 } else {
                     return Err(format!("Referenced shape does not exist: {id}"));
@@ -105,6 +109,20 @@ pub(crate) fn import(state: &ElkLayoutState) -> Result<ElkImport, String> {
                 list.push(shape);
             }
         }
+        edges.push((sources, targets));
+    }
+    drop((node_ids, port_ids));
+
+    let mut edge_labels: Vec<(ElkIndex, usize, usize)> = Vec::new();
+    for ((k, ej), (sources, targets)) in state.elk_graph.edges.iter().enumerate().zip(edges) {
+        let e = im.graph.edges.len() as ElkIndex;
+        let mut edge = ElkEdge {
+            id: ej.id.clone(),
+            container: Some(0),
+            ..ElkEdge::default()
+        };
+        edge.sources = sources;
+        edge.targets = targets;
         // `edgeLabels` and the other options live on the labels; Mermaid sets
         // none on the edge itself.
         im.graph.edges.push(edge);
