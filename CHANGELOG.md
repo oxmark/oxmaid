@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/oxmark/oxmaid/compare/v0.6.0...v0.6.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* harden rendering against hostile input ([#97](https://github.com/oxmark/oxmaid/issues/97)) ([0cfb90e](https://github.com/oxmark/oxmaid/commit/0cfb90e34265ae5c68c18d0cbd797db4409009bb))
+
 ## [0.6.0](https://github.com/oxmark/oxmaid/compare/v0.5.0...v0.6.0) (2026-12-14)
 
 
