@@ -116,6 +116,12 @@ pub fn parse(src: &str) -> Result<C4> {
                 if scopes.contains(&alias) {
                     return Err(p.error("a boundary cannot contain itself"));
                 }
+                // The renderer's root boundary is `global` with parent `""`:
+                // a boundary with either alias would contain itself (Mermaid
+                // recurses until the stack overflows).
+                if alias.is_empty() || alias == "global" {
+                    return Err(p.error("a boundary needs an alias other than `global`"));
+                }
                 if let Some(&i) = boundaries.get(&alias) {
                     let group = &mut chart.boundaries[i];
                     group.label = label;
