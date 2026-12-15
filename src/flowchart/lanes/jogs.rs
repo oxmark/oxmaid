@@ -40,26 +40,44 @@ fn runs_along_border(s: &Seg, r: &Bounds) -> bool {
 }
 
 /// The strict crossings between the links' segments.
-fn crossing_count(segments: &[Vec<Seg>], replaced: Option<(usize, &[Seg])>) -> usize {
-    let of = |i: usize| match replaced {
-        Some((k, s)) if k == i => s,
-        _ => &segments[i][..],
-    };
+fn crossing_count(segments: &[Vec<Seg>]) -> usize {
+    (0..segments.len())
+        .map(|i| crossings_of(segments, i, &segments[i], i + 1))
+        .sum()
+}
+
+/// [`crossing_count`] with link `k` drawn as `segs`, from the current
+/// `total`: only the pairs with link `k` change.
+fn replaced_crossings(segments: &[Vec<Seg>], total: usize, k: usize, segs: &[Seg]) -> usize {
+    total - crossings_of(segments, k, &segments[k], 0) + crossings_of(segments, k, segs, 0)
+}
+
+/// The crossings between `segs`, standing for link `k`, and the links from
+/// `from` on, each pair taken in link order like the full count.
+fn crossings_of(segments: &[Vec<Seg>], k: usize, segs: &[Seg], from: usize) -> usize {
     let mut count = 0;
-    for i in 0..segments.len() {
-        let first = of(i);
-        for j in i + 1..segments.len() {
-            let second = of(j);
-            for a in first {
-                for b in second {
-                    if strictly_cross(a.a, a.b, b.a, b.b, EPS) {
-                        count += 1;
-                    }
+    for (j, other) in segments.iter().enumerate().skip(from) {
+        if j == k {
+            continue;
+        }
+        let (first, second) = if k < j { (segs, &other[..]) } else { (&other[..], segs) };
+        for a in first {
+            for b in second {
+                if strictly_cross(a.a, a.b, b.a, b.b, EPS) {
+                    count += 1;
                 }
             }
         }
     }
     count
+}
+
+/// The crossings involving link `a` or `b`, counted once each.
+fn pair_crossings(segments: &[Vec<Seg>], a: usize, b: usize) -> usize {
+    let (a, b) = (a.min(b), a.max(b));
+    let between = crossings_of(&segments[..=b], a, &segments[a], b);
+    crossings_of(segments, a, &segments[a], 0) + crossings_of(segments, b, &segments[b], 0)
+        - between
 }
 
 fn candidates_at(points: &[Pt], index: usize) -> Vec<Vec<Pt>> {
@@ -198,7 +216,7 @@ pub(super) fn shortcut_redundant_orthogonal_jogs(layout: &mut Layout) {
             .map(|&k| dedupe(layout.edges[k].points.as_deref().unwrap_or(&[]), EPS))
             .collect();
         let segments: Vec<Vec<Seg>> = points.iter().map(|p| orthogonal_segments(p, EPS)).collect();
-        let current_crossings = crossing_count(&segments, None);
+        let current_crossings = crossing_count(&segments);
         let mut best: Option<(usize, Vec<Pt>)> = None;
         let mut best_crossings = current_crossings;
         let mut best_bends = usize::MAX;
@@ -228,7 +246,7 @@ pub(super) fn shortcut_redundant_orthogonal_jogs(layout: &mut Layout) {
                     if unsafe_segment || shares_any_track(&segments, v, &segs) {
                         continue;
                     }
-                    let crossings = crossing_count(&segments, Some((v, &segs)));
+                    let crossings = replaced_crossings(&segments, current_crossings, v, &segs);
                     if crossings > current_crossings {
                         continue;
                     }
@@ -284,7 +302,7 @@ pub(super) fn lift_obstacle_hugging_same_side_rails(layout: &mut Layout) {
             .map(|&k| dedupe(layout.edges[k].points.as_deref().unwrap_or(&[]), EPS))
             .collect();
         let segments: Vec<Vec<Seg>> = points.iter().map(|p| orthogonal_segments(p, EPS)).collect();
-        let current_crossings = crossing_count(&segments, None);
+        let current_crossings = crossing_count(&segments);
         let mut fix: Option<(usize, Vec<Pt>)> = None;
         'edges: for (v, current) in points.iter().enumerate() {
             let segs = indexed_segments(current);
@@ -353,7 +371,7 @@ pub(super) fn lift_obstacle_hugging_same_side_rails(layout: &mut Layout) {
                 if segs.len() + 1 != candidate.len()
                     || !clear_of_obstacles(&segs, &ids, &rects)
                     || shares_any_track(&segments, v, &segs)
-                    || crossing_count(&segments, Some((v, &segs))) > current_crossings
+                    || replaced_crossings(&segments, current_crossings, v, &segs) > current_crossings
                 {
                     continue;
                 }
@@ -378,7 +396,7 @@ pub(super) fn swap_destination_terminal_tails(layout: &mut Layout) {
             .map(|&k| dedupe(layout.edges[k].points.as_deref().unwrap_or(&[]), EPS))
             .collect();
         let segments: Vec<Vec<Seg>> = points.iter().map(|p| orthogonal_segments(p, EPS)).collect();
-        let current_crossings = crossing_count(&segments, None);
+        let current_crossings = crossing_count(&segments);
         if current_crossings == 0 {
             return;
         }
@@ -453,7 +471,9 @@ pub(super) fn swap_destination_terminal_tails(layout: &mut Layout) {
                     if !safe(first) || !safe(second) {
                         continue;
                     }
-                    let crossings = crossing_count(&replaced, None);
+                    let crossings = current_crossings
+                        - pair_crossings(&segments, first, second)
+                        + pair_crossings(&replaced, first, second);
                     let candidate_bends = current_bends - bends[first] - bends[second]
                         + count_bends(&fc, EPS)
                         + count_bends(&sc, EPS);
