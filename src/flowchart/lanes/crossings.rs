@@ -95,6 +95,8 @@ struct Route {
     points: Vec<Pt>,
     segs: Vec<Seg>,
     bends: Vec<Pt>,
+    /// The segments' bounding box: left, top, right, bottom.
+    bounds: [f64; 4],
 }
 
 impl Route {
@@ -106,17 +108,40 @@ impl Route {
             .filter(|&i| segs[i - 1].horizontal != segs[i].horizontal)
             .map(|i| segs[i].a)
             .collect();
-        Route { points, segs, bends }
+        let mut bounds = [f64::INFINITY, f64::INFINITY, -f64::INFINITY, -f64::INFINITY];
+        for s in &segs {
+            for p in [s.a, s.b] {
+                bounds[0] = bounds[0].min(p.x);
+                bounds[1] = bounds[1].min(p.y);
+                bounds[2] = bounds[2].max(p.x);
+                bounds[3] = bounds[3].max(p.y);
+            }
+        }
+        Route {
+            points,
+            segs,
+            bends,
+            bounds,
+        }
+    }
+
+    /// Whether `p` is clearly farther than `tolerance` from every segment:
+    /// the margin is doubled, so rounding cannot hide a near point.
+    fn far_from(&self, p: Pt, tolerance: f64) -> bool {
+        let m = 2.0 * tolerance;
+        let [l, t, r, b] = self.bounds;
+        p.x < l - m || p.x > r + m || p.y < t - m || p.y > b + m
     }
 
     /// `routesTouchAtBend(this, other)`.
     fn touches_at_bend(&self, other: &Route, tolerance: f64) -> bool {
-        let touches = |bends: &[Pt], segs: &[Seg]| {
-            bends
-                .iter()
-                .any(|&b| segs.iter().any(|s| near_segment(b, s, tolerance)))
+        let touches = |bends: &[Pt], route: &Route| {
+            bends.iter().any(|&b| {
+                !route.far_from(b, tolerance)
+                    && route.segs.iter().any(|s| near_segment(b, s, tolerance))
+            })
         };
-        touches(&self.bends, &other.segs) || touches(&other.bends, &self.segs)
+        touches(&self.bends, other) || touches(&other.bends, self)
     }
 }
 
