@@ -20,12 +20,23 @@ jobs:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@nightly
       - run: cargo install cargo-fuzz --locked
+      # Keep what each run discovers, so the next one starts from it.
+      - uses: actions/cache/restore@v6
+        with:
+          path: fuzz/corpus/${{ matrix.target }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: fuzz-corpus-${{ matrix.target }}-
       - name: Fuzz ${{ matrix.target }}
         run: |
           mkdir -p fuzz/corpus/${{ matrix.target }}
           cargo fuzz run ${{ matrix.target }} -O \
             fuzz/corpus/${{ matrix.target }} fuzz/seeds/${{ matrix.target }} -- \
             -timeout=10 -max_len=4096 -max_total_time=${{ inputs.seconds || 600 }}
+      - if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: fuzz/corpus/${{ matrix.target }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
       - if: failure()
         uses: actions/upload-artifact@v7
         with:

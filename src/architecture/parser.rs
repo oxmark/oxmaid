@@ -211,6 +211,9 @@ pub fn parse(src: &str) -> Result<Architecture> {
     Ok(diagram)
 }
 
+/// The deepest group nesting accepted.
+const MAX_GROUP_DEPTH: usize = 128;
+
 struct Declaration<'a> {
     is_group: bool,
     parent: Option<&'a str>,
@@ -230,6 +233,18 @@ fn register<'a>(
             return Err(format!(
                 "parent `{parent}` of `{id}` must name an existing group"
             ));
+        }
+        // Like state composites: deeper groups only make layout slow.
+        let mut depth = usize::from(is_group);
+        let mut up = Some(parent);
+        while let Some(group) = up {
+            depth += 1;
+            if depth > MAX_GROUP_DEPTH {
+                return Err(format!(
+                    "architecture groups can nest at most {MAX_GROUP_DEPTH} levels"
+                ));
+            }
+            up = known.get(group).and_then(|decl| decl.parent);
         }
     }
     known.insert(id, Declaration { is_group, parent });

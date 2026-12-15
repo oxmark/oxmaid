@@ -45,16 +45,6 @@ impl GridSide {
         }
     }
 
-    pub(crate) fn parse(s: &str) -> Option<GridSide> {
-        Some(match s {
-            "left" => GridSide::Left,
-            "right" => GridSide::Right,
-            "top" => GridSide::Top,
-            "bottom" => GridSide::Bottom,
-            _ => return None,
-        })
-    }
-
     /// Whether the side is `left` or `right`.
     pub(crate) const fn is_vertical(self) -> bool {
         matches!(self, GridSide::Left | GridSide::Right)
@@ -134,7 +124,6 @@ pub(crate) struct GridLabelSpanRequirement {
 }
 
 pub(crate) const GRID_LABEL_CLEARANCE: f64 = 6.0;
-pub(crate) const GRID_EDGE_END_MARKER_CLEARANCE: f64 = 12.0;
 pub(crate) const GRID_LABEL_SPAN_MARGIN: f64 = 2.0;
 
 /// `GridErrorCode`, for the errors the router reports.

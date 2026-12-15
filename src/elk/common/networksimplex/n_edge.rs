@@ -1,7 +1,7 @@
 //! `NEdge`.
 
 use super::n_graph::NGraph;
-use super::n_node::{remove_first, NNodeId};
+use super::n_node::NNodeId;
 
 /// An [`NEdge`] in its [`NGraph`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -16,12 +16,8 @@ impl NEdgeId {
 /// `NEdge`: an edge of the network simplex graph.
 #[derive(Clone, Debug)]
 pub(crate) struct NEdge {
-    /// Free for users.
-    pub id: i32,
     /// Used by the algorithm.
     pub(crate) internal_id: usize,
-    /// The element this edge stands for, as an index the user interprets.
-    pub origin: Option<usize>,
     pub source: NNodeId,
     pub target: NNodeId,
     pub weight: f64,
@@ -48,22 +44,9 @@ impl NEdge {
     }
 }
 
-/// `NEdge.reverse()`.
-pub(crate) fn reverse(g: &mut NGraph, e: NEdgeId) {
-    let edge = &mut g[e];
-    std::mem::swap(&mut edge.source, &mut edge.target);
-    let (source, target) = (edge.source, edge.target);
-    remove_first(&mut g[target].outgoing, &e);
-    g[target].incoming.push(e);
-    remove_first(&mut g[source].incoming, &e);
-    g[source].outgoing.push(e);
-}
-
 /// `NEdge.NEdgeBuilder`.
 #[derive(Default)]
 pub(crate) struct NEdgeBuilder {
-    id: i32,
-    origin: Option<usize>,
     weight: f64,
     delta: Option<i32>,
     source: Option<NNodeId>,
@@ -71,14 +54,6 @@ pub(crate) struct NEdgeBuilder {
 }
 
 impl NEdgeBuilder {
-    pub fn id(mut self, id: i32) -> Self {
-        self.id = id;
-        self
-    }
-    pub fn origin(mut self, origin: usize) -> Self {
-        self.origin = Some(origin);
-        self
-    }
     pub fn weight(mut self, weight: f64) -> Self {
         self.weight = weight;
         self
@@ -105,9 +80,7 @@ impl NEdgeBuilder {
             "Network simplex does not support self-loops"
         );
         g.edge_data.push(NEdge {
-            id: self.id,
             internal_id: 0,
-            origin: self.origin,
             source,
             target,
             weight: self.weight,

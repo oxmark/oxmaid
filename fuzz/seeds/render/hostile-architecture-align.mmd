@@ -1,0 +1,11 @@
+architecture-beta
+  group t1(cloud)[T1]
+  service a2(server)[A2] in t1
+  service a3(server)[A3] in t1
+  group t2(database)[T2]
+  service b1(database)[B1] in t2
+  service b2(database)[B2] in t2
+  service b3(database)[B3] in t2
+  align row b1 b2 b3 a3
+  align column a2 b2
+  align column a3 b3

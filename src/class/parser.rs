@@ -20,6 +20,9 @@ use crate::source::{self, Prepared};
 use crate::Result;
 
 /// Parses a class diagram source (front matter and header included).
+/// The deepest namespace nesting accepted.
+const MAX_NAMESPACE_DEPTH: usize = 128;
+
 pub fn parse(src: &str) -> Result<ClassDiagram> {
     let split = source::split(src);
     let config =
@@ -95,6 +98,8 @@ enum St {
     Str,
     BqString,
     Generic,
+    // Never entered, but they keep the positions of the `struct` and `href`
+    // rows in `CONDITIONS`.
     #[allow(dead_code)]
     Struct,
     #[allow(dead_code)]
@@ -763,8 +768,8 @@ impl Grammar for Parser<'_> {
                 db.namespace_stack.pop();
                 first
             }
-            36 => V::Str(db.add_namespace(&s(&rhs, 2), None)),
-            37 => V::Str(db.add_namespace(&s(&rhs, 2), rhs[2].opt())),
+            36 => V::Str(db.add_namespace(&s(&rhs, 2), None)?),
+            37 => V::Str(db.add_namespace(&s(&rhs, 2), rhs[2].opt())?),
             38 | 39 => V::Stmts(vec![s(&rhs, 1)], Vec::new()),
             41 | 42 => V::Stmts(Vec::new(), vec![s(&rhs, 1)]),
             40 | 43 => {
@@ -1311,11 +1316,21 @@ impl Db {
         self.acc_descr = Some(out);
     }
 
-    fn add_namespace(&mut self, id: &str, label: Option<String>) -> String {
+    fn add_namespace(
+        &mut self,
+        id: &str,
+        label: Option<String>,
+    ) -> std::result::Result<String, String> {
         let qualified = match self.namespace_stack.last() {
             Some(p) if !p.is_empty() => format!("{p}.{id}"),
             _ => id.to_string(),
         };
+        // Like state composites: deeper namespaces only make layout slow.
+        if qualified.split('.').count() > MAX_NAMESPACE_DEPTH {
+            return Err(format!(
+                "class diagrams can nest at most {MAX_NAMESPACE_DEPTH} namespaces"
+            ));
+        }
         self.namespace_stack.push(qualified.clone());
         let label = label.filter(|l| !l.is_empty());
         if let Some(&i) = self.namespace_index.get(&qualified) {
@@ -1324,7 +1339,7 @@ impl Db {
             if let Some(l) = label {
                 ns.label = l;
             }
-            return qualified;
+            return Ok(qualified);
         }
         let parts: Vec<&str> = qualified.split('.').collect();
         let mut ancestors: Vec<String> = Vec::with_capacity(parts.len());
@@ -1375,7 +1390,7 @@ impl Db {
                 self.namespaces[ci].parent.get_or_insert(p);
             }
         }
-        qualified
+        Ok(qualified)
     }
 
     fn add_classes_to_namespace(

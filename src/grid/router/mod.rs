@@ -83,11 +83,9 @@ impl LimitReason {
 /// Errors inside the router.
 #[derive(Clone, Debug)]
 pub(crate) enum RouteErr {
-    /// `GridRoutingResourceLimitError`; `invocation` is the search-state
-    /// scope.
+    /// `GridRoutingResourceLimitError`.
     Limit {
         reason: LimitReason,
-        invocation: bool,
     },
     /// `gridError(...)`; `pair_separation` is `details.reason ===
     /// 'pair-separation'`.

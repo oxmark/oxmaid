@@ -7,7 +7,6 @@
 //! node's current center and size ([`Bounds`]).
 
 use std::fmt;
-use std::rc::Rc;
 
 use super::geometry::P;
 
@@ -41,8 +40,6 @@ pub(crate) enum Outline {
     Cylinder { rx: f64, ry: f64 },
     /// `tiltedCylinder.ts` (`h-cyl`): the same along the horizontal axis.
     TiltedCylinder { rx: f64, ry: f64 },
-    /// Any other `intersect(node, point)`.
-    Custom(Rc<dyn Fn(Bounds, P) -> P>),
 }
 
 impl fmt::Debug for Outline {
@@ -54,7 +51,6 @@ impl fmt::Debug for Outline {
             Outline::Polygon(p) => write!(f, "Polygon({p:?})"),
             Outline::Cylinder { rx, ry } => write!(f, "Cylinder({rx}, {ry})"),
             Outline::TiltedCylinder { rx, ry } => write!(f, "TiltedCylinder({rx}, {ry})"),
-            Outline::Custom(_) => f.write_str("Custom"),
         }
     }
 }
@@ -136,7 +132,6 @@ impl Outline {
                 }
                 pos
             }
-            Outline::Custom(f) => f(node, point),
         })
     }
 }
@@ -231,11 +226,6 @@ fn rect_points(node: Bounds) -> [P; 4] {
         P::new(node.width, node.height),
         P::new(0.0, node.height),
     ]
-}
-
-/// `intersectCircle`.
-pub(crate) fn intersect_circle(node: Bounds, rx: f64, point: P) -> P {
-    intersect_ellipse(node, rx, rx, point)
 }
 
 /// `intersectLine`: where segment `q1 q2` meets the line through `p1 p2`.

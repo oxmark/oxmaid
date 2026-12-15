@@ -462,7 +462,6 @@ fn sparse_same_container_route(
                 if live > DEFAULT_MAX_ROUTING_ESTIMATED_BYTES {
                     return Err(RouteErr::Limit {
                         reason: super::LimitReason::EstimatedMemory,
-                        invocation: false,
                     });
                 }
                 let (Some(sid), Some(tid)) = (sid, tid) else {
@@ -914,7 +913,6 @@ impl Session<'_> {
                     if live > DEFAULT_MAX_ROUTING_ESTIMATED_BYTES {
                         return Err(RouteErr::Limit {
                             reason: super::LimitReason::EstimatedMemory,
-                            invocation: false,
                         });
                     }
                     let (Some(sid), Some(tid)) = (sid, tid) else {

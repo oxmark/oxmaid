@@ -223,7 +223,6 @@ macro_rules! properties {
         )*
         /// The keys declared in this block, for the step oracle.
         #[cfg(test)]
-        #[allow(dead_code)]
         pub(crate) const KEYS: &[$crate::elk::layered::props::Key] = &[
             $(<$name as $crate::elk::layered::props::Prop>::KEY),*
         ];
@@ -245,7 +244,6 @@ pub(crate) fn key_by_id(id: &str) -> Option<Key> {
 pub(crate) use keys::*;
 
 /// The properties of `InternalProperties`, `LayeredOptions` and `CoreOptions`.
-#[allow(dead_code)]
 pub(crate) mod keys {
     use super::*;
     include!("props_list.rs");

@@ -660,39 +660,6 @@ pub(crate) fn points_on_bezier_curves(
     new_points
 }
 
-/// `curveToBezier`.
-pub(crate) fn curve_to_bezier(points_in: &[Point], tightness: f64) -> Vec<Point> {
-    let len = points_in.len();
-    let mut out = Vec::new();
-    if len < 3 {
-        return out;
-    }
-    if len == 3 {
-        out.extend([points_in[0], points_in[1], points_in[2], points_in[2]]);
-        return out;
-    }
-    let mut points = vec![points_in[0], points_in[0]];
-    points.extend_from_slice(&points_in[1..]);
-    points.push(points_in[len - 1]);
-    let s = 1.0 - tightness;
-    out.push(points[0]);
-    let mut i = 1;
-    while i + 2 < points.len() {
-        let v = points[i];
-        let b1 = [
-            v[0] + (s * points[i + 1][0] - s * points[i - 1][0]) / 6.0,
-            v[1] + (s * points[i + 1][1] - s * points[i - 1][1]) / 6.0,
-        ];
-        let b2 = [
-            points[i + 1][0] + (s * points[i][0] - s * points[i + 2][0]) / 6.0,
-            points[i + 1][1] + (s * points[i][1] - s * points[i + 2][1]) / 6.0,
-        ];
-        out.extend([b1, b2, points[i + 1]]);
-        i += 1;
-    }
-    out
-}
-
 // ---------------------------------------------------------------------------
 // points-on-path
 

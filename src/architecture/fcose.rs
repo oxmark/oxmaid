@@ -13,6 +13,16 @@ const EMPTY_COMPOUND_NODE_SIZE: f64 = 40.0;
 const GRAPH_MARGIN: f64 = 15.0;
 const CONVERGENCE_CHECK_PERIOD: u32 = 100;
 const GRID_CALCULATION_CHECK_PERIOD: u32 = 10;
+
+/// FDLayout's repulsion grid: its cells (none when the graph spread over
+/// too many of them), plus the nodes with their cell ranges, which find the
+/// same neighbours in the same order when scanning cells would cost more.
+#[derive(Default)]
+struct Grid {
+    cells: Option<Vec<Vec<Vec<usize>>>>,
+    size: (i64, i64),
+    members: Vec<(usize, (i64, i64, i64, i64))>,
+}
 const MAX_NODE_DISPLACEMENT_INCREMENTAL: f64 = 100.0;
 const COOLING_FACTOR_INCREMENTAL: f64 = 0.3;
 const GRAVITY: f64 = 0.25;
@@ -276,7 +286,7 @@ struct Layout {
     max_node_displacement: f64,
     cooling_cycle: f64,
     max_cooling_cycle: f64,
-    grid: Vec<Vec<Vec<usize>>>,
+    grid: Grid,
     id_to_node: HashMap<String, usize>,
     // relative placement state (RELAX_MOVEMENT_ON_CONSTRAINTS)
     dummy_vertical: OMap<Vec<String>>,
@@ -327,7 +337,7 @@ pub(super) fn run(
         max_node_displacement: MAX_NODE_DISPLACEMENT_INCREMENTAL,
         cooling_cycle: 0.0,
         max_cooling_cycle: 0.0,
-        grid: Vec::new(),
+        grid: Grid::default(),
         id_to_node: HashMap::new(),
         dummy_vertical: OMap::new(),
         dummy_horizontal: OMap::new(),
@@ -1127,7 +1137,20 @@ impl Layout {
         let (left, top) = (root.left, root.top);
         let size_x = ((root.right - root.left) / self.repulsion_range).ceil() as i64;
         let size_y = ((root.bottom - root.top) / self.repulsion_range).ceil() as i64;
-        self.grid = vec![vec![Vec::new(); size_y.max(0) as usize]; size_x.max(0) as usize];
+        let (size_x, size_y) = (size_x.max(0), size_y.max(0));
+        // FDLayout's dense grid, unless the graph has spread so far (diverging
+        // constraints) that allocating its cells would cost more than
+        // comparing every pair: the sparse form finds the same neighbours in
+        // the same order.
+        let n = self.all_nodes.len() as i128;
+        let cells = i128::from(size_x) * i128::from(size_y);
+        let dense = cells <= (1 << 16).max(16 * n * n);
+        let mut members = Vec::new();
+        let mut grid = if dense {
+            vec![vec![Vec::new(); size_y as usize]; size_x as usize]
+        } else {
+            Vec::new()
+        };
         for i in 0..self.all_nodes.len() {
             let n = self.all_nodes[i];
             let r = self.nodes[n].rect;
@@ -1136,17 +1159,79 @@ impl Layout {
             let finish_x = ((r.width + r.x - left) / range).floor() as i64;
             let start_y = ((r.y - top) / range).floor() as i64;
             let finish_y = ((r.height + r.y - top) / range).floor() as i64;
+            if start_x > finish_x || start_y > finish_y {
+                continue;
+            }
+            let cells = (start_x, finish_x, start_y, finish_y);
+            self.nodes[n].grid = cells;
+            members.push((n, cells));
+            if !dense {
+                continue;
+            }
             for gx in start_x..=finish_x {
                 for gy in start_y..=finish_y {
-                    if let Some(cell) = self
-                        .grid
+                    if let Some(cell) = grid
                         .get_mut(gx as usize)
                         .and_then(|col| col.get_mut(gy as usize))
                     {
                         cell.push(n);
                     }
-                    self.nodes[n].grid = (start_x, finish_x, start_y, finish_y);
                 }
+            }
+        }
+        self.grid = Grid {
+            cells: dense.then_some(grid),
+            size: (size_x, size_y),
+            members,
+        };
+    }
+
+    /// The nodes in the grid cells around `a`'s, in the order FDLayout's
+    /// scan meets them: by column, then row, then insertion order.
+    fn grid_neighbours(&self, a: usize, keep: impl Fn(usize) -> bool, out: &mut Vec<usize>) {
+        let (sx, fx, sy, fy) = self.nodes[a].grid;
+        let Grid {
+            cells,
+            size,
+            members,
+        } = &self.grid;
+        let scanned = i128::from(fx - sx + 3) * i128::from(fy - sy + 3);
+        match cells {
+            Some(grid) if scanned <= members.len() as i128 => {
+                let mut seen = HashSet::new();
+                for gx in (sx - 1)..(fx + 2) {
+                    for gy in (sy - 1)..(fy + 2) {
+                        if gx < 0
+                            || gy < 0
+                            || gx as usize >= grid.len()
+                            || gy as usize >= grid[0].len()
+                        {
+                            continue;
+                        }
+                        for &b in &grid[gx as usize][gy as usize] {
+                            if keep(b) && seen.insert(b) {
+                                out.push(b);
+                            }
+                        }
+                    }
+                }
+            }
+            _ => {
+                let clip = |lo: i64, hi: i64, size: i64| (lo.max(0), hi.min(size - 1));
+                let (ax0, ax1) = clip(sx - 1, fx + 1, size.0);
+                let (ay0, ay1) = clip(sy - 1, fy + 1, size.1);
+                let mut found: Vec<(i64, i64, usize, usize)> = Vec::new();
+                for (k, &(b, (bsx, bfx, bsy, bfy))) in members.iter().enumerate() {
+                    let (bx0, bx1) = clip(bsx, bfx, size.0);
+                    let (by0, by1) = clip(bsy, bfy, size.1);
+                    let (x0, x1) = (ax0.max(bx0), ax1.min(bx1));
+                    let (y0, y1) = (ay0.max(by0), ay1.min(by1));
+                    if x0 <= x1 && y0 <= y1 && keep(b) {
+                        found.push((x0, y0, k, b));
+                    }
+                }
+                found.sort_unstable();
+                out.extend(found.into_iter().map(|(.., b)| b));
             }
         }
     }
@@ -1161,35 +1246,19 @@ impl Layout {
             let a = self.all_nodes[i];
             if refresh {
                 let mut surrounding = Vec::new();
-                let mut seen = HashSet::new();
-                let (sx, fx, sy, fy) = self.nodes[a].grid;
+                let mut candidates = Vec::new();
                 let owner = self.nodes[a].owner;
-                for gx in (sx - 1)..(fx + 2) {
-                    for gy in (sy - 1)..(fy + 2) {
-                        if gx < 0
-                            || gy < 0
-                            || gx as usize >= self.grid.len()
-                            || gy as usize >= self.grid[0].len()
-                        {
-                            continue;
-                        }
-                        for k in 0..self.grid[gx as usize][gy as usize].len() {
-                            let b = self.grid[gx as usize][gy as usize][k];
-                            if self.nodes[b].owner != owner || a == b {
-                                continue;
-                            }
-                            if !processed.contains(&b) && !seen.contains(&b) {
-                                let (ra, rb) = (self.nodes[a].rect, self.nodes[b].rect);
-                                let dx = (ra.center_x() - rb.center_x()).abs()
-                                    - ((ra.width / 2.0) + (rb.width / 2.0));
-                                let dy = (ra.center_y() - rb.center_y()).abs()
-                                    - ((ra.height / 2.0) + (rb.height / 2.0));
-                                if dx <= self.repulsion_range && dy <= self.repulsion_range {
-                                    seen.insert(b);
-                                    surrounding.push(b);
-                                }
-                            }
-                        }
+                let keep =
+                    |b: usize| self.nodes[b].owner == owner && a != b && !processed.contains(&b);
+                self.grid_neighbours(a, keep, &mut candidates);
+                for b in candidates {
+                    let (ra, rb) = (self.nodes[a].rect, self.nodes[b].rect);
+                    let dx = (ra.center_x() - rb.center_x()).abs()
+                        - ((ra.width / 2.0) + (rb.width / 2.0));
+                    let dy = (ra.center_y() - rb.center_y()).abs()
+                        - ((ra.height / 2.0) + (rb.height / 2.0));
+                    if dx <= self.repulsion_range && dy <= self.repulsion_range {
+                        surrounding.push(b);
                     }
                 }
                 self.nodes[a].surrounding = surrounding;

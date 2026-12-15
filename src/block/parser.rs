@@ -50,6 +50,14 @@ pub fn parse(src: &str) -> Result<Block> {
         .map_err(|m| Error::new(ErrorKind::Syntax, 1, 1, m))?;
     db.check_columns()
         .map_err(|m| Error::new(ErrorKind::Syntax, 1, 1, m))?;
+    if sizing_calls(&db.nodes, 0) > MAX_SIZING_CALLS {
+        return Err(Error::new(
+            ErrorKind::LimitExceeded,
+            1,
+            1,
+            "block diagram nesting is too deep to lay out",
+        ));
+    }
     Ok(Block {
         nodes: db.nodes,
         root: 0,
@@ -57,6 +65,31 @@ pub fn parse(src: &str) -> Result<Block> {
         classes: db.classes,
         config: db.config,
     })
+}
+
+/// The most `setBlockWidths` calls accepted (about 0.2 s of layout): 22
+/// nested composites around one block.
+const MAX_SIZING_CALLS: u64 = 1 << 24;
+
+/// How many times Mermaid's `setBlockWidths` runs for `idx`: it sizes every
+/// child twice, so the count doubles with each nesting level.
+fn sizing_calls(nodes: &[Node], idx: usize) -> u64 {
+    let mut stack = vec![(idx, 0usize)];
+    let mut done: Vec<u64> = Vec::new();
+    // Iterative post-order, so deep trees cannot overflow the stack.
+    while let Some((n, next)) = stack.pop() {
+        let children = &nodes[n].children;
+        if next < children.len() {
+            stack.push((n, next + 1));
+            stack.push((children[next], 0));
+            continue;
+        }
+        let below: u64 = done
+            .drain(done.len() - children.len()..)
+            .fold(0, u64::saturating_add);
+        done.push(1u64.saturating_add(below.saturating_mul(2)));
+    }
+    done.pop().unwrap_or(1)
 }
 
 // ---------------------------------------------------------------------------

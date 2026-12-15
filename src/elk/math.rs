@@ -17,48 +17,6 @@ impl KVector {
     pub const fn new(x: f64, y: f64) -> Self {
         KVector { x, y }
     }
-
-    /// `KVector.length()`.
-    pub fn length(self) -> f64 {
-        (self.x * self.x + self.y * self.y).sqrt()
-    }
-
-    /// `KVector.distance(other)`.
-    pub fn distance(self, other: KVector) -> f64 {
-        let dx = self.x - other.x;
-        let dy = self.y - other.y;
-        (dx * dx + dy * dy).sqrt()
-    }
-
-    /// `KVector.scale(s)`, returning the scaled copy.
-    pub fn scale(self, s: f64) -> Self {
-        KVector::new(self.x * s, self.y * s)
-    }
-
-    /// `KVector.scale(sx, sy)`, returning the scaled copy.
-    pub fn scale_xy(self, sx: f64, sy: f64) -> Self {
-        KVector::new(self.x * sx, self.y * sy)
-    }
-
-    /// `KVector.normalize()`: unit vector, or unchanged when the length is 0.
-    pub fn normalize(self) -> Self {
-        let len = self.length();
-        if len > 0.0 {
-            KVector::new(self.x / len, self.y / len)
-        } else {
-            self
-        }
-    }
-
-    /// `KVector.negate()`.
-    pub fn negate(self) -> Self {
-        KVector::new(-self.x, -self.y)
-    }
-
-    /// `KVector.dotProduct(other)`.
-    pub fn dot(self, other: KVector) -> f64 {
-        self.x * other.x + self.y * other.y
-    }
 }
 
 impl Add for KVector {
@@ -127,11 +85,6 @@ impl Spacing {
         self.top + self.bottom
     }
 }
-
-/// `ElkPadding`.
-pub(crate) type Padding = Spacing;
-/// `ElkMargin`.
-pub(crate) type Margin = Spacing;
 
 /// `ElkRectangle`: a rectangle given by its upper left corner and its size.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

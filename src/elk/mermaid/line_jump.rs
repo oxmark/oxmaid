@@ -505,18 +505,6 @@ pub(crate) fn rewrite_edge_path(
     parts.join(" ")
 }
 
-/// `plainPath`.
-fn plain_path(points: &[P]) -> String {
-    if points.is_empty() {
-        return String::new();
-    }
-    let mut parts = vec![format!("M{}", point_to_string(points[0]))];
-    for p in &points[1..] {
-        parts.push(format!("L{}", point_to_string(*p)));
-    }
-    parts.join(" ")
-}
-
 fn jumps_by_edge(crossings: &[Crossing]) -> Vec<(&str, Vec<&Crossing>)> {
     let mut by_edge: Vec<(&str, Vec<&Crossing>)> = Vec::new();
     let mut index: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
@@ -530,35 +518,6 @@ fn jumps_by_edge(crossings: &[Crossing]) -> Vec<(&str, Vec<&Crossing>)> {
         }
     }
     by_edge
-}
-
-/// `processEdgesWithJumps`: the path of every edge, by id.
-pub(crate) fn process_edges_with_jumps(
-    edges: &[EdgeGeom],
-    config: &LineJumpConfig,
-) -> Vec<(String, String)> {
-    let mut result: Vec<(String, String)> = Vec::new();
-    let mut set = |id: &str, d: String| match result.iter_mut().find(|(i, _)| i == id) {
-        Some(entry) => entry.1 = d,
-        None => result.push((id.to_string(), d)),
-    };
-    if !config.enabled {
-        for edge in edges {
-            set(&edge.id, plain_path(&edge.points));
-        }
-        return result;
-    }
-    let crossings = find_edge_intersections(edges);
-    let by_edge = jumps_by_edge(&crossings);
-    for edge in edges {
-        match by_edge.iter().find(|(id, _)| *id == edge.id) {
-            Some((_, jumps)) if !jumps.is_empty() => {
-                set(&edge.id, rewrite_edge_path(edge, jumps, config))
-            }
-            _ => set(&edge.id, plain_path(&edge.points)),
-        }
-    }
-    result
 }
 
 /// `isStraightPath`: only `M`/`L` commands and numbers.

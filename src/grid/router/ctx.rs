@@ -16,7 +16,6 @@ pub(crate) struct NodeInfo {
     /// Whether `parentId` is set.
     pub has_parent: bool,
     pub title: Option<RouterRect>,
-    pub has_xy: bool,
 }
 
 pub(crate) struct ItemInfo {
@@ -80,7 +79,6 @@ impl<'a> Ctx<'a> {
                 parent: node.parent_id.as_deref().map_or(n, resolve),
                 has_parent: node.parent_id.is_some(),
                 title: node.group_title_rect,
-                has_xy: node.x.is_some() && node.y.is_some(),
             })
             .collect();
         let mut children = vec![Vec::new(); n + 2];

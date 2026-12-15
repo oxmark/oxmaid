@@ -3,24 +3,17 @@
 //! links with ports spread along node sides, in diagram space.
 
 // The ELK Layered port is being built up; parts are not wired in yet.
-#[allow(dead_code)]
 pub(crate) mod common;
 pub(crate) mod core;
-#[allow(dead_code)]
 pub(crate) mod graph;
 #[cfg(test)]
-#[allow(dead_code)]
 pub(crate) mod graph_json;
 #[cfg(test)]
-#[allow(dead_code)]
 pub(crate) mod json;
 pub(crate) mod layered;
-#[allow(dead_code)]
 pub(crate) mod math;
 // Mermaid's ELK layout glue; the diagrams are not wired to it yet.
-#[allow(dead_code)]
 pub(crate) mod mermaid;
-#[allow(dead_code)]
 pub(crate) mod random;
 pub(crate) mod rectpacking;
 

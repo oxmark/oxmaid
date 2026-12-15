@@ -16,12 +16,11 @@ pub(crate) enum Connectable {
 }
 
 /// What a label belongs to.
+#[cfg(test)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum LabelOwner {
     Node(ElkIndex),
-    Port(ElkIndex),
     Edge(ElkIndex),
-    Label(ElkIndex),
 }
 
 /// `ElkNode`. The root graph is a node without parent.
@@ -57,15 +56,11 @@ pub(crate) struct ElkPort {
 /// `ElkEdgeSection`.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct ElkEdgeSection {
-    pub id: String,
     pub start: KVector,
     pub end: KVector,
     pub bends: Vec<KVector>,
     pub incoming_shape: Option<Connectable>,
     pub outgoing_shape: Option<Connectable>,
-    /// Indices of the sections before and after this one in the edge.
-    pub incoming_sections: Vec<usize>,
-    pub outgoing_sections: Vec<usize>,
 }
 
 /// `ElkEdge`.
@@ -84,10 +79,7 @@ pub(crate) struct ElkEdge {
 /// `ElkLabel`.
 #[derive(Clone, Debug)]
 pub(crate) struct ElkLabel {
-    pub id: String,
-    pub owner: LabelOwner,
     pub text: String,
-    pub labels: Vec<ElkIndex>,
     pub x: f64,
     pub y: f64,
     pub width: f64,
@@ -105,6 +97,7 @@ pub(crate) struct ElkGraph {
 }
 
 impl ElkGraph {
+    #[cfg(test)]
     /// The index of the node, port or edge with this identifier.
     pub fn find_node(&self, id: &str) -> Option<ElkIndex> {
         self.nodes
@@ -112,12 +105,14 @@ impl ElkGraph {
             .position(|n| n.id == id)
             .map(|i| i as ElkIndex)
     }
+    #[cfg(test)]
     pub fn find_port(&self, id: &str) -> Option<ElkIndex> {
         self.ports
             .iter()
             .position(|n| n.id == id)
             .map(|i| i as ElkIndex)
     }
+    #[cfg(test)]
     pub fn find_edge(&self, id: &str) -> Option<ElkIndex> {
         self.edges
             .iter()
@@ -125,23 +120,21 @@ impl ElkGraph {
             .map(|i| i as ElkIndex)
     }
 
+    #[cfg(test)]
     /// The labels of a label owner.
     pub fn labels_of(&self, owner: LabelOwner) -> &[ElkIndex] {
         match owner {
             LabelOwner::Node(i) => &self.nodes[i as usize].labels,
-            LabelOwner::Port(i) => &self.ports[i as usize].labels,
             LabelOwner::Edge(i) => &self.edges[i as usize].labels,
-            LabelOwner::Label(i) => &self.labels[i as usize].labels,
         }
     }
 
+    #[cfg(test)]
     /// The identifier of a label owner.
     pub fn owner_id(&self, owner: LabelOwner) -> &str {
         match owner {
             LabelOwner::Node(i) => &self.nodes[i as usize].id,
-            LabelOwner::Port(i) => &self.ports[i as usize].id,
             LabelOwner::Edge(i) => &self.edges[i as usize].id,
-            LabelOwner::Label(i) => &self.labels[i as usize].id,
         }
     }
 }

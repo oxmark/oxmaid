@@ -904,6 +904,10 @@ impl Parser {
                 if cur.had_trailing_ws() {
                     return Err(cur.err("unexpected space after the subgraph title"));
                 }
+                if text.trim().is_empty() {
+                    // Mermaid's grammar needs an id before `[`.
+                    return Err(cur.err_at(open, "expected a subgraph id before `[`"));
+                }
                 frame.id = Some(text.trim().to_string());
                 frame.title = title;
                 frame.label_type = title_type;

@@ -3,7 +3,7 @@
 
 use std::cmp::Ordering;
 
-use super::{double_line, offset_opt, FillStyle, Op, OpSet, Options, Point, SetKind};
+use super::{double_line, FillStyle, Op, OpSet, Options, Point, SetKind};
 use crate::jsmath;
 
 /// `Math.round`.
@@ -33,34 +33,6 @@ pub(super) fn pattern_fill_polygons(mut polygons: Vec<Vec<Point>>, o: &mut Optio
         }
         _ => hachure_fill(&mut polygons, o),
     }
-}
-
-/// `patternFillArc`.
-pub(super) fn pattern_fill_arc(
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
-    start: f64,
-    stop: f64,
-    o: &mut Options,
-) -> OpSet {
-    let (cx, cy) = (x, y);
-    let mut rx = (width / 2.0).abs();
-    let mut ry = (height / 2.0).abs();
-    rx += offset_opt(rx * 0.01, o, 1.0);
-    ry += offset_opt(ry * 0.01, o, 1.0);
-    let (strt, stp) = super::arc_angles(start, stop);
-    let increment = (stp - strt) / o.curve_step_count;
-    let mut points = Vec::new();
-    let mut angle = strt;
-    while angle <= stp {
-        points.push([cx + rx * jsmath::cos(angle), cy + ry * jsmath::sin(angle)]);
-        angle += increment;
-    }
-    points.push([cx + rx * jsmath::cos(stp), cy + ry * jsmath::sin(stp)]);
-    points.push([cx, cy]);
-    pattern_fill_polygons(vec![points], o)
 }
 
 /// `HachureFiller._fillPolygons`.

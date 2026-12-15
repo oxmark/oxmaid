@@ -17,7 +17,6 @@ mod layout_core;
 pub(crate) mod paint;
 mod placement;
 // Parts of the router's API serve only its own tests.
-#[allow(dead_code)]
 pub(crate) mod router;
 mod types;
 

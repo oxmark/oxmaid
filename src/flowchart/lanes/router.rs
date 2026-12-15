@@ -687,6 +687,10 @@ pub(super) fn route_edges_orthogonal(layout: &mut Layout, direction: &str) {
         (ps, pd, ss, ds)
     };
 
+    // The obstacles each pipe step runs through (up to three, enough to
+    // know whether one is neither end of a link): the same steps come back
+    // for every link and every A* pass.
+    let mut step_blockers: HashMap<[u64; 4], Vec<usize>> = HashMap::new();
     for &i in &routing_order {
         let e = edges[i];
         edge_segs[i] = Vec::new();
@@ -997,15 +1001,34 @@ pub(super) fn route_edges_orthogonal(layout: &mut Layout, direction: &str) {
                 for nb in neighbors {
                     let (min_x, max_x) = (cx.min(nb.x), cx.max(nb.x));
                     let (min_y, max_y) = (cy.min(nb.y), cy.max(nb.y));
-                    let blocked = obstacles.iter().any(|o| {
-                        if o.id == e.start || o.id == e.end {
-                            return false;
-                        }
-                        if min_x != max_x {
-                            o.min_y < cy && o.max_y > cy && o.max_x > min_x && o.min_x < max_x
-                        } else {
-                            o.min_x < cx && o.max_x > cx && o.max_y > min_y && o.min_y < max_y
-                        }
+                    let blockers = step_blockers
+                        .entry([cx.to_bits(), cy.to_bits(), nb.x.to_bits(), nb.y.to_bits()])
+                        .or_insert_with(|| {
+                            let mut found: Vec<usize> = Vec::new();
+                            for (k, o) in obstacles.iter().enumerate() {
+                                let hit = if min_x != max_x {
+                                    o.min_y < cy
+                                        && o.max_y > cy
+                                        && o.max_x > min_x
+                                        && o.min_x < max_x
+                                } else {
+                                    o.min_x < cx
+                                        && o.max_x > cx
+                                        && o.max_y > min_y
+                                        && o.min_y < max_y
+                                };
+                                if hit && found.iter().all(|&f| obstacles[f].id != o.id) {
+                                    found.push(k);
+                                    if found.len() == 3 {
+                                        break;
+                                    }
+                                }
+                            }
+                            found
+                        });
+                    let blocked = blockers.iter().any(|&k| {
+                        let o = &obstacles[k];
+                        o.id != e.start && o.id != e.end
                     });
                     if blocked {
                         continue;
