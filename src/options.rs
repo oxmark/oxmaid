@@ -53,7 +53,8 @@ pub struct RenderOptions {
     /// Mermaid checks it for flowcharts and agentflows only. Oxmaid also
     /// applies it to the relations of class, state, ER, requirement, use
     /// case, block, architecture and C4 diagrams, whose layout cost grows the
-    /// same way: rendering untrusted diagrams stays bounded.
+    /// same way, and counts each pair of sets of a Venn diagram (32 sets at
+    /// most by default): rendering untrusted diagrams stays bounded.
     pub max_edges: usize,
 }
 

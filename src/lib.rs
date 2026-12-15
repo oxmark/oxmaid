@@ -212,6 +212,11 @@ impl Diagram {
             Diagram::Block(d) => d.edges.len(),
             Diagram::Architecture(d) => d.edges.len(),
             Diagram::C4(d) => d.relationships.len(),
+            // Venn's layout fits every pair of sets, like an edge each.
+            Diagram::Venn(d) => {
+                let sets = d.regions.iter().filter(|r| r.sets.len() == 1).count();
+                sets * sets.saturating_sub(1) / 2
+            }
             _ => 0,
         }
     }
