@@ -279,6 +279,15 @@ fn sanitize_directive(v: &mut Value, parent: Option<&str>) {
             _ => {}
         }
     }
+    // Unlike Mermaid, which renders in its author's browser, oxmaid's SVG is
+    // served to other readers: CSS that fetches a resource would let a
+    // diagram track them. Such values are dropped, so the defaults apply.
+    m.retain(|k, v| {
+        !(["themeCSS", "fontFamily", "altFontFamily"]
+            .iter()
+            .any(|c| k.contains(c))
+            && matches!(v, Value::Str(s) if css_loads_resources(s)))
+    });
     if let Some(Value::Map(vars)) = m.get_mut("themeVariables") {
         for v in vars.values_mut() {
             if let Value::Str(s) = v {
@@ -335,6 +344,16 @@ fn sanitize_grid_placements(v: &mut Value) {
 }
 
 /// Mermaid's `sanitizeCss`: CSS with unbalanced braces is replaced.
+/// Whether CSS text may fetch something: `url(`, `image-set(`, `@import`,
+/// `expression(`, or a backslash escape that could spell one of them.
+fn css_loads_resources(s: &str) -> bool {
+    let lower = s.to_ascii_lowercase();
+    lower.contains('\\')
+        || ["url(", "image-set(", "@import", "expression("]
+            .iter()
+            .any(|w| lower.contains(w))
+}
+
 fn sanitize_css(s: &str) -> String {
     let (mut open, mut close) = (0, 0);
     for c in s.chars() {
