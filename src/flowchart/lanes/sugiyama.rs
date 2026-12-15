@@ -762,8 +762,10 @@ fn transpose_improve(
     // other ends instead of recounting the layer (same totals).
     let upper_index = layer_index(upper);
     let next_index = next.map(layer_index);
-    let mut ends: HashMap<&String, (Vec<usize>, Vec<usize>)> =
-        current.iter().map(|id| (id, (Vec::new(), Vec::new()))).collect();
+    let mut ends: HashMap<&String, (Vec<usize>, Vec<usize>)> = current
+        .iter()
+        .map(|id| (id, (Vec::new(), Vec::new())))
+        .collect();
     for e in &edges_in {
         if let (Some(&u), Some(entry)) = (upper_index.get(&e.src), ends.get_mut(&e.dst)) {
             entry.0.push(u);

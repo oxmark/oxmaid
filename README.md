@@ -150,10 +150,11 @@ flowchart LR
   (50,000 UTF-16 units without front matter and comments) and diagrams with
   more than `RenderOptions::max_edges` edges (500), with
   `ErrorKind::LimitExceeded`. Oxmaid applies the edge limit to every
-  graph-like diagram, not only flowcharts, and counts each pair of Venn sets
-  as an edge. Nesting stops at 128 levels (subgraph-like groups, state
-  composites, namespaces, architecture groups). So untrusted input cannot
-  make layout run for minutes. Raise the limits for trusted input.
+  graph-like diagram, not only flowcharts. It counts each pair of Venn sets
+  as an edge and each swimlane link as five, since their layouts cost more.
+  State composites, class namespaces and architecture groups nest 128
+  levels deep at most, and block diagrams 21. So untrusted input cannot make
+  layout run for minutes. Raise the limits for trusted input.
 - `oxmaid::detect(src)` returns the diagram kind from the header.
 - Errors carry a kind, a line and a column (`Error::kind()`, `line()`, `column()`, `message()`).
 - Set `RenderOptions::id_prefix` when several diagrams share one HTML page.

@@ -60,7 +60,11 @@ fn crossings_of(segments: &[Vec<Seg>], k: usize, segs: &[Seg], from: usize) -> u
         if j == k {
             continue;
         }
-        let (first, second) = if k < j { (segs, &other[..]) } else { (&other[..], segs) };
+        let (first, second) = if k < j {
+            (segs, &other[..])
+        } else {
+            (&other[..], segs)
+        };
         for a in first {
             for b in second {
                 if strictly_cross(a.a, a.b, b.a, b.b, EPS) {
@@ -371,7 +375,8 @@ pub(super) fn lift_obstacle_hugging_same_side_rails(layout: &mut Layout) {
                 if segs.len() + 1 != candidate.len()
                     || !clear_of_obstacles(&segs, &ids, &rects)
                     || shares_any_track(&segments, v, &segs)
-                    || replaced_crossings(&segments, current_crossings, v, &segs) > current_crossings
+                    || replaced_crossings(&segments, current_crossings, v, &segs)
+                        > current_crossings
                 {
                     continue;
                 }
@@ -471,8 +476,7 @@ pub(super) fn swap_destination_terminal_tails(layout: &mut Layout) {
                     if !safe(first) || !safe(second) {
                         continue;
                     }
-                    let crossings = current_crossings
-                        - pair_crossings(&segments, first, second)
+                    let crossings = current_crossings - pair_crossings(&segments, first, second)
                         + pair_crossings(&replaced, first, second);
                     let candidate_bends = current_bends - bends[first] - bends[second]
                         + count_bends(&fc, EPS)
