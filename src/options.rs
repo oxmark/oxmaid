@@ -54,8 +54,9 @@ pub struct RenderOptions {
     /// applies it to the relations of class, state, ER, requirement, use
     /// case, block, architecture and C4 diagrams, whose layout cost grows the
     /// same way. It counts each pair of sets of a Venn diagram (32 sets at
-    /// most by default) and each swimlane link five times (100 links), as
-    /// their layouts cost more: rendering untrusted diagrams stays bounded.
+    /// most by default), as its layout costs more. Swimlane flowcharts accept
+    /// 500 links like Mermaid, but their router grows with the cube of the
+    /// links: 500 dense links take several seconds.
     pub max_edges: usize,
 }
 

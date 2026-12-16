@@ -130,12 +130,15 @@ fn swimlane(links: usize) -> String {
 }
 
 #[test]
-fn swimlane_links_count_five_times() {
-    let err = oxmaid::render(&swimlane(101)).unwrap_err();
+fn swimlane_links_count_once_like_mermaid() {
+    let options = Default::default();
+    let diagram = oxmaid::parse(&swimlane(500)).unwrap();
+    assert!(diagram.check_limits(&options).is_ok());
+    let err = oxmaid::render(&swimlane(501)).unwrap_err();
     assert_eq!(err.kind(), ErrorKind::LimitExceeded);
     assert!(err
         .message()
-        .contains("101 swimlane links count as 505 edges"));
+        .starts_with("Edge limit exceeded. 501 edges found"));
 }
 
 #[test]
