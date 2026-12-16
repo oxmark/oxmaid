@@ -151,7 +151,9 @@ flowchart LR
   more than `RenderOptions::max_edges` edges (500), with
   `ErrorKind::LimitExceeded`. Oxmaid applies the edge limit to every
   graph-like diagram, not only flowcharts. It counts each pair of Venn sets
-  as an edge and each swimlane link as five, since their layouts cost more.
+  as an edge, since its layout costs more. Swimlane links count once, as in
+  Mermaid, but 500 dense ones take several seconds: lower the limit if that
+  is too slow for you.
   State composites, class namespaces and architecture groups nest 128
   levels deep at most, and block diagrams 22. So untrusted input cannot make
   layout run for minutes. Raise the limits for trusted input.

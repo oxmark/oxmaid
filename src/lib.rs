@@ -160,10 +160,6 @@ pub enum Diagram {
     Pie(pie::Pie),
 }
 
-/// How many edges each swimlane link counts for in [`Diagram::edge_count`]:
-/// 100 links at most with the default limit (about 1.5 s of layout).
-const SWIMLANE_EDGE_WEIGHT: usize = 5;
-
 impl Diagram {
     pub fn kind(&self) -> DiagramKind {
         match self {
@@ -206,10 +202,6 @@ impl Diagram {
     /// The number of edges [`RenderOptions::max_edges`] counts.
     pub fn edge_count(&self) -> usize {
         match self {
-            // The swimlane router costs grow with the cube of the links.
-            Diagram::Flowchart(d) if d.config.layout.as_deref() == Some("swimlane") => {
-                d.edges.len() * SWIMLANE_EDGE_WEIGHT
-            }
             Diagram::Flowchart(d) => d.edges.len(),
             Diagram::Agentflow(d) => d.graph.edges.len(),
             Diagram::Class(d) => d.relations.len(),
@@ -238,17 +230,10 @@ impl Diagram {
                 ErrorKind::LimitExceeded,
                 0,
                 0,
-                match self {
-                    Diagram::Flowchart(d) if edges != d.edges.len() => format!(
-                        "Edge limit exceeded. {} swimlane links count as {edges} edges, but the limit is {}.",
-                        d.edges.len(),
-                        options.max_edges
-                    ),
-                    _ => format!(
-                        "Edge limit exceeded. {edges} edges found, but the limit is {}.",
-                        options.max_edges
-                    ),
-                },
+                format!(
+                    "Edge limit exceeded. {edges} edges found, but the limit is {}.",
+                    options.max_edges
+                ),
             ));
         }
         Ok(())
