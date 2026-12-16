@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.2](https://github.com/oxmark/oxmaid/compare/v0.6.1...v0.6.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **swimlane:** accept 500 links like Mermaid ([#99](https://github.com/oxmark/oxmaid/issues/99)) ([977d390](https://github.com/oxmark/oxmaid/commit/977d3904d2bb01dd8a5cbf5c4a3e53ae521673d0))
+
 ## [0.6.1](https://github.com/oxmark/oxmaid/compare/v0.6.0...v0.6.1) (2026-12-15)
 
 
