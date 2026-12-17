@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.3](https://github.com/oxmark/oxmaid/compare/v0.6.2...v0.6.3) (2026-12-17)
+
+
+### Performance Improvements
+
+* **styles:** reuse compiled stylesheets when they name the diagram id ([#101](https://github.com/oxmark/oxmaid/issues/101)) ([14783ca](https://github.com/oxmark/oxmaid/commit/14783ca52e38f71ab72326c79e3aedd3378b4b42))
+
 ## [0.6.2](https://github.com/oxmark/oxmaid/compare/v0.6.1...v0.6.2) (2026-12-16)
 
 
