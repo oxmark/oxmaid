@@ -586,16 +586,12 @@ impl<'a> Ctx<'a> {
             }
         }
         // `dedupeCandidatePaths`.
-        let mut seen = HashSet::new();
+        let mut seen = crate::grid::hash::HashSet::default();
         c.into_iter()
             .map(|p| dedupe(&p, EPS))
             .filter(|p| {
                 let key = path_key(p);
-                if seen.contains(&key) || p.len() < 2 {
-                    return false;
-                }
-                seen.insert(key);
-                true
+                p.len() >= 2 && seen.insert(key)
             })
             .collect()
     }
@@ -751,7 +747,7 @@ impl<'a> Ctx<'a> {
         base: &HashMap<usize, Vec<Seg>>,
         by_edge: &HashMap<usize, usize>,
     ) -> Vec<PairCandidate> {
-        let mut seen = HashSet::new();
+        let mut seen = crate::grid::hash::HashSet::default();
         struct Scored {
             candidate: Vec<Pt>,
             segments: Vec<Seg>,
@@ -769,10 +765,9 @@ impl<'a> Ctx<'a> {
                     return false;
                 }
                 let key = path_key(c);
-                if seen.contains(&key) || c.len() < 2 {
+                if c.len() < 2 || !seen.insert(key) {
                     return false;
                 }
-                seen.insert(key);
                 true
             })
             .map(|candidate| {

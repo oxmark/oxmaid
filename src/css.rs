@@ -621,9 +621,20 @@ pub(crate) fn compile(namespace: &str, css: &str) -> String {
         && namespace[1..]
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
-    if !plain || css.contains(&namespace[1..]) || css.contains(&PLACEHOLDER[1..]) {
+    let (id, mark) = (&namespace[1..], &PLACEHOLDER[1..]);
+    if !plain || id.contains(mark) || mark.contains(id) || css.contains(mark) {
         return compile_uncached(namespace, css);
     }
+    // The stylesheet may name the id itself (`url(#id-drop-shadow)`): it is
+    // renamed along with the namespace, which keeps every comparison the
+    // compiler makes between selectors and the id.
+    let renamed;
+    let css = if css.contains(id) {
+        renamed = css.replace(id, mark);
+        &renamed[..]
+    } else {
+        css
+    };
     static CACHE: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
     let cache = CACHE.get_or_init(Default::default);
     let cached = cache
@@ -641,11 +652,11 @@ pub(crate) fn compile(namespace: &str, css: &str) -> String {
         cache.insert(css.to_owned(), compiled.clone());
         compiled
     });
-    compiled.replace(&PLACEHOLDER[1..], &namespace[1..])
+    compiled.replace(mark, id)
 }
 
 /// The id stylesheets are compiled under before the real id is put in.
-const PLACEHOLDER: &str = "#oxmaid-stylesheet-placeholder-7f3a";
+const PLACEHOLDER: &str = "#stylesheet-placeholder-7f3a";
 /// The most stylesheets kept compiled.
 const CACHE_ENTRIES: usize = 64;
 
