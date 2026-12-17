@@ -764,11 +764,7 @@ impl<'a> Ctx<'a> {
                 if self.path_hits_node(edge, c) {
                     return false;
                 }
-                let key = path_key(c);
-                if c.len() < 2 || !seen.insert(key) {
-                    return false;
-                }
-                true
+                c.len() >= 2 && seen.insert(path_key(c))
             })
             .map(|candidate| {
                 let segments = segs(&candidate);
