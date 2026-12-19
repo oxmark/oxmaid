@@ -1,0 +1,4 @@
+>>> ---\ndescription: >-\n  Info diagram using the "info showInfo" form, which renders mermaid's\n  version/info text. Companion to the plain "info" variant without the\n  showInfo keyword.\n---\ninfo showInfo
+08e0da807fda7b47	541	gap
+>>> ---\ndescription: >-\n  Bare "info" diagram with no arguments, rendering mermaid's version/info\n  text. Companion to the "info showInfo" variant.\n---\ninfo
+08e0da807fda7b47	541	gap

@@ -7,6 +7,9 @@
 //! [`parse`] exposes typed models, and [`render`] produces SVG. Native
 //! layouts and text measurement can differ from Mermaid's browser output.
 //!
+//! [`RenderOptions::mermaid13`] selects Mermaid 13.0.0's output instead
+//! ([`MermaidVersion::V13`]), for the diagram types ported so far.
+//!
 //! ```
 //! let svg = oxmaid::render("flowchart LR\n  A[Start] --> B{Ok?}\n  B -->|yes| C[End]").unwrap();
 //! assert!(svg.starts_with("<svg"));
@@ -72,13 +75,14 @@ pub mod timeline;
 pub mod tree_view;
 pub mod treemap;
 pub mod usecase;
+pub mod v13;
 pub mod venn;
 pub mod wardley;
 pub mod xychart;
 pub mod zenuml;
 
 pub use error::{Error, ErrorKind};
-pub use options::{RenderOptions, Theme};
+pub use options::{MermaidVersion, RenderOptions, Theme};
 
 pub type Result<T> = std::result::Result<T, Error>;
 
@@ -119,6 +123,8 @@ pub enum DiagramKind {
     Packet,
     Info,
     Pie,
+    /// Mermaid 13's JSON diagram (`json`), which Mermaid 12 does not have.
+    Json,
 }
 
 /// A parsed diagram.
@@ -158,6 +164,8 @@ pub enum Diagram {
     Packet(packet::Packet),
     Info(info::Info),
     Pie(pie::Pie),
+    /// A diagram parsed for [`MermaidVersion::V13`] by [`parse_with`].
+    Mermaid13(v13::Diagram),
 }
 
 impl Diagram {
@@ -196,6 +204,7 @@ impl Diagram {
             Diagram::Packet(_) => DiagramKind::Packet,
             Diagram::Info(_) => DiagramKind::Info,
             Diagram::Pie(_) => DiagramKind::Pie,
+            Diagram::Mermaid13(d) => d.kind(),
         }
     }
 
@@ -243,8 +252,14 @@ impl Diagram {
     ///
     /// It does not check [`RenderOptions::max_edges`]: see
     /// [`Self::check_limits`].
+    ///
+    /// The diagram decides the Mermaid release: one parsed by [`parse`] renders
+    /// like Mermaid 12, one parsed by [`parse_with`] under
+    /// [`MermaidVersion::V13`] like Mermaid 13, whatever
+    /// [`RenderOptions::mermaid_version`] says.
     pub fn to_svg(&self, options: &RenderOptions) -> String {
         match self {
+            Diagram::Mermaid13(d) => d.to_svg(options),
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
             Diagram::ZenUml(d) => zenuml::render(d, options),
@@ -427,6 +442,13 @@ pub fn parse(src: &str) -> Result<Diagram> {
         DiagramKind::Packet => packet::parse(src).map(Diagram::Packet),
         DiagramKind::Info => info::parse(src).map(Diagram::Info),
         DiagramKind::Pie => pie::parse(src).map(Diagram::Pie),
+        // `detect` follows Mermaid 12, which has no JSON diagram.
+        DiagramKind::Json => Err(Error::new(
+            ErrorKind::UnknownDiagram,
+            0,
+            0,
+            "the JSON diagram needs Mermaid 13 (RenderOptions::mermaid13)",
+        )),
     }
 }
 
@@ -449,7 +471,13 @@ pub fn render_with(src: &str, options: &RenderOptions) -> Result<String> {
 /// [`RenderOptions::max_text_size`] and [`RenderOptions::max_edges`]: the
 /// [`Diagram`] it returns is safe to pass to [`Diagram::to_svg`] with the
 /// same options. Use it instead of [`parse`] for untrusted sources.
+///
+/// Under [`MermaidVersion::V13`] it parses the source as Mermaid 13 does and
+/// returns [`Diagram::Mermaid13`].
 pub fn parse_with(src: &str, options: &RenderOptions) -> Result<Diagram> {
+    if options.mermaid_version == MermaidVersion::V13 {
+        return v13::parse(src, options).map(Diagram::Mermaid13);
+    }
     check_text_size(src, options.max_text_size)?;
     let diagram = parse(src)?;
     diagram.check_limits(options)?;

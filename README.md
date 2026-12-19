@@ -164,6 +164,26 @@ flowchart LR
   Neo flowcharts, sequence diagrams and class diagrams use their renderer
   defaults and any supported settings in the diagram source.
 
+### Mermaid 13
+
+Mermaid 13.0.0 rewrote Mermaid, and its SVG differs from Mermaid 12's for
+every diagram type: no `<style>` element (colours read `--mermaid-*` CSS
+variables), SVG text labels, a new default theme and the Arimo font stack.
+Oxmaid renders like Mermaid 12.4.1 by default. Ask for Mermaid 13 with
+`RenderOptions::mermaid13()`:
+
+```rust
+let options = oxmaid::RenderOptions::mermaid13();
+let svg = oxmaid::render_with("pie\n\"a\": 1", &options)?;
+```
+
+The Mermaid 13 renderer is being ported type by type, and a type that is not
+ported yet fails with `ErrorKind::UnsupportedDiagram`. It reproduces Mermaid
+13 in Node with `deterministic: true` (see
+[tools/conformance/v13](tools/conformance/v13/README.md)). Under Mermaid 13,
+only `id_prefix`, the limits and `now` (the instant Gantt charts take as
+today) apply: fonts and colours come from the diagram's configuration.
+
 Try it from the command line:
 
 ```sh

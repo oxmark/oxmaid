@@ -1,0 +1,10 @@
+{
+  "name": "oxmaid-conformance-v13",
+  "private": true,
+  "type": "module",
+  "description": "Mermaid 13 oracle for oxmaid's MermaidVersion::V13 renderer",
+  "dependencies": {
+    "@mermaid-js/mermaid-max": "13.0.0",
+    "mermaid": "13.0.0"
+  }
+}
