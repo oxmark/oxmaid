@@ -18,3 +18,7 @@ pub(crate) mod journey;
 pub(crate) mod timeline;
 pub(crate) mod venn;
 pub(crate) mod wardley;
+pub(crate) mod gitgraph;
+pub(crate) mod ishikawa;
+pub(crate) mod railroad;
+pub(crate) mod treeview;

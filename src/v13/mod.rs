@@ -32,7 +32,7 @@ pub(crate) mod shared;
 use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
-use self::diagrams::{cynefin, gantt, info, journey, packet, pie, quadrant, radar, sankey, sequence, timeline, treemap, venn, wardley, xychart};
+use self::diagrams::{cynefin, gantt, gitgraph, info, ishikawa, journey, packet, pie, quadrant, radar, railroad, sankey, sequence, timeline, treemap, treeview, venn, wardley, xychart};
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
 /// A diagram parsed as Mermaid 13 parses it, ready to render.
@@ -65,6 +65,10 @@ enum Model {
     Timeline(timeline::TimelineModel),
     Venn(venn::VennModel),
     Gantt(Box<gantt::GanttModel>),
+    GitGraph(gitgraph::GitModel),
+    Railroad(railroad::RailroadModel),
+    Ishikawa(ishikawa::IshikawaModel),
+    TreeView(treeview::TreeViewModel),
 }
 
 impl Diagram {
@@ -90,6 +94,10 @@ impl Diagram {
             Model::Timeline(_) => Some(timeline::THEME),
             Model::Venn(_) => Some(venn::THEME),
             Model::Gantt(_) => Some(gantt::THEME),
+            Model::GitGraph(_) => Some(gitgraph::THEME),
+            Model::Railroad(_) => Some(railroad::THEME),
+            Model::Ishikawa(_) => None,
+            Model::TreeView(_) => Some(treeview::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
@@ -108,6 +116,10 @@ impl Diagram {
             Model::Timeline(m) => timeline::render(m, &ctx),
             Model::Venn(m) => venn::render(m, &ctx),
             Model::Gantt(m) => gantt::render(m, &ctx),
+            Model::GitGraph(m) => gitgraph::render(m, &ctx),
+            Model::Railroad(m) => railroad::render(m, &ctx),
+            Model::Ishikawa(m) => ishikawa::render(m, &ctx),
+            Model::TreeView(m) => treeview::render(m, &ctx),
         }
     }
 }
@@ -134,6 +146,10 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Timeline => timeline::PLUGIN,
         DiagramKind::Venn => venn::PLUGIN,
         DiagramKind::Gantt => gantt::PLUGIN,
+        DiagramKind::GitGraph => gitgraph::PLUGIN,
+        DiagramKind::Railroad => railroad::PLUGIN,
+        DiagramKind::Ishikawa => ishikawa::PLUGIN,
+        DiagramKind::TreeView => treeview::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -161,6 +177,10 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Gantt => {
             Model::Gantt(Box::new(gantt::parse(src, &pre, &limits, options.now)?))
         }
+        DiagramKind::GitGraph => Model::GitGraph(gitgraph::parse(src, &pre, &config, &limits)?),
+        DiagramKind::Railroad => Model::Railroad(railroad::parse(src, &pre, &limits)?),
+        DiagramKind::Ishikawa => Model::Ishikawa(ishikawa::parse(src, &pre, &limits)?),
+        DiagramKind::TreeView => Model::TreeView(treeview::parse(src, &pre, &limits)?),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {
@@ -184,6 +204,17 @@ fn detect(src: &str) -> Result<DiagramKind> {
                     }) =>
                 {
                     Ok(DiagramKind::Radar)
+                // Mermaid 13 also detects the bare railroad headers, in any case.
+                _ if preprocess(src).is_ok_and(|pre| railroad::is_railroad_header(src, &pre)) => {
+                    Ok(DiagramKind::Railroad)
+                }
+                // Mermaid 13 detects `ishikawa` and `ishikawa-beta` before any word boundary.
+                _ if preprocess(src).is_ok_and(|pre| ishikawa::is_ishikawa_header(src, &pre)) => {
+                    Ok(DiagramKind::Ishikawa)
+                }
+                // Mermaid 13 also detects the bare `treeView` header.
+                _ if preprocess(src).is_ok_and(|pre| treeview::is_treeview_header(src, &pre)) => {
+                    Ok(DiagramKind::TreeView)
                 }
                 _ => Err(e),
             }
