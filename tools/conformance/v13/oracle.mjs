@@ -1,6 +1,8 @@
 // Renders every case of tests/fixtures/svg/<type>.txt with Mermaid 13 and
 // writes tests/fixtures/svg13/<type>.txt: the same sources, each followed by
-// the FNV-1a 64 hash and length of Mermaid 13's SVG and a status.
+// the FNV-1a 64 hash and length of Mermaid 13's SVG and a status. A type with
+// no tests/fixtures/svg file (json, new in Mermaid 13) keeps the sources of
+// its svg13 file.
 //
 // Mermaid runs in Node through @mermaid-js/mermaid-max (every first-party
 // diagram, plus the hand-drawn, ELK, grid and tidy-tree plugins), with
@@ -39,10 +41,14 @@ mermaid.initialize({ deterministic: true });
 process.env.TZ ??= 'UTC';
 const wanted = process.argv.slice(2);
 mkdirSync(outDir, { recursive: true });
-for (const file of readdirSync(inDir).filter((f) => f.endsWith('.txt')).sort()) {
+// A type Mermaid 12 lacks (json) has no tests/fixtures/svg file: its sources
+// are the ones already in its svg13 file.
+const files = new Set([...readdirSync(inDir), ...readdirSync(outDir)]);
+for (const file of [...files].filter((f) => f.endsWith('.txt')).sort()) {
   const type = file.slice(0, -4);
   if (wanted.length && !wanted.includes(type)) continue;
-  const lines = readFileSync(join(inDir, file), 'utf8').split('\n').filter((l) => l !== '');
+  const source = existsSync(join(inDir, file)) ? join(inDir, file) : join(outDir, file);
+  const lines = readFileSync(source, 'utf8').split('\n').filter((l) => l !== '');
   const old = new Map();
   const outPath = join(outDir, file);
   if (existsSync(outPath)) {

@@ -25,7 +25,16 @@ cd ../../.. && OXMAID_SVG_RESTATUS=1 cargo test --release --test svg13_conforman
 ```
 
 `oracle.mjs` keeps the status of each case whose expected SVG did not
-change. To see what differs for one case:
+change.
+
+A type Mermaid 12 lacks has no `tests/fixtures/svg/<type>.txt`: its cases
+live only in `tests/fixtures/svg13/<type>.txt`, and `oracle.mjs` re-renders
+the sources already there. `json.txt` was collected from the Mermaid 13.0.0
+repository (`packages/docs/syntax/json.md`, the `diagram-json` README and
+spec files, `packages/examples`, `packages/mermaid/src/json.spec.ts`,
+`plugin-interactions` fold specs, `v13/docs/research/json-diagram.md`) plus
+cases of our own; to add one, append `>>> <escaped source>` and a placeholder
+line `0000000000000000\t0\tgap`, then run `TZ=UTC node oracle.mjs json`. To see what differs for one case:
 
 ```sh
 OXMAID_SVG13_TYPES=pie OXMAID_CONFORMANCE_OUT=/tmp/ox cargo test --release --test svg13_conformance

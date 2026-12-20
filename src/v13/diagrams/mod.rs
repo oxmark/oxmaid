@@ -1,5 +1,6 @@
 //! The ports of the `@mermaid-js/diagram-*` packages, one module per type.
 
+pub(crate) mod agentflow;
 pub(crate) mod architecture;
 pub(crate) mod block;
 pub(crate) mod c4;
@@ -18,6 +19,7 @@ pub(crate) mod graph_common;
 pub(crate) mod info;
 pub(crate) mod ishikawa;
 pub(crate) mod journey;
+pub(crate) mod json;
 pub(crate) mod kanban;
 pub(crate) mod mindmap;
 pub(crate) mod packet;

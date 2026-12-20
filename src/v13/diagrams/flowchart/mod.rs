@@ -6,7 +6,7 @@
 //! [`shapes`], [`prepare`], [`render`], [`step`] and [`assets`].
 
 mod assets;
-mod document;
+pub(crate) mod document;
 #[rustfmt::skip]
 #[allow(clippy::all)]
 mod generated;
