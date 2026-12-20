@@ -44,6 +44,7 @@ const canon = {
   compass: (r) => canonModel(r.m),
   sides: (r) => canonModel(r.m),
   titles: (r) => canonModel(r.m),
+  swimlane: (r) => canonModel(r.m),
   hops: (r) => r.m.map((d) => d ?? '-').join('\n'),
 };
 const input = {
@@ -59,6 +60,8 @@ const input = {
   sides: (r) => input.layered({ g: [r.g[0]] }),
   // `layoutTitles` around `layered`.
   titles: (r) => input.layered(r),
+  // The graph and `config.swimlane` (the engine's tuning), as `swimlane(graph, ctx)` passes them.
+  swimlane: (r) => ({ graph: r.g[0], tuning: r.g[1] ?? null }),
 };
 
 export function fnv(s) {

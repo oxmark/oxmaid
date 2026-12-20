@@ -1,6 +1,7 @@
 //! `resolveRenderedOrthogonalCrossings` (`direction/materializedGeometry.ts`): reroutes
 //! one edge (or a pair) around the outside of the drawing when that removes crossings.
 
+use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -94,25 +95,43 @@ fn push_orthogonal(candidates: &mut Vec<Vec<Pt>>, points: Vec<Pt>) {
     }
 }
 
-fn path_key(path: &[Pt]) -> String {
-    let mut key = String::new();
-    for (i, p) in path.iter().enumerate() {
-        if i > 0 {
-            key.push('|');
-        }
-        key.push_str(&to_fixed(p.x, 3));
-        key.push(',');
-        key.push_str(&to_fixed(p.y, 3));
-    }
-    key
+/// `PointKeys(3)`'s strings, as small numbers: each distinct coordinate is spelled with
+/// `toFixed(3)` once, and equal spellings share a number.
+#[derive(Default)]
+struct FixedKeys {
+    by_value: HashMap<u64, u32>,
+    by_text: HashMap<String, u32>,
 }
 
-fn dedupe_candidate_paths(candidates: Vec<Vec<Pt>>) -> Vec<Vec<Pt>> {
+impl FixedKeys {
+    fn key(&mut self, v: f64) -> u32 {
+        if let Some(&k) = self.by_value.get(&num_key(v)) {
+            return k;
+        }
+        let next = self.by_text.len() as u32;
+        let k = *self.by_text.entry(to_fixed(v, 3)).or_insert(next);
+        self.by_value.insert(num_key(v), k);
+        k
+    }
+
+    /// `pathKey`: equal exactly when the `toFixed(3)` spellings are.
+    fn path(&mut self, path: &[Pt]) -> Vec<u32> {
+        let mut out = Vec::with_capacity(2 * path.len());
+        for p in path {
+            out.push(self.key(p.x));
+            out.push(self.key(p.y));
+        }
+        out
+    }
+}
+
+fn dedupe_candidate_paths(candidates: Vec<Vec<Pt>>, keys: &RefCell<FixedKeys>) -> Vec<Vec<Pt>> {
     let mut seen = HashSet::new();
+    let mut keys = keys.borrow_mut();
     candidates
         .into_iter()
         .map(|c| dedupe(&c, EPS))
-        .filter(|c| c.len() >= 2 && seen.insert(path_key(c)))
+        .filter(|c| c.len() >= 2 && seen.insert(keys.path(c)))
         .collect()
 }
 
@@ -131,6 +150,7 @@ fn build_candidates_for_sides(
     dst: Pt,
     dst_side: RSide,
     tracks: &Tracks,
+    keys: &RefCell<FixedKeys>,
 ) -> Vec<Vec<Pt>> {
     let mut c = Vec::new();
     if let Some(base) = orthogonal_port_path(src, src_side, dst, dst_side, ANCHOR, EPS_LOCAL) {
@@ -205,7 +225,7 @@ fn build_candidates_for_sides(
             }
         }
     }
-    dedupe_candidate_paths(c)
+    dedupe_candidate_paths(c, keys)
 }
 
 fn terminal_preserving_candidates(
@@ -426,6 +446,7 @@ pub(crate) fn resolve_rendered_orthogonal_crossings(
         .map(|&k| (k, dedupe(edges[k].pts(), EPS)))
         .collect();
     let node_hits = RectHitIndex::new(&real_rects, 2.0);
+    let keys = RefCell::new(FixedKeys::default());
 
     // Side candidates, by the two boxes and the tracks (`sideCandidatesFor`).
     let mut side_cache: HashMap<Vec<u64>, Rc<Vec<Cand>>> = HashMap::new();
@@ -454,7 +475,7 @@ pub(crate) fn resolve_rendered_orthogonal_crossings(
                     for ds in RSIDES {
                         let dp = port_for_rect_side(dst, ds);
                         out.extend(
-                            build_candidates_for_sides(sp, ss, dp, ds, tracks)
+                            build_candidates_for_sides(sp, ss, dp, ds, tracks, &keys)
                                 .into_iter()
                                 .map(to_candidate),
                         );
@@ -702,7 +723,7 @@ pub(crate) fn resolve_rendered_orthogonal_crossings(
                     if path_hits_node(&edges[edge], &segs(&p)) {
                         continue;
                     }
-                    if p.len() < 2 || !seen.insert(path_key(&p)) {
+                    if p.len() < 2 || !seen.insert(keys.borrow_mut().path(&p)) {
                         continue;
                     }
                     let cs = segs(&p);
@@ -922,6 +943,7 @@ pub(crate) fn resolve_rendered_orthogonal_crossings(
                             port_for_rect_side(d, ds),
                             ds,
                             t,
+                            &keys,
                         ));
                     }
                 }

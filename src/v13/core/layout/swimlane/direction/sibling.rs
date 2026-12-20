@@ -71,7 +71,7 @@ fn shift_deltas(effective: f64) -> Vec<f64> {
         jmax(ROUTE_TOUCH_TOLERANCE, effective),
         jmax(MIN_ARROWHEAD_SPACING, effective),
     ] {
-        if !shifts.iter().any(|&x| x == s) {
+        if !shifts.contains(&s) {
             shifts.push(s);
         }
     }

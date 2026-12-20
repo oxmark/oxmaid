@@ -39,6 +39,7 @@ pub(crate) fn collapse_short_terminal_stub(edges: &mut [Edge], nodes: &mut [Node
         let n = p.len() - 1;
         let (end, penult, prev) = (p[n], p[n - 1], p[n - 2]);
         let last_len = hypot(end.x - penult.x, end.y - penult.y);
+        #[allow(clippy::manual_range_contains)] // NaN lengths go on, as in TS.
         if last_len >= MIN_STUB || last_len < EPS {
             continue;
         }

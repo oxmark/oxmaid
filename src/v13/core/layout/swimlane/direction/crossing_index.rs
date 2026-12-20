@@ -71,6 +71,7 @@ impl StabCounter {
         count
     }
 
+    #[allow(clippy::neg_cmp_op_on_partial_ord)] // NaN bounds count nothing, as in TS.
     fn count(&self, after: f64, before: f64, through: f64) -> i64 {
         if !(after < before) {
             return 0;
@@ -256,6 +257,7 @@ impl<T> Sorted<T> {
     }
 
     /// The items whose key is in `low ..= high`.
+    #[allow(clippy::neg_cmp_op_on_partial_ord)] // NaN keys stay in, as in TS.
     pub fn within(&self, low: f64, high: f64) -> impl Iterator<Item = &T> + '_ {
         let start = count_below(&self.keys, low, false);
         self.keys[start..]

@@ -23,7 +23,7 @@ mod adapter;
 mod config;
 mod coordinates;
 #[cfg(test)]
-mod debug;
+pub(crate) mod debug;
 mod direction;
 mod edge_labels;
 mod graph;

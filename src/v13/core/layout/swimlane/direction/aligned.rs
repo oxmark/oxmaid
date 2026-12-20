@@ -297,9 +297,9 @@ fn align_terminal(
     if (along - centre).abs() < EPS {
         return false;
     }
-    let target = if is_diamond_shape(node.shape.as_deref()) {
-        centre
-    } else if jmin(along - rect.lo(axis), rect.hi(axis) - along) <= CORNER_CLEARANCE + EPS {
+    let target = if is_diamond_shape(node.shape.as_deref())
+        || jmin(along - rect.lo(axis), rect.hi(axis) - along) <= CORNER_CLEARANCE + EPS
+    {
         centre
     } else {
         return false;

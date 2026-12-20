@@ -20,7 +20,7 @@ for (const file of readdirSync(inDir).filter((f) => f.endsWith('.txt')).sort()) 
   const lines = readFileSync(`${inDir}/${file}`, 'utf8').split('\n').filter((l) => l !== '');
   let k = 0;
   for (let i = 0; i + 1 < lines.length; i += 2, k++) {
-    globalThis.__recCase = `${type}:${k}`;
+    globalThis.__recCase = `${process.env.CASE_PREFIX ?? ''}${type}:${k}`;
     try { await mermaid.render('d', unescape(lines[i].slice(4)), { now: Date.UTC(2026, 0, 1) }); } catch {}
   }
 }

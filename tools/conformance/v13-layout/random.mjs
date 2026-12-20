@@ -8,6 +8,7 @@ import { compass } from './node_modules/@mermaid-js/core/dist/layout/compass/ind
 import { honourSides } from './node_modules/@mermaid-js/core/dist/layout/layered/sides.js';
 import { layoutTitles } from './node_modules/@mermaid-js/core/dist/layout/title-ladder.js';
 import { hopPaths } from './node_modules/@mermaid-js/core/dist/layout/hops/hops.js';
+import { swimlane } from './node_modules/@mermaid-js/core/dist/layout/swimlane/index.js';
 
 // mulberry32, as the TypeScript fuzz specs use.
 function random(seed) {
@@ -294,4 +295,63 @@ for (let seed = FIRST; seed < FIRST + TL; seed++) {
   }
   globalThis.__recCase = `random-titles:${seed}`;
   tryCall(globalThis.__rec('titles', titled), g);
+}
+
+// `swimlane`, on graphs shaped like a swimlane flowchart's: top-level groups are lanes (some
+// empty), nested groups inside them, loose nodes, labelled, self and cross-lane edges, edges to
+// groups, and each tuning of `config.swimlane`.
+function lanes(seed) {
+  const r = random(seed);
+  const int = (a, b) => a + Math.floor(r() * (b - a + 1));
+  const pick = (xs) => xs[Math.floor(r() * xs.length)];
+  const len = (a, b) => Math.round((a + r() * (b - a)) * 10) / 10;
+  const big = r() < 0.08;
+  const groups = [];
+  const laneCount = int(0, big ? 7 : 4);
+  for (let i = 0; i < laneCount; i++) {
+    const g = { id: `L${i}`, padding: { top: 8, right: 8, bottom: 8, left: 8 } };
+    if (r() < 0.85) g.title = { width: len(10, 160), height: pick([16.1, 19, 24, 40]) };
+    groups.push(g);
+  }
+  for (let i = 0, n = laneCount === 0 ? 0 : int(0, big ? 5 : 2); i < n; i++) {
+    const g = { id: `s${i}`, parent: pick(groups).id, padding: { top: int(8, 16), right: 8, bottom: 8, left: 8 } };
+    if (i > 0 && r() < 0.3) g.parent = `s${int(0, i - 1)}`;
+    if (r() < 0.8) g.title = { width: len(10, 120), height: pick([16.1, 19, 24]) };
+    groups.push(g);
+  }
+  const nodes = [];
+  for (let i = 0, n = int(1, big ? 45 : 14); i < n; i++) {
+    const v = { id: `n${i}`, width: len(20, 180), height: len(20, 80) };
+    if (groups.length && r() < 0.88) v.parent = pick(groups).id;
+    if (r() < 0.3) v.shape = pick(['rounded', 'circle', 'diamond', 'hexagon', 'rect', 'stadium', 'question']);
+    nodes.push(v);
+  }
+  const ends = [...nodes.map((v) => v.id), ...(r() < 0.15 ? groups.map((g) => g.id) : [])];
+  const edges = [];
+  for (let i = 0, m = int(0, Math.round(nodes.length * (big ? 1.5 : 1.8))); i < m; i++) {
+    const source = pick(ends);
+    const target = r() < 0.1 ? source : pick(ends);
+    const e = { id: `e${i}`, source, target, minLen: 1 };
+    if (r() < 0.3) e.label = { width: len(10, 110), height: pick([16.1, 24, 40]) };
+    if (r() < 0.6) e.endMarker = { length: 10, width: 10 };
+    edges.push(e);
+  }
+  const graph = {
+    direction: pick(DIRS),
+    nodes,
+    edges,
+    groups,
+    spacing: { node: pick([50, int(20, 80)]), rank: pick([50, int(30, 90)]), edge: 20 },
+    diagramPadding: 8,
+  };
+  const tuning = {};
+  for (const k of ['ignoreCrossLaneEdges', 'optimizeRanksByCrossings', 'automaticLaneOrdering'])
+    if (r() < 0.4) tuning[k] = r() < 0.5;
+  return [graph, r() < 0.15 ? undefined : tuning];
+}
+const SW = Number(process.env.RANDOM_SWIMLANE ?? 250);
+for (let seed = FIRST; seed < FIRST + SW; seed++) {
+  globalThis.__recCase = `random-swimlane:${seed}`;
+  const [graph, tuning] = lanes(seed * 104729);
+  tryCall(swimlane, graph, tuning === undefined ? undefined : { config: { swimlane: tuning } });
 }

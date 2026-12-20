@@ -457,3 +457,14 @@ fn titles_replay_bit_exact() {
         ))
     });
 }
+
+#[test]
+fn swimlane_replays_bit_exact() {
+    replay("swimlane", |j| {
+        let tuning = super::swimlane::debug::tuning_of(j.opt("tuning"));
+        model_text(super::swimlane::swimlane(
+            &graph_of(j.get("graph").expect("graph")),
+            tuning,
+        ))
+    });
+}

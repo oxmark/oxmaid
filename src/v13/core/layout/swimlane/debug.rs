@@ -105,3 +105,72 @@ fn debug_stages() {
     let rec = Json::parse(l).expect("json");
     println!("{}", stages(&rec));
 }
+
+/// Times every call of a replay file (`SW_TIME=<fixture file>`), printing the slow ones.
+#[test]
+fn time_calls() {
+    let Ok(path) = std::env::var("SW_TIME") else {
+        return;
+    };
+    let src = std::fs::read_to_string(&path).expect("file");
+    let mut all = Vec::new();
+    for line in src.lines() {
+        let mut parts = line.splitn(3, '\t');
+        let (Some(case), Some(input)) = (parts.next(), parts.next()) else {
+            continue;
+        };
+        let j = Json::parse(input).expect("json");
+        let graph = graph_of(j.get("graph").expect("graph"));
+        let tuning = tuning_of(j.opt("tuning"));
+        let t = std::time::Instant::now();
+        let _ = super::swimlane(&graph, tuning);
+        all.push((
+            t.elapsed().as_secs_f64() * 1000.0,
+            case.to_string(),
+            graph.nodes.len(),
+            graph.edges.len(),
+        ));
+    }
+    all.sort_by(|a, b| b.0.partial_cmp(&a.0).expect("finite"));
+    let total: f64 = all.iter().map(|a| a.0).sum();
+    println!("total {total:.0} ms");
+    for a in all.iter().take(15) {
+        println!("{:.1} ms {} nodes {} edges {}", a.0, a.1, a.2, a.3);
+    }
+}
+
+/// Times the stages of one call (`SW_STAGES=<fixture file>:<case>`).
+#[test]
+fn time_stages() {
+    let Ok(spec) = std::env::var("SW_STAGES") else {
+        return;
+    };
+    let (path, want) = spec
+        .rsplit_once(':')
+        .map(|(a, b)| (a.to_string(), b.to_string()))
+        .expect("file:case");
+    let src = std::fs::read_to_string(&path).expect("file");
+    for line in src.lines() {
+        let mut parts = line.splitn(3, '\t');
+        let (Some(case), Some(input)) = (parts.next(), parts.next()) else {
+            continue;
+        };
+        if !case.ends_with(&format!(":{want}")) {
+            continue;
+        }
+        let j = Json::parse(input).expect("json");
+        let graph = graph_of(j.get("graph").expect("graph"));
+        let tuning = tuning_of(j.opt("tuning"));
+        let t = std::time::Instant::now();
+        let mut data = super::adapter::to_layout_data(&graph, tuning).expect("valid graph");
+        super::empty_nested_groups(&mut data);
+        super::helpers::prepare_layout_for_swimlanes(&mut data);
+        super::edge_labels::create_edge_label_nodes(&mut data);
+        let mut last = t.elapsed();
+        super::pipeline::run_core(&mut data, &mut |stage, _| {
+            let now = t.elapsed();
+            println!("{stage}: {:.1} ms", (now - last).as_secs_f64() * 1000.0);
+            last = now;
+        });
+    }
+}
