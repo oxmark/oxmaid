@@ -38,13 +38,17 @@ export function canonModel(m) {
   return out.join('\n');
 }
 
-const canon = { layered: (r) => canonModel(r.m) };
+const canon = {
+  layered: (r) => canonModel(r.m),
+  hops: (r) => r.m.map((d) => d ?? '-').join('\n'),
+};
 const input = {
   layered: (r) => {
     const g = { ...r.g[0] };
     if (same(g.metrics, PX)) delete g.metrics;
     return g;
   },
+  hops: (r) => ({ paths: r.g[0], style: r.g[1] }),
 };
 
 export function fnv(s) {

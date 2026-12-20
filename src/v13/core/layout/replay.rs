@@ -399,3 +399,26 @@ fn layered_replays_bit_exact() {
         model_text(super::layered::layered(&graph_of(j)))
     });
 }
+
+#[test]
+fn hops_replay_bit_exact() {
+    use super::hops::{hop_paths, HopStyle};
+    replay("hops", |j| {
+        let paths: Vec<&str> = j
+            .get("paths")
+            .map(Json::as_arr)
+            .unwrap_or_default()
+            .iter()
+            .map(|p| p.as_str().unwrap_or(""))
+            .collect();
+        let style = match j.opt("style").and_then(Json::as_str) {
+            Some("gap") => HopStyle::Gap,
+            _ => HopStyle::Arc,
+        };
+        hop_paths(&paths, style)
+            .into_iter()
+            .map(|d| d.unwrap_or_else(|| "-".into()))
+            .collect::<Vec<_>>()
+            .join("\n")
+    });
+}
