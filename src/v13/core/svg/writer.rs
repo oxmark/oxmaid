@@ -8,6 +8,8 @@
 //! checked in debug builds only.
 
 use super::escape::{esc_attr_into, esc_into, num_into};
+use super::fragment::{write_fragment_inner, InlineBox, LabelLink};
+use super::path::translate;
 use crate::v13::core::text::label::{MeasuredLabel, Run};
 
 /// An attribute value.
@@ -493,6 +495,7 @@ impl SvgWriter {
         if lines.is_empty() {
             return;
         }
+        let in_anchor = self.in_anchor();
         let left_edge = left.then(|| cx - label.width / 2.0);
         let indent = |i: usize| label.indents.get(i).copied().unwrap_or(0.0);
         let anchor = if left_edge.is_some() {
@@ -501,7 +504,9 @@ impl SvgWriter {
             "middle"
         };
         let only = (lines.len() == 1 && lines[0].len() == 1).then(|| &lines[0][0]);
-        if let Some(run) = only.filter(|r| r.is_plain()) {
+        if let Some(run) =
+            only.filter(|r| !r.is_box() && r.is_plain() && (r.link().is_none() || in_anchor))
+        {
             let mut a: Attrs<'_> = attrs.to_vec();
             set_attr(
                 &mut a,
@@ -519,6 +524,10 @@ impl SvgWriter {
             self.close();
             return;
         }
+        if lines.iter().any(|l| l.iter().any(Run::is_box)) {
+            self.label_boxed(label, left_edge, cx, cy, attrs, in_anchor);
+            return;
+        }
         let mut a: Attrs<'_> = attrs.to_vec();
         set_attr(&mut a, "text-anchor", Attr::Str(anchor));
         set_attr(&mut a, "xml:space", Attr::Str("preserve"));
@@ -527,27 +536,188 @@ impl SvgWriter {
         for (i, line) in lines.iter().enumerate() {
             let x = left_edge.map_or(cx, |l| l + indent(i));
             let y = top + i as f64 * label.line_height + label.baseline;
-            self.text_line(line, x, y);
+            self.text_line(line, x, y, in_anchor);
         }
         self.close();
     }
 
-    fn text_line(&mut self, line: &[Run], x: f64, y: f64) {
+    /// `openLink`.
+    fn open_link(&mut self, link: &LabelLink, underline: bool) {
+        self.open(
+            "a",
+            &[
+                ("href", Attr::Str(&link.href)),
+                ("target", link.target.into()),
+                (
+                    "text-decoration",
+                    if underline {
+                        Attr::Str("underline")
+                    } else {
+                        Attr::None
+                    },
+                ),
+                ("cursor", Attr::Str("pointer")),
+            ],
+        );
+        if let Some(t) = &link.title {
+            self.open("title", &[]);
+            self.text(t);
+            self.close();
+        }
+    }
+
+    /// `switchLink`: the open inline `<a>` switched to `link`; whether one is open after.
+    fn switch_link<'l>(
+        &mut self,
+        open: Option<&'l LabelLink>,
+        link: Option<&'l LabelLink>,
+    ) -> Option<&'l LabelLink> {
+        if open == link {
+            return open;
+        }
+        if open.is_some() {
+            self.close();
+        }
+        if let Some(l) = link {
+            self.open_link(l, true);
+        }
+        link
+    }
+
+    /// `writeLinkedTspan`.
+    fn linked_tspan<'l>(
+        &mut self,
+        run: &'l Run,
+        pos: Option<(f64, f64)>,
+        in_anchor: bool,
+        open: Option<&'l LabelLink>,
+    ) -> Option<&'l LabelLink> {
+        let open = if in_anchor {
+            open
+        } else {
+            self.switch_link(open, run.link())
+        };
+        let mut a: Attrs<'_> = match pos {
+            Some((x, y)) => vec![("x", Attr::Num(x)), ("y", Attr::Num(y))],
+            None => Vec::new(),
+        };
+        run.span_attrs(&mut a);
+        self.open("tspan", &a);
+        self.text(&run.text);
+        self.close();
+        open
+    }
+
+    fn text_line(&mut self, line: &[Run], x: f64, y: f64, in_anchor: bool) {
         if line.is_empty() {
             self.open("tspan", &[("x", Attr::Num(x)), ("y", Attr::Num(y))]);
             self.text(" ");
             self.close();
             return;
         }
+        let mut open = None;
         for (j, run) in line.iter().enumerate() {
-            let mut a: Attrs<'_> = if j == 0 {
-                vec![("x", Attr::Num(x)), ("y", Attr::Num(y))]
-            } else {
-                Vec::new()
+            open = self.linked_tspan(run, (j == 0).then_some((x, y)), in_anchor, open);
+        }
+        if open.is_some() {
+            self.close();
+        }
+    }
+
+    /// `writeInlineBox`: a box's node translated to (`x`, `y`) with the label's paint.
+    fn inline_box(
+        &mut self,
+        x: f64,
+        y: f64,
+        run: &Run,
+        b: &InlineBox,
+        attrs: &[(&str, Attr<'_>)],
+        in_anchor: bool,
+    ) {
+        let at = translate(x, y);
+        let transform = match get_attr(attrs, "transform").and_then(Attr::as_str) {
+            Some(t) => format!("{t} {at}"),
+            None => at,
+        };
+        let pick = |n: &str| get_attr(attrs, n).cloned().unwrap_or(Attr::None);
+        self.open(
+            "g",
+            &[
+                ("class", pick("class")),
+                ("fill", pick("fill")),
+                ("style", pick("style")),
+                ("data-id", pick("data-id")),
+                ("cursor", pick("cursor")),
+                ("transform", Attr::Owned(transform)),
+            ],
+        );
+        let linked = run.link().filter(|_| !in_anchor);
+        if let Some(l) = linked {
+            self.open_link(l, false);
+        }
+        write_fragment_inner(self, &b.node, linked.is_some() || in_anchor, false);
+        if linked.is_some() {
+            self.close();
+        }
+        self.close();
+    }
+
+    /// `writeBoxed`: a label with inline boxes, every line placed from its widths with
+    /// `text-anchor: start`; text runs between boxes share a `<text>`.
+    fn label_boxed(
+        &mut self,
+        label: &MeasuredLabel,
+        left_edge: Option<f64>,
+        cx: f64,
+        cy: f64,
+        attrs: &[(&str, Attr<'_>)],
+        in_anchor: bool,
+    ) {
+        let top = cy - label.height / 2.0;
+        let mut text_attrs: Attrs<'_> = attrs.to_vec();
+        set_attr(&mut text_attrs, "text-anchor", Attr::Str("start"));
+        set_attr(&mut text_attrs, "xml:space", Attr::Str("preserve"));
+        let mut text_open = false;
+        for (i, line) in label.lines.iter().enumerate() {
+            let y = top
+                + match &label.baselines {
+                    Some(b) => b.get(i).copied().unwrap_or(0.0),
+                    None => i as f64 * label.line_height + label.baseline,
+                };
+            let line_width: f64 = line.iter().map(|r| r.width).sum();
+            let mut x = match left_edge {
+                None => cx - line_width / 2.0,
+                Some(l) => l + label.indents.get(i).copied().unwrap_or(0.0),
             };
-            run.span_attrs(&mut a);
-            self.open("tspan", &a);
-            self.text(&run.text);
+            let mut placed = false;
+            let mut open: Option<&LabelLink> = None;
+            for run in line {
+                if let Some(b) = run.inline_box() {
+                    open = self.switch_link(open, None);
+                    if text_open {
+                        self.close();
+                        text_open = false;
+                    }
+                    self.inline_box(x, y - b.baseline, run, b, attrs, in_anchor);
+                    placed = false;
+                    x += b.width;
+                    continue;
+                }
+                if !text_open {
+                    self.open("text", &text_attrs);
+                    set_attr(&mut text_attrs, "id", Attr::None);
+                    set_attr(&mut text_attrs, "data-ast", Attr::None);
+                    text_open = true;
+                }
+                open = self.linked_tspan(run, (!placed).then_some((x, y)), in_anchor, open);
+                placed = true;
+                x += run.width;
+            }
+            if open.is_some() {
+                self.close();
+            }
+        }
+        if text_open {
             self.close();
         }
     }

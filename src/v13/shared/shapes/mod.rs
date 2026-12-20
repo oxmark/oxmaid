@@ -9,7 +9,7 @@ pub(crate) mod kit;
 pub(crate) mod outline;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 pub(crate) use kit::{theme_pads, Pads, Shape, ShapeSize};
 

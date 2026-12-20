@@ -96,6 +96,8 @@ pub(crate) struct RenderContext<'a> {
     pub(crate) now: Option<i64>,
     /// `ctx.limits`.
     pub(crate) limits: Limits,
+    /// `ctx.inline`: the inline links and images labels read (`LabelOptions::inline`).
+    pub(crate) inline: crate::v13::core::text::InlineSpans,
 }
 
 impl<'a> RenderContext<'a> {
@@ -120,6 +122,7 @@ impl<'a> RenderContext<'a> {
             version: VERSION,
             now: options.now,
             limits: Limits::of(options),
+            inline: crate::v13::core::text::InlineSpans::from_config(config),
         }
     }
 }
