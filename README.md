@@ -75,6 +75,25 @@ on every deterministic fixture. The
 [2026-12-08 measurement](docs/performance.md#before-and-after-the-2026-12-08-optimizations)
 have the commands to rerun them.
 
+**Mermaid 13.** Mermaid 13 renders without a browser, and much faster than
+Mermaid 12 did. With `RenderOptions::mermaid13()`, oxmaid writes the same SVG
+**3 to 8 times faster than Mermaid 13.0.0 in Node** (warm, after warm-up
+renders), 2026-12-20, same machine:
+
+| Workload | oxmaid (Mermaid 13) | Mermaid 13.0.0 in Node | Speedup |
+| --- | ---: | ---: | ---: |
+| 2,617 fixture sources (`tests/fixtures/svg13`) | 458 ms | 3,500 ms | 7.6× |
+| 739 of them that set no config | 59.8 ms | 365 ms | 6.1× |
+| `examples/large/flowchart.mmd` (240 nodes, 6 subgraphs) | 7.07 ms | 19.9 ms | 2.8× |
+| `examples/large/sequence.mmd` (300 messages) | 1.76 ms | 6.91 ms | 3.9× |
+| `examples/large/class.mmd` (60 classes) | 0.97 ms | 4.53 ms | 4.7× |
+| `examples/large/gantt.mmd` (120 tasks) | 0.42 ms | 2.17 ms | 5.2× |
+
+The Mermaid 13 renderer reuses the Mermaid 12 optimizations (number
+spelling, cached built-in themes and configs, fast hashing): the fixture
+sources took 764 ms before them, 458 ms after
+([details](docs/performance.md#the-mermaid-13-renderer-2026-12-20)).
+
 ## Conformance
 
 Each diagram type is checked against the SVGs that Mermaid 12.4.1 renders in

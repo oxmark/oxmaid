@@ -490,6 +490,9 @@ fn family_entries(
     (rules, lits)
 }
 
+/// A palette entry: the palette and the index.
+type Slot = (&'static str, usize);
+
 /// Resolves every variable of one spec under one set of overrides.
 #[derive(Debug)]
 pub(crate) struct Resolver {
@@ -504,7 +507,7 @@ pub(crate) struct Resolver {
     palettes: Palettes,
     memo: RefCell<HashMap<String, Rc<Resolved>>>,
     active: RefCell<HashSet<String>>,
-    slots: RefCell<HashMap<(&'static str, usize), Option<Rc<Resolved>>>>,
+    slots: RefCell<HashMap<Slot, Option<Rc<Resolved>>>>,
 }
 
 const WHITE: Rgba = [255.0, 255.0, 255.0, 1.0];
