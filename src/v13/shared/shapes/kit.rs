@@ -140,6 +140,10 @@ pub(crate) type Drawer = for<'x, 'a> fn(&mut SvgWriter, f64, f64, A<'x, 'a>, A<'
 pub(crate) type Inset = fn(f64, f64, u8, f64, &Pads) -> f64;
 /// How much of a side edges may spread along.
 pub(crate) type Span = fn(f64, f64, bool) -> f64;
+/// A straight-sided shape's outline as flat coordinates about its centre.
+pub(crate) type Points = fn(f64, f64, &Pads) -> Vec<f64>;
+/// The drawn outline as closed polygons.
+pub(crate) type Polygons = fn(f64, f64, &Pads) -> Vec<Vec<f64>>;
 
 /// One shape (`Shape`).
 #[derive(Clone, Copy)]
@@ -149,9 +153,9 @@ pub(crate) struct Shape {
     pub inset: Option<Inset>,
     pub span: Option<Span>,
     /// A straight-sided shape's outline as flat coordinates about its centre, clockwise.
-    pub points: Option<fn(f64, f64, &Pads) -> Vec<f64>>,
+    pub points: Option<Points>,
     /// The drawn outline as closed polygons.
-    pub outline: Option<fn(f64, f64, &Pads) -> Vec<Vec<f64>>>,
+    pub outline: Option<Polygons>,
     pub symbol: bool,
     pub no_label: bool,
     pub bare: bool,

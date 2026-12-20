@@ -4,6 +4,14 @@
 //! rounded ones `crate::jsmath` gives (which match Chromium, where Mermaid 12 ran).
 //! Port Mermaid 13 code with these; `jsmath::hypot` is V8's own and right for both.
 
+#![allow(
+    clippy::excessive_precision,
+    clippy::unreadable_literal,
+    clippy::approx_constant,
+    clippy::eq_op,
+    clippy::explicit_counter_loop
+)]
+
 /// `Math.hypot` of two numbers: V8's own algorithm, the same in Node and Chromium.
 pub(crate) fn hypot(a: f64, b: f64) -> f64 {
     crate::jsmath::hypot(a, b)

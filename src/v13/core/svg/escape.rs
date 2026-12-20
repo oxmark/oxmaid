@@ -214,30 +214,6 @@ pub(crate) fn to_fixed(value: f64, digits: usize) -> String {
     s
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn formats_numbers_as_mermaid() {
-        assert_eq!(num(1.0), "1");
-        assert_eq!(num(-0.0), "0");
-        assert_eq!(num(172.2149), "172.21");
-        assert_eq!(num(0.005), "0.01");
-        assert_eq!(num(-0.005), "0");
-        assert_eq!(num(1.10), "1.1");
-        assert_eq!(js_number(0.1 + 0.2), "0.30000000000000004");
-        assert_eq!(js_number(1e21), "1e+21");
-        assert_eq!(js_number(1.5e-7), "1.5e-7");
-        assert_eq!(js_number(123456.0), "123456");
-        assert_eq!(to_fixed(0.5, 0), "1");
-        assert_eq!(to_fixed(2.5, 0), "3");
-        assert_eq!(to_fixed(1.005, 2), "1.00");
-        assert_eq!(esc_attr("a\"b\n<"), "a&quot;b&#10;&lt;");
-        assert_eq!(esc("x\u{1}y"), "xy");
-    }
-}
-
 /// `Math.min(a, b)`: NaN spreads, and -0 is below 0.
 pub(crate) fn js_min(a: f64, b: f64) -> f64 {
     if a.is_nan() || b.is_nan() {
@@ -269,5 +245,29 @@ pub(crate) fn js_max(a: f64, b: f64) -> f64 {
         a
     } else {
         b
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn formats_numbers_as_mermaid() {
+        assert_eq!(num(1.0), "1");
+        assert_eq!(num(-0.0), "0");
+        assert_eq!(num(172.2149), "172.21");
+        assert_eq!(num(0.005), "0.01");
+        assert_eq!(num(-0.005), "0");
+        assert_eq!(num(1.10), "1.1");
+        assert_eq!(js_number(0.1 + 0.2), "0.30000000000000004");
+        assert_eq!(js_number(1e21), "1e+21");
+        assert_eq!(js_number(1.5e-7), "1.5e-7");
+        assert_eq!(js_number(123456.0), "123456");
+        assert_eq!(to_fixed(0.5, 0), "1");
+        assert_eq!(to_fixed(2.5, 0), "3");
+        assert_eq!(to_fixed(1.005, 2), "1.00");
+        assert_eq!(esc_attr("a\"b\n<"), "a&quot;b&#10;&lt;");
+        assert_eq!(esc("x\u{1}y"), "xy");
     }
 }
