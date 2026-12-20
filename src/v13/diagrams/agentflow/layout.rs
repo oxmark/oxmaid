@@ -508,7 +508,8 @@ impl Measure<'_, '_> {
 
 /// `agentflowLength(key)`: the section's value, else the generated default.
 fn agentflow_length(config: &Map, key: &str) -> f64 {
-    let default = match super::generated::agentflow_config_defaults() {
+    static DEFAULTS: std::sync::OnceLock<Option<Value>> = std::sync::OnceLock::new();
+    let default = match DEFAULTS.get_or_init(super::generated::agentflow_config_defaults) {
         Some(Value::Obj(m)) => m.get(key).and_then(Value::as_f64),
         _ => None,
     };

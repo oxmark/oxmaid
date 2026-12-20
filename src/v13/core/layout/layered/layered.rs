@@ -436,7 +436,7 @@ pub(crate) fn layered(
 
     let mut step: i32 = 1;
     if m > 0 {
-        let mut seen = std::collections::HashSet::new();
+        let mut seen = crate::grid::hash::HashSet::default();
         for e in edges.iter() {
             let a = e.tail.min(e.head) as u64;
             let b = e.tail.max(e.head) as u64;
@@ -2128,7 +2128,7 @@ fn assign_tracks(
     let total = pieces.from.len();
     // byRank: a JS Map keeps insertion order.
     let mut by_rank: Vec<(i32, Vec<usize>)> = Vec::new();
-    let mut slot: std::collections::HashMap<i32, usize> = std::collections::HashMap::new();
+    let mut slot: crate::grid::hash::HashMap<i32, usize> = crate::grid::hash::HashMap::default();
     for k in 0..total {
         pieces.track.push(-1);
         pieces.levels.push(0);
@@ -2432,7 +2432,7 @@ impl TrackCtx<'_> {
                 }
             }
         }
-        let mut taken: std::collections::HashSet<i32> = std::collections::HashSet::new();
+        let mut taken: crate::grid::hash::HashSet<i32> = crate::grid::hash::HashSet::default();
         let mut on_track: Vec<Vec<usize>> = Vec::new();
         let mut rows = 0;
         for &at in &sequence {
@@ -3643,9 +3643,9 @@ fn room_for_ends(
         }
     };
     // The labels at the ends below and above each node, summed in edge order.
-    let mut below: std::collections::HashMap<usize, f64> = std::collections::HashMap::new();
-    let mut above: std::collections::HashMap<usize, f64> = std::collections::HashMap::new();
-    let add = |m: &mut std::collections::HashMap<usize, f64>, node: usize, v: f64| {
+    let mut below: crate::grid::hash::HashMap<usize, f64> = crate::grid::hash::HashMap::default();
+    let mut above: crate::grid::hash::HashMap<usize, f64> = crate::grid::hash::HashMap::default();
+    let add = |m: &mut crate::grid::hash::HashMap<usize, f64>, node: usize, v: f64| {
         if v > 0.0 {
             let at = m.entry(node).or_insert(0.0);
             *at += v;

@@ -229,3 +229,144 @@ cargo run --release --example timing -- examples/diagrams/*.mmd
 Nine fixtures draw with rough.js without a seed, so their SVG changes from
 one run to the next in both revisions; compare output hashes over several
 runs before calling a difference a regression.
+
+## The Mermaid 13 renderer (2026-12-20)
+
+`RenderOptions::mermaid13()` renders with the Mermaid 13.0.0 port
+(`src/v13`). The tricks that sped up the Mermaid 12 renderer were applied to
+it, then the profile was read again, with the same SVG on every case:
+
+- **Numbers and escaping.** `num()` (at most two decimals, which Mermaid 13
+  writes for almost every coordinate) and `String(n)` spell their digits two
+  at a time from a table checked at compile time, without `core::fmt` and
+  without UTF-8 validation. `Math.round` floors inline, since x86-64 calls
+  the library for `f64::floor`. `toFixed` skips its exact 30-digit expansion
+  unless the value can be an exact tie (the check of #73). `esc` and
+  `escAttr` scan bytes against a table.
+- **Theme and config caches.** A built-in theme without `themeVariables` is
+  resolved by static data only, so each thread keeps its resolver, memo
+  included, per diagram table. The site config (core defaults under the
+  plugin's defaults) is the same for every source of a type, and so is the
+  resolved config of a source that sets none: both are kept per thread, and a
+  diagram holds its config behind an `Arc`. Palette slots are keyed without
+  formatting, the theme's memos hash with `FoldHasher`, and the generated
+  config defaults are read once.
+- **Hand-drawn outlines.** `hachureLines` computed the correctly rounded sine
+  and cosine of the same angle for every polygon and line: they are computed
+  once per fill (this also speeds up Mermaid 12 hand-drawn fills). Path data
+  is presized and `toFixed(9)` is spelled on the stack.
+- **Layouts.** The swimlane crossing pass shares an edge's side candidates
+  across rounds instead of copying them, and counts candidate segments
+  without building them; the layered layout hashes its integer keys with
+  `FoldHasher`.
+- **Class lexer** (shared with Mermaid 12): the four direction rules scanned
+  the rest of the line for `direction`, with two allocations, at every
+  token. A line without it is now skipped to its end.
+
+A thread-local hint for the size of the next SVG made no difference and was
+left out.
+
+### Method
+
+`examples/corpus.rs` renders fixture files (every `>>> ` source of
+`tests/fixtures/svg13/<type>.txt`, with the id `d` and `now` fixed as in the
+conformance test) or Mermaid files. Instruction counts come from callgrind,
+as half the difference between 3 passes and 1 pass, per file, with
+`CARGO_PROFILE_RELEASE_DEBUG=true`. Wall clock is the median of 3 alternated
+sessions of each build, each the best of 7 passes (corpus), 10 (plain) or
+60 (large diagrams). Linux x86_64 cloud container, 4 vCPU, Rust 1.97.0.
+"Before" is `cd4b2e0`, the complete Mermaid 13 port.
+
+- **corpus**: the 2,617 sources of `tests/fixtures/svg13`;
+- **plain**: the 739 of them that set no config (no front matter `config:`,
+  no `%%{init}`), as most diagrams in documents;
+- **large**: `examples/large/*.mmd`, a 240-node flowchart in 6
+  subgraphs, a sequence diagram of 12 participants and 300 messages, a class
+  diagram of 60 classes and a Gantt chart of 120 tasks. Mermaid 13 renders
+  each of them to the same bytes as oxmaid.
+
+Mermaid 13 in Node: `tools/conformance/v13/bench.mjs` on the same inputs
+(`initialize({ deterministic: true })`, as the oracle), best of 6 (corpus),
+8 (plain) or 20 (large) passes after warm-up passes.
+
+```sh
+CARGO_PROFILE_RELEASE_DEBUG=true cargo build --release --example corpus
+valgrind --tool=callgrind ./target/release/examples/corpus v13 1 tests/fixtures/svg13/*.txt
+TIME=7 ./target/release/examples/corpus v13 1 tests/fixtures/svg13/*.txt
+PLAIN=1 TIME=10 ./target/release/examples/corpus v13 1 tests/fixtures/svg13/*.txt
+TIME=60 ./target/release/examples/corpus v13 2 examples/large/*.mmd
+HASH=1 ./target/release/examples/corpus v13 1 tests/fixtures/svg13/*.txt   # compare builds
+(cd tools/conformance/v13 && npm install && TZ=UTC node bench.mjs ../../../examples/large/*.mmd)
+```
+
+### Results
+
+| Workload | Ir before | Ir after | Before | After | Mermaid 13 in Node | Ratio |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| corpus (2,617) | 7,060 M | 4,276 M (−39%) | 764 ms | 458 ms | 3,500 ms | 7.6× |
+| plain (739) | 982 M | 534 M (−46%) | 110 ms | 59.8 ms | 365 ms | 6.1× |
+| large flowchart | 101.1 M | 84.7 M (−16%) | 8.24 ms | 7.07 ms | 19.9 ms | 2.8× |
+| large sequence | 32.4 M | 27.5 M (−15%) | 3.00 ms | 1.76 ms | 6.91 ms | 3.9× |
+| large class | 21.4 M | 12.8 M (−40%) | 2.23 ms | 0.97 ms | 4.53 ms | 4.7× |
+| large gantt | 7.26 M | 6.24 M (−14%) | 0.76 ms | 0.42 ms | 2.17 ms | 5.2× |
+
+The ratio compares oxmaid after the changes with Mermaid 13 in Node. Small
+diagrams gained most, as their cost was mostly the theme and the config;
+large ones spend most of their time in layout.
+
+Per type, on the corpus (wall clock is the best pass of each type):
+
+| Type | Diagrams | Ir before (M) | Ir after (M) | Ir | Before | After | Mermaid 13 in Node |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| flowchart | 745 | 2,055.4 | 1,154.6 | −44% | 219.90 ms | 130.49 ms | 939.67 ms |
+| swimlane | 50 | 1,565.9 | 1,187.6 | −24% | 154.63 ms | 108.75 ms | 724.62 ms |
+| er | 208 | 635.3 | 323.3 | −49% | 65.47 ms | 37.39 ms | 455.73 ms |
+| class | 229 | 565.9 | 266.1 | −53% | 54.87 ms | 26.76 ms | 255.34 ms |
+| requirement | 171 | 360.3 | 201.3 | −44% | 42.73 ms | 23.06 ms | 217.47 ms |
+| state | 147 | 266.0 | 181.3 | −32% | 36.56 ms | 22.92 ms | 231.68 ms |
+| venn | 21 | 232.9 | 215.9 | −7% | 35.33 ms | 30.72 ms | 31.81 ms |
+| json | 150 | 232.7 | 90.2 | −61% | 26.17 ms | 9.65 ms | 102.67 ms |
+| sequence | 193 | 213.4 | 122.9 | −42% | 23.32 ms | 12.55 ms | 163.81 ms |
+| gitgraph | 135 | 164.8 | 86.5 | −47% | 18.92 ms | 9.82 ms | 48.11 ms |
+| gantt | 52 | 106.4 | 80.1 | −25% | 10.43 ms | 6.54 ms | 27.67 ms |
+| agentflow | 39 | 90.5 | 51.2 | −43% | 11.31 ms | 6.60 ms | 50.63 ms |
+| timeline | 30 | 83.4 | 44.3 | −47% | 6.72 ms | 3.46 ms | 10.63 ms |
+| grid | 37 | 70.2 | 42.8 | −39% | 11.11 ms | 6.14 ms | 46.39 ms |
+| xychart | 48 | 67.2 | 41.9 | −38% | 6.43 ms | 3.79 ms | 32.67 ms |
+| block | 58 | 48.7 | 22.7 | −53% | 5.07 ms | 2.31 ms | 14.15 ms |
+| usecase | 28 | 47.1 | 29.6 | −37% | 8.05 ms | 3.97 ms | 31.45 ms |
+| mindmap | 34 | 44.3 | 22.9 | −48% | 4.45 ms | 2.25 ms | 22.71 ms |
+| c4 | 32 | 35.4 | 17.4 | −51% | 3.90 ms | 1.85 ms | 15.77 ms |
+| treemap | 26 | 29.2 | 17.6 | −40% | 3.55 ms | 1.57 ms | 7.27 ms |
+| pie | 24 | 17.3 | 6.9 | −60% | 1.70 ms | 0.62 ms | 3.27 ms |
+| architecture | 20 | 15.8 | 10.8 | −31% | 1.63 ms | 1.15 ms | 11.48 ms |
+| journey | 18 | 15.2 | 9.7 | −37% | 1.91 ms | 0.92 ms | 7.85 ms |
+| kanban | 11 | 15.2 | 2.7 | −82% | 1.27 ms | 0.21 ms | 2.89 ms |
+| quadrant_chart | 14 | 13.1 | 7.6 | −42% | 1.37 ms | 0.68 ms | 7.84 ms |
+| railroad | 9 | 11.8 | 5.3 | −55% | 1.16 ms | 0.45 ms | 5.53 ms |
+| cynefin | 12 | 9.5 | 5.3 | −45% | 0.83 ms | 0.46 ms | 4.22 ms |
+| wardley | 10 | 9.5 | 6.2 | −34% | 1.16 ms | 0.64 ms | 6.65 ms |
+| sankey | 18 | 8.8 | 6.4 | −27% | 1.06 ms | 0.59 ms | 4.42 ms |
+| ishikawa | 13 | 8.6 | 4.8 | −45% | 0.99 ms | 0.42 ms | 5.29 ms |
+| tree_view | 15 | 7.4 | 3.8 | −48% | 0.90 ms | 0.37 ms | 4.33 ms |
+| packet | 6 | 4.6 | 1.9 | −59% | 0.53 ms | 0.16 ms | 1.82 ms |
+| event_modeling | 6 | 4.3 | 1.6 | −63% | 0.39 ms | 0.14 ms | 1.66 ms |
+| radar | 6 | 3.8 | 2.3 | −39% | 0.40 ms | 0.24 ms | 2.09 ms |
+| info | 2 | 0.3 | 0.1 | −75% | 0.03 ms | 0.01 ms | 0.06 ms |
+
+Venn diagrams are as slow as Mermaid's: their solver evaluates `Math.acos`
+about 900 times per diagram through the correctly rounded `jsmath::acos`,
+which takes about 8,000 instructions a call (four double-double sines), two
+thirds of their cost. The swimlane layout's crossing pass
+(beta) is the other large cost of the corpus: 50 diagrams take a quarter of
+its instructions.
+
+### Mermaid 12 and Mermaid 13 renderers
+
+On the same sources, with the Mermaid 12 renderer (default options) of the
+same build: corpus 2,230 ms (it rejects `json`, which Mermaid 12 lacks),
+plain 306 ms, large flowchart 75.8 ms, sequence 4.29 ms, class 4.09 ms,
+gantt 0.68 ms. The two renderers do not draw the same SVG: Mermaid 12's
+large flowchart is 841 KB against 272 KB, laid out by dagre. The Mermaid 12
+renderer also gained from the shared changes (hachure fills, class lexer):
+corpus 2,605 → 2,230 ms, class fixtures 177 → 163 ms.

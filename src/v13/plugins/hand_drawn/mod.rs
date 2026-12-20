@@ -147,7 +147,8 @@ fn num_or_zero(attrs: &[(&str, Attr<'_>)], name: &str) -> f64 {
 
 /// `toPath`: rough.js's ops through `PathBuilder`, every number through `num()`.
 fn to_path(ops: &[Op]) -> String {
-    let mut p = PathBuilder::new();
+    // About 40 bytes per curve, the most common op.
+    let mut p = PathBuilder::with_capacity(ops.len() * 40);
     for op in ops {
         match *op {
             Op::Move(x, y) => {

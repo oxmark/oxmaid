@@ -16,7 +16,7 @@ use super::super::crossing_index::{
 };
 use super::super::geometry::{
     bend_points, count_bends, dedupe, is_horizontal, is_vertical, orthogonal_port_path,
-    port_for_rect_side, rect_of_node, same_axis_overlap, same_side_track_path,
+    port_for_rect_side, rect_of_node, same_axis_overlap, same_side_track_path, segment_count,
     segment_hits_any_rect, segment_overlaps_rect, simplify, NodeInfo, RectEntry, Seg, EPS,
 };
 use super::super::label_anchoring::NodeMap;
@@ -90,7 +90,7 @@ fn route_shape(points: &[Pt], segments: Option<Vec<Seg>>) -> (Vec<Seg>, RouteSha
 
 fn push_orthogonal(candidates: &mut Vec<Vec<Pt>>, points: Vec<Pt>) {
     let c = simplify(dedupe(&points, EPS));
-    if segs(&c).len() + 1 == c.len() {
+    if segment_count(&c, EPS) + 1 == c.len() {
         candidates.push(c);
     }
 }
@@ -337,8 +337,22 @@ struct Round {
     points: Vec<Vec<Pt>>,
     segments: Vec<Vec<Seg>>,
     crossings: CrossingIndex,
-    candidates: HashMap<usize, Rc<Vec<Cand>>>,
+    candidates: HashMap<usize, Rc<EdgeCands>>,
     conflicts: Option<TrackConflictIndex>,
+}
+
+/// An edge's candidates: the side candidates of its two boxes (shared by every edge between
+/// them and kept across rounds), then the ones that keep its terminal.
+#[derive(Default)]
+struct EdgeCands {
+    side: Rc<Vec<Cand>>,
+    own: Vec<Cand>,
+}
+
+impl EdgeCands {
+    fn iter(&self) -> impl Iterator<Item = &Cand> {
+        self.side.iter().chain(&self.own)
+    }
 }
 
 struct Snapshot {
@@ -474,31 +488,21 @@ pub(crate) fn resolve_rendered_orthogonal_crossings(
         }
     };
 
-    let mut candidates_for = |round: &mut Round, edges: &[Edge], edge: usize| -> Rc<Vec<Cand>> {
+    let mut candidates_for = |round: &mut Round, edges: &[Edge], edge: usize| -> Rc<EdgeCands> {
         if let Some(c) = round.candidates.get(&edge) {
             return c.clone();
         }
         let e = &edges[edge];
         let get = |id: &str| (!id.is_empty()).then(|| infos.get(id)).flatten();
         let c = match (get(&e.start), get(&e.end)) {
-            (Some(s), Some(d)) => {
-                let side = side_candidates(s, d, &outside);
-                let mut all: Vec<Cand> = side
-                    .iter()
-                    .map(|c| Cand {
-                        path: c.path.clone(),
-                        rerouted: c.rerouted.clone(),
-                        bends: c.bends,
-                    })
-                    .collect();
-                all.extend(
-                    terminal_preserving_candidates(e, &infos, &outside)
-                        .into_iter()
-                        .map(to_candidate),
-                );
-                Rc::new(all)
-            }
-            _ => Rc::new(Vec::new()),
+            (Some(s), Some(d)) => Rc::new(EdgeCands {
+                side: side_candidates(s, d, &outside),
+                own: terminal_preserving_candidates(e, &infos, &outside)
+                    .into_iter()
+                    .map(to_candidate)
+                    .collect(),
+            }),
+            _ => Rc::default(),
         };
         round.candidates.insert(edge, c.clone());
         c
@@ -690,13 +694,13 @@ pub(crate) fn resolve_rendered_orthogonal_crossings(
                 let mut scored: Vec<(Vec<Pt>, Vec<Seg>, i64, i64, usize, usize, f64)> = Vec::new();
                 for c in cands.iter() {
                     let p = simplify(dedupe(&c.path, EPS));
-                    if path_hits_node(&edges[edge], &segs(&p)) {
+                    let cs = segs(&p);
+                    if path_hits_node(&edges[edge], &cs) {
                         continue;
                     }
                     if p.len() < 2 || !seen.insert(keys.borrow_mut().path(&p)) {
                         continue;
                     }
-                    let cs = segs(&p);
                     let with_others = crossings_up_to(&round, edge, &cs, i64::MAX);
                     let crossings =
                         current.count - by_edge.get(&edge).copied().unwrap_or(0) + with_others;

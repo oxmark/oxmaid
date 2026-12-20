@@ -69,10 +69,13 @@ fn polygon_hachure_lines(polygons: &mut [Vec<Point>], o: &mut Options) -> Vec<[P
     )
 }
 
-fn rotate_points(points: &mut [Point], degrees: f64) {
+/// The cosine and sine of a rotation by `degrees`.
+fn rotation(degrees: f64) -> (f64, f64) {
     let angle = (std::f64::consts::PI / 180.0) * degrees;
-    let cos = jsmath::cos(angle);
-    let sin = jsmath::sin(angle);
+    (jsmath::cos(angle), jsmath::sin(angle))
+}
+
+fn rotate_points(points: &mut [Point], (cos, sin): (f64, f64)) {
     for p in points {
         let [x, y] = *p;
         p[0] = (x * cos) - (y * sin);
@@ -89,17 +92,20 @@ fn hachure_lines(
 ) -> Vec<[Point; 2]> {
     let gap = gap.max(0.1);
     if angle != 0.0 {
+        let forward = rotation(angle);
         for polygon in polygons.iter_mut() {
-            rotate_points(polygon, angle);
+            rotate_points(polygon, forward);
         }
     }
     let mut lines = straight_hachure_lines(polygons, gap, step_offset);
     if angle != 0.0 {
+        // The package computes the same rotation for every polygon and line.
+        let back = rotation(-angle);
         for polygon in polygons.iter_mut() {
-            rotate_points(polygon, -angle);
+            rotate_points(polygon, back);
         }
         for line in &mut lines {
-            rotate_points(line, -angle);
+            rotate_points(line, back);
         }
     }
     lines

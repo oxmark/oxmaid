@@ -33,13 +33,11 @@ pub(crate) fn is_swimlane_header(src: &str, pre: &Preprocessed) -> bool {
 }
 pub(crate) use render::render;
 
-/// The resolved config of a `swimlane` type (`swimlane-beta`, or the bare `swimlane` header):
-/// its own section over flowchart's, and the `swimlane` layout by default
+/// The section and layout a `swimlane` type (`swimlane-beta`, or the bare `swimlane` header)
+/// reads over flowchart's: its own section, and the `swimlane` layout by default
 /// (`mermaid-base/src/registry.ts`, D534). `None` for any other flowchart header.
-pub(crate) fn site_config(src: &str, pre: &Preprocessed) -> Option<Map> {
-    is_swimlane_header(src, pre).then(|| {
-        crate::v13::core::config::Site::chained(&PLUGIN, "swimlane", "swimlane").resolve(pre)
-    })
+pub(crate) fn site_chain(src: &str, pre: &Preprocessed) -> Option<(&'static str, &'static str)> {
+    is_swimlane_header(src, pre).then_some(("swimlane", "swimlane"))
 }
 
 /// The flowchart theme table (`theme/table.ts`).

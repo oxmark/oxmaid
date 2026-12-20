@@ -189,7 +189,8 @@ fn section<'a>(ctx: &RenderContext<'a>) -> Option<&'a Map> {
 
 /// `stateConfigDefaults[key]` when it is a number.
 fn default_of(key: &str) -> Option<f64> {
-    match state_config_defaults() {
+    static DEFAULTS: std::sync::OnceLock<Option<Value>> = std::sync::OnceLock::new();
+    match DEFAULTS.get_or_init(state_config_defaults) {
         Some(Value::Obj(m)) => match m.get(key) {
             Some(Value::Num(n)) => Some(*n),
             _ => None,

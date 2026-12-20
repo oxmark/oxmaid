@@ -49,7 +49,7 @@ use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 #[derive(Debug, Clone, PartialEq)]
 pub struct Diagram {
     kind: DiagramKind,
-    config: Map,
+    config: std::sync::Arc<Map>,
     model: Model,
 }
 
@@ -230,12 +230,12 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
             ))
         }
     };
-    let config = Site::new(&plugin).resolve(&pre);
     // The `swimlane` type reads its own section over flowchart's (D534).
-    let config = match kind {
-        DiagramKind::Flowchart => flowchart::site_config(src, &pre).unwrap_or(config),
-        _ => config,
+    let chain = match kind {
+        DiagramKind::Flowchart => flowchart::site_chain(src, &pre),
+        _ => None,
     };
+    let config = Site::resolve_for(&plugin, chain, &pre);
     let model = match kind {
         DiagramKind::Info => Model::Info(info::parse(src, &pre)?),
         DiagramKind::Sequence => Model::Sequence(sequence::parse(src, &pre, &limits)?),

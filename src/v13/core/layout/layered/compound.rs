@@ -11,7 +11,7 @@ use super::compound_own::{place_own_edges, place_own_labels, set_up_own_edges, O
 use super::compound_place::{hint_ports, place};
 use super::crossings::{route_crossings, style_of, Style};
 use super::layered::{LEdge, LNode, LayeredOptions, LayeredResult};
-use std::collections::HashMap;
+use crate::grid::hash::HashMap;
 
 #[derive(Clone, Debug)]
 pub(crate) struct CNode {
@@ -222,7 +222,7 @@ impl Level {
             items: Vec::new(),
             edges: Vec::new(),
             ports: Vec::new(),
-            port_of: HashMap::new(),
+            port_of: HashMap::default(),
             fit: None,
             own: Vec::new(),
             x: 0.0,
@@ -524,7 +524,7 @@ pub(crate) fn compound_layout(
         flat: false,
         flat_crossings: 0.0,
         far: None,
-        laid: HashMap::new(),
+        laid: HashMap::default(),
         total: CompoundResult::default(),
     };
     c.ports = budget_ports(&mut c);

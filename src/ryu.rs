@@ -327,6 +327,94 @@ pub(crate) fn shortest(v: f64) -> (u64, i32) {
     (output, e10 + removed)
 }
 
+/// The decimal digits of `n`, written right-aligned into `buf`.
+#[inline]
+pub(crate) fn decimal_digits(n: u64, buf: &mut [u8; 20]) -> &[u8] {
+    let mut at = buf.len();
+    let mut m = n;
+    while m >= 100 {
+        let pair = (m % 100) as usize * 2;
+        m /= 100;
+        at -= 2;
+        buf[at..at + 2].copy_from_slice(&DIGIT_PAIRS[pair..pair + 2]);
+    }
+    if m >= 10 {
+        let pair = m as usize * 2;
+        at -= 2;
+        buf[at..at + 2].copy_from_slice(&DIGIT_PAIRS[pair..pair + 2]);
+    } else {
+        at -= 1;
+        buf[at] = b'0' + m as u8;
+    }
+    &buf[at..]
+}
+
+/// Appends ASCII bytes (pushed one by one: `push_str` would validate them as UTF-8).
+#[inline]
+pub(crate) fn push_ascii(out: &mut String, bytes: &[u8]) {
+    out.reserve(bytes.len());
+    for &b in bytes {
+        out.push(char::from(b));
+    }
+}
+
+/// Appends the decimal digits of `n` (Rust's `{}` without its formatter), two at a time from
+/// [`PAIRS`].
+#[inline]
+pub(crate) fn push_u64(out: &mut String, n: u64) {
+    // Divisions by constants for the usual sizes.
+    if n < 100 {
+        out.push_str(pair(n as usize, n < 10));
+        return;
+    }
+    if n < 10_000 {
+        let n = n as usize;
+        out.push_str(pair(n / 100, n < 1000));
+        out.push_str(pair(n % 100, false));
+        return;
+    }
+    if n < 1_000_000 {
+        let n = n as usize;
+        out.push_str(pair(n / 10_000, n < 100_000));
+        out.push_str(pair(n / 100 % 100, false));
+        out.push_str(pair(n % 100, false));
+        return;
+    }
+    let mut div = 100u64;
+    while n / div >= 100 {
+        div *= 100;
+    }
+    let head = (n / div) as usize;
+    out.push_str(pair(head, head < 10));
+    let mut rest = n % div;
+    while div > 1 {
+        div /= 100;
+        out.push_str(pair((rest / div) as usize, false));
+        rest %= div;
+    }
+}
+
+/// `n` (below 100) as two digits, or as one when `short`.
+#[inline]
+pub(crate) fn pair(n: usize, short: bool) -> &'static str {
+    &PAIRS[2 * n + usize::from(short)..2 * n + 2]
+}
+
+/// [`DIGIT_PAIRS`] as a string, checked once at compile time.
+const PAIRS: &str = match std::str::from_utf8(&DIGIT_PAIRS) {
+    Ok(s) => s,
+    Err(_) => panic!("ASCII digits"),
+};
+
+/// Appends `n` as Rust's `{}` spells it.
+#[inline]
+pub(crate) fn push_i64(out: &mut String, n: i64) {
+    if n < 0 {
+        out.push('-');
+    }
+    push_u64(out, n.unsigned_abs());
+}
+
 /// A spelling [`write_plain`] wrote.
 pub(crate) struct Plain {
     /// Its length in bytes.
@@ -341,25 +429,8 @@ pub(crate) struct Plain {
 /// its shortest digits, into `buf`, or returns `None` when it does not fit.
 pub(crate) fn write_plain(v: f64, buf: &mut [u8]) -> Option<Plain> {
     let (mantissa, exponent) = shortest(v);
-    // The digits, right-aligned in `digits[20 - n..]`.
     let mut digits = [b'0'; 20];
-    let mut at = digits.len();
-    let mut m = mantissa;
-    while m >= 100 {
-        let pair = (m % 100) as usize * 2;
-        m /= 100;
-        at -= 2;
-        digits[at..at + 2].copy_from_slice(&DIGIT_PAIRS[pair..pair + 2]);
-    }
-    if m >= 10 {
-        let pair = m as usize * 2;
-        at -= 2;
-        digits[at..at + 2].copy_from_slice(&DIGIT_PAIRS[pair..pair + 2]);
-    } else {
-        at -= 1;
-        digits[at] = b'0' + m as u8;
-    }
-    let digits = &digits[at..];
+    let digits = decimal_digits(mantissa, &mut digits);
     let n = digits.len();
     // The decimal point sits after `point` digits.
     let point = n as i32 + exponent;
@@ -400,7 +471,7 @@ pub(crate) fn write_plain(v: f64, buf: &mut [u8]) -> Option<Plain> {
 }
 
 /// `"00"`, `"01"`, …, `"99"`.
-static DIGIT_PAIRS: [u8; 200] = {
+const DIGIT_PAIRS: [u8; 200] = {
     let mut t = [0u8; 200];
     let mut i = 0;
     while i < 100 {
@@ -433,6 +504,22 @@ mod tests {
         assert_eq!(std::str::from_utf8(&buf[..len]).unwrap(), rust, "{v:e}");
         assert_eq!(plain.significant, digits, "{v:e}");
         assert_eq!(plain.decimals, crate::svg::decimals(&rust), "{v:e}");
+    }
+
+    #[test]
+    fn push_u64_spells_like_display() {
+        let mut n: u64 = 1;
+        let mut out = String::new();
+        for i in 0..2000u64 {
+            for v in [i, i * 997, n, n - 1, n + 1, u64::MAX - i] {
+                out.clear();
+                super::push_u64(&mut out, v);
+                assert_eq!(out, v.to_string());
+            }
+            if i % 100 == 0 && n < u64::MAX / 10 {
+                n *= 10;
+            }
+        }
     }
 
     #[test]
