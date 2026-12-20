@@ -8,12 +8,14 @@
 #![allow(dead_code)] // The diagram ports that call these engines land separately.
 
 pub(crate) mod box_exit;
+pub(crate) mod check;
 pub(crate) mod hops;
 pub(crate) mod layered;
 pub(crate) mod rect;
 pub(crate) mod title;
 pub(crate) mod title_ladder;
 pub(crate) mod title_room;
+pub(crate) mod tree;
 pub(crate) mod types;
 pub(crate) mod units;
 pub(crate) mod validate;

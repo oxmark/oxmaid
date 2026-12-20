@@ -422,3 +422,8 @@ fn hops_replay_bit_exact() {
             .join("\n")
     });
 }
+
+#[test]
+fn tree_replays_bit_exact() {
+    replay("tree", |j| model_text(super::tree::tree(&graph_of(j))));
+}

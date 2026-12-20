@@ -40,6 +40,7 @@ export function canonModel(m) {
 
 const canon = {
   layered: (r) => canonModel(r.m),
+  tree: (r) => canonModel(r.m),
   hops: (r) => r.m.map((d) => d ?? '-').join('\n'),
 };
 const input = {
@@ -49,6 +50,7 @@ const input = {
     return g;
   },
   hops: (r) => ({ paths: r.g[0], style: r.g[1] }),
+  tree: (r) => r.g[0],
 };
 
 export function fnv(s) {
