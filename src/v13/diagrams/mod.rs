@@ -3,6 +3,7 @@
 pub(crate) mod charts_common;
 pub(crate) mod charts_view;
 pub(crate) mod cynefin;
+pub(crate) mod gantt;
 pub(crate) mod info;
 pub(crate) mod journey;
 pub(crate) mod pie;

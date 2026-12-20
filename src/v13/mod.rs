@@ -28,7 +28,7 @@ pub(crate) mod shared;
 use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
-use self::diagrams::{cynefin, info, journey, pie, timeline, venn, wardley};
+use self::diagrams::{cynefin, gantt, info, journey, pie, timeline, venn, wardley};
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
 /// A diagram parsed as Mermaid 13 parses it, ready to render.
@@ -53,6 +53,7 @@ enum Model {
     Journey(journey::JourneyModel),
     Timeline(timeline::TimelineModel),
     Venn(venn::VennModel),
+    Gantt(Box<gantt::GanttModel>),
 }
 
 impl Diagram {
@@ -70,6 +71,7 @@ impl Diagram {
             Model::Journey(_) => Some(journey::THEME),
             Model::Timeline(_) => Some(timeline::THEME),
             Model::Venn(_) => Some(venn::THEME),
+            Model::Gantt(_) => Some(gantt::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
@@ -80,6 +82,7 @@ impl Diagram {
             Model::Journey(m) => journey::render(m, &ctx),
             Model::Timeline(m) => timeline::render(m, &ctx),
             Model::Venn(m) => venn::render(m, &ctx),
+            Model::Gantt(m) => gantt::render(m, &ctx),
         }
     }
 }
@@ -98,6 +101,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Journey => journey::PLUGIN,
         DiagramKind::Timeline => timeline::PLUGIN,
         DiagramKind::Venn => venn::PLUGIN,
+        DiagramKind::Gantt => gantt::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -115,6 +119,9 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Journey => Model::Journey(journey::parse(src, &pre, &limits)?),
         DiagramKind::Timeline => Model::Timeline(timeline::parse(src, &pre, &limits)?),
         DiagramKind::Venn => Model::Venn(venn::parse(src, &pre, &limits)?),
+        DiagramKind::Gantt => {
+            Model::Gantt(Box::new(gantt::parse(src, &pre, &limits, options.now)?))
+        }
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {
