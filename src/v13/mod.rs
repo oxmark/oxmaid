@@ -34,9 +34,9 @@ use self::core::pipeline::{check_output, check_source, syntax_error, Limits, Ren
 use self::core::preprocess::preprocess;
 use self::diagrams::{
     agentflow, architecture, block, c4, class, cynefin, er, eventmodeling, flowchart, gantt,
-    gitgraph, info, ishikawa, journey, kanban, mindmap, packet, pie, quadrant, radar, railroad,
-    requirement, sankey, sequence, state, timeline, treemap, treeview, usecase, venn, wardley,
-    xychart,
+    gitgraph, info, ishikawa, journey, json, kanban, mindmap, packet, pie, quadrant, radar,
+    railroad, requirement, sankey, sequence, state, timeline, treemap, treeview, usecase, venn,
+    wardley, xychart,
 };
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
@@ -76,6 +76,7 @@ enum Model {
     TreeView(treeview::TreeViewModel),
     Flowchart(Box<flowchart::FlowModel>),
     Agentflow(Box<agentflow::AgentflowModel>),
+    Json(Box<json::JsonModel>),
     Class(Box<class::ClassModel>),
     State(Box<state::StateModel>),
     Er(er::ErModel),
@@ -127,6 +128,7 @@ impl Diagram {
             Model::TreeView(_) => Some(treeview::THEME),
             Model::Flowchart(_) => Some(flowchart::THEME),
             Model::Agentflow(_) => Some(agentflow::THEME),
+            Model::Json(_) => Some(json::THEME),
             Model::Class(_) => Some(class::THEME),
             Model::State(_) => Some(state::THEME),
             Model::Er(_) => Some(er::THEME),
@@ -162,6 +164,7 @@ impl Diagram {
             Model::TreeView(m) => treeview::render(m, &ctx),
             Model::Flowchart(m) => flowchart::render(m, &ctx),
             Model::Agentflow(m) => agentflow::render(m, &ctx),
+            Model::Json(m) => json::render(m, &ctx),
             Model::Class(m) => class::render(m, &ctx),
             Model::State(m) => state::render(m, &ctx),
             Model::Er(m) => er::render(m, &ctx),
@@ -205,6 +208,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::TreeView => treeview::PLUGIN,
         DiagramKind::Flowchart => flowchart::PLUGIN,
         DiagramKind::Agentflow => agentflow::PLUGIN,
+        DiagramKind::Json => json::PLUGIN,
         DiagramKind::Class => class::PLUGIN,
         DiagramKind::State => state::PLUGIN,
         DiagramKind::Er => er::PLUGIN,
@@ -253,6 +257,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Agentflow => {
             Model::Agentflow(Box::new(agentflow::parse(src, &pre, &config, &limits)?))
         }
+        DiagramKind::Json => Model::Json(Box::new(json::parse(src, &pre)?)),
         DiagramKind::Class => Model::Class(Box::new(class::parse(src, &pre, &limits)?)),
         DiagramKind::State => Model::State(Box::new(state::parse(src, &pre, &limits)?)),
         DiagramKind::Er => Model::Er(er::parse(src, &pre, &limits)?),
@@ -279,7 +284,10 @@ fn detect(src: &str) -> Result<DiagramKind> {
         Err(e) if e.kind() == ErrorKind::UnknownDiagram => {
             let first = crate::source::first_line(src).map(|l| l.text.trim());
             match first {
-                Some("json" | "json-beta") => Ok(DiagramKind::Json),
+                // `detectJson`: `json` or `json-beta` where the diagram starts.
+                _ if preprocess(src).is_ok_and(|pre| json::is_json_header(src, &pre)) => {
+                    Ok(DiagramKind::Json)
+                }
                 // `detectRadar`: bare `radar` (D946), not followed by a name character.
                 Some(l)
                     if l.strip_prefix("radar").is_some_and(|r| {

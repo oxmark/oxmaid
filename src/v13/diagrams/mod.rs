@@ -19,6 +19,7 @@ pub(crate) mod graph_common;
 pub(crate) mod info;
 pub(crate) mod ishikawa;
 pub(crate) mod journey;
+pub(crate) mod json;
 pub(crate) mod kanban;
 pub(crate) mod mindmap;
 pub(crate) mod packet;
