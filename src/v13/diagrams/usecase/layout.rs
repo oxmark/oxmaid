@@ -839,6 +839,9 @@ pub(crate) fn layout(model: &UsecaseModel, ctx: &RenderContext<'_>) -> Prepared 
     // The graph is well formed (unique, prefixed ids, finite sizes): the engine's input check
     // never fails on it, and an empty drawing stands in if it ever did.
     let engine = |g: &LayoutGraph| -> LayoutModel {
+        if let Some(m) = crate::v13::layout::plugin_layout(ctx.config, g) {
+            return m;
+        }
         let run = |g: &LayoutGraph, _w: &mut Vec<LayoutWarning>| layered::layered(g);
         layout_titles(&run, g, &mut Vec::new()).unwrap_or_else(|_| LayoutModel {
             width: 0.0,

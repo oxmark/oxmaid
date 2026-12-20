@@ -145,8 +145,9 @@ impl<'a> RenderContext<'a> {
 }
 
 impl RenderContext<'_> {
-    /// The render's writer, as the draw step makes it (`drawDiagram`): with the theme's gradient
-    /// and the active outline drawer (the hand-drawn plugin's, when `handDrawn` is true). Call
+    /// The render's writer, as the draw step makes it (`drawDiagram`): with the theme's gradient,
+    /// the active outline drawer (the hand-drawn plugin's, when `handDrawn` is true) and the
+    /// line-hop step when the render draws hops (`lineHops`). Call
     /// it once, after layout and before drawing anything: the hand-drawn plugin's `postLayout`
     /// reads `nodeBorder` for a mindmap here. `diagram` is the plugin id (`mindmap`, …).
     pub(crate) fn writer(&self, diagram: &str) -> crate::v13::core::svg::SvgWriter {
@@ -158,6 +159,7 @@ impl RenderContext<'_> {
             gradient: self.theme.gradient(),
             outline,
             id_prefix: Some(self.id_prefix.to_string()),
+            hops: crate::v13::core::layout::hops::style::line_hops(self.config, diagram),
         })
     }
 }

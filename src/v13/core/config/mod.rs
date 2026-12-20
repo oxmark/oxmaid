@@ -186,7 +186,16 @@ impl Site {
                 text.insert("themeVariables", Value::Obj(vars));
             }
         }
-        self.layered(&text)
+        let mut config = self.layered(&text);
+        // Which `lineHops` keys the author set, for `hopStyle` (D537), which reads the author's
+        // layers.
+        if let Some(set) = crate::v13::core::layout::hops::style::authored_line_hops(&text) {
+            config.insert(
+                crate::v13::core::layout::hops::style::AUTHORED_LINE_HOPS,
+                set,
+            );
+        }
+        config
     }
 
     fn layered(&self, text: &Map) -> Map {

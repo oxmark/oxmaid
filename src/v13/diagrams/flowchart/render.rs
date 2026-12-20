@@ -136,7 +136,8 @@ struct Scene<'s, 'm> {
 /// `renderFlowchart`: the whole `<svg>` document.
 pub(crate) fn render(model: &FlowModel, ctx: &RenderContext<'_>) -> String {
     let flow = prepare(model, ctx);
-    let laid = layout(&flow.graph);
+    let laid = crate::v13::layout::plugin_layout(ctx.config, &flow.graph)
+        .unwrap_or_else(|| layout(&flow.graph));
     let mut w = ctx.writer("flowchart");
     let paint = paints(ctx, &flow);
     let conf = section(ctx.config);

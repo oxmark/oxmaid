@@ -63,15 +63,21 @@ linear scan for huge boxes, where TypeScript would loop for ever.
 
 | Engine | Rust | TypeScript | Notes |
 | --- | --- | --- | --- |
-| `layered` | `layered::layered(&graph)` | `layered/index.ts` and the files beside it | The default graph engine. `grid` (ASCII cells) is not ported and is rejected. |
+| `layered` | `layered::layered(&graph)` | `layered/index.ts` and the files beside it | The default graph engine. `grid` (ASCII cells, see below) is not ported and is rejected. |
 | `honourSides` | `layered::sides::honour_sides(&graph, model)` | `layered/sides.ts` | Redraws the edges that name `sides`, after `layered`. |
 | `tree` | `tree::tree(&graph)` | `tree/` | Two-sided tidy tree. |
 | `compass` | `compass::compass(&graph)` | `compass/` | Grid placement from edge sides, orthogonal routes. `compass::grid::place_on_grid` is the ASCII facet's placement too. |
 | `layoutTitles` | `title_ladder::layout_titles(&engine, &graph, &mut warnings)` | `title-ladder.ts` | Wraps every engine call (`withTitleRoom`, the `auto` title ladder). |
-| line hops | `hops::hop_paths(&paths, HopStyle::Arc)` | `hops/hops.ts` | Over the SVG path data of the edges drawn in one frame; `None` where a line does not hop. `style.ts` (which style) and `writer.ts` belong with the pipeline and SVG writer. |
+| line hops | `hops::hop_paths(&paths, HopStyle::Arc)` | `hops/hops.ts` | Over the SVG path data of the edges drawn in one frame; `None` where a line does not hop. |
+| hop style | `hops::style::line_hops(config, diagram)`, `hop_style(config, section)` | `hops/style.ts` | Which style a render draws: the author's `lineHops`, else the layout's section (`grid.lineHops` is `arc` by default). The pipeline passes it to the writer as `WriterOptions::hops`. |
+| hop writer | `hops::writer::HopNotes` | `hops/writer.ts` | Held by `SvgWriter`: notes edge paths per frame (`outline(Edge, …)`, `plain_edge`) and rewrites their `d` in `finish`. |
+| `grid` (plugin) | `crate::v13::layout::plugin_layout(config, &graph)`; `crate::v13::layout::grid::layout_grid(&graph, grid_section, &LIMITS, &mut warn)` | `packages/layout-grid/src` | Placements (`row`, `column`, alignment, `grid.placements`), frames, lattice router, label avoidance, `grid.curve`/`edgeCornerRadius`. Replayed bit for bit (`tests/fixtures/v13-layout/grid.txt`, recorder in `tools/conformance/v13-layout/grid/`). `plugin_layout` returns `None` when the layout is not a ported plugin, so a diagram falls back to its own engine. |
+
+`core/src/layout/layered/grid*.ts` (`graph.grid`, character cells) is
+ASCII-only and not used by SVG renders.
 
 Not ported yet: `swimlane` (`core/src/layout/swimlane`), and the plugin
-engines `layout-grid`, `layout-tidy-tree`, `layout-elk`.
+engines `layout-tidy-tree`, `layout-elk`.
 
 Shared helpers: `check.rs` (`check_graph`, the check compass, swimlane and
 tree share), `title.rs` (`title_point`, `title_low`, `title_align`),

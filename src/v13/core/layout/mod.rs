@@ -23,7 +23,7 @@ pub(crate) mod units;
 pub(crate) mod validate;
 
 #[cfg(test)]
-mod replay;
+pub(crate) mod replay;
 
 /// `String(n)`: a number as JavaScript prints it.
 pub(crate) fn js_number(v: f64) -> String {
