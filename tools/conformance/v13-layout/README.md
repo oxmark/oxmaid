@@ -34,3 +34,11 @@ RANDOM_FIRST=1000 RANDOM_CASES=6000 REC_OUT=big.jsonl node random.mjs
 node <repo>/tools/conformance/v13-layout/fixtures.mjs big.jsonl extra --full extra-full
 V13_LAYOUT_EXTRA=$PWD/extra cargo test --release --lib v13::core::layout
 ```
+
+The swimlane engine (`swimlane.txt`) is recorded the same way: the v12
+corpus's swimlane cases, then `tests/fixtures/svg13/swimlane.txt`
+(`CASE_PREFIX=v13-`, deduplicated away when a call is already recorded), and
+`RANDOM_SWIMLANE` (default 250) seeded random lane graphs from `random.mjs`
+(lanes, nested groups, self-loops, labels, end markers, every direction and
+random `swimlane` tuning). `RANDOM_SWIMLANE=3000` with `RANDOM_FIRST=1000`
+makes a larger extra set for `V13_LAYOUT_EXTRA`.

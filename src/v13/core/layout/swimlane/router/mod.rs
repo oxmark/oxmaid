@@ -7,9 +7,9 @@
 
 mod grid;
 
-use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
+use crate::grid::hash::{HashMap, HashSet};
 use grid::{first_pipe_near, Obstacle, ObstacleLines, OpenEntry, OpenList, RoutedSegmentIndex};
 
 use super::config::{is_diamond_shape, is_hexagon_shape};
@@ -467,7 +467,7 @@ impl Router<'_> {
 
     fn fix_source_handles(&mut self) -> usize {
         let mut groups: Vec<Vec<usize>> = Vec::new();
-        let mut slot: HashMap<Rc<str>, usize> = HashMap::new();
+        let mut slot: HashMap<Rc<str>, usize> = HashMap::default();
         for i in 0..self.edges.len() {
             if self.edge_segs[i].is_empty() || self.edges[i].start.is_empty() {
                 continue;
@@ -522,7 +522,7 @@ impl Router<'_> {
 
     fn fix_target_handles(&mut self) -> usize {
         let mut groups: Vec<Vec<usize>> = Vec::new();
-        let mut slot: HashMap<Rc<str>, usize> = HashMap::new();
+        let mut slot: HashMap<Rc<str>, usize> = HashMap::default();
         for i in 0..self.edges.len() {
             if self.edge_segs[i].is_empty() || self.edges[i].end.is_empty() {
                 continue;
@@ -595,7 +595,8 @@ impl Router<'_> {
 /// layout-only edges.
 pub(crate) fn route_edges_orthogonal(data: &mut Data, _direction: Dir) {
     let nodes = &data.nodes;
-    let mut node_by_id: HashMap<&str, usize> = HashMap::with_capacity(nodes.len());
+    let mut node_by_id: HashMap<&str, usize> =
+        HashMap::with_capacity_and_hasher(nodes.len(), Default::default());
     for (i, n) in nodes.iter().enumerate() {
         node_by_id.insert(n.id.as_str(), i);
     }
@@ -614,16 +615,16 @@ pub(crate) fn route_edges_orthogonal(data: &mut Data, _direction: Dir) {
         .collect();
     // laneByNodeId: each lane and everything under it.
     let model = LaneModel::new(nodes);
-    let mut children: HashMap<&str, Vec<usize>> = HashMap::new();
+    let mut children: HashMap<&str, Vec<usize>> = HashMap::default();
     for (i, n) in nodes.iter().enumerate() {
         if let Some(p) = n.parent() {
             children.entry(p).or_default().push(i);
         }
     }
-    let mut lane_by_node: HashMap<&str, &str> = HashMap::new();
+    let mut lane_by_node: HashMap<&str, &str> = HashMap::default();
     for g in nodes.iter().filter(|n| model.is_lane(&n.id)) {
         let mut stack: Vec<&str> = vec![g.id.as_str()];
-        let mut seen: HashSet<&str> = HashSet::new();
+        let mut seen: HashSet<&str> = HashSet::default();
         while let Some(id) = stack.pop() {
             if !seen.insert(id) {
                 continue;
@@ -666,12 +667,12 @@ pub(crate) fn route_edges_orthogonal(data: &mut Data, _direction: Dir) {
         },
         segs: Vec::new(),
         edge_segs: vec![Vec::new(); edge_count],
-        dest_cache: HashMap::new(),
+        dest_cache: HashMap::default(),
     };
     let mut lines = ObstacleLines::new();
     let mut grid_keys = PointKeys::new(1);
     let mut routed_index = RoutedSegmentIndex::new();
-    let mut straight: HashSet<usize> = HashSet::new();
+    let mut straight: HashSet<usize> = HashSet::default();
 
     // routingOrder
     let mut order: Vec<(usize, i32, f64)> = (0..edge_count)
@@ -706,7 +707,7 @@ pub(crate) fn route_edges_orthogonal(data: &mut Data, _direction: Dir) {
     });
 
     // Sides.
-    let mut incident: HashMap<Rc<str>, usize> = HashMap::new();
+    let mut incident: HashMap<Rc<str>, usize> = HashMap::default();
     for e in &r.edges {
         if e.start.is_empty() || e.end.is_empty() || e.start == e.end {
             continue;
@@ -782,7 +783,7 @@ pub(crate) fn route_edges_orthogonal(data: &mut Data, _direction: Dir) {
     };
     let mut source_groups: Vec<Vec<usize>> = Vec::new();
     {
-        let mut slot: HashMap<(usize, RSide), usize> = HashMap::new();
+        let mut slot: HashMap<(usize, RSide), usize> = HashMap::default();
         for &i in &infos {
             let info = side_info[i].expect("info");
             let k = *slot
@@ -795,7 +796,7 @@ pub(crate) fn route_edges_orthogonal(data: &mut Data, _direction: Dir) {
         }
     }
     // Loads keyed by node id and side.
-    let mut load: HashMap<(Rc<str>, RSide), i64> = HashMap::new();
+    let mut load: HashMap<(Rc<str>, RSide), i64> = HashMap::default();
     let get_load = |load: &HashMap<(Rc<str>, RSide), i64>, id: &Rc<str>, s: RSide| {
         load.get(&(id.clone(), s)).copied().unwrap_or(0)
     };
@@ -837,7 +838,7 @@ pub(crate) fn route_edges_orthogonal(data: &mut Data, _direction: Dir) {
             side_info[i].as_mut().expect("info").src_side = secondary;
         }
     }
-    let mut in_sides: HashMap<Rc<str>, HashSet<RSide>> = HashMap::new();
+    let mut in_sides: HashMap<Rc<str>, HashSet<RSide>> = HashMap::default();
     for &i in &infos {
         let info = side_info[i].expect("info");
         in_sides
@@ -866,7 +867,7 @@ pub(crate) fn route_edges_orthogonal(data: &mut Data, _direction: Dir) {
         load.insert((src, secondary), 1);
         side_info[i].as_mut().expect("info").src_side = secondary;
     }
-    let mut out_sides: HashMap<Rc<str>, HashSet<RSide>> = HashMap::new();
+    let mut out_sides: HashMap<Rc<str>, HashSet<RSide>> = HashMap::default();
     for &i in &infos {
         let info = side_info[i].expect("info");
         out_sides
@@ -924,7 +925,7 @@ pub(crate) fn route_edges_orthogonal(data: &mut Data, _direction: Dir) {
     }
     // Port groups: (node id, side, is source) → (edge, opposite coord).
     let mut port_groups: Vec<((Rc<str>, RSide, bool), Vec<(usize, f64)>)> = Vec::new();
-    let mut port_slot: HashMap<(Rc<str>, RSide, bool), usize> = HashMap::new();
+    let mut port_slot: HashMap<(Rc<str>, RSide, bool), usize> = HashMap::default();
     let mut add_port = |key: (Rc<str>, RSide, bool), v: (usize, f64)| {
         let k = *port_slot.entry(key.clone()).or_insert_with(|| {
             port_groups.push((key, Vec::new()));
@@ -954,7 +955,7 @@ pub(crate) fn route_edges_orthogonal(data: &mut Data, _direction: Dir) {
             (i, src_coord),
         );
     }
-    let mut port_offsets: HashMap<(usize, bool), f64> = HashMap::new();
+    let mut port_offsets: HashMap<(usize, bool), f64> = HashMap::default();
     for (key, group) in port_groups.iter_mut() {
         if group.len() < 2 {
             continue;
@@ -1488,7 +1489,7 @@ pub(crate) fn route_edges_orthogonal(data: &mut Data, _direction: Dir) {
             break;
         }
     }
-    let mut seg_coords: HashMap<(usize, usize), f64> = HashMap::new();
+    let mut seg_coords: HashMap<(usize, usize), f64> = HashMap::default();
     for pi in 0..r.pipes.list.len() {
         let pipe = r.pipes.list[pi];
         let pipe_coord = r.pipes.arena[pipe].coord;
@@ -1553,7 +1554,7 @@ pub(crate) fn route_edges_orthogonal(data: &mut Data, _direction: Dir) {
                     used.push(s.2);
                 }
             }
-            let mut scores: HashMap<usize, f64> = HashMap::new();
+            let mut scores: HashMap<usize, f64> = HashMap::default();
             for s in cluster {
                 let d = r.dest_info(s.0).delta;
                 *scores.entry(s.2).or_insert(0.0) += d;
@@ -1720,7 +1721,7 @@ pub(crate) fn route_edges_orthogonal(data: &mut Data, _direction: Dir) {
     }
     data.edges.retain(|e| !e.is_layout_only);
     // nodeBoundaryClamp
-    let mut by_id: HashMap<&str, usize> = HashMap::new();
+    let mut by_id: HashMap<&str, usize> = HashMap::default();
     for (i, n) in data.nodes.iter().enumerate() {
         by_id.insert(n.id.as_str(), i);
     }
@@ -1793,10 +1794,10 @@ fn a_star(
 ) -> Vec<Pt> {
     let start_key = keys.key(src.x, src.y);
     let end_key = keys.key(dst.x, dst.y);
-    let mut g_score: HashMap<Rc<str>, f64> = HashMap::new();
-    let mut came_from: HashMap<Rc<str>, Pt> = HashMap::new();
-    let mut arrival: HashMap<Rc<str>, u8> = HashMap::new();
-    let mut open_set: HashSet<Rc<str>> = HashSet::new();
+    let mut g_score: HashMap<Rc<str>, f64> = HashMap::default();
+    let mut came_from: HashMap<Rc<str>, Pt> = HashMap::default();
+    let mut arrival: HashMap<Rc<str>, u8> = HashMap::default();
+    let mut open_set: HashSet<Rc<str>> = HashSet::default();
     let mut open = OpenList::new();
     g_score.insert(start_key.clone(), 0.0);
     arrival.insert(start_key.clone(), b'n');

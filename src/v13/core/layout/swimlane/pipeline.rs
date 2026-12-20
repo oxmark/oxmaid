@@ -1,7 +1,7 @@
 //! The phases end to end: `pipeline.ts` (`sugiyamaLayout`), `layoutCore.ts`
 //! (`runSwimlaneLayoutCore`) and `turnedRouting.ts` (`routeForDirection`).
 
-use std::collections::HashSet;
+use crate::grid::hash::HashSet;
 
 use super::coordinates::assign_coordinates;
 use super::direction::lr_transform::flow_axis_stretch;

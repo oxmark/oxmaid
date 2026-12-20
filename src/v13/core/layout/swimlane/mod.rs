@@ -38,11 +38,14 @@ mod post;
 mod reattach;
 mod router;
 mod self_loops;
+mod sort;
 
 use std::cmp::Ordering;
-use std::collections::HashMap;
 
-use super::types::{Dir, LayoutError, LayoutGraph, LayoutModel, Sides4, Size};
+use super::title_ladder::layout_titles;
+use super::types::{Dir, LayoutError, LayoutGraph, LayoutModel, LayoutWarning, Sides4, Size};
+use crate::grid::hash::HashMap;
+use crate::v13::core::config::{Map, Value};
 
 /// A point (`{ x, y }`).
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
@@ -269,7 +272,7 @@ pub(crate) struct Data {
 
 /// `new Map(nodes.map((n) => [n.id, n]))`: each id to the index of its last node.
 pub(crate) fn index_nodes(nodes: &[Node]) -> HashMap<&str, usize> {
-    let mut map = HashMap::with_capacity(nodes.len());
+    let mut map = HashMap::with_capacity_and_hasher(nodes.len(), Default::default());
     for (i, n) in nodes.iter().enumerate() {
         map.insert(n.id.as_str(), i);
     }
@@ -278,7 +281,7 @@ pub(crate) fn index_nodes(nodes: &[Node]) -> HashMap<&str, usize> {
 
 /// Owned-key variant of [`index_nodes`], for passes that mutate the nodes.
 pub(crate) fn index_nodes_owned(nodes: &[Node]) -> HashMap<String, usize> {
-    let mut map = HashMap::with_capacity(nodes.len());
+    let mut map = HashMap::with_capacity_and_hasher(nodes.len(), Default::default());
     for (i, n) in nodes.iter().enumerate() {
         map.insert(n.id.clone(), i);
     }
@@ -288,7 +291,8 @@ pub(crate) fn index_nodes_owned(nodes: &[Node]) -> HashMap<String, usize> {
 /// The indices of `new Map(nodes.map(...)).values()`, in iteration order: each id at its
 /// first position, holding its last node.
 pub(crate) fn map_order(nodes: &[Node]) -> Vec<usize> {
-    let mut slot: HashMap<&str, usize> = HashMap::with_capacity(nodes.len());
+    let mut slot: HashMap<&str, usize> =
+        HashMap::with_capacity_and_hasher(nodes.len(), Default::default());
     let mut order: Vec<usize> = Vec::with_capacity(nodes.len());
     for (i, n) in nodes.iter().enumerate() {
         match slot.get(n.id.as_str()) {
@@ -316,16 +320,15 @@ pub(crate) fn js_lt(a: &str, b: &str) -> bool {
 }
 
 /// `Array.prototype.sort` with a comparator, as V8 runs it: for fewer than 64 elements TimSort
-/// is one run grown by binary insertion, reproduced exactly here even for comparators that are
-/// not a total order; longer arrays use a stable merge sort, which agrees with V8 for
-/// consistent comparators.
+/// is one run grown by binary insertion; longer arrays get V8's whole TimSort ([`sort`]). Both
+/// are reproduced exactly, even for comparators that are not a total order.
 pub(crate) fn js_sort<T>(v: &mut [T], mut cmp: impl FnMut(&T, &T) -> Ordering) {
     let n = v.len();
     if n < 2 {
         return;
     }
     if n >= 64 {
-        v.sort_by(cmp);
+        sort::timsort(v, &mut cmp);
         return;
     }
     let mut run = 2;
@@ -445,7 +448,7 @@ impl PointKeys {
     pub fn new(digits: usize) -> Self {
         PointKeys {
             digits,
-            keys: HashMap::new(),
+            keys: HashMap::default(),
         }
     }
 
@@ -457,6 +460,36 @@ impl PointKeys {
             .entry(k)
             .or_insert_with(|| format!("{},{}", to_fixed(x, digits), to_fixed(y, digits)).into())
             .clone()
+    }
+}
+
+/// `PointKeys(3)`'s strings, as small numbers: each distinct coordinate is spelled with
+/// `toFixed(3)` once, and equal spellings share a number.
+#[derive(Default)]
+pub(crate) struct FixedKeys {
+    by_value: HashMap<u64, u32>,
+    by_text: HashMap<String, u32>,
+}
+
+impl FixedKeys {
+    pub(crate) fn key(&mut self, v: f64) -> u32 {
+        if let Some(&k) = self.by_value.get(&num_key(v)) {
+            return k;
+        }
+        let next = self.by_text.len() as u32;
+        let k = *self.by_text.entry(to_fixed(v, 3)).or_insert(next);
+        self.by_value.insert(num_key(v), k);
+        k
+    }
+
+    /// `pathKey`: equal exactly when the `toFixed(3)` spellings are.
+    pub(crate) fn path(&mut self, path: &[Pt]) -> Vec<u32> {
+        let mut out = Vec::with_capacity(2 * path.len());
+        for p in path {
+            out.push(self.key(p.x));
+            out.push(self.key(p.y));
+        }
+        out
     }
 }
 
@@ -489,7 +522,7 @@ pub(crate) fn swimlane_in_layers(
 
 /// `emptyNestedGroups` (`swimlane.ts`): nested groups with nothing in them take part as nodes.
 fn empty_nested_groups(data: &mut Data) -> Vec<usize> {
-    let parents: std::collections::HashSet<&str> =
+    let parents: crate::grid::hash::HashSet<&str> =
         data.nodes.iter().filter_map(|n| n.parent()).collect();
     let empty: Vec<usize> = data
         .nodes
@@ -528,4 +561,33 @@ fn run_swimlane(
         data.nodes[i].is_group = true;
     }
     Ok(data)
+}
+
+/// The engine's tuning, `config.swimlane` (`swimlane(graph, ctx)`).
+fn tuning(config: &Map) -> Tuning {
+    let own = match config.get("swimlane") {
+        Some(Value::Obj(m)) => Some(m),
+        _ => None,
+    };
+    let flag = |key: &str| match own.and_then(|m| m.get(key)) {
+        None | Some(Value::Null) => None,
+        Some(Value::Bool(b)) => Some(*b),
+        Some(v) => Some(v.truthy()),
+    };
+    Tuning {
+        ignore_cross_lane_edges: flag("ignoreCrossLaneEdges"),
+        optimize_ranks_by_crossings: flag("optimizeRanksByCrossings"),
+        automatic_lane_ordering: flag("automaticLaneOrdering"),
+    }
+}
+
+/// `ctx.layout(graph)` with the `swimlane` engine (`layoutCall`, any graph diagram may select
+/// it, D535), through `layoutTitles`. An input the engine
+/// refuses (Mermaid 13 fails the render) lays out nothing.
+pub(crate) fn layout_call(graph: &LayoutGraph, config: &Map) -> LayoutModel {
+    let engine = |g: &LayoutGraph, _w: &mut Vec<LayoutWarning>| swimlane(g, tuning(config));
+    layout_titles(&engine, graph, &mut Vec::new()).unwrap_or_else(|_| LayoutModel {
+        direction: graph.direction,
+        ..LayoutModel::default()
+    })
 }

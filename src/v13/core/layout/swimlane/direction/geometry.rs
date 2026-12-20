@@ -1,6 +1,6 @@
 //! `direction/geometry.ts`: points, segments and boxes for the post-processing passes.
 
-use std::collections::HashMap;
+use crate::grid::hash::HashMap;
 
 use super::super::{hypot, jmax, jmin, pt, Edge, Node, Pt, RSide, Rect};
 
@@ -329,7 +329,7 @@ pub(crate) struct RectEntry {
 pub(crate) fn collect_real_node_bounds(
     nodes: &[Node],
 ) -> (HashMap<String, NodeInfo>, Vec<RectEntry>) {
-    let mut by_id = HashMap::new();
+    let mut by_id = HashMap::default();
     let mut rects = Vec::new();
     for n in nodes {
         if n.is_edge_label {

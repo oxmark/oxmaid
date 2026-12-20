@@ -7,7 +7,7 @@
 //! filtering off, so its cross-lane branches (and `phase2.crossLaneAdjust.ts`) never run and
 //! are left out; its own layer order is dropped by gravity and is not built either.
 
-use std::collections::{HashMap, HashSet};
+use std::cmp::Ordering;
 use std::rc::Rc;
 
 use super::graph::{
@@ -15,8 +15,8 @@ use super::graph::{
     topo_sort_if_acyclic, GEdge, GNode, Graph, Id, Ranks, TopLanes,
 };
 use super::{by_code_unit, js_round, js_sort, Data};
+use crate::grid::hash::{HashMap, HashSet};
 use crate::v13::core::layout::types::Dir;
-use std::cmp::Ordering;
 
 const GRAVITY_ITERATIONS: usize = 8;
 const MAX_CROSSING_OPTIMIZATION_PASSES: usize = 4;
@@ -51,7 +51,7 @@ fn assign_fixed(g0: &Graph, data: &Data, ranks: &HashMap<String, f64>) -> Layeri
     let g = g0.normalize();
     let order = topo_sort_if_acyclic(&g, data).unwrap_or_else(|| sorted_nodes(&g));
     let incoming = g.incoming_index();
-    let mut rank_of: Ranks = HashMap::with_capacity(g.nodes.len());
+    let mut rank_of: Ranks = HashMap::with_capacity_and_hasher(g.nodes.len(), Default::default());
     for v in &order {
         if g.is_group(data, v) {
             continue;
@@ -72,7 +72,7 @@ fn assign_fixed(g0: &Graph, data: &Data, ranks: &HashMap<String, f64>) -> Layeri
     Layering {
         layers: layers_from_ranks(&g, data, &order, &rank_of, true),
         rank_of,
-        dummy: HashSet::new(),
+        dummy: HashSet::default(),
     }
 }
 
@@ -87,8 +87,8 @@ fn lane_aware_compact(g0: &Graph, data: &Data, direction: Dir) -> Layering {
     let lanes = TopLanes::new(&g, data);
     let lane_of = |id: &Id| -> Id { lanes.of(id).cloned().unwrap_or_else(|| id.clone()) };
     let incoming = g.incoming_index();
-    let mut rank_of: Ranks = HashMap::with_capacity(g.nodes.len());
-    let mut next_free: HashMap<Id, i64> = HashMap::new();
+    let mut rank_of: Ranks = HashMap::with_capacity_and_hasher(g.nodes.len(), Default::default());
+    let mut next_free: HashMap<Id, i64> = HashMap::default();
     for v in &order {
         if g.is_group(data, v) {
             continue;
@@ -108,7 +108,7 @@ fn lane_aware_compact(g0: &Graph, data: &Data, direction: Dir) -> Layering {
     Layering {
         layers: layers_from_ranks(&g, data, &order, &rank_of, true),
         rank_of,
-        dummy: HashSet::new(),
+        dummy: HashSet::default(),
     }
 }
 
@@ -117,8 +117,10 @@ fn preds_succs(
     g: &Graph,
     include: impl Fn(&GEdge) -> bool,
 ) -> (HashMap<Id, Vec<Id>>, HashMap<Id, Vec<Id>>) {
-    let mut preds: HashMap<Id, Vec<Id>> = HashMap::with_capacity(g.nodes.len());
-    let mut succs: HashMap<Id, Vec<Id>> = HashMap::with_capacity(g.nodes.len());
+    let mut preds: HashMap<Id, Vec<Id>> =
+        HashMap::with_capacity_and_hasher(g.nodes.len(), Default::default());
+    let mut succs: HashMap<Id, Vec<Id>> =
+        HashMap::with_capacity_and_hasher(g.nodes.len(), Default::default());
     for v in &g.nodes {
         preds.insert(v.clone(), Vec::new());
         succs.insert(v.clone(), Vec::new());
@@ -143,7 +145,7 @@ fn longest_path(g0: &Graph, data: &Data, optimize: bool) -> Ranks {
     let order = topo_sort_if_acyclic(&g, data).unwrap_or_else(|| sorted_nodes(&g));
     let lanes = TopLanes::new(&g, data);
     let incoming = g.incoming_index();
-    let mut rank_of: Ranks = HashMap::with_capacity(g.nodes.len());
+    let mut rank_of: Ranks = HashMap::with_capacity_and_hasher(g.nodes.len(), Default::default());
     for v in &order {
         let inc = incoming.get(v).map_or(&[][..], |l| l.as_slice());
         let r = if inc.is_empty() {
@@ -251,14 +253,14 @@ fn gravity(g0: &Graph, data: &Data, optimize: bool) -> Layering {
     Layering {
         layers: layers_from_ranks(&g, data, &order, &rank_of, false),
         rank_of,
-        dummy: HashSet::new(),
+        dummy: HashSet::default(),
     }
 }
 
 /// `totalCrossings` (`phase2.crossOptimization.ts`): only edges one layer long meet two
 /// adjacent layers; each layer pair counts the inversions of its lower ends in edge order.
 fn total_crossings(layers: &[Vec<Id>], edges: &[GEdge], rank_of: &Ranks) -> i64 {
-    let mut index: HashMap<&str, i64> = HashMap::new();
+    let mut index: HashMap<&str, i64> = HashMap::default();
     for layer in layers {
         for (i, id) in layer.iter().enumerate() {
             index.entry(id).or_insert(i as i64);
@@ -344,12 +346,15 @@ fn driving_tree(g0: &Graph, data: &Data, rank_hint: &Ranks, lanes: &TopLanes) ->
         js_sort(&mut v, |a, b| by_code_unit(a, b));
         v
     });
-    let mut topo_index: HashMap<Id, usize> = HashMap::with_capacity(topo.len());
+    let mut topo_index: HashMap<Id, usize> =
+        HashMap::with_capacity_and_hasher(topo.len(), Default::default());
     for (i, id) in topo.iter().enumerate() {
         topo_index.insert(id.clone(), i);
     }
-    let mut parent: HashMap<Id, Option<Id>> = HashMap::with_capacity(g.nodes.len());
-    let mut children: HashMap<Id, Vec<Id>> = HashMap::with_capacity(g.nodes.len());
+    let mut parent: HashMap<Id, Option<Id>> =
+        HashMap::with_capacity_and_hasher(g.nodes.len(), Default::default());
+    let mut children: HashMap<Id, Vec<Id>> =
+        HashMap::with_capacity_and_hasher(g.nodes.len(), Default::default());
     for n in &g.nodes {
         children.insert(n.clone(), Vec::new());
     }
@@ -397,7 +402,7 @@ fn driving_tree(g0: &Graph, data: &Data, rank_hint: &Ranks, lanes: &TopLanes) ->
             parent.insert(node.clone(), None);
         }
     }
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::default();
     let mut roots: Vec<Id> = Vec::new();
     for node in &g.nodes {
         if parent.get(node).is_none_or(|p| p.is_none()) && seen.insert(node.clone()) {
@@ -430,7 +435,8 @@ fn subtree_cross_counts(
 ) -> HashMap<Id, HashMap<Id, i64>> {
     let nodes = &g.nodes;
     let n = nodes.len();
-    let mut index_of: HashMap<&str, usize> = HashMap::with_capacity(n);
+    let mut index_of: HashMap<&str, usize> =
+        HashMap::with_capacity_and_hasher(n, Default::default());
     for (i, node) in nodes.iter().enumerate() {
         index_of.insert(node, i);
     }
@@ -506,7 +512,7 @@ fn subtree_cross_counts(
         }
         up[0][a as usize]
     };
-    let mut own: Vec<HashMap<i64, i64>> = vec![HashMap::new(); n];
+    let mut own: Vec<HashMap<i64, i64>> = vec![HashMap::default(); n];
     for e in &g.edges {
         let (Some(&r1), Some(&r2)) = (rank_of.get(&e.src), rank_of.get(&e.dst)) else {
             continue;
@@ -532,7 +538,7 @@ fn subtree_cross_counts(
         }
     }
     // Post-order accumulation of each subtree's counts, iteratively.
-    let mut counts: HashMap<Id, HashMap<Id, i64>> = HashMap::new();
+    let mut counts: HashMap<Id, HashMap<Id, i64>> = HashMap::default();
     let mut visited = vec![false; n];
     let mut acc: Vec<Option<HashMap<i64, i64>>> = vec![None; n];
     let starts: Vec<usize> = tree
@@ -598,7 +604,8 @@ fn multitree_layer_order(
     js_sort(&mut roots, |a, b| by_rank_then_id(rank_of, a, b));
     let empty: Vec<Id> = Vec::new();
     // annotateMinimumLayers: each node's least layer over its subtree.
-    let mut min_layer: HashMap<Id, i64> = HashMap::with_capacity(g.nodes.len());
+    let mut min_layer: HashMap<Id, i64> =
+        HashMap::with_capacity_and_hasher(g.nodes.len(), Default::default());
     for root in &roots {
         let mut stack: Vec<(Id, usize)> = vec![(root.clone(), 0)];
         while let Some((node, k)) = stack.last().cloned() {
@@ -663,7 +670,8 @@ fn multitree_layer_order(
         max_rank = max_rank.max(rank(rank_of, node));
     }
     let mut layers: Vec<Vec<Id>> = vec![Vec::new(); max_rank as usize + 1];
-    let mut emitted: HashSet<Id> = HashSet::with_capacity(g.nodes.len());
+    let mut emitted: HashSet<Id> =
+        HashSet::with_capacity_and_hasher(g.nodes.len(), Default::default());
     let put = |layers: &mut Vec<Vec<Id>>, node: &Id| {
         let l = rank(rank_of, node);
         if l >= 0 {

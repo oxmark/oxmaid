@@ -1,7 +1,7 @@
 //! `direction/detourSimplification.ts`: routes with many bends traded for a simpler
 //! port-to-port path where one is clear.
 
-use std::collections::HashMap;
+use crate::grid::hash::HashMap;
 
 use super::super::{max_of, min_of, Edge, Node, Pt, RSide, RSIDES};
 use super::geometry::{
@@ -100,7 +100,7 @@ pub(crate) fn simplify_detoured_edges(edges: &mut [Edge], nodes: &[Node]) {
         (0..pts.len().saturating_sub(1))
             .any(|i| segment_hits_any_rect(pts[i], pts[i + 1], &rects, exclude, 1.0))
     };
-    let mut claims: HashMap<String, Vec<(RSide, String)>> = HashMap::new();
+    let mut claims: HashMap<String, Vec<(RSide, String)>> = HashMap::default();
     for e in edges.iter() {
         if e.is_layout_only {
             continue;

@@ -1,7 +1,7 @@
 //! `adapter.ts`, `placeholderRoutes.ts` and `endLabels.ts`: a [`LayoutGraph`] into the
 //! engine's [`Data`], and the laid-out data back into a [`LayoutModel`].
 
-use std::collections::{HashMap, HashSet};
+use crate::grid::hash::{HashMap, HashSet};
 
 use super::direction::lr_transform::left_title_band_width;
 use super::helpers::{nested_title_band, top_lane_horizontal_padding, top_lane_title_band_height};
@@ -83,7 +83,7 @@ fn edge_of(n: &Node, axis: Axis, far: bool) -> f64 {
 }
 
 fn place_empty_lanes(data: &mut Data, lane_order: &[String]) {
-    let mut by_id: HashMap<&str, usize> = HashMap::new();
+    let mut by_id: HashMap<&str, usize> = HashMap::default();
     for (i, n) in data.nodes.iter().enumerate() {
         by_id.insert(n.id.as_str(), i);
     }
@@ -181,7 +181,7 @@ fn side_of(b: &LayoutModelNode, p: Point) -> Side {
 }
 
 fn holds(by_id: &HashMap<&str, usize>, nodes: &[Node], group: &str, id: &str) -> bool {
-    let mut seen: HashSet<&str> = HashSet::new();
+    let mut seen: HashSet<&str> = HashSet::default();
     let mut p = by_id.get(id).and_then(|&i| nodes[i].parent());
     while let Some(pid) = p.filter(|pid| !seen.contains(pid)) {
         if pid == group {
@@ -303,13 +303,13 @@ fn placeholder_route(
 }
 
 fn routes(graph: &LayoutGraph, data: &Data) -> IdMap<Placed> {
-    let mut by_id: HashMap<&str, usize> = HashMap::new();
+    let mut by_id: HashMap<&str, usize> = HashMap::default();
     for (i, n) in data.nodes.iter().enumerate() {
         by_id.insert(n.id.as_str(), i);
     }
     let node = |id: &str| by_id.get(id).map(|&i| &data.nodes[i]);
     let flow_vertical = matches!(data.direction, Dir::TB | Dir::BT);
-    let mut edge_by_id: HashMap<&str, usize> = HashMap::new();
+    let mut edge_by_id: HashMap<&str, usize> = HashMap::default();
     for (i, e) in data.edges.iter().enumerate() {
         edge_by_id.insert(e.id.as_str(), i);
     }
@@ -484,7 +484,7 @@ pub(crate) fn to_layout_model(graph: &LayoutGraph, mut data: Data) -> LayoutMode
     let order = data.lane_order.clone().unwrap_or_default();
     place_empty_lanes(&mut data, &order);
     let lanes = LaneModel::new(&data.nodes);
-    let mut by_id: HashMap<&str, usize> = HashMap::new();
+    let mut by_id: HashMap<&str, usize> = HashMap::default();
     for (i, n) in data.nodes.iter().enumerate() {
         by_id.insert(n.id.as_str(), i);
     }

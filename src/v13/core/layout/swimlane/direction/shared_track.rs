@@ -1,7 +1,7 @@
 //! `direction/sharedTrackNudging.ts`: moves an interior segment off a track it
 //! shares with another edge.
 
-use std::collections::HashMap;
+use crate::grid::hash::HashMap;
 
 use super::super::{pt, Edge, Node, Pt, Rect};
 use super::crossing_index::{
@@ -208,7 +208,7 @@ pub(crate) fn nudge_shared_interior_subpaths(edges: &mut [Edge], nodes: &[Node],
             }
             segments.extend(segments_for(k, &dedupe(p, EPS)));
         }
-        let mut by_edge: HashMap<usize, Vec<Seg>> = HashMap::new();
+        let mut by_edge: HashMap<usize, Vec<Seg>> = HashMap::default();
         for s in &segments {
             by_edge.entry(s.edge).or_default().push(s.s);
         }
@@ -217,7 +217,7 @@ pub(crate) fn nudge_shared_interior_subpaths(edges: &mut [Edge], nodes: &[Node],
             crossings: CrossingIndex::new(segments.iter().map(|s| &s.s), EPS),
             by_edge,
             segments,
-            fixes: HashMap::new(),
+            fixes: HashMap::default(),
         };
         let mut applied: Option<(usize, Vec<Pt>)> = None;
         'outer: for i in 0..round.segments.len() {

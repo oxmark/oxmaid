@@ -1,7 +1,7 @@
 //! `direction/crossingIndex.ts`: sorted indexes that answer the post-processing
 //! passes' crossing, line and box queries without scanning every segment.
 
-use std::collections::HashMap;
+use crate::grid::hash::HashMap;
 
 use super::super::{jmax, jmin, Pt};
 use super::geometry::{

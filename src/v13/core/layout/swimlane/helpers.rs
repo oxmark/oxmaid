@@ -1,8 +1,8 @@
 //! `helpers.ts`: lane sizes and gaps, the default lane, nested group boxes, and writing the
 //! phases' coordinates back onto the nodes.
 
-use std::collections::HashMap;
-use std::collections::HashSet;
+use crate::grid::hash::HashMap;
+use crate::grid::hash::HashSet;
 
 use super::graph::{Coords, GNode, Graph};
 use super::lanes::LaneModel;
@@ -43,7 +43,7 @@ fn inset_to_lane(
     lanes: &LaneModel,
     inset_of: &dyn Fn(&Node) -> f64,
 ) -> Option<f64> {
-    let mut seen: HashSet<&str> = HashSet::new();
+    let mut seen: HashSet<&str> = HashSet::default();
     let mut inset = 0.0;
     let mut current = Some(group);
     while let Some(c) = current {
@@ -60,7 +60,8 @@ fn inset_to_lane(
 }
 
 fn deepest_nested_inset(nodes: &[Node], lanes: &LaneModel, inset_of: &dyn Fn(&Node) -> f64) -> f64 {
-    let mut by_id: HashMap<&str, &Node> = HashMap::with_capacity(nodes.len());
+    let mut by_id: HashMap<&str, &Node> =
+        HashMap::with_capacity_and_hasher(nodes.len(), Default::default());
     for n in nodes {
         by_id.insert(n.id.as_str(), n);
     }
@@ -291,7 +292,7 @@ fn solve_lane_widths(
     base_widths: &[f64],
 ) -> HashMap<usize, f64> {
     let count = lane_ids.len();
-    let mut lane_widths = HashMap::with_capacity(count);
+    let mut lane_widths = HashMap::with_capacity_and_hasher(count, Default::default());
     if count == 1 {
         lane_widths.insert(lane_ids[0], base_widths[0]);
         return lane_widths;
@@ -376,7 +377,7 @@ fn size_top_level_lanes(data: &mut Data, top: &[usize], bounds: &HashMap<usize, 
     }
     // Keyed by id in TS: lanes sharing an id share a width.
     let widths = solve_lane_widths(&lane_ids, &centers, &base_widths);
-    let mut by_id: HashMap<&str, f64> = HashMap::new();
+    let mut by_id: HashMap<&str, f64> = HashMap::default();
     for &l in &lane_ids {
         by_id.insert(data.nodes[l].id.as_str(), widths[&l]);
     }
@@ -392,13 +393,14 @@ fn size_top_level_lanes(data: &mut Data, top: &[usize], bounds: &HashMap<usize, 
 
 /// `groupsDeepestFirst`.
 fn groups_deepest_first(nodes: &[Node]) -> Vec<usize> {
-    let mut by_id: HashMap<&str, &Node> = HashMap::with_capacity(nodes.len());
+    let mut by_id: HashMap<&str, &Node> =
+        HashMap::with_capacity_and_hasher(nodes.len(), Default::default());
     for n in nodes {
         by_id.insert(n.id.as_str(), n);
     }
     let depth_of = |node: &Node| -> f64 {
         let mut depth = 0.0;
-        let mut seen: HashSet<&str> = HashSet::new();
+        let mut seen: HashSet<&str> = HashSet::default();
         seen.insert(node.id.as_str());
         let mut parent = node.parent();
         while let Some(p) = parent.filter(|p| !seen.contains(p)) {
@@ -440,7 +442,7 @@ pub(crate) fn write_back_to_layout_data(
             label.y = Some(ly);
         }
     }
-    let mut children: HashMap<&str, Vec<usize>> = HashMap::new();
+    let mut children: HashMap<&str, Vec<usize>> = HashMap::default();
     for (i, n) in data.nodes.iter().enumerate() {
         if let Some(p) = n.parent() {
             children.entry(p).or_default().push(i);
@@ -450,7 +452,7 @@ pub(crate) fn write_back_to_layout_data(
         .into_iter()
         .map(|(k, v)| (k.to_string(), v))
         .collect();
-    let mut group_bounds: HashMap<usize, Bounds> = HashMap::new();
+    let mut group_bounds: HashMap<usize, Bounds> = HashMap::default();
     let model = LaneModel::new(&data.nodes);
     let mut top_level = Vec::new();
     let bt = data.direction == Dir::BT;

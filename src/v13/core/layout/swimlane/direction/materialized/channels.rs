@@ -1,6 +1,6 @@
 //! `reassignCrossingExternalRailChannels` (`direction/materializedGeometry.ts`).
 
-use std::collections::{HashMap, HashSet};
+use crate::grid::hash::{HashMap, HashSet};
 
 use super::super::super::{jmax, jmin, num_key, Edge, Node, Pt, Rect};
 use super::super::crossing_index::{count_segment_crossings, RectHitIndex, SegmentLineIndex};
@@ -280,7 +280,7 @@ pub(crate) fn reassign_crossing_external_rail_channels(
             };
 
         let context_for = |rails: Vec<Rail>| -> Context {
-            let mut rails_of: HashMap<usize, Vec<usize>> = HashMap::new();
+            let mut rails_of: HashMap<usize, Vec<usize>> = HashMap::default();
             let mut members_list = Vec::new();
             for (place, r) in rails.iter().enumerate() {
                 rails_of
@@ -297,10 +297,10 @@ pub(crate) fn reassign_crossing_external_rail_channels(
                 rails,
                 rails_of,
                 arena: Vec::new(),
-                drafts: HashMap::new(),
-                kept: HashMap::new(),
+                drafts: HashMap::default(),
+                kept: HashMap::default(),
                 lines: SegmentLineIndex::new(std::iter::empty()),
-                sharing: HashMap::new(),
+                sharing: HashMap::default(),
                 sharing_pairs: 0.0,
                 must_change: Vec::new(),
                 simplified: Vec::new(),
@@ -334,7 +334,7 @@ pub(crate) fn reassign_crossing_external_rail_channels(
             ctx.lines = SegmentLineIndex::new(entries);
             let (mut outside, mut inside) = (0usize, 0usize);
             for &edge in &members_list {
-                let mut sharing = HashSet::new();
+                let mut sharing = HashSet::default();
                 let ks = kept_segments(&ctx, edge);
                 for s in &ks {
                     for (owner, o) in round.lines.same_axis_near(s, 1.0) {

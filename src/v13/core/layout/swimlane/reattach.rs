@@ -1,7 +1,7 @@
 //! `terminalReattach.ts`: a route end left off its node's border gets a leg onto it.
 
 use super::{jmax, jmin, pt, Data, Node, Pt, Rect};
-use std::collections::HashMap;
+use crate::grid::hash::HashMap;
 
 const ON: f64 = 0.5;
 const CORNER: f64 = 4.0;
@@ -73,7 +73,8 @@ fn reattach(route: &[Pt], b: &Rect) -> Option<Vec<Pt>> {
 
 /// `reattachTerminals`.
 pub(crate) fn reattach_terminals(data: &mut Data) {
-    let mut by_id: HashMap<&str, usize> = HashMap::with_capacity(data.nodes.len());
+    let mut by_id: HashMap<&str, usize> =
+        HashMap::with_capacity_and_hasher(data.nodes.len(), Default::default());
     for (i, n) in data.nodes.iter().enumerate() {
         by_id.insert(n.id.as_str(), i);
     }

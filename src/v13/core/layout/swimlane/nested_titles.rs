@@ -2,12 +2,12 @@
 //! routes and boxes there; room is cut above or beside it when the band is full.
 
 use std::cmp::Ordering;
-use std::collections::{HashMap, HashSet};
 
 use super::helpers::nested_title_band;
 use super::lane_fit::{follow_border, is_placed, span_of, Span};
 use super::lanes::LaneModel;
 use super::{jmax, jmin, js_sort, Axis, Data, Node, Rect};
+use crate::grid::hash::{HashMap, HashSet};
 
 const BESIDE: f64 = 10.0;
 const ALONG: f64 = 4.0;
@@ -202,7 +202,7 @@ impl Ctx<'_> {
     }
 
     fn in_group(&self, root: &str, id: &str) -> bool {
-        let mut seen: HashSet<&str> = HashSet::new();
+        let mut seen: HashSet<&str> = HashSet::default();
         let mut p = Some(id);
         while let Some(cur) = p {
             if seen.contains(cur) {
@@ -446,7 +446,7 @@ impl Ctx<'_> {
 
 /// `placeNestedTitles`.
 pub(crate) fn place_nested_titles(data: &mut Data) {
-    let mut by_id = HashMap::with_capacity(data.nodes.len());
+    let mut by_id = HashMap::with_capacity_and_hasher(data.nodes.len(), Default::default());
     for (i, n) in data.nodes.iter().enumerate() {
         by_id.insert(n.id.clone(), i);
     }

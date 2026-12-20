@@ -2,10 +2,10 @@
 //! (`laneOrdering.ts`).
 
 use std::cmp::Ordering;
-use std::collections::{HashMap, HashSet};
 
 use super::graph::{build_top_lane_order, resolve_top_lane_order, GEdge, Graph, Id, TopLanes};
 use super::{by_code_unit, js_sort, ord, Data};
+use crate::grid::hash::{HashMap, HashSet};
 
 fn median(values: &[i64]) -> f64 {
     let n = values.len();
@@ -35,7 +35,7 @@ struct EdgesAt {
 }
 
 fn layer_index(layer: &[Id]) -> HashMap<&str, i64> {
-    let mut m = HashMap::with_capacity(layer.len());
+    let mut m = HashMap::with_capacity_and_hasher(layer.len(), Default::default());
     for (i, id) in layer.iter().enumerate() {
         m.insert(&**id, i as i64);
     }
@@ -49,7 +49,8 @@ fn neighbor_positions(
     at: &EdgesAt,
     down: bool,
 ) -> HashMap<Id, Vec<i64>> {
-    let mut out: HashMap<Id, Vec<i64>> = HashMap::with_capacity(target.len());
+    let mut out: HashMap<Id, Vec<i64>> =
+        HashMap::with_capacity_and_hasher(target.len(), Default::default());
     for v in target {
         if out.contains_key(v) {
             continue;
@@ -124,7 +125,7 @@ fn reorder_layer(
     if lane_order.is_empty() {
         return sort_by_heuristic(target, &positions, &current);
     }
-    let mut by_lane: HashMap<Option<&str>, Vec<Id>> = HashMap::new();
+    let mut by_lane: HashMap<Option<&str>, Vec<Id>> = HashMap::default();
     for id in target {
         by_lane
             .entry(lanes.of(id).map(|l| &**l))
@@ -141,7 +142,7 @@ fn reorder_layer(
     }
     if let Some(nulls) = by_lane.get(&None).filter(|n| !n.is_empty()) {
         let sorted = sort_by_heuristic(nulls, &positions, &current);
-        let mut known: HashMap<Id, f64> = HashMap::new();
+        let mut known: HashMap<Id, f64> = HashMap::default();
         for nid in sorted {
             let bc = barycenter(positions.get(&nid).map_or(&[][..], |p| p.as_slice()));
             let mut at_index = result.len();
@@ -182,7 +183,8 @@ fn far_end_positions(
     other: &[Id],
 ) -> HashMap<Id, Vec<i64>> {
     let other_index = layer_index(other);
-    let mut out: HashMap<Id, Vec<i64>> = HashMap::with_capacity(layer.len());
+    let mut out: HashMap<Id, Vec<i64>> =
+        HashMap::with_capacity_and_hasher(layer.len(), Default::default());
     for id in layer {
         if out.contains_key(id) {
             continue;
@@ -245,8 +247,8 @@ pub(crate) fn order_layers(
 ) -> Vec<Vec<Id>> {
     let mut layers = layers.to_vec();
     let mut at = EdgesAt {
-        leaving: HashMap::new(),
-        entering: HashMap::new(),
+        leaving: HashMap::default(),
+        entering: HashMap::default(),
     };
     for (i, e) in g.edges.iter().enumerate() {
         at.leaving.entry(e.src.clone()).or_default().push(i);
@@ -344,7 +346,7 @@ pub(crate) fn optimize_top_lane_order(g: &Graph, data: &Data) -> Vec<String> {
         .collect();
     let lanes = TopLanes::new(g, data);
     let mut weights: Vec<Weight> = Vec::new();
-    let mut slot: HashMap<String, usize> = HashMap::new();
+    let mut slot: HashMap<String, usize> = HashMap::default();
     for e in &data.edges {
         if e.is_layout_only || e.start.is_empty() || e.end.is_empty() {
             continue;

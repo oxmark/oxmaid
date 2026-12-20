@@ -36,6 +36,11 @@ pub(crate) fn plugin_layout(config: &Map, graph: &LayoutGraph) -> Option<LayoutM
                 }),
             )
         }
+        // Core's `swimlane` engine, a peer of `layered` any graph diagram may select (D535);
+        // only flowchart draws its lanes.
+        "swimlane" => Some(crate::v13::core::layout::swimlane::layout_call(
+            graph, config,
+        )),
         _ => None,
     }
 }

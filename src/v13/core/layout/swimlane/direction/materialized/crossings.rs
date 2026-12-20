@@ -3,13 +3,12 @@
 
 use std::cell::RefCell;
 use std::cmp::Ordering;
-use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use super::super::super::config::{LINE_HOP_RADIUS, ROUTE_TOUCH_TOLERANCE, TERMINAL_HOP_CLEARANCE};
 use super::super::super::lanes::LaneModel;
 use super::super::super::{
-    hypot, jmax, jmin, js_sort, num_key, pt, to_fixed, Edge, Node, Pt, RSide, Rect, RSIDES,
+    hypot, jmax, jmin, js_sort, num_key, pt, Edge, FixedKeys, Node, Pt, RSide, Rect, RSIDES,
 };
 use super::super::crossing_index::{
     count_crossings_with_others_up_to, count_flagged_segment_crossings, shapes_touch_at_bend,
@@ -25,6 +24,7 @@ use super::super::lane_containment::{
     crossing_points_between, hops_stay_inside_band, shared_lane_band, stays_inside_band,
 };
 use super::{endpoint_ids, segs, visible, EPS_LOCAL, MIN_SHARED};
+use crate::grid::hash::{HashMap, HashSet};
 
 const ANCHOR: f64 = 20.0;
 const EXTRA_CHANNEL_COUNT: usize = 2;
@@ -95,38 +95,8 @@ fn push_orthogonal(candidates: &mut Vec<Vec<Pt>>, points: Vec<Pt>) {
     }
 }
 
-/// `PointKeys(3)`'s strings, as small numbers: each distinct coordinate is spelled with
-/// `toFixed(3)` once, and equal spellings share a number.
-#[derive(Default)]
-struct FixedKeys {
-    by_value: HashMap<u64, u32>,
-    by_text: HashMap<String, u32>,
-}
-
-impl FixedKeys {
-    fn key(&mut self, v: f64) -> u32 {
-        if let Some(&k) = self.by_value.get(&num_key(v)) {
-            return k;
-        }
-        let next = self.by_text.len() as u32;
-        let k = *self.by_text.entry(to_fixed(v, 3)).or_insert(next);
-        self.by_value.insert(num_key(v), k);
-        k
-    }
-
-    /// `pathKey`: equal exactly when the `toFixed(3)` spellings are.
-    fn path(&mut self, path: &[Pt]) -> Vec<u32> {
-        let mut out = Vec::with_capacity(2 * path.len());
-        for p in path {
-            out.push(self.key(p.x));
-            out.push(self.key(p.y));
-        }
-        out
-    }
-}
-
 fn dedupe_candidate_paths(candidates: Vec<Vec<Pt>>, keys: &RefCell<FixedKeys>) -> Vec<Vec<Pt>> {
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::default();
     let mut keys = keys.borrow_mut();
     candidates
         .into_iter()
@@ -449,7 +419,7 @@ pub(crate) fn resolve_rendered_orthogonal_crossings(
     let keys = RefCell::new(FixedKeys::default());
 
     // Side candidates, by the two boxes and the tracks (`sideCandidatesFor`).
-    let mut side_cache: HashMap<Vec<u64>, Rc<Vec<Cand>>> = HashMap::new();
+    let mut side_cache: HashMap<Vec<u64>, Rc<Vec<Cand>>> = HashMap::default();
     let mut side_candidates = |src: &NodeInfo, dst: &NodeInfo, tracks: &Tracks| -> Rc<Vec<Cand>> {
         let mut key: Vec<u64> = Vec::with_capacity(16);
         for n in [src, dst] {
@@ -499,7 +469,7 @@ pub(crate) fn resolve_rendered_orthogonal_crossings(
             points,
             segments,
             crossings,
-            candidates: HashMap::new(),
+            candidates: HashMap::default(),
             conflicts: None,
         }
     };
@@ -589,7 +559,7 @@ pub(crate) fn resolve_rendered_orthogonal_crossings(
     let snapshot = |round: &Round| -> Snapshot {
         let mut count = 0;
         let mut pairs = Vec::new();
-        let mut edge_set = HashSet::new();
+        let mut edge_set = HashSet::default();
         let mut order = Vec::new();
         let extents: Vec<Rect> = vis.iter().map(|&k| extent_of(&round.points[k])).collect();
         for i in 0..vis.len() {
@@ -625,7 +595,7 @@ pub(crate) fn resolve_rendered_orthogonal_crossings(
     };
 
     let crossings_by_edge = |s: &Snapshot| -> HashMap<usize, i64> {
-        let mut out = HashMap::new();
+        let mut out = HashMap::default();
         for &(a, b, c) in &s.pairs {
             *out.entry(a).or_insert(0) += c;
             *out.entry(b).or_insert(0) += c;
@@ -702,13 +672,13 @@ pub(crate) fn resolve_rendered_orthogonal_crossings(
         let current_length: f64 = vis
             .iter()
             .fold(0.0, |s, &k| s + path_length(&round.points[k]));
-        let mut pair_counts: HashMap<(usize, usize), i64> = HashMap::new();
+        let mut pair_counts: HashMap<(usize, usize), i64> = HashMap::default();
         for &(a, b, c) in &current.pairs {
             pair_counts.insert((a, b), c);
             pair_counts.insert((b, a), c);
         }
         let groups = pair_search_groups(&current, &vis, edges);
-        let mut options: HashMap<usize, Vec<PairCand>> = HashMap::new();
+        let mut options: HashMap<usize, Vec<PairCand>> = HashMap::default();
         for group in &groups {
             for &edge in group {
                 if options.contains_key(&edge) {
@@ -716,7 +686,7 @@ pub(crate) fn resolve_rendered_orthogonal_crossings(
                 }
                 // `pairCandidatesFor`.
                 let cands = candidates_for(&mut round, edges, edge);
-                let mut seen = HashSet::new();
+                let mut seen = HashSet::default();
                 let mut scored: Vec<(Vec<Pt>, Vec<Seg>, i64, i64, usize, usize, f64)> = Vec::new();
                 for c in cands.iter() {
                     let p = simplify(dedupe(&c.path, EPS));
@@ -1028,14 +998,14 @@ pub(crate) fn resolve_rendered_orthogonal_crossings(
 
 /// `pairSearchGroups`: each crossing component plus the edges sharing its ends.
 fn pair_search_groups(s: &Snapshot, vis: &[usize], edges: &[Edge]) -> Vec<Vec<usize>> {
-    let mut neighbors: HashMap<usize, Vec<usize>> = HashMap::new();
+    let mut neighbors: HashMap<usize, Vec<usize>> = HashMap::default();
     for &(a, b, _) in &s.pairs {
         // Each pair is listed once, so no neighbour repeats.
         neighbors.entry(a).or_default().push(b);
         neighbors.entry(b).or_default().push(a);
     }
     let mut groups = Vec::new();
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::default();
     for &edge in &s.edges {
         if !seen.insert(edge) {
             continue;

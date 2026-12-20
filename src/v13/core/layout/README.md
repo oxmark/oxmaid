@@ -71,13 +71,24 @@ linear scan for huge boxes, where TypeScript would loop for ever.
 | line hops | `hops::hop_paths(&paths, HopStyle::Arc)` | `hops/hops.ts` | Over the SVG path data of the edges drawn in one frame; `None` where a line does not hop. |
 | hop style | `hops::style::line_hops(config, diagram)`, `hop_style(config, section)` | `hops/style.ts` | Which style a render draws: the author's `lineHops`, else the layout's section (`grid.lineHops` is `arc` by default). The pipeline passes it to the writer as `WriterOptions::hops`. |
 | hop writer | `hops::writer::HopNotes` | `hops/writer.ts` | Held by `SvgWriter`: notes edge paths per frame (`outline(Edge, …)`, `plain_edge`) and rewrites their `d` in `finish`. |
+| `swimlane` | `swimlane::swimlane(&graph, tuning)`; `swimlane::layout_call(&graph, config)` as `ctx.layout` | `swimlane/` (adapter, phases 0–4, orthogonal router, `direction/*` post-processing, self-loops, terminal reattach, nested titles) | Lanes are the top-level groups (plus a default lane for loose nodes); orthogonal routes. Tuning from `config.swimlane` (`ignoreCrossLaneEdges`, `optimizeRanksByCrossings`, `automaticLaneOrdering`). Any graph diagram may select it with `layout: swimlane` (`plugin_layout` has the arm); only flowchart draws lanes (`diagrams/flowchart/lanes.rs`). `lineHops` defaults to `arc` under it (`swimlane.lineHops`). Replayed bit for bit (`tests/fixtures/v13-layout/swimlane.txt`: 40 recorded calls, 250 random graphs). `js_sort` reproduces V8's whole `Array.prototype.sort` (`swimlane/sort.rs`, TimSort with galloping), so an inconsistent comparator gives V8's order and never panics. |
 | `grid` (plugin) | `crate::v13::layout::plugin_layout(config, &graph)`; `crate::v13::layout::grid::layout_grid(&graph, grid_section, &LIMITS, &mut warn)` | `packages/layout-grid/src` | Placements (`row`, `column`, alignment, `grid.placements`), frames, lattice router, label avoidance, `grid.curve`/`edgeCornerRadius`. Replayed bit for bit (`tests/fixtures/v13-layout/grid.txt`, recorder in `tools/conformance/v13-layout/grid/`). `plugin_layout` returns `None` when the layout is not a ported plugin, so a diagram falls back to its own engine. |
 
 `core/src/layout/layered/grid*.ts` (`graph.grid`, character cells) is
 ASCII-only and not used by SVG renders.
 
-Not ported yet: `swimlane` (`core/src/layout/swimlane`), and the plugin
-engines `layout-tidy-tree`, `layout-elk`.
+Not ported yet: the plugin engines `layout-tidy-tree`, `layout-elk`.
+
+### Swimlane cost
+
+The swimlane engine has no work limit in Mermaid, and none is added: its
+post-processing passes compare edges pairwise where their extents meet, so
+the cost grows about quadratically with edges that cross or share a track.
+The Rust port runs the same steps 2.5 to 5 times faster than Mermaid 13
+(400 nodes and 640 random edges: 4.0 s against 10.7 s; 1000 parallel
+invisible edges between two nodes: 9.7 s against 49 s). Maps hash with
+`crate::grid::hash` (SipHash dominated the profile), and the `toFixed(3)`
+path keys are numbered once per spelling (`swimlane::FixedKeys`).
 
 Shared helpers: `check.rs` (`check_graph`, the check compass, swimlane and
 tree share), `title.rs` (`title_point`, `title_low`, `title_align`),

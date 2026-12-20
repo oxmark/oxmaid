@@ -1,7 +1,7 @@
 //! `direction/siblingSharedFaceRouting.ts` (`straightenCollinearSiblingDetours`) and
 //! `direction/portSwap.ts` (`portSwapToLShape`).
 
-use std::collections::HashMap;
+use crate::grid::hash::HashMap;
 
 use super::super::config::{MIN_ARROWHEAD_SPACING, ROUTE_TOUCH_TOLERANCE};
 use super::super::{jmax, pt, sign, Axis, Edge, Node, Pt};
@@ -86,7 +86,7 @@ fn shift_deltas(effective: f64) -> Vec<f64> {
 /// `straightenCollinearSiblingDetours`.
 pub(crate) fn straighten_collinear_sibling_detours(edges: &mut [Edge], nodes: &[Node]) {
     let (infos, rects) = collect_real_node_bounds(nodes);
-    let mut label_dims: HashMap<&str, (f64, f64)> = HashMap::new();
+    let mut label_dims: HashMap<&str, (f64, f64)> = HashMap::default();
     for n in nodes {
         if !n.is_group && n.is_edge_label {
             label_dims.insert(

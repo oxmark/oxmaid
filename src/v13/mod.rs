@@ -222,6 +222,11 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         }
     };
     let config = Site::new(&plugin).resolve(&pre);
+    // The `swimlane` type reads its own section over flowchart's (D534).
+    let config = match kind {
+        DiagramKind::Flowchart => flowchart::site_config(src, &pre).unwrap_or(config),
+        _ => config,
+    };
     let model = match kind {
         DiagramKind::Info => Model::Info(info::parse(src, &pre)?),
         DiagramKind::Sequence => Model::Sequence(sequence::parse(src, &pre, &limits)?),

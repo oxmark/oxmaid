@@ -1,6 +1,6 @@
 //! `lanes.ts`: which groups are lanes, and the lane each node sits in.
 
-use std::collections::{HashMap, HashSet};
+use crate::grid::hash::{HashMap, HashSet};
 
 use super::Node;
 
@@ -13,18 +13,19 @@ pub(crate) struct LaneModel {
 
 impl LaneModel {
     pub fn new(nodes: &[Node]) -> LaneModel {
-        let mut by_id: HashMap<&str, &Node> = HashMap::with_capacity(nodes.len());
+        let mut by_id: HashMap<&str, &Node> =
+            HashMap::with_capacity_and_hasher(nodes.len(), Default::default());
         for n in nodes {
             by_id.insert(n.id.as_str(), n);
         }
-        let mut lanes = HashSet::new();
+        let mut lanes = HashSet::default();
         for n in nodes {
             if n.is_group && n.parent_id.as_deref().is_none_or(str::is_empty) {
                 lanes.insert(n.id.clone());
             }
         }
-        let mut lane_of = HashMap::with_capacity(by_id.len());
-        let mut seen: HashSet<&str> = HashSet::new();
+        let mut lane_of = HashMap::with_capacity_and_hasher(by_id.len(), Default::default());
+        let mut seen: HashSet<&str> = HashSet::default();
         for (&id, node) in &by_id {
             seen.clear();
             seen.insert(id);

@@ -2,10 +2,10 @@
 //! `liftRailsOffForeignEdgeLabels` and `shortcutRedundantOrthogonalJogs`
 //! (`direction/materializedGeometry.ts`).
 
-use std::collections::HashSet;
+use crate::grid::hash::HashSet;
 
 use super::super::super::config::ROUTE_TOUCH_TOLERANCE;
-use super::super::super::{hypot, jmax, jmin, pt, to_fixed, Edge, Node, Pt, Rect};
+use super::super::super::{hypot, jmax, jmin, pt, Edge, FixedKeys, Node, Pt, Rect};
 use super::super::crossing_index::{
     count_segment_crossings, CrossingIndex, RectHitIndex, SegmentLineIndex,
 };
@@ -473,19 +473,15 @@ fn shortcut_candidates_at(points: &[Pt], index: usize) -> Vec<Vec<Pt>> {
             })
             .collect()
     };
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::default();
+    let mut keys = FixedKeys::default();
     raw.into_iter()
         .map(|c| simplify(dedupe(&c, EPS)))
         .filter(|c| {
             if segs(c).len() + 1 != c.len() || !c.iter().any(|&p| same_point(p, p3, EPS_LOCAL)) {
                 return false;
             }
-            let key = c
-                .iter()
-                .map(|p| format!("{},{}", to_fixed(p.x, 3), to_fixed(p.y, 3)))
-                .collect::<Vec<_>>()
-                .join("|");
-            seen.insert(key)
+            seen.insert(keys.path(c))
         })
         .collect()
 }

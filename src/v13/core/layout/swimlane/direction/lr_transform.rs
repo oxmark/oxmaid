@@ -1,7 +1,7 @@
 //! `direction/lrTransform.ts`: turning a top-to-bottom layout into a bottom-to-top or
 //! sideways one, and the sizes those turns use.
 
-use std::collections::{HashMap, HashSet};
+use crate::grid::hash::{HashMap, HashSet};
 
 use super::super::helpers::{apply_nested_group_bounds, top_lane_title_band_height, Bounds};
 use super::super::lanes::LaneModel;
@@ -9,7 +9,7 @@ use super::super::{jmax, jmin, js_sort, ord, Axis, Data, Node, Rect};
 use crate::v13::core::layout::types::Dir;
 
 fn group_depth(group: &Node, by_id: &HashMap<&str, usize>, nodes: &[Node]) -> f64 {
-    let mut seen: HashSet<&str> = HashSet::new();
+    let mut seen: HashSet<&str> = HashSet::default();
     seen.insert(group.id.as_str());
     let mut depth = 0.0;
     let mut parent = group.parent();
@@ -56,7 +56,8 @@ pub(crate) fn bounds_for_children<'a>(
 
 /// `recomputeNestedGroupBounds`: nested groups around their children again, deepest first.
 pub(crate) fn recompute_nested_group_bounds(nodes: &mut [Node]) {
-    let mut by_id: HashMap<&str, usize> = HashMap::with_capacity(nodes.len());
+    let mut by_id: HashMap<&str, usize> =
+        HashMap::with_capacity_and_hasher(nodes.len(), Default::default());
     for (i, n) in nodes.iter().enumerate() {
         by_id.insert(n.id.as_str(), i);
     }
@@ -67,7 +68,7 @@ pub(crate) fn recompute_nested_group_bounds(nodes: &mut [Node]) {
         .map(|(i, n)| (i, group_depth(n, &by_id, nodes)))
         .collect();
     js_sort(&mut groups, |a, b| ord(b.1 - a.1));
-    let mut children: HashMap<String, Vec<usize>> = HashMap::new();
+    let mut children: HashMap<String, Vec<usize>> = HashMap::default();
     for (i, n) in nodes.iter().enumerate() {
         if let Some(p) = n.parent() {
             children.entry(p.to_string()).or_default().push(i);
@@ -222,7 +223,7 @@ pub(crate) fn apply_lr_direction_transform(layout: &mut Data, direction: Dir) ->
     if lane_nodes.is_empty() {
         return true;
     }
-    let mut children: HashMap<&str, Vec<usize>> = HashMap::new();
+    let mut children: HashMap<&str, Vec<usize>> = HashMap::default();
     for (i, n) in layout.nodes.iter().enumerate() {
         if model.is_lane(&n.id) {
             continue;

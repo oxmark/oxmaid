@@ -1,7 +1,7 @@
 //! `selfLoops.ts`: a self-loop leaves and re-enters one side of its node, stacked
 //! outward when the side already holds a loop, its lane widened to keep it inside.
 
-use std::collections::{HashMap, HashSet};
+use crate::grid::hash::{HashMap, HashSet};
 
 use super::lane_fit::{grow_group_to_box, is_placed, widen_lane_side};
 use super::lanes::LaneModel;
@@ -59,7 +59,7 @@ fn self_loop_reach(label_out: Option<f64>, extra_out: f64) -> (f64, f64) {
 }
 
 fn by_id(nodes: &[Node]) -> HashMap<&str, usize> {
-    let mut m = HashMap::with_capacity(nodes.len());
+    let mut m = HashMap::with_capacity_and_hasher(nodes.len(), Default::default());
     for (i, n) in nodes.iter().enumerate() {
         m.insert(n.id.as_str(), i);
     }
@@ -69,7 +69,7 @@ fn by_id(nodes: &[Node]) -> HashMap<&str, usize> {
 /// `selfLoopRoomAcross`: the room each looped node needs across the flow.
 pub(crate) fn self_loop_room_across(layout: &Data, is_horizontal: bool) -> HashMap<String, f64> {
     let ids = by_id(&layout.nodes);
-    let mut room: HashMap<String, f64> = HashMap::new();
+    let mut room: HashMap<String, f64> = HashMap::default();
     for e in &layout.edges {
         if e.is_layout_only || e.start != e.end {
             continue;
@@ -483,8 +483,8 @@ impl Ctx<'_> {
 
     fn pick_side(&self) -> (RSide, f64, f64) {
         let sides = preferred_sides(self.data.direction);
-        let mut by_other = HashSet::new();
-        let mut by_loop = HashSet::new();
+        let mut by_other = HashSet::default();
+        let mut by_loop = HashSet::default();
         let node = self.node();
         for (k, e) in self.data.edges.iter().enumerate() {
             let Some(p) = e.points.as_deref().filter(|p| !p.is_empty()) else {
@@ -541,7 +541,7 @@ fn ancestry_of(
         return (None, Vec::new());
     }
     let mut nested = Vec::new();
-    let mut seen: HashSet<&str> = HashSet::new();
+    let mut seen: HashSet<&str> = HashSet::default();
     seen.insert(n.id.as_str());
     let mut p = n.parent_id.as_deref();
     while let Some(id) = p {
@@ -570,7 +570,7 @@ pub(crate) fn route_self_loops(data: &mut Data) {
         .map(|(k, v)| (k.to_string(), v))
         .collect();
     let lanes = LaneModel::new(&data.nodes);
-    let mut stack: HashMap<(String, RSide), (f64, f64)> = HashMap::new();
+    let mut stack: HashMap<(String, RSide), (f64, f64)> = HashMap::default();
     let id_refs: HashMap<&str, usize> = ids.iter().map(|(k, v)| (k.as_str(), *v)).collect();
     for k in 0..data.edges.len() {
         let e = &data.edges[k];

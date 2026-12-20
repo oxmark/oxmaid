@@ -1,6 +1,6 @@
 //! `direction/labelAnchoring.ts`: each edge label moved onto a clear stretch of its route.
 
-use std::collections::HashMap;
+use crate::grid::hash::HashMap;
 
 use super::super::config::CORNER_RADIUS;
 use super::super::lanes::LaneModel;
@@ -27,7 +27,7 @@ pub(crate) struct NodeMap {
 impl NodeMap {
     pub fn new(nodes: &[Node]) -> NodeMap {
         let order = super::super::map_order(nodes);
-        let mut by_id = HashMap::with_capacity(order.len());
+        let mut by_id = HashMap::with_capacity_and_hasher(order.len(), Default::default());
         for &i in &order {
             by_id.insert(nodes[i].id.clone(), i);
         }

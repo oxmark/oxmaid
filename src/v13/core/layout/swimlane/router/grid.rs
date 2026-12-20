@@ -1,10 +1,10 @@
 //! `orthogonalRouter/gridSearch.ts` and `orthogonalRouter/routedSegmentIndex.ts`: the A*
 //! search's open list, obstacle rows and columns, and routed segments by line.
 
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use super::super::{num_key, Pt};
+use crate::grid::hash::HashMap;
 
 /// `firstPipeNear`: the first of `sorted` (by coord) within 1 of `at`, or -1.
 pub(crate) fn first_pipe_near(sorted: &[f64], at: f64) -> i64 {
@@ -43,8 +43,8 @@ pub(crate) struct ObstacleLines {
 impl ObstacleLines {
     pub fn new() -> Self {
         ObstacleLines {
-            rows: HashMap::new(),
-            columns: HashMap::new(),
+            rows: HashMap::default(),
+            columns: HashMap::default(),
         }
     }
 
@@ -122,7 +122,7 @@ impl OpenList {
             sorted: Vec::new(),
             pushed: Vec::new(),
             changed: Vec::new(),
-            by_key: HashMap::new(),
+            by_key: HashMap::default(),
             head: 0,
         }
     }
@@ -207,7 +207,7 @@ impl OpenList {
             .chain(self.pushed.iter().enumerate().map(|(i, &p)| (p, base + i)))
             .collect();
         let all = &self.all;
-        moving.sort_by(|a, b| {
+        super::super::js_sort(&mut moving, |a, b| {
             let d = all[a.0].entry.f - all[b.0].entry.f;
             if d != 0.0 && !d.is_nan() {
                 super::super::ord(d)

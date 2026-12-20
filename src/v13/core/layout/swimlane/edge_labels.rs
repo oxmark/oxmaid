@@ -1,7 +1,7 @@
 //! `edgeLabelNodes.ts`: each labelled edge's label becomes a node of its own, tied to the
 //! edge's ends by two layout-only edges.
 
-use std::collections::HashMap;
+use crate::grid::hash::HashMap;
 
 use super::{Data, Edge, Node};
 
@@ -20,7 +20,8 @@ fn container_of(node: &Node) -> Option<&str> {
 
 /// `createEdgeLabelNodes`.
 pub(crate) fn create_edge_label_nodes(data: &mut Data) {
-    let mut by_id: HashMap<&str, usize> = HashMap::with_capacity(data.nodes.len());
+    let mut by_id: HashMap<&str, usize> =
+        HashMap::with_capacity_and_hasher(data.nodes.len(), Default::default());
     for (i, n) in data.nodes.iter().enumerate() {
         by_id.insert(n.id.as_str(), i);
     }

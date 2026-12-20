@@ -174,3 +174,79 @@ fn time_stages() {
         });
     }
 }
+
+/// A random `swimlane-beta` source: `lanes` lanes, `nodes` nodes, `edges` edges.
+pub(crate) fn random_source(seed: u64, lanes: usize, nodes: usize, edges: usize) -> String {
+    let mut s = seed
+        .wrapping_mul(6364136223846793005)
+        .wrapping_add(1442695040888963407);
+    let mut next = move |n: usize| {
+        s ^= s << 13;
+        s ^= s >> 7;
+        s ^= s << 17;
+        (s % n.max(1) as u64) as usize
+    };
+    let mut src = String::from("swimlane-beta LR\n");
+    for l in 0..lanes {
+        src.push_str(&format!("subgraph L{l}\n"));
+        for n in (0..nodes).filter(|n| n % lanes == l) {
+            src.push_str(&format!("n{n}\n"));
+        }
+        src.push_str("end\n");
+    }
+    for _ in 0..edges {
+        let (a, b) = (next(nodes), next(nodes));
+        src.push_str(&format!("n{a} --> n{b}\n"));
+    }
+    src
+}
+
+/// Times renders of growing random swimlanes (`SW_SCALE=1`).
+#[test]
+fn time_scale() {
+    if std::env::var_os("SW_SCALE").is_none() {
+        return;
+    }
+    let options = crate::RenderOptions::mermaid13();
+    for (lanes, nodes, edges) in [
+        (4, 20, 30),
+        (6, 50, 80),
+        (8, 100, 160),
+        (10, 200, 320),
+        (12, 400, 640),
+        (5, 50, 250),
+        (5, 50, 500),
+        (5, 50, 1000),
+        (5, 50, 2000),
+        (5, 50, 4000),
+    ]
+    .into_iter()
+    .filter(|p| {
+        std::env::var("SW_SCALE").is_ok_and(|v| v == "all" || v == format!("{}:{}", p.1, p.2))
+    }) {
+        let src = random_source(7, lanes, nodes, edges);
+        let t = std::time::Instant::now();
+        let r = crate::render_with(&src, &options);
+        println!(
+            "{lanes} lanes {nodes} nodes {edges} edges: {:.0} ms ({})",
+            t.elapsed().as_secs_f64() * 1000.0,
+            r.map_or_else(|e| e.to_string(), |s| s.len().to_string())
+        );
+    }
+}
+
+/// Times the render of one file (`SW_FILE=<path>`).
+#[test]
+fn time_file() {
+    let Ok(path) = std::env::var("SW_FILE") else {
+        return;
+    };
+    let src = std::fs::read_to_string(path).expect("file");
+    let t = std::time::Instant::now();
+    let r = crate::render_with(&src, &crate::RenderOptions::mermaid13());
+    println!(
+        "{:.0} ms ({})",
+        t.elapsed().as_secs_f64() * 1000.0,
+        r.map_or_else(|e| e.to_string(), |s| s.len().to_string())
+    );
+}

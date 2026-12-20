@@ -1,7 +1,7 @@
 //! `direction/terminalStub.ts`: a short last leg folded into a straight run to the centre
 //! of the target's face.
 
-use std::collections::HashSet;
+use crate::grid::hash::HashSet;
 
 use super::super::{hypot, pt, to_fixed, Edge, Node, Pt};
 use super::geometry::{

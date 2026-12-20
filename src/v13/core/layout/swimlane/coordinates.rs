@@ -1,7 +1,7 @@
 //! Phase 4, coordinates (`phase4.coordinates.ts`): lanes as columns across the flow, layers
 //! along it, and edge labels in the rows or between the layers of their edges.
 
-use std::collections::{HashMap, HashSet};
+use crate::grid::hash::{HashMap, HashSet};
 
 use super::direction::lr_transform::flow_axis_stretch;
 use super::graph::{resolve_top_lane_order, Coords, GNode, Graph, Id, TopLanes};
@@ -123,7 +123,7 @@ fn nested_title_gaps(
     rank_of: &HashMap<Id, usize>,
     bt: bool,
 ) -> HashMap<i64, GapRoom> {
-    let mut kids: HashMap<&str, Vec<usize>> = HashMap::new();
+    let mut kids: HashMap<&str, Vec<usize>> = HashMap::default();
     for (i, n) in nodes.iter().enumerate() {
         if let Some(p) = n.parent().filter(|p| !p.is_empty()) {
             kids.entry(p).or_default().push(i);
@@ -134,11 +134,11 @@ fn nested_title_gaps(
         kids,
         rank_of,
         bt,
-        gap_cache: HashMap::new(),
-        room_cache: HashMap::new(),
-        visiting: HashSet::new(),
+        gap_cache: HashMap::default(),
+        room_cache: HashMap::default(),
+        visiting: HashSet::default(),
     };
-    let mut gaps: HashMap<i64, GapRoom> = HashMap::new();
+    let mut gaps: HashMap<i64, GapRoom> = HashMap::default();
     for (i, group) in nodes.iter().enumerate() {
         if !group.is_group || group.parent().is_none_or(str::is_empty) {
             continue;
@@ -149,7 +149,7 @@ fn nested_title_gaps(
         let room = t.room_at(i, gap);
         let at = gaps.entry(gap).or_insert_with(|| GapRoom {
             room: 0.0,
-            groups: HashSet::new(),
+            groups: HashSet::default(),
         });
         at.room = jmax(at.room, room);
         at.groups.insert(group.id.clone());
@@ -169,9 +169,9 @@ pub(crate) fn assign_coordinates(
     lane_order: Option<&[String]>,
 ) -> Coords {
     let is_horizontal = matches!(direction, Dir::LR | Dir::RL);
-    let mut x: HashMap<Id, f64> = HashMap::new();
-    let mut y: HashMap<Id, f64> = HashMap::new();
-    let mut label_by_id: HashMap<&str, usize> = HashMap::new();
+    let mut x: HashMap<Id, f64> = HashMap::default();
+    let mut y: HashMap<Id, f64> = HashMap::default();
+    let mut label_by_id: HashMap<&str, usize> = HashMap::default();
     for (i, n) in data.nodes.iter().enumerate() {
         if n.is_edge_label {
             label_by_id.insert(n.id.as_str(), i);
@@ -187,9 +187,9 @@ pub(crate) fn assign_coordinates(
     let get_height = |id: &str| get_node(id).and_then(|n| n.height).unwrap_or(0.0);
     let lanes = TopLanes::new(g, data);
     let lane_of_node = |id: &str| -> Lane { lanes.of(id).cloned() };
-    let mut label_lane: HashMap<Id, Lane> = HashMap::new();
+    let mut label_lane: HashMap<Id, Lane> = HashMap::default();
     let lane_order_global = resolve_top_lane_order(data, lane_order);
-    let mut used: HashSet<Lane> = HashSet::new();
+    let mut used: HashSet<Lane> = HashSet::default();
     for layer in layers {
         for id in layer {
             used.insert(lane_of_node(id));
@@ -206,7 +206,7 @@ pub(crate) fn assign_coordinates(
         columns.push(None);
     }
     columns.extend(lanes_used.iter().cloned());
-    let mut rank_of: HashMap<Id, usize> = HashMap::new();
+    let mut rank_of: HashMap<Id, usize> = HashMap::default();
     for (li, layer) in layers.iter().enumerate() {
         for id in layer {
             rank_of.insert(id.clone(), li);
@@ -332,8 +332,8 @@ pub(crate) fn assign_coordinates(
         extra[gap] += need;
     }
     let loop_room = self_loop_room_across(data, is_horizontal);
-    let mut cross_before: HashSet<&str> = HashSet::new();
-    let mut cross_after: HashSet<&str> = HashSet::new();
+    let mut cross_before: HashSet<&str> = HashSet::default();
+    let mut cross_after: HashSet<&str> = HashSet::default();
     if !loop_room.is_empty() {
         let col = |id: &str| column_of(&lane_of_node(id));
         for e in &data.edges {
@@ -418,7 +418,7 @@ pub(crate) fn assign_coordinates(
         }
         total
     };
-    let mut lane_width: HashMap<String, f64> = HashMap::new();
+    let mut lane_width: HashMap<String, f64> = HashMap::default();
     for l in &lanes_used {
         lane_width.insert(lane_key(l).to_string(), 0.0);
     }
@@ -427,7 +427,7 @@ pub(crate) fn assign_coordinates(
     }
     for layer in layers {
         let mut per_lane: Vec<(Id, Vec<Id>)> = Vec::new();
-        let mut slot: HashMap<Id, usize> = HashMap::new();
+        let mut slot: HashMap<Id, usize> = HashMap::default();
         let mut null_ids: Vec<Id> = Vec::new();
         for id in layer {
             match lane_of(id) {
@@ -453,7 +453,7 @@ pub(crate) fn assign_coordinates(
         }
     }
     let mut gap_groups: Vec<Vec<usize>> = Vec::new();
-    let mut gap_slot: HashMap<String, usize> = HashMap::new();
+    let mut gap_slot: HashMap<String, usize> = HashMap::default();
     for (i, l) in gap_labels.iter().enumerate() {
         let key = format!("{}:{}", l.gap, lane_key(&lane_of(&l.label)));
         let k = *gap_slot.entry(key).or_insert_with(|| {
@@ -475,7 +475,7 @@ pub(crate) fn assign_coordinates(
     let row_key = |rank: usize, lane: &Lane, side: RowSide| {
         format!("{rank}:{}:{}", lane_key(lane), side.as_str())
     };
-    let mut row_spans: HashMap<String, f64> = HashMap::new();
+    let mut row_spans: HashMap<String, f64> = HashMap::default();
     for r in &row_labels {
         let span = row_spans
             .entry(row_key(r.rank, &r.lane, r.side))
@@ -503,7 +503,7 @@ pub(crate) fn assign_coordinates(
             .or_insert(0.0);
         *w = jmax(*w, nodes_width + 2.0 * side);
     }
-    let mut center_x: HashMap<Lane, f64> = HashMap::new();
+    let mut center_x: HashMap<Lane, f64> = HashMap::default();
     {
         let widths: Vec<f64> = columns
             .iter()
@@ -522,7 +522,7 @@ pub(crate) fn assign_coordinates(
         }
     }
     let title_gaps = if is_horizontal {
-        HashMap::new()
+        HashMap::default()
     } else {
         nested_title_gaps(&data.nodes, &rank_of, direction == Dir::BT)
     };
@@ -535,7 +535,7 @@ pub(crate) fn assign_coordinates(
     let mut y_offset = 0.0;
     for (li, layer) in layers.iter().enumerate() {
         let layer_h = layer_heights[li];
-        let mut by_lane: HashMap<Lane, Vec<Id>> = HashMap::new();
+        let mut by_lane: HashMap<Lane, Vec<Id>> = HashMap::default();
         for id in layer {
             by_lane.entry(lane_of(id)).or_default().push(id.clone());
         }
@@ -567,7 +567,7 @@ pub(crate) fn assign_coordinates(
         y_offset += layer_h + gap_size;
     }
     let xv = |x: &HashMap<Id, f64>, id: &str| x.get(id).copied().unwrap_or(f64::NAN);
-    let mut row_edge: HashMap<String, f64> = HashMap::new();
+    let mut row_edge: HashMap<String, f64> = HashMap::default();
     for r in &row_labels {
         let key = row_key(r.rank, &r.lane, r.side);
         if !row_edge.contains_key(&key) {
@@ -636,7 +636,7 @@ pub(crate) fn assign_coordinates(
             let off = match title_gaps.get(&(l.gap as i64)) {
                 None => 0.0,
                 Some(t) => {
-                    let mut around: HashSet<&str> = HashSet::new();
+                    let mut around: HashSet<&str> = HashSet::default();
                     let mut p = get_node(&l.label).and_then(|n| n.parent());
                     while let Some(gid) = p.filter(|g| !g.is_empty() && !around.contains(g)) {
                         around.insert(gid);
@@ -660,7 +660,7 @@ pub(crate) fn assign_coordinates(
         y.insert(label.clone(), ny);
     }
     let mut by_ref: Vec<(usize, Vec<usize>)> = Vec::new();
-    let mut ref_slot: HashMap<&str, usize> = HashMap::new();
+    let mut ref_slot: HashMap<&str, usize> = HashMap::default();
     for (i, e) in g.edges.iter().enumerate() {
         let rid = data.edges[e.rf].id.as_str();
         let k = *ref_slot.entry(rid).or_insert_with(|| {

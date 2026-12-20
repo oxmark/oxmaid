@@ -47,7 +47,7 @@ fn same(a: Pt, b: Pt) -> bool {
     (a.x - b.x).abs() < 1e-6 && (a.y - b.y).abs() < 1e-6
 }
 
-fn route_points(data: &Data, groups: &std::collections::HashSet<&str>) -> Vec<Pt> {
+fn route_points(data: &Data, groups: &crate::grid::hash::HashSet<&str>) -> Vec<Pt> {
     let mut out = Vec::new();
     for e in &data.edges {
         let pts = e.pts();
@@ -140,7 +140,7 @@ pub(crate) fn fit_lanes_to_routes(data: &mut Data) {
     if lanes.is_empty() {
         return;
     }
-    let groups: std::collections::HashSet<&str> = data
+    let groups: crate::grid::hash::HashSet<&str> = data
         .nodes
         .iter()
         .filter(|n| n.is_group)

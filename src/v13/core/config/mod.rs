@@ -113,6 +113,8 @@ pub(crate) struct Site {
     section: &'static str,
     /// Whether `section` is not a schema section (its keys are free).
     open_section: bool,
+    /// A chained type's own section, read over `section` (`['swimlane', 'flowchart']`, D534).
+    chain: Option<&'static str>,
 }
 
 impl Site {
@@ -133,7 +135,27 @@ impl Site {
             plugin: defaults,
             section: plugin.section,
             open_section: !generated::KEY_TREE.has(plugin.section),
+            chain: None,
         }
+    }
+
+    /// A type that reads its own schema section `first` over its plugin's (`swimlane` over
+    /// `flowchart`, D534), with `layout` as its default layout (`buildPluginDefaults` with a
+    /// detected section and layout).
+    pub(crate) fn chained(plugin: &Plugin, first: &'static str, layout: &'static str) -> Site {
+        let mut site = Site::new(plugin);
+        let mut extra = Map::new();
+        if let Some(own) = core_defaults().get(first) {
+            extra.insert(first, own.clone());
+        }
+        extra.insert("layout", Value::Str(layout.into()));
+        strip_look(&mut extra);
+        merge(&mut site.base, &extra);
+        site.plugin.remove(first);
+        site.plugin.remove("layout");
+        merge(&mut site.plugin, &extra);
+        site.chain = Some(first);
+        site
     }
 
     /// `resolveText`: front matter `config`, then the directives, over the site.
@@ -151,8 +173,34 @@ impl Site {
                 DirectiveKind::Init => {
                     if let Some(Value::Obj(args)) = &d.args {
                         let mut args = args.clone();
-                        if let Some(v) = args.remove("config") {
-                            let merged = match (args.get(self.section), v) {
+                        if let (Some(first), Some(Value::Obj(v))) = (self.chain, args.get("config"))
+                        {
+                            // `applyInitConfig` with a chain: a key the first section's schema
+                            // has goes there, any other to the plugin's section.
+                            let own = generated::KEY_TREE.child(first);
+                            let v = v.clone();
+                            args.remove("config");
+                            for (k, item) in v.iter() {
+                                let to = if own.is_some_and(|t| t.has(k)) {
+                                    first
+                                } else {
+                                    self.section
+                                };
+                                let mut one = Map::new();
+                                one.insert(k, item.clone());
+                                let merged = match args.get(to) {
+                                    Some(Value::Obj(cur)) => {
+                                        let mut cur = cur.clone();
+                                        merge_into(&mut cur, &one);
+                                        Value::Obj(cur)
+                                    }
+                                    _ => Value::Obj(one),
+                                };
+                                args.insert(to, merged);
+                            }
+                        } else if let Some(v) = args.remove("config") {
+                            let to = self.chain.unwrap_or(self.section);
+                            let merged = match (args.get(to), v) {
                                 (Some(Value::Obj(cur)), Value::Obj(v)) => {
                                     let mut cur = cur.clone();
                                     merge_into(&mut cur, &v);
@@ -202,6 +250,10 @@ impl Site {
         let mut config = self.base.clone();
         merge(&mut config, text);
         let layers = [text, &self.plugin, core_defaults()];
+        if let Some(first) = self.chain {
+            self.layered_chain(&mut config, &layers, first);
+            return config;
+        }
         for (key, kind) in APPEARANCE {
             let Some(value) = appearance_of(&layers, self.section, key, kind) else {
                 continue;
@@ -215,6 +267,54 @@ impl Site {
             }
         }
         config
+    }
+
+    /// `resolveAppearance` for a chained type: every key both sections' schemas have but
+    /// `curve`, first section first in each layer, written into both sections.
+    fn layered_chain(&self, config: &mut Map, layers: &[&Map], first: &'static str) {
+        let tree = &generated::KEY_TREE;
+        let (Some(KeyTree::Obj(own)), Some(other)) = (tree.child(first), tree.child(self.section))
+        else {
+            return;
+        };
+        let sections = [first, self.section];
+        for &(key, _) in own.iter() {
+            if key == "curve" || !other.has(key) {
+                continue;
+            }
+            let kind = APPEARANCE.iter().find(|(k, _)| *k == key).map(|&(_, k)| k);
+            let value = layers.iter().find_map(|layer| {
+                for s in sections {
+                    if let Some(v) = layer.get(s).and_then(|o| o.as_obj()?.get(key)) {
+                        if kind.is_none_or(|k| of_kind(v, k)) {
+                            return Some(v);
+                        }
+                    }
+                }
+                let v = layer.get(key)?;
+                kind.is_some_and(|k| of_kind(v, k)).then_some(v)
+            });
+            let Some(value) = value.cloned() else {
+                continue;
+            };
+            if kind.is_some() {
+                config.insert(key, value.clone());
+            }
+            for s in sections {
+                match config.get_mut(s) {
+                    Some(Value::Obj(scoped)) => {
+                        if scoped.get(key) != Some(&value) {
+                            scoped.insert(key, value.clone());
+                        }
+                    }
+                    _ => {
+                        let mut scoped = Map::new();
+                        scoped.insert(key, value.clone());
+                        config.insert(s, Value::Obj(scoped));
+                    }
+                }
+            }
+        }
     }
 
     /// `check` for diagram text: unknown keys dropped, values sanitised.
