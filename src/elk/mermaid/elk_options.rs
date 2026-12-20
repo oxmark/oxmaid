@@ -359,8 +359,19 @@ pub(crate) fn set_option(props: &mut Props, key: &str, value: &str) -> bool {
 mod tests {
     use super::*;
 
+    /// The properties, without the addresses of the keys' conversion
+    /// functions: one function can have several addresses (one per codegen
+    /// unit), so only the rest of the dump is compared.
     fn dump(props: &Props) -> String {
-        format!("{:?}", props.entries().collect::<Vec<_>>())
+        let text = format!("{:?}", props.entries().collect::<Vec<_>>());
+        let mut out = String::with_capacity(text.len());
+        let mut rest = text.as_str();
+        while let Some(i) = rest.find("0x") {
+            out.push_str(&rest[..i + 2]);
+            rest = rest[i + 2..].trim_start_matches(|c: char| c.is_ascii_hexdigit());
+        }
+        out.push_str(rest);
+        out
     }
 
     /// The options Mermaid hands ELK (every key and value form the oracle
