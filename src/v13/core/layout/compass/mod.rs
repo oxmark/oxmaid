@@ -842,7 +842,7 @@ impl<'a> Pixels<'a> {
             let Some(marker) = marker else { continue };
             let px = points[at];
             let py = points[at + 1];
-            let len = crate::jsmath::hypot(points[to] - px, points[to + 1] - py);
+            let len = crate::fdlibm::hypot(points[to] - px, points[to + 1] - py);
             let len = if len == 0.0 || len.is_nan() { 1.0 } else { len };
             let ux = (points[to] - px) / len;
             let uy = (points[to + 1] - py) / len;
@@ -955,7 +955,7 @@ impl<'a> Pixels<'a> {
         let pts = &placed.points;
         let p = if at_start { pts[0] } else { pts[pts.len() - 1] };
         let q = if at_start { pts[1] } else { pts[pts.len() - 2] };
-        let len = crate::jsmath::hypot(q.x - p.x, q.y - p.y);
+        let len = crate::fdlibm::hypot(q.x - p.x, q.y - p.y);
         let len = if len == 0.0 || len.is_nan() { 1.0 } else { len };
         let ux = (q.x - p.x) / len;
         let uy = (q.y - p.y) / len;

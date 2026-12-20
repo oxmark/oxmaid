@@ -9,7 +9,7 @@
 //! `hooks` branch takes its px path.
 
 use super::super::units::LayoutMetrics;
-use crate::jsmath::hypot;
+use crate::fdlibm::hypot;
 
 /// Node kinds.
 pub(crate) const NODE: u8 = 0;
