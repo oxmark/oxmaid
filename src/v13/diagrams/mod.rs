@@ -4,6 +4,7 @@ pub(crate) mod chart_kit;
 pub(crate) mod charts_common;
 pub(crate) mod charts_view;
 pub(crate) mod cynefin;
+pub(crate) mod flowchart;
 pub(crate) mod gantt;
 pub(crate) mod gitgraph;
 pub(crate) mod info;

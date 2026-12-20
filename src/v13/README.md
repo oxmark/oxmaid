@@ -187,6 +187,43 @@ replay big ones too, e.g. `/mnt/project-files/oxmaid/v13-kit/`).
   it; `core/theme/color.rs`, `core/layout/{hops,compass,layered}` and `diagrams/pie` still call
   `jsmath` and may differ by an ulp where they use trigonometry.
 
+## The flow parser (`shared/parser/flow`, for flowchart, agentflow, swimlane)
+
+Ports `packages/shared/src/parser/flow-*.ts` (lexer, parser base, model, tables, dialect,
+kinds, shapes) over the parser kit of `packages/core/src/parser-kit` (`core/parser_kit`:
+`SourceView`, `chars`, `AstIds`, the Unicode letter table). The flowchart dialect
+(`diagrams/flowchart/parser.rs`) is the reference user.
+
+- **Source view** (`core/parser_kit/source_view.rs`): `SourceView::new(src, pre.body_start,
+  &directive_ranges, SourceViewOptions { tag_quotes, style_semicolons, brace_newline })` is
+  v12's preprocessed text: directives and `%%` comments cut out, quotes inside tags and the
+  `;` of `style`/`classDef` lines masked, `}\s*\n` → `}\n` with `brace_newline`. Lexers work
+  on `view.text` (local offsets): `view.source(i)` maps back to the source for errors,
+  `view.cook(from, to)` gives a token's text as v12 saw it (`#name;` → `&name;`, CRLF → LF).
+- **Lexer** (`lexer.rs`): `FlowLexer::new(&view, from, graph_keyword, dialect).run()` gives
+  `Vec<Token { kind: K, start, end }>` (trivia not emitted). A dialect implements
+  `LexDialect`: `chars()` (its character classes, `kinds::flow_chars(label_comments,
+  brackets_end_link_id, starts)`), `keywords()` (`(word, kind, Tail)`), `link`, `blank_rule`,
+  `edge_text`, `label_token`, `ellipse_run`, and optionally `initial`. Its own token kinds are
+  `K::Own(n)`. The lexer works on UTF-8 bytes; `chars::cp_at` decodes a code point (a stray
+  continuation byte reads as U+FFFD, so no class matches it).
+- **Model** (`model.rs`): `BuilderBase<V, X>` holds v12 FlowDB's common state (vertices in
+  order, edges `EdgeRecord<X>` with the dialect's `ext`, classes, tooltips, links, limits:
+  `maxNodes`, `maxEdges`), and its statements (`add_link`, `update_link`,
+  `update_link_interpolate`, `add_class`, `set_direction`, `set_tooltip`, `set_acc_*`). A
+  dialect's builder implements `FlowBuilder` (`base`, `base_ref`, `add_vertex`,
+  `container_classes`; `set_class`, `set_link`, `set_click_event` have v12's defaults) and
+  its vertex type `VertexRecord`.
+- **Parser** (`parser.rs`): `FlowParser::new(src, &view, tokens, builder, dialect)`, then
+  `header()?` and `document()?`; `p.db` is the builder. A dialect implements `ParseDialect`
+  (`type B`, `DATA_BLANKS`, `is_keyword`, `destruct_link`, `block` for its block openers such
+  as `subgraph`, `close_end`, `close_open_blocks`, `own_statement`, `shape_data`). The parser
+  stops at the first error (Mermaid 13 recovers and reports more, but any error diagnostic
+  rejects the render, so the first is enough); errors carry Mermaid's messages and positions.
+  AST ids (`n:A`, `e:A>B#2`, `s:X`) come from `parser_kit::ast_ids::AstIds`.
+- **Shapes**: `kinds::SHAPE_GROUPS` (each v12 shape name and its aliases),
+  `is_valid_shape`, `shape_group_head`.
+
 ## Not ported yet (core)
 
 - `theme: 'auto'` (light and dark style sheets in the SVG): `auto` renders as `default`.

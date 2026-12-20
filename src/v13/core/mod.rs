@@ -11,6 +11,7 @@
 
 pub(crate) mod config;
 pub(crate) mod layout;
+pub(crate) mod parser_kit;
 pub(crate) mod pipeline;
 pub(crate) mod preprocess;
 pub(crate) mod svg;
