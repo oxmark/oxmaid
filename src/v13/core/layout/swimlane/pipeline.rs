@@ -77,7 +77,7 @@ pub(crate) fn run_core(data: &mut Data, hook: &mut dyn FnMut(&str, &Data)) {
     }
     route_for_direction(data, direction);
     hook("routed", data);
-    post_process_swimlane_layout(data, direction);
+    post_process_swimlane_layout(data, direction, hook);
     hook("post", data);
     reattach_terminals(data);
     hook("reattach", data);

@@ -79,7 +79,9 @@ pub(crate) fn segments_of(points: &[Pt], eps: f64) -> Vec<Seg> {
 /// `countOrthogonalBends`.
 pub(crate) fn count_bends(points: &[Pt], eps: f64) -> usize {
     let s = segments_of(points, eps);
-    (1..s.len()).filter(|&i| s[i - 1].horizontal != s[i].horizontal).count()
+    (1..s.len())
+        .filter(|&i| s[i - 1].horizontal != s[i].horizontal)
+        .count()
 }
 
 /// `bendPoints`.
@@ -102,9 +104,10 @@ pub(crate) fn distance_to_segment(p: Pt, a: Pt, b: Pt) -> f64 {
 pub(crate) fn routes_touch_at_bend(first: &[Pt], second: &[Pt], tolerance: f64) -> bool {
     let touches = |bends_of: &[Pt], path: &[Pt]| {
         let segs = segments_of(&dedupe(path, EPS), EPS);
-        bend_points(bends_of)
-            .iter()
-            .any(|&bend| segs.iter().any(|s| distance_to_segment(bend, s.a, s.b) < tolerance))
+        bend_points(bends_of).iter().any(|&bend| {
+            segs.iter()
+                .any(|s| distance_to_segment(bend, s.a, s.b) < tolerance)
+        })
     };
     touches(first, second) || touches(second, first)
 }
@@ -151,12 +154,18 @@ pub(crate) fn segment_overlaps_rect(a: Pt, b: Pt, r: &Rect, buffer: f64) -> bool
 
 /// `pointInsideRect`.
 pub(crate) fn point_inside_rect(p: Pt, r: &Rect, buffer: f64) -> bool {
-    p.x > r.left + buffer && p.x < r.right - buffer && p.y > r.top + buffer && p.y < r.bottom - buffer
+    p.x > r.left + buffer
+        && p.x < r.right - buffer
+        && p.y > r.top + buffer
+        && p.y < r.bottom - buffer
 }
 
 /// `rectContainsRect`.
 pub(crate) fn rect_contains(outer: &Rect, inner: &Rect) -> bool {
-    outer.left <= inner.left && outer.right >= inner.right && outer.top <= inner.top && outer.bottom >= inner.bottom
+    outer.left <= inner.left
+        && outer.right >= inner.right
+        && outer.top <= inner.top
+        && outer.bottom >= inner.bottom
 }
 
 /// `rectsOverlap`.
@@ -230,7 +239,14 @@ pub(crate) fn port_for_rect_side(n: &NodeInfo, side: RSide) -> Pt {
 }
 
 /// `buildOrthogonalPortPath`.
-pub(crate) fn orthogonal_port_path(src: Pt, src_side: RSide, dst: Pt, dst_side: RSide, anchor: f64, eps: f64) -> Option<Vec<Pt>> {
+pub(crate) fn orthogonal_port_path(
+    src: Pt,
+    src_side: RSide,
+    dst: Pt,
+    dst_side: RSide,
+    anchor: f64,
+    eps: f64,
+) -> Option<Vec<Pt>> {
     let src_h = src_side.horizontal();
     let dst_h = dst_side.horizontal();
     if src_h && dst_h {
@@ -280,12 +296,16 @@ pub(crate) fn orthogonal_port_path(src: Pt, src_side: RSide, dst: Pt, dst_side: 
         return Some(vec![src, pt(src.x, mid), pt(dst.x, mid), dst]);
     }
     if src_h && !dst_h {
-        let s = (src_side == RSide::Right && dst.x > src.x) || (src_side == RSide::Left && dst.x < src.x);
-        let d = (dst_side == RSide::Top && src.y < dst.y) || (dst_side == RSide::Bottom && src.y > dst.y);
+        let s = (src_side == RSide::Right && dst.x > src.x)
+            || (src_side == RSide::Left && dst.x < src.x);
+        let d = (dst_side == RSide::Top && src.y < dst.y)
+            || (dst_side == RSide::Bottom && src.y > dst.y);
         return (s && d).then(|| vec![src, pt(dst.x, src.y), dst]);
     }
-    let s = (src_side == RSide::Bottom && dst.y > src.y) || (src_side == RSide::Top && dst.y < src.y);
-    let d = (dst_side == RSide::Left && src.x < dst.x) || (dst_side == RSide::Right && src.x > dst.x);
+    let s =
+        (src_side == RSide::Bottom && dst.y > src.y) || (src_side == RSide::Top && dst.y < src.y);
+    let d =
+        (dst_side == RSide::Left && src.x < dst.x) || (dst_side == RSide::Right && src.x > dst.x);
     (s && d).then(|| vec![src, pt(src.x, dst.y), dst])
 }
 
@@ -306,7 +326,9 @@ pub(crate) struct RectEntry {
 }
 
 /// `collectRealNodeBounds`.
-pub(crate) fn collect_real_node_bounds(nodes: &[Node]) -> (HashMap<String, NodeInfo>, Vec<RectEntry>) {
+pub(crate) fn collect_real_node_bounds(
+    nodes: &[Node],
+) -> (HashMap<String, NodeInfo>, Vec<RectEntry>) {
     let mut by_id = HashMap::new();
     let mut rects = Vec::new();
     for n in nodes {
@@ -374,7 +396,13 @@ pub(crate) fn node_pair<'a>(
 }
 
 /// `segmentHitsAnyRect`.
-pub(crate) fn segment_hits_any_rect(a: Pt, b: Pt, rects: &[RectEntry], exclude: &[&str], shrink: f64) -> bool {
+pub(crate) fn segment_hits_any_rect(
+    a: Pt,
+    b: Pt,
+    rects: &[RectEntry],
+    exclude: &[&str],
+    shrink: f64,
+) -> bool {
     rects
         .iter()
         .any(|e| !exclude.contains(&e.id.as_str()) && segment_overlaps_rect(a, b, &e.rect, -shrink))
@@ -438,7 +466,9 @@ pub(crate) fn segment_conflicts_with_any_edge(
             if skip_degenerate && same_point(oa, ob, eps) {
                 continue;
             }
-            if segments_cross(a, b, oa, ob, eps, 1e-6) || same_axis_segments_overlap(a, b, oa, ob, eps) {
+            if segments_cross(a, b, oa, ob, eps, 1e-6)
+                || same_axis_segments_overlap(a, b, oa, ob, eps)
+            {
                 return true;
             }
         }
@@ -486,7 +516,8 @@ pub(crate) fn orthogonalize(pts: &[Pt]) -> Vec<Pt> {
     for &curr in &pts[1..] {
         let prev = cleaned[cleaned.len() - 1];
         if !same_x(prev, curr, EPS) && !same_y(prev, curr, EPS) {
-            let incoming_vertical = cleaned.len() >= 2 && same_x(cleaned[cleaned.len() - 2], prev, EPS);
+            let incoming_vertical =
+                cleaned.len() >= 2 && same_x(cleaned[cleaned.len() - 2], prev, EPS);
             cleaned.push(if incoming_vertical {
                 pt(prev.x, curr.y)
             } else {
