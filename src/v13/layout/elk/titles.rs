@@ -36,7 +36,6 @@ pub(crate) struct SlideLabel {
 
 /// `SlideEdge`.
 pub(crate) struct SlideEdge<'a> {
-    pub id: &'a str,
     pub source: &'a str,
     pub target: &'a str,
     pub points: Vec<P>,
@@ -176,7 +175,7 @@ fn contacts_of(
         add(
             &mut contacts,
             Key::Label(i),
-            usize::from(theirs.as_ref().is_some_and(|b| meets(b))),
+            usize::from(theirs.as_ref().is_some_and(&meets)),
         );
         add(
             &mut contacts,

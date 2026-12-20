@@ -86,6 +86,8 @@ impl ElkAlgorithm {
         }
     }
 
+    /// The algorithm of an ELK id suffix (the replay's recorded `algorithm`).
+    #[cfg(test)]
     pub(crate) fn parse(s: &str) -> Option<ElkAlgorithm> {
         ElkAlgorithm::of_layout(&format!("elk.{s}"))
     }
@@ -970,7 +972,13 @@ fn border(r: &Rect, to: Point) -> Point {
 
 /// `routePoints`: the route's points, each with the axis the route runs along into it.
 fn route_points(points: &[Point]) -> Vec<RoutePoint> {
-    let axis_h = |a: Point, b: Point| !((b.y - a.y).abs() >= (b.x - a.x).abs());
+    // `!(|dy| >= |dx|)`: also horizontal where either is NaN.
+    let axis_h = |a: Point, b: Point| {
+        !matches!(
+            (b.y - a.y).abs().partial_cmp(&(b.x - a.x).abs()),
+            Some(std::cmp::Ordering::Greater | std::cmp::Ordering::Equal)
+        )
+    };
     (0..points.len())
         .map(|i| {
             let (a, b) = if i == 0 {
@@ -1031,8 +1039,8 @@ fn elk_route(built: &Built<'_>, index: usize) -> Vec<Point> {
 /// `joins`: whether `points` is a route from the box `from` to the box `to`.
 fn joins(points: &[Point], from: Option<&Rect>, to: Option<&Rect>) -> bool {
     points.len() >= 2
-        && from.map_or(true, |r| near(r, points[0]))
-        && to.map_or(true, |r| near(r, points[points.len() - 1]))
+        && from.is_none_or(|r| near(r, points[0]))
+        && to.is_none_or(|r| near(r, points[points.len() - 1]))
 }
 
 /// `innermostFirst`: group ids, innermost first (a stable sort by depth).
@@ -1042,7 +1050,7 @@ fn innermost_first<'a>(graph: &'a LayoutGraph, tree: &Tree<'a>) -> Vec<&'a str> 
         .iter()
         .map(|g| (g.id.as_str(), chain_of(tree, &g.id).len()))
         .collect();
-    v.sort_by(|a, b| b.1.cmp(&a.1));
+    v.sort_by_key(|b| std::cmp::Reverse(b.1));
     v.into_iter().map(|(id, _)| id).collect()
 }
 
@@ -1338,7 +1346,6 @@ fn read_model(graph: &LayoutGraph, built: &Built<'_>, elk: &ElkConfig) -> Layout
                 };
                 index.push(i);
                 edges.push(SlideEdge {
-                    id: &e.id,
                     source: &e.source,
                     target: &e.target,
                     points: routes[i].points.clone(),

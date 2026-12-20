@@ -417,7 +417,8 @@ pub(super) fn layout<'m>(
     with_placement_keys(&mut graph, ctx.config, |id| {
         Some(id.find(':').map_or(id, |i| &id[i + 1..]).to_string())
     });
-    let laid = layout_graph(&graph);
+    let laid = crate::v13::layout::plugin_layout(ctx.config, &graph)
+        .unwrap_or_else(|| layout_graph(&graph));
     let title = model
         .title
         .as_deref()

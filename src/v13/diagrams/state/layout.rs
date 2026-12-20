@@ -550,7 +550,8 @@ pub(crate) fn layout_state(model: &StateModel, ctx: &RenderContext<'_>) -> State
     };
     with_config_pins(&mut graph, ctx.config, |id| vec![id.to_string()]);
 
-    let mut laid = layout(&graph);
+    let mut laid =
+        crate::v13::layout::plugin_layout(ctx.config, &graph).unwrap_or_else(|| layout(&graph));
     // `endsOnPseudoStates`.
     let choice_radius = ctx.theme.number("stateChoiceRadius");
     let view_of: HashMap<&str, &NodeView> = nodes.iter().map(|n| (n.id.as_str(), n)).collect();

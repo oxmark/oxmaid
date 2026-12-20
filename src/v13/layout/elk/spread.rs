@@ -69,7 +69,7 @@ fn head_at(e: &LayoutEdge, end: End) -> f64 {
     };
     let has = match end {
         End::Source => e.heads.is_some_and(|h| h.source),
-        End::Target => e.heads.map_or(true, |h| h.target),
+        End::Target => e.heads.is_none_or(|h| h.target),
     };
     if !has && marker.is_none() {
         return 0.0;

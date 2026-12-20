@@ -89,7 +89,7 @@ fn straighten_front(pts: &[P]) -> Option<(Vec<P>, StraightenedRun, TerminalEdit)
     } else {
         (p2.x - p1.x).abs()
     };
-    if jog < JOG_EPS || jog > TERMINAL_JOG_MAX {
+    if !(JOG_EPS..=TERMINAL_JOG_MAX).contains(&jog) {
         return None;
     }
     let forward = if axis == Axis::H {
@@ -214,7 +214,7 @@ pub(crate) fn project_label_onto_straightened_run(label: P, runs: &[Straightened
         let t = param_on_segment(label, run.old.a, run.old.b);
         let at = point_at_param(run.old.a, run.old.b, t);
         let dist_sq = (at.x - label.x) * (at.x - label.x) + (at.y - label.y) * (at.y - label.y);
-        if best.map_or(true, |(d, _)| dist_sq < d) {
+        if best.is_none_or(|(d, _)| dist_sq < d) {
             best = Some((dist_sq, point_at_param(run.new.a, run.new.b, t)));
         }
     }

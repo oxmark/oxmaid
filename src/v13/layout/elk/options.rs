@@ -120,28 +120,24 @@ pub(crate) fn resolve_elk_preset(name: Option<&Value>) -> &'static ElkPreset {
 pub(crate) type Opt = Option<String>;
 
 fn js(v: &Option<Value>) -> Opt {
-    match v {
-        None => None,
-        // `String(null)`: ELK's importer ignores it.
-        Some(v) => Some(v.js_string().unwrap_or_else(|| {
-            match v {
-                Value::Arr(a) => a
-                    .iter()
-                    .map(|x| {
-                        x.js_string().map_or(String::new(), |s| {
-                            if matches!(x, Value::Null) {
-                                String::new()
-                            } else {
-                                s
-                            }
-                        })
+    v.as_ref().map(|v| {
+        v.js_string().unwrap_or_else(|| match v {
+            Value::Arr(a) => a
+                .iter()
+                .map(|x| {
+                    x.js_string().map_or(String::new(), |s| {
+                        if matches!(x, Value::Null) {
+                            String::new()
+                        } else {
+                            s
+                        }
                     })
-                    .collect::<Vec<_>>()
-                    .join(","),
-                _ => "[object Object]".into(),
-            }
-        })),
-    }
+                })
+                .collect::<Vec<_>>()
+                .join(","),
+            _ => "[object Object]".into(),
+        })
+    })
 }
 
 /// `x ?? fallback`: `null` and `undefined` take the fallback.
