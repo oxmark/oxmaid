@@ -183,6 +183,9 @@ ported yet fails with `ErrorKind::UnsupportedDiagram`. It reproduces Mermaid
 [tools/conformance/v13](tools/conformance/v13/README.md)). Under Mermaid 13,
 only `id_prefix`, the limits and `now` (the instant Gantt charts take as
 today) apply: fonts and colours come from the diagram's configuration.
+Like Mermaid 13, the railroad parser reads groups nested up to 500 deep;
+unoptimized builds need about 4 MB of stack for that (release builds far
+less), so render such sources on a thread with a large enough stack.
 
 Try it from the command line:
 

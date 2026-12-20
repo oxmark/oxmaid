@@ -112,8 +112,21 @@ mod tests {
     use crate::RenderOptions;
 
     /// Hostile sources neither panic nor hang: each renders or is rejected.
+    ///
+    /// Like Mermaid, the parser reads groups nested 500 deep. Unoptimized
+    /// builds need about 4 MB of stack for that, more than a test thread's
+    /// 2 MB, so the cases run on a thread with a main thread's 8 MB.
     #[test]
     fn hostile_sources_never_panic() {
+        std::thread::Builder::new()
+            .stack_size(8 << 20)
+            .spawn(hostile_sources)
+            .unwrap()
+            .join()
+            .unwrap();
+    }
+
+    fn hostile_sources() {
         let options = RenderOptions::mermaid13();
         let deep_groups = format!(
             "railroad-ebnf-beta\na = {}\"x\"{} ;",
