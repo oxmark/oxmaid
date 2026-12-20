@@ -71,4 +71,4 @@ d2a6521014746561	2861	gap
 >>> ---\ndescription:\n  A collapsed subgraph hiding a labelled edge, with labelled edges after it,\n  one of them into the collapsed subgraph.\nconfig:\n  layout: grid\n---\nflowchart TD\n  subgraph grp [Group]\n    P -->|hidden label that is long| Q\n  end\n  X -->|first| grp\n  X -->|second| Y\n  grp@{ view: collapsed }\n
 3107bfe986154f96	3933	gap
 >>> ---\ndescription:\n  A collapsed subgraph hiding the diagram's only edge.\nconfig:\n  layout: grid\n---\nflowchart TD\n  subgraph grp\n    P --> Q\n  end\n  grp@{ view: collapsed }\n
-c6efb9852d40825c	1873	gap
+c6efb9852d40825c	1873	ok
