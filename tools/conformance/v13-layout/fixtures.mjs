@@ -43,6 +43,7 @@ const canon = {
   tree: (r) => canonModel(r.m),
   compass: (r) => canonModel(r.m),
   sides: (r) => canonModel(r.m),
+  titles: (r) => canonModel(r.m),
   hops: (r) => r.m.map((d) => d ?? '-').join('\n'),
 };
 const input = {
@@ -56,6 +57,8 @@ const input = {
   compass: (r) => r.g[0],
   // The model in is layered's layout of the graph: the replay lays it out again.
   sides: (r) => input.layered({ g: [r.g[0]] }),
+  // `layoutTitles` around `layered`.
+  titles: (r) => input.layered(r),
 };
 
 export function fnv(s) {
@@ -71,6 +74,8 @@ for (const l of readFileSync(src, 'utf8').split('\n')) {
   if (!l) continue;
   const r = JSON.parse(l);
   if (!canon[r.e]) continue;
+  // The layered calls inside a sides or titles case replay as part of it.
+  if (r.e === 'layered' && /^random-(sides|titles):/.test(r.case)) continue;
   const c = r.err !== undefined ? `ERR ${r.err}` : canon[r.e](r);
   const inp = JSON.stringify(input[r.e](r));
   const key = `${r.e}\t${inp}\t${fnv(c)}`;
