@@ -28,7 +28,7 @@ pub(crate) mod shared;
 use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
-use self::diagrams::{cynefin, info, journey, pie, wardley};
+use self::diagrams::{cynefin, info, journey, pie, timeline, wardley};
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
 /// A diagram parsed as Mermaid 13 parses it, ready to render.
@@ -51,6 +51,7 @@ enum Model {
     Cynefin(cynefin::CynefinModel),
     Wardley(Box<wardley::WardleyModel>),
     Journey(journey::JourneyModel),
+    Timeline(timeline::TimelineModel),
 }
 
 impl Diagram {
@@ -66,6 +67,7 @@ impl Diagram {
             Model::Cynefin(_) => Some(cynefin::THEME),
             Model::Wardley(_) => Some(wardley::THEME),
             Model::Journey(_) => Some(journey::THEME),
+            Model::Timeline(_) => Some(timeline::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
@@ -74,6 +76,7 @@ impl Diagram {
             Model::Cynefin(m) => cynefin::render(m, &ctx),
             Model::Wardley(m) => wardley::render(m, &ctx),
             Model::Journey(m) => journey::render(m, &ctx),
+            Model::Timeline(m) => timeline::render(m, &ctx),
         }
     }
 }
@@ -90,6 +93,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Cynefin => cynefin::PLUGIN,
         DiagramKind::Wardley => wardley::PLUGIN,
         DiagramKind::Journey => journey::PLUGIN,
+        DiagramKind::Timeline => timeline::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -105,6 +109,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Cynefin => Model::Cynefin(cynefin::parse(src, &pre, &limits)?),
         DiagramKind::Wardley => Model::Wardley(Box::new(wardley::parse(src, &pre, &limits)?)),
         DiagramKind::Journey => Model::Journey(journey::parse(src, &pre, &limits)?),
+        DiagramKind::Timeline => Model::Timeline(timeline::parse(src, &pre, &limits)?),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {
