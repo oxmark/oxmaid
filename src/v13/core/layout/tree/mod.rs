@@ -126,8 +126,8 @@ fn forest_of(graph: &LayoutGraph) -> Result<Forest<'_>, LayoutError> {
     let mut order = Vec::with_capacity(n);
     let mut stack: Vec<usize> = Vec::new();
     let mut kids: Vec<usize> = Vec::new();
-    for r in 0..n {
-        if via[r] != -1 {
+    for (r, &up) in via.iter().enumerate() {
+        if up != -1 {
             continue;
         }
         stack.push(r);

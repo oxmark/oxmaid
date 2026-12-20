@@ -9,6 +9,7 @@
 
 pub(crate) mod box_exit;
 pub(crate) mod check;
+pub(crate) mod compass;
 pub(crate) mod hops;
 pub(crate) mod layered;
 pub(crate) mod rect;
