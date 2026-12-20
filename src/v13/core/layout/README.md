@@ -38,9 +38,11 @@ absence and empty mean the same); `None` behaves as `undefined`.
 
 Input errors (`check`, `check.rs`) come back as `Err(LayoutError)` with
 Mermaid's exact message (`layout: width of node 'a' must be a finite number
->= 0, got NaN`, …). No engine panics on a graph that passes its check; the
-loops keep Mermaid's work limits (`MAX_PORTS`, crossing budgets, ladder of
-four layouts, end-label tries, …).
+>= 0, got NaN`, …). None of the engines panicked on the recorded corpus or
+on about 20 000 seeded random graphs (the replay catches panics); the loops
+keep Mermaid's work limits (`MAX_PORTS`, crossing budgets, the ladder of four
+layouts, end-label tries, …), and `compass`'s bucket index falls back to a
+linear scan for huge boxes, where TypeScript would loop for ever.
 
 ### The model
 
