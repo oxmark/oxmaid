@@ -2,6 +2,7 @@
 
 pub(crate) mod block;
 pub(crate) mod c4;
+pub(crate) mod architecture;
 pub(crate) mod chart_kit;
 pub(crate) mod charts_common;
 pub(crate) mod charts_view;
@@ -10,6 +11,7 @@ pub(crate) mod cynefin;
 pub(crate) mod flowchart;
 pub(crate) mod er;
 pub(crate) mod erreq_kit;
+pub(crate) mod eventmodeling;
 pub(crate) mod gantt;
 pub(crate) mod gitgraph;
 pub(crate) mod graph_common;
@@ -17,6 +19,7 @@ pub(crate) mod info;
 pub(crate) mod ishikawa;
 pub(crate) mod journey;
 pub(crate) mod kanban;
+pub(crate) mod mindmap;
 pub(crate) mod packet;
 pub(crate) mod pie;
 pub(crate) mod quadrant;

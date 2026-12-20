@@ -7,10 +7,10 @@ use super::solver::RegionPath;
 use super::{VennModel, VENN_SLOTS};
 use crate::v13::core::config::{ConfigExt, Value};
 use crate::v13::core::pipeline::RenderContext;
+use crate::v13::core::svg::declarations::check_style;
 use crate::v13::core::svg::escape::js_number;
-use crate::v13::core::svg::style::{
-    check_color, check_css_color, declaration_value, is_css_number, is_safe_style_value,
-};
+use crate::v13::core::svg::style::{check_color, check_css_color};
+use crate::v13::core::svg::writer::{OutlineRole, OutlineTag};
 use crate::v13::core::svg::{translate, Attr, PathBuilder, SvgWriter};
 use crate::v13::core::theme::color::{
     format_color, hsl_to_rgb, luminance, parse_color, rgb_to_hsl, shift_hsl, Rgba,
@@ -35,36 +35,32 @@ struct Styled {
 
 /// `checkStyle` of the four declarations venn reads.
 fn styled(style: Option<&Vec<(String, String)>>) -> Styled {
-    let mut out = Styled::default();
-    let Some(props) = style else { return out };
-    for key in ["fill", "fill-opacity", "stroke", "color"] {
-        // The merged properties: the last written value of a key wins.
-        let Some((_, raw)) = props.iter().rev().find(|(k, _)| k == key) else {
-            continue;
-        };
-        let v = declaration_value(raw);
-        if !is_safe_style_value(&v) {
-            continue;
-        }
-        match key {
-            "fill-opacity" => {
-                if is_css_number(&v) {
-                    out.fill_opacity = Some(v);
-                }
-            }
-            _ => {
-                if let Some(c) = check_css_color(&v) {
-                    let c = Some(c.to_string());
-                    match key {
-                        "fill" => out.fill = c,
-                        "stroke" => out.stroke = c,
-                        _ => out.color = c,
-                    }
-                }
-            }
-        }
+    let Some(props) = style else {
+        return Styled::default();
+    };
+    // The merged properties: the last written value of a key wins.
+    let decls: Vec<String> = ["fill", "fill-opacity", "stroke", "color"]
+        .iter()
+        .filter_map(|key| {
+            props
+                .iter()
+                .rev()
+                .find(|(k, _)| k == key)
+                .map(|(_, v)| format!("{key}:{v}"))
+        })
+        .collect();
+    let checked = check_style(&decls, false);
+    let get = |list: &[(&'static str, String)], name: &str| {
+        list.iter()
+            .find(|(k, _)| *k == name)
+            .map(|(_, v)| v.clone())
+    };
+    Styled {
+        fill: get(&checked.shape, "fill"),
+        fill_opacity: get(&checked.shape, "fill-opacity"),
+        stroke: get(&checked.shape, "stroke"),
+        color: get(&checked.text, "fill"),
     }
-    out
 }
 
 /// A colour and its channels.
@@ -261,7 +257,7 @@ pub(crate) fn render(model: &VennModel, ctx: &RenderContext<'_>) -> String {
         .as_ref()
         .map(|_| ctx.theme.color("vennTitleTextColor"));
 
-    let mut w = SvgWriter::new();
+    let mut w = ctx.writer("venn");
     let font = ctx.theme.font("fontFamily");
     let b = &l.bounds;
     open_svg_root(
@@ -334,8 +330,9 @@ fn draw_area(w: &mut SvgWriter, l: &VennLayout, i: usize, p: &Paint) {
     let ink = match p {
         Paint::Circle(c) => {
             let stroke_width = area.circle.as_ref().map_or(0.0, |c| c.1);
-            w.leaf(
-                "path",
+            w.outline(
+                OutlineRole::Node,
+                OutlineTag::Path,
                 &[
                     ("d", d.as_str().into()),
                     ("fill", c.fill.as_str().into()),
@@ -349,8 +346,9 @@ fn draw_area(w: &mut SvgWriter, l: &VennLayout, i: usize, p: &Paint) {
         }
         Paint::Overlap(o) => {
             match &o.fill {
-                Some(f) => w.leaf(
-                    "path",
+                Some(f) => w.outline(
+                    OutlineRole::Node,
+                    OutlineTag::Path,
                     &[
                         ("d", d.as_str().into()),
                         ("fill", f.as_str().into()),

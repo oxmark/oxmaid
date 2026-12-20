@@ -4,7 +4,7 @@
 
 use super::compound::{CEdge, CNode};
 use super::layered::{ease, jmax, jmin, js_order, or, LayeredOptions};
-use crate::jsmath::hypot;
+use crate::fdlibm::hypot;
 
 /// Tolerance for collinear points.
 pub(crate) const IN_LINE: f64 = 0.5;

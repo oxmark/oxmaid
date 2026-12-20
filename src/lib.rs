@@ -250,10 +250,25 @@ impl Diagram {
         Ok(())
     }
 
+    /// Renders the diagram to SVG, like [`Self::to_svg`], with Mermaid 13's
+    /// last render step for a [`Diagram::Mermaid13`]: an SVG longer than
+    /// 4,000,000 characters (UTF-16 code units, Mermaid's `maxOutputLength`)
+    /// fails with [`ErrorKind::LimitExceeded`] instead of being returned. A
+    /// Mermaid 12 diagram has no output limit and always renders.
+    ///
+    /// [`render_with`] renders through it.
+    pub fn try_to_svg(&self, options: &RenderOptions) -> Result<String> {
+        match self {
+            Diagram::Mermaid13(d) => d.render(options),
+            _ => Ok(self.to_svg(options)),
+        }
+    }
+
     /// Renders the diagram to SVG.
     ///
     /// It does not check [`RenderOptions::max_edges`]: see
-    /// [`Self::check_limits`].
+    /// [`Self::check_limits`]. Nor does it check Mermaid 13's output limit:
+    /// see [`Self::try_to_svg`].
     ///
     /// The diagram decides the Mermaid release: one parsed by [`parse`] renders
     /// like Mermaid 12, one parsed by [`parse_with`] under
@@ -464,9 +479,11 @@ pub fn render(src: &str) -> Result<String> {
 ///
 /// Fails with [`ErrorKind::LimitExceeded`] when the source or its number of
 /// edges exceeds [`RenderOptions::max_text_size`] or
-/// [`RenderOptions::max_edges`], like Mermaid.
+/// [`RenderOptions::max_edges`], like Mermaid; under
+/// [`MermaidVersion::V13`], also when the SVG exceeds Mermaid 13's output
+/// limit (see [`Diagram::try_to_svg`]).
 pub fn render_with(src: &str, options: &RenderOptions) -> Result<String> {
-    Ok(parse_with(src, options)?.to_svg(options))
+    parse_with(src, options)?.try_to_svg(options)
 }
 
 /// Parses a Mermaid source and checks it against

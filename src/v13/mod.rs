@@ -30,7 +30,7 @@ pub(crate) mod plugins;
 pub(crate) mod shared;
 
 use self::core::config::{Map, Plugin, Site};
-use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
+use self::core::pipeline::{check_output, check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
 use self::diagrams::{
     cynefin, flowchart, gantt, gitgraph, info, ishikawa, journey, packet, pie, quadrant, radar,
@@ -42,6 +42,9 @@ use self::diagrams::{
     block, c4, cynefin, gantt, gitgraph, info, ishikawa, journey, kanban, packet, pie, quadrant,
     radar, railroad, sankey, sequence, timeline, treemap, treeview, usecase, venn, wardley,
     xychart,
+    architecture, cynefin, eventmodeling, gantt, gitgraph, info, ishikawa, journey, mindmap,
+    packet, pie, quadrant, radar, railroad, sankey, sequence, timeline, treemap, treeview, venn,
+    wardley, xychart,
 };
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
@@ -88,6 +91,9 @@ enum Model {
     UseCase(Box<usecase::UsecaseModel>),
     Block(Box<block::BlockModel>),
     C4(Box<c4::C4Model>),
+    Mindmap(mindmap::MindmapModel),
+    Architecture(architecture::ArchitectureModel),
+    EventModeling(eventmodeling::EventModel),
 }
 
 impl Diagram {
@@ -96,6 +102,15 @@ impl Diagram {
         self.kind
     }
 
+    /// The SVG, then `checkOutput`: [`to_svg`](Self::to_svg) with Mermaid 13's last render
+    /// step, a `LIMIT` error for an SVG over `maxOutputLength` (4,000,000 characters).
+    pub(crate) fn render(&self, options: &RenderOptions) -> Result<String> {
+        let svg = self.to_svg(options);
+        check_output(&svg, &Limits::of(options))?;
+        Ok(svg)
+    }
+
+    /// The SVG, whatever its length: the output limit is [`render`](Self::render)'s.
     pub(crate) fn to_svg(&self, options: &RenderOptions) -> String {
         let table = match &self.model {
             Model::Info(_) => None,
@@ -126,6 +141,9 @@ impl Diagram {
             Model::UseCase(_) => Some(usecase::THEME),
             Model::Block(_) => Some(block::THEME),
             Model::C4(_) => Some(c4::THEME),
+            Model::Mindmap(_) => Some(mindmap::THEME),
+            Model::Architecture(_) => Some(architecture::THEME),
+            Model::EventModeling(_) => Some(eventmodeling::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
@@ -157,6 +175,9 @@ impl Diagram {
             Model::UseCase(m) => usecase::render(m, &ctx),
             Model::Block(m) => block::render(m, &ctx),
             Model::C4(m) => c4::render(m, &ctx),
+            Model::Mindmap(m) => mindmap::render(m, &ctx),
+            Model::Architecture(m) => architecture::render(m, &ctx),
+            Model::EventModeling(m) => eventmodeling::render(m, &ctx),
         }
     }
 }
@@ -196,6 +217,9 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::UseCase => usecase::PLUGIN,
         DiagramKind::Block => block::PLUGIN,
         DiagramKind::C4 => c4::PLUGIN,
+        DiagramKind::Mindmap => mindmap::PLUGIN,
+        DiagramKind::Architecture => architecture::PLUGIN,
+        DiagramKind::EventModeling => eventmodeling::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -238,6 +262,9 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::UseCase => Model::UseCase(Box::new(usecase::parse(src, &pre, &limits)?)),
         DiagramKind::Block => Model::Block(Box::new(block::parse(src, &pre, &limits)?)),
         DiagramKind::C4 => Model::C4(Box::new(c4::parse(src, &pre, &limits)?)),
+        DiagramKind::Mindmap => Model::Mindmap(mindmap::parse(src, &pre, &config, &limits)?),
+        DiagramKind::Architecture => Model::Architecture(architecture::parse(src, &pre, &limits)?),
+        DiagramKind::EventModeling => Model::EventModeling(eventmodeling::parse(src, &limits)?),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {

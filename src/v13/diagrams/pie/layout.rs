@@ -4,7 +4,7 @@
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use super::PieModel;
-use crate::jsmath::{cos, sin};
+use crate::fdlibm::{cos, sin};
 use crate::v13::core::config::{ConfigExt, Map, Value};
 use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::svg::{to_fixed, PathBuilder};

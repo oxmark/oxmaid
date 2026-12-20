@@ -455,6 +455,13 @@ impl SvgWriter {
         esc_into(&mut self.out, content);
     }
 
+    /// Writes `markup` as it is: well-formed SVG a package keeps as a constant (`writeFragment`
+    /// of a fragment built from constants, serialised at compile time). Never pass input.
+    pub(crate) fn markup(&mut self, markup: &'static str) {
+        self.flush();
+        self.out.push_str(markup);
+    }
+
     /// `styleSheet()`: a `<style>` in the root.
     pub(crate) fn style_sheet(&mut self, css: &str) {
         self.flush();

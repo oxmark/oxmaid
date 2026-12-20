@@ -9,9 +9,8 @@ use super::layout::{
 use super::GanttModel;
 use crate::v13::core::config::{ConfigExt, Value};
 use crate::v13::core::pipeline::RenderContext;
-use crate::v13::core::svg::style::{
-    check_css_color, declaration_value, is_css_number, is_safe_style_value,
-};
+use crate::v13::core::svg::declarations::check_style;
+use crate::v13::core::svg::url::{check_url, SecurityLevel};
 use crate::v13::core::svg::{rotate, scale, translate, Attr, SvgWriter};
 use crate::v13::core::text::{style, MeasuredLabel};
 use crate::v13::shared::svg::document::{bounds_view_box, open_svg_root, RootOptions};
@@ -252,10 +251,14 @@ pub(crate) fn render(model: &GanttModel, ctx: &RenderContext<'_>) -> String {
         }
         w.close();
     }
-    draw_tasks(&mut w, &l, &p);
+    draw_tasks(&mut w, ctx, &l, &p);
     draw_sections(&mut w, model, &l, &p);
     if let Some(t) = &l.today {
-        let st = t.style.as_deref().map(today_style).unwrap_or_default();
+        let st = t
+            .style
+            .as_deref()
+            .map(|s| check_style(&s.split(',').collect::<Vec<_>>(), false).shape)
+            .unwrap_or_default();
         w.open("g", &[("class", "today".into())]);
         let mut attrs: Vec<(&str, Attr<'_>)> = vec![
             ("class", "today".into()),
@@ -290,48 +293,6 @@ pub(crate) fn render(model: &GanttModel, ctx: &RenderContext<'_>) -> String {
     }
     w.close();
     w.finish()
-}
-
-/// The shape side of `checkStyle` for a `todayMarker` style: the properties a line takes.
-fn today_style(text: &str) -> Vec<(&'static str, String)> {
-    let mut out: Vec<(&'static str, String)> = Vec::new();
-    for decl in text.split(',') {
-        let Some((prop, value)) = decl.split_once(':') else {
-            continue;
-        };
-        let prop = crate::v13::core::svg::style::js_trim(prop).to_ascii_lowercase();
-        let v = declaration_value(value);
-        if !is_safe_style_value(&v) {
-            continue;
-        }
-        let (name, ok): (&'static str, bool) = match prop.as_str() {
-            "stroke" => ("stroke", check_css_color(&v).is_some()),
-            "fill" => ("fill", check_css_color(&v).is_some()),
-            "stroke-width" => ("stroke-width", is_length(&v)),
-            "opacity" => ("opacity", is_css_number(&v)),
-            "stroke-opacity" => ("stroke-opacity", is_css_number(&v)),
-            "stroke-dasharray" => ("stroke-dasharray", is_length(&v)),
-            _ => continue,
-        };
-        if !ok {
-            continue;
-        }
-        if let Some(slot) = out.iter_mut().find(|(n, _)| *n == name) {
-            slot.1 = v;
-        } else {
-            out.push((name, v));
-        }
-    }
-    out
-}
-
-/// A CSS length (`5px`, `2`, `1.5em`).
-fn is_length(v: &str) -> bool {
-    let n = v
-        .bytes()
-        .take_while(|b| b.is_ascii_digit() || *b == b'.')
-        .count();
-    n > 0 && is_css_number(&v[..n]) && v[n..].bytes().all(|b| b.is_ascii_alphabetic() || b == b'%')
 }
 
 /// `drawText`.
@@ -534,18 +495,59 @@ fn draw_label(w: &mut SvgWriter, l: &GanttLayout, b: &Bar, fill: &str) {
     );
 }
 
-/// `drawTasks`. Links (`click … href`) wait for the shared kit's URL check: a linked task is
-/// drawn unlinked.
-fn draw_tasks(w: &mut SvgWriter, l: &GanttLayout, p: &Paints) {
+/// `linksOf`: each linked bar's checked URL, by bar index; one check per URL.
+fn links_of(ctx: &RenderContext<'_>, l: &GanttLayout) -> Vec<(usize, String)> {
+    let (security, schemes) = match &ctx.inline.link {
+        Some(c) => (c.security, c.schemes.as_deref()),
+        None => (
+            SecurityLevel::resolve(ctx.config.str("securityLevel")),
+            None,
+        ),
+    };
+    let mut urls: HashMap<&str, Option<String>> = HashMap::new();
+    let mut out = Vec::new();
+    for (i, b) in l.bars.iter().enumerate() {
+        let Some(href) = b.href.as_deref() else {
+            continue;
+        };
+        let url = urls
+            .entry(href)
+            .or_insert_with(|| check_url(href, security, schemes));
+        if let Some(u) = url {
+            out.push((i, u.clone()));
+        }
+    }
+    out
+}
+
+/// `drawTasks`: every bar, then every label; a linked task's bar and label after them in one
+/// `<a href>`, with no `target`. An unsafe URL draws the task unlinked.
+fn draw_tasks(w: &mut SvgWriter, ctx: &RenderContext<'_>, l: &GanttLayout, p: &Paints) {
     if l.bars.is_empty() {
         return;
     }
+    let links = links_of(ctx, l);
+    let mut linked = vec![false; l.bars.len()];
+    for &(i, _) in &links {
+        linked[i] = true;
+    }
     w.open("g", &[]);
     for (i, b) in l.bars.iter().enumerate() {
-        draw_bar(w, b, &p.bars[i]);
+        if !linked[i] {
+            draw_bar(w, b, &p.bars[i]);
+        }
     }
     for (i, b) in l.bars.iter().enumerate() {
-        draw_label(w, l, b, &p.labels[i]);
+        if !linked[i] {
+            draw_label(w, l, b, &p.labels[i]);
+        }
+    }
+    for (i, href) in &links {
+        let b = &l.bars[*i];
+        w.open("a", &[("href", href.as_str().into())]);
+        draw_bar(w, b, &p.bars[*i]);
+        draw_label(w, l, b, &p.labels[*i]);
+        w.close();
     }
     w.close();
 }

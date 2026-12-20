@@ -103,9 +103,8 @@ impl<'t> Paints<'t> {
         let text_ink = color_or("gitTextInk", node_border);
         let main_bkg = theme.color("mainBkg");
         let stroke_width = theme.length("strokeWidth");
-        // `theme.outline`: no gradient is ported, so the colour.
         let box_outline = node_colors.then(|| {
-            theme.color(if theme.value("gitInk") == UNSET {
+            theme.outline(if theme.value("gitInk") == UNSET {
                 "nodeBorder"
             } else {
                 "gitInk"
@@ -315,7 +314,7 @@ pub(crate) fn render(model: &GitModel, ctx: &RenderContext<'_>) -> String {
     for &s in &slots {
         paint.lane(s);
     }
-    let mut w = SvgWriter::new();
+    let mut w = ctx.writer("gitGraph");
     let font = ctx.theme.font("fontFamily");
     let font_size = ctx.theme.length("fontSize");
     let b = l.bounds;
