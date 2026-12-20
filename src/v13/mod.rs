@@ -22,6 +22,10 @@
 #[allow(dead_code, unused_imports)]
 pub(crate) mod core;
 pub(crate) mod diagrams;
+#[cfg(test)]
+pub(crate) mod kit_replay;
+#[allow(dead_code, unused_imports)]
+pub(crate) mod plugins;
 #[allow(dead_code, unused_imports)]
 pub(crate) mod shared;
 

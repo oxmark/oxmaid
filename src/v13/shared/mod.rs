@@ -3,4 +3,5 @@
 
 pub(crate) mod layout;
 pub(crate) mod parser;
+pub(crate) mod shapes;
 pub(crate) mod svg;
