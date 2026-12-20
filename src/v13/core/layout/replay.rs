@@ -434,3 +434,14 @@ fn compass_replays_bit_exact() {
         model_text(super::compass::compass(&graph_of(j)))
     });
 }
+
+#[test]
+fn sides_replay_bit_exact() {
+    replay("sides", |j| {
+        let graph = graph_of(j);
+        match super::layered::layered(&graph) {
+            Ok(model) => canon_model(&super::layered::sides::honour_sides(&graph, model)),
+            Err(e) => format!("ERR {e}"),
+        }
+    });
+}
