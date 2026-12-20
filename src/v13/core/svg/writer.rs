@@ -11,7 +11,7 @@ use super::escape::{esc_attr_into, esc_into, num_into};
 use crate::v13::core::text::label::{MeasuredLabel, Run};
 
 /// An attribute value.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub(crate) enum Attr<'a> {
     /// Written through `num()`.
     Num(f64),
@@ -24,6 +24,7 @@ pub(crate) enum Attr<'a> {
     /// Flat coordinates `[x0, y0, x1, y1, …]` written as `x0,y0 x1,y1` (`points`).
     Points(Vec<f64>),
     /// Left out, as `undefined` is.
+    #[default]
     None,
 }
 

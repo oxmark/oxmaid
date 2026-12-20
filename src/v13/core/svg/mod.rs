@@ -2,6 +2,7 @@
 //! allow-list's value checks and the writer).
 
 pub(crate) mod arc;
+pub(crate) mod declarations;
 pub(crate) mod escape;
 pub(crate) mod path;
 pub(crate) mod style;

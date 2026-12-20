@@ -55,6 +55,11 @@ impl Run {
         self.mono || self.font_size.is_some() || self.dy.is_some()
     }
 
+    /// An inline box (`kind: 'box'`).
+    pub(crate) fn is_box(&self) -> bool {
+        false
+    }
+
     /// No emphasis and no attributes: drawn as plain text (`plainSingle`).
     pub(crate) fn is_plain(&self) -> bool {
         self.style & (style::BOLD | style::ITALIC | style::UNDERLINE | style::STRIKE) == 0

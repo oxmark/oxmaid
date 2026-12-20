@@ -45,6 +45,11 @@ export const json = (v) =>
 const themes = [];
 for (const n of THEME_NAMES) themes.push(createTheme(await loadTheme(n), {}));
 
+if (section === 'misc') {
+  await import('./record-misc.mjs').then((m) => m.record({ themes, rand, pick, round, json, COUNT }));
+  process.exit(0);
+}
+
 if (section === 'pads') {
   for (const t of themes)
     for (const pad of [8, 15, 5.5, 0])

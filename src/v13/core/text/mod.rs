@@ -3,6 +3,7 @@
 
 pub(crate) mod breaks;
 pub(crate) mod entities;
+pub(crate) mod font_size;
 #[rustfmt::skip]
 #[allow(clippy::all)]
 pub(crate) mod generated;
