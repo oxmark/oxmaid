@@ -649,7 +649,8 @@ pub(crate) fn layout_class(model: &ClassModel, ctx: &RenderContext<'_>) -> Class
     };
     with_config_pins(&mut graph, ctx.config, |id| vec![format!("c:{id}")]);
     with_placement_keys(&mut graph, ctx.config, |id| id.get(2..).map(str::to_string));
-    let laid = layout(&graph);
+    let laid =
+        crate::v13::layout::plugin_layout(ctx.config, &graph).unwrap_or_else(|| layout(&graph));
     ClassLayout {
         model: laid,
         diagram_padding,

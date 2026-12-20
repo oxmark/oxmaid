@@ -29,7 +29,7 @@ fn overlaps(a: &Rect, b: &Rect) -> bool {
 }
 
 /// `hit`: the first wall a label of `size` at `p` would cover.
-fn hit<'w>(walls: &'w [Rect], p: Point, size: Size) -> Option<&'w Rect> {
+fn hit(walls: &[Rect], p: Point, size: Size) -> Option<&Rect> {
     let r = rect_at(p, size);
     walls.iter().find(|w| overlaps(w, &r))
 }

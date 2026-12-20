@@ -538,7 +538,8 @@ pub(super) fn layout<'m>(model: &'m ErModel, ctx: &RenderContext<'_>) -> ErLayou
             subgraph_name.get(id).map(|s| s.to_string())
         }
     });
-    let laid = layout_graph(&graph);
+    let laid = crate::v13::layout::plugin_layout(ctx.config, &graph)
+        .unwrap_or_else(|| layout_graph(&graph));
     ErLayout {
         model: laid,
         entities,
