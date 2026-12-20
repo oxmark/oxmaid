@@ -87,8 +87,7 @@ The Rust port runs the same steps 2.5 to 5 times faster than Mermaid 13
 invisible edges between two nodes: 9.7 s against 49 s). Maps hash with
 `crate::grid::hash` (SipHash dominated the profile), and the `toFixed(3)`
 path keys are numbered once per spelling (`swimlane::FixedKeys`).
-Not ported yet: `swimlane` (`core/src/layout/swimlane`), and the plugin
-engine `layout-grid`.
+
 The plugin engines `layout-elk` and `layout-tidy-tree` live in
 `src/v13/layout` (`elk::elk_engine`, `tidy_tree::tidy_tree`);
 `v13::layout::plugin_layout(config, &graph)` is `ctx.layout` for a

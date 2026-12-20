@@ -728,7 +728,8 @@ pub(super) fn lay_out<'m>(model: &'m JsonModel, ctx: &RenderContext<'_>) -> Laid
         routing: Some(EdgeRouting::Stepped),
         ..Default::default()
     };
-    let laid = layout(&graph);
+    let laid =
+        crate::v13::layout::plugin_layout(ctx.config, &graph).unwrap_or_else(|| layout(&graph));
     let layout = align_ranks(laid, &graph.edges);
     Laid { boxes, layout }
 }

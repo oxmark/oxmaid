@@ -1,5 +1,5 @@
 >>> ---\ndescription:\n  An agentflow diagram whose nodes set their grid cells inline, laid out in\n  one row of four columns.\nconfig:\n  layout: grid\n---\nagentflow-beta\n  request["Receive request"]@{ shape: input, row: 1, column: 1 }\n  plan["Plan work"]@{ shape: task, row: 1, column: 2 }\n  run["Run tool"]@{ shape: tool, row: 1, column: 3 }\n  publish["Publish result"]@{ shape: action, row: 1, column: 4 }\n\n  request --> plan --> run --> publish\n
-9da46e5e16ea906e	3274	gap
+9da46e5e16ea906e	3274	ok
 >>> ---\ndescription:\n  Edges between nodes in non-adjacent columns and rows, including one back to\n  the first column, placed with a placement map.\nconfig:\n  layout: grid\n  grid:\n    placements:\n      V1: {row: 1, column: 1}\n      V2p: {row: 2, column: 2}\n      V2: {row: 1, column: 3}\n      V3: {row: 1, column: 4}\n---\nflowchart TB\n  V1 --> V2\n  V2 --> V3\n  V2p --> V1
 26d66032479f1cc6	3026	ok
 >>> ---\ndescription:\n  The simplest grid route, one edge between two neighbouring cells in the same\n  row.\nconfig:\n  layout: grid\n---\nflowchart TB\n  A@{row: 1, column: 1}\n  B@{row: 1, column: 2}\n  A --> B\n

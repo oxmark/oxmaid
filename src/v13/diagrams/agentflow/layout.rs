@@ -525,7 +525,8 @@ pub(crate) fn lay_out<'m>(
     ctx: &'m RenderContext<'m>,
 ) -> (Prepared<'m>, LayoutModel) {
     let prepared = prepare(model, ctx);
-    let mut laid = layout(&prepared.graph);
+    let mut laid = crate::v13::layout::plugin_layout(ctx.config, &prepared.graph)
+        .unwrap_or_else(|| layout(&prepared.graph));
     ends_on_outlines(&prepared, &mut laid);
     (prepared, laid)
 }

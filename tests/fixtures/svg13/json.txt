@@ -287,7 +287,7 @@ d6ab09cf289fa759	3960	ok
 >>> json\nclass a\n{ "a": 1 }\n
 !SYNTAX	0	ok
 >>> ---\nconfig:\n  layout: elk\n---\njson\n{ "a": { "b": 1 }, "c": { "d": 2 } }\n
-48ed513394efb94c	5167	gap
+48ed513394efb94c	5167	ok
 >>> json\n%% comment line\n{\n  "a": 1, %% not a comment\n  "b": 2\n}\n
 !SYNTAX	0	ok
 >>> json-beta\ndirection BT\n{ "x": { "y": { "z": [1, { "w": 2 }] } } }\n
