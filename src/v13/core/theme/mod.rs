@@ -212,7 +212,11 @@ impl Theme {
         if !used.contains(&d.name) {
             used.push(d.name);
         }
-        format!("var(--_{})", d.alias)
+        let mut out = String::with_capacity(9 + d.alias.len());
+        out.push_str("var(--_");
+        out.push_str(d.alias);
+        out.push(')');
+        out
     }
 
     /// A colour variable as paint: `var(--_x)`.

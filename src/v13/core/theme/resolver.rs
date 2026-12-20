@@ -504,7 +504,7 @@ pub(crate) struct Resolver {
     palettes: Palettes,
     memo: RefCell<HashMap<String, Rc<Resolved>>>,
     active: RefCell<HashSet<String>>,
-    slots: RefCell<HashMap<String, Option<Rc<Resolved>>>>,
+    slots: RefCell<HashMap<(&'static str, usize), Option<Rc<Resolved>>>>,
 }
 
 const WHITE: Rgba = [255.0, 255.0, 255.0, 1.0];
@@ -557,11 +557,11 @@ impl Resolver {
     }
 
     /// Entry `i` of palette `p` (`slot`).
-    fn slot(&self, p: &str, i: usize) -> Option<Rc<Resolved>> {
-        let key = format!("{p}{i}");
-        if let Some(hit) = self.slots.borrow().get(&key) {
+    fn slot(&self, p: &'static str, i: usize) -> Option<Rc<Resolved>> {
+        if let Some(hit) = self.slots.borrow().get(&(p, i)) {
             return hit.clone();
         }
+        let key = format!("{p}{i}");
         let user = self
             .palettes
             .slot(&key)
@@ -581,7 +581,7 @@ impl Resolver {
                 });
             entry.map(|e| Rc::new(self.evaluate_text(&e)))
         };
-        self.slots.borrow_mut().insert(key, r.clone());
+        self.slots.borrow_mut().insert((p, i), r.clone());
         r
     }
 
@@ -777,7 +777,7 @@ impl Resolver {
         None
     }
 
-    fn entry(&self, p: &str, i: usize) -> Resolved {
+    fn entry(&self, p: &'static str, i: usize) -> Resolved {
         match self.slot(p, i) {
             None => self.literal("", "currentColor", false),
             Some(r) if p == "seriesColorArray" => (*r).clone(),
