@@ -34,6 +34,11 @@ fn elk_replays_bit_exact() {
             Some(Value::Obj(m)) => ElkConfig::from_section(&m),
             _ => ElkConfig::default(),
         };
-        model_text(elk_engine(&graph, algorithm, &elk, &mut Vec::new()))
+        super::FELL_BACK.with(|f| f.set(false));
+        let text = model_text(elk_engine(&graph, algorithm, &elk, &mut Vec::new()));
+        if super::FELL_BACK.with(std::cell::Cell::get) {
+            return format!("FALLBACK\n{text}");
+        }
+        text
     });
 }

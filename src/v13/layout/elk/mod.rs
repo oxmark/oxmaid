@@ -226,11 +226,21 @@ fn chain_of<'a>(tree: &Tree<'a>, id: &str) -> Vec<&'a str> {
 }
 
 /// `checkTree`: refuses a group that sits inside itself.
-fn check_tree(tree: &Tree<'_>) -> Result<(), LayoutError> {
-    // The tree's keys in a fixed order, so the first loop reported does not depend on hashing.
-    let mut keys: Vec<&str> = tree.keys().copied().collect();
-    keys.sort_unstable();
+fn check_tree(graph: &LayoutGraph, tree: &Tree<'_>) -> Result<(), LayoutError> {
     let mut seen: HashSet<&str> = HashSet::new();
+    // The tree's keys in insertion order (nodes, then groups), as the TS `Map` walks them.
+    let keys = graph
+        .nodes
+        .iter()
+        .filter(|n| n.parent.is_some())
+        .map(|n| n.id.as_str())
+        .chain(
+            graph
+                .groups
+                .iter()
+                .filter(|g| g.parent.is_some())
+                .map(|g| g.id.as_str()),
+        );
     for start in keys {
         seen.clear();
         seen.insert(start);
@@ -628,7 +638,7 @@ fn to_elk_graph<'g>(
     check_anchors(graph)?;
     let layered = algorithm == ElkAlgorithm::Layered;
     let tree = tree_of(graph);
-    check_tree(&tree)?;
+    check_tree(graph, &tree)?;
     let mut spacing = Options::default();
     spacing.set("elk.algorithm", algorithm.as_str().into());
     spacing.set("elk.spacing.nodeNode", js_number(graph.spacing.node));
@@ -1587,15 +1597,72 @@ pub(crate) fn elk_engine(
         return layered_engine(graph);
     }
     if !algorithm.ported() {
-        return layered_engine(graph);
+        return fall_back(graph);
     }
     let mut built = to_elk_graph(graph, algorithm, elk, &Again::default())?;
-    graph::layout_sync(&mut built.j).map_err(LayoutError::new)?;
+    if !supported(&built) || !run(&mut built)? {
+        return fall_back(graph);
+    }
     let grow = title_room(graph, &built);
     let pins = crowding(graph, &built);
     if !grow.is_empty() || !pins.is_empty() {
         built = to_elk_graph(graph, algorithm, elk, &Again { grow, pins })?;
-        graph::layout_sync(&mut built.j).map_err(LayoutError::new)?;
+        if !run(&mut built)? {
+            return fall_back(graph);
+        }
     }
     Ok(read_model(graph, &built, elk))
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Set when the last call fell back to core's `layered` for want of an ELK part.
+    pub(crate) static FELL_BACK: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Core's `layered`, for a graph that needs a part of ELK the crate's port lacks.
+fn fall_back(graph: &LayoutGraph) -> Result<LayoutModel, LayoutError> {
+    #[cfg(test)]
+    FELL_BACK.with(|f| f.set(true));
+    layered_engine(graph)
+}
+
+/// Whether the crate's ELK Layered port has the strategies the graph's options select: it has
+/// depth-first cycle breaking, network-simplex layering, layer-sweep crossing minimisation and
+/// Brandes-Koepf placement, without merged edges (the `default` preset's choices).
+fn supported(built: &Built<'_>) -> bool {
+    use crate::elk::layered::options::{
+        CrossingMinimizationStrategy, CycleBreakingStrategy, LayeringStrategy,
+        NodePlacementStrategy,
+    };
+    use crate::elk::layered::props::{
+        CrossingMinimizationStrategyProp, CycleBreakingStrategyProp, LayeringStrategyProp,
+        MergeEdges, NodePlacementStrategyProp, Props,
+    };
+    if !built.layered {
+        return true;
+    }
+    built.j.nodes.iter().filter(|n| n.group).all(|n| {
+        let mut props = Props::default();
+        for (k, v) in &n.options.0 {
+            crate::elk::mermaid::elk_options::set_option(&mut props, k, v);
+        }
+        props.get::<CycleBreakingStrategyProp>() == CycleBreakingStrategy::DepthFirst
+            && props.get::<LayeringStrategyProp>() == LayeringStrategy::NetworkSimplex
+            && props.get::<CrossingMinimizationStrategyProp>()
+                == CrossingMinimizationStrategy::LayerSweep
+            && props.get::<NodePlacementStrategyProp>() == NodePlacementStrategy::BrandesKoepf
+            && !props.get::<MergeEdges>()
+    })
+}
+
+/// `layoutSync`, with the crate's ELK port: `Ok(false)` when the graph needs a part of ELK
+/// Layered the port lacks (north/south port dummies, hyperedge merging), which it reports by
+/// panicking; the caller then lays the graph out with core's `layered`.
+fn run(built: &mut Built<'_>) -> Result<bool, LayoutError> {
+    let j = &mut built.j;
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| graph::layout_sync(j))) {
+        Ok(r) => r.map(|()| true).map_err(LayoutError::new),
+        Err(_) => Ok(false),
+    }
 }

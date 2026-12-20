@@ -34,3 +34,28 @@ RANDOM_FIRST=1000 RANDOM_CASES=6000 REC_OUT=big.jsonl node random.mjs
 node <repo>/tools/conformance/v13-layout/fixtures.mjs big.jsonl extra --full extra-full
 V13_LAYOUT_EXTRA=$PWD/extra cargo test --release --lib v13::core::layout
 ```
+
+## Layout plugins (`elk`, `tidy`)
+
+`record-plugins.sh WORK_DIR [types...]` does the same for the optional
+plugins `@mermaid-js/layout-elk` and `@mermaid-js/layout-tidy-tree`: it
+records `elkEngine` calls as `elk` (input `{graph, algorithm, elk}`, the
+`elk` config section as `elkConfigOf` reads it) and the tidy-tree engine as
+`tidy` (input `{graph, orientation}`), renders the given fixture types, runs
+the seeded random calls of `random-plugins.mjs`, and writes the fixtures.
+Every raw elkjs call also goes to `$WORK_DIR/elkjs.jsonl`.
+
+```sh
+tools/conformance/v13-layout/record-plugins.sh /tmp/oxmaid-v13-elk \
+  flowchart state er requirement mindmap class
+cargo test --release --lib v13::layout
+```
+
+The crate's ELK port lacks some of ELK Layered (greedy cycle breaking,
+network-simplex and simple node placement, other layering strategies,
+north/south port dummies, hyperedge merging), so `elk_engine` lays such
+graphs out with core's `layered`. The test marks those calls `FALLBACK`;
+the committed `elk.txt` leaves them out (list them with
+`V13_LAYOUT_LIST=1 ... -- --nocapture`, every `BAD` line that says
+`FALLBACK`). No fixture diagram needs them. Random calls that crash elkjs or
+the tidy-tree engine record no output and are not kept.
