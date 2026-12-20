@@ -151,10 +151,17 @@ fn quoted_string_end(b: &[u8], i: usize) -> usize {
     stop
 }
 
-/// `foldPathEnd`: where the path at `i` ends when `@{` follows it.
-fn fold_path_end(b: &[u8], i: usize) -> Option<usize> {
+/// `foldPathEnd`: where the path at `i` ends when `@{` follows it. A scan that finds no fold
+/// marks every step it took in `failed`: a scan from one of them would take the same steps and
+/// fail too, so a run of tokens with no fold after it is scanned once, not once per token.
+fn fold_path_end(b: &[u8], i: usize, failed: &mut Vec<bool>) -> Option<usize> {
+    if failed.get(i) == Some(&true) {
+        return None;
+    }
     let mut j = i;
+    let mut steps = Vec::new();
     while j < b.len() {
+        steps.push(j);
         let c = b[j];
         if c == b'"' {
             j = quoted_string_end(b, j);
@@ -164,7 +171,18 @@ fn fold_path_end(b: &[u8], i: usize) -> Option<usize> {
             break;
         }
     }
-    (j > i && b.get(j) == Some(&b'@') && b.get(j + 1) == Some(&b'{')).then_some(j)
+    if j > i && b.get(j) == Some(&b'@') && b.get(j + 1) == Some(&b'{') {
+        return Some(j);
+    }
+    if steps.len() > 1 {
+        if failed.is_empty() {
+            failed.resize(b.len() + 1, false);
+        }
+        for k in steps {
+            failed[k] = true;
+        }
+    }
+    None
 }
 
 /// The first `c` in `b[i..stop]`, or `stop`.
@@ -229,6 +247,8 @@ struct Lexer<'a> {
     statement: Option<Mode>,
     directives: HashMap<usize, usize>,
     out: Vec<Token>,
+    /// Where a fold path scan already failed (see [`fold_path_end`]).
+    no_fold: Vec<bool>,
 }
 
 impl Lexer<'_> {
@@ -256,7 +276,7 @@ impl Lexer<'_> {
         if let Some(end) = self.outside(i, c) {
             return end;
         }
-        if let Some(end) = fold_path_end(b, i) {
+        if let Some(end) = fold_path_end(b, i, &mut self.no_fold) {
             self.statement = Some(Mode::Fold);
             return self.push(T::FoldPath, i, end);
         }
@@ -402,6 +422,7 @@ pub(crate) fn lex(src: &str, from: usize, directives: &[Range<usize>]) -> Vec<To
         statement: None,
         directives: directives.iter().map(|r| (r.start, r.end)).collect(),
         out: Vec::new(),
+        no_fold: Vec::new(),
     };
     let mut i = from;
     while i < src.len() {

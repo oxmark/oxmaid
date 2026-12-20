@@ -72,6 +72,8 @@ mod tests {
         );
         let long = format!("json\n{{\"a\":\"{}\"}}", "word ".repeat(9000));
         let unclosed = format!("json\n{}", "{\"a\":".repeat(5000));
+        let quotes = format!("json\n{}", "\"a\"".repeat(16_000));
+        let words = format!("json\n{}", "a1-".repeat(16_000));
         let paths = format!("json\nstyle {} fill:#f00\n{{}}", "a.".repeat(10_000));
         let sources = [
             deep.as_str(),
@@ -81,6 +83,8 @@ mod tests {
             long.as_str(),
             unclosed.as_str(),
             paths.as_str(),
+            quotes.as_str(),
+            words.as_str(),
             "json",
             "json\n",
             "json\n\"\\ud800\\udc00\\ud800\"",
