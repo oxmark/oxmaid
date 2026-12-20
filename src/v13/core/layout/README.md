@@ -77,8 +77,6 @@ linear scan for huge boxes, where TypeScript would loop for ever.
 `core/src/layout/layered/grid*.ts` (`graph.grid`, character cells) is
 ASCII-only and not used by SVG renders.
 
-Not ported yet: the plugin engines `layout-tidy-tree`, `layout-elk`.
-
 ### Swimlane cost
 
 The swimlane engine has no work limit in Mermaid, and none is added: its
@@ -89,6 +87,22 @@ The Rust port runs the same steps 2.5 to 5 times faster than Mermaid 13
 invisible edges between two nodes: 9.7 s against 49 s). Maps hash with
 `crate::grid::hash` (SipHash dominated the profile), and the `toFixed(3)`
 path keys are numbered once per spelling (`swimlane::FixedKeys`).
+Not ported yet: `swimlane` (`core/src/layout/swimlane`), and the plugin
+engine `layout-grid`.
+The plugin engines `layout-elk` and `layout-tidy-tree` live in
+`src/v13/layout` (`elk::elk_engine`, `tidy_tree::tidy_tree`);
+`v13::layout::plugin_layout(config, &graph)` is `ctx.layout` for a
+`layout` name a plugin lays out (`elk`, `elk.<algorithm>`, `grid`,
+`tidy-tree`, and core's `swimlane`),
+through `layoutTitles`, and `None` for any other name. Their replays are
+`v13::layout::*::tests` (fixtures `elk.txt`, `tidy.txt`, recorded with
+`tools/conformance/v13-layout/record-plugins.sh`). The crate's ELK port has
+`layered`, `box` and `rectpacking`; the other ELK algorithms (`stress`,
+`force`, `mrtree`, `sporeOverlap`, `radial`) and the ELK Layered strategies
+the port lacks (greedy and model-order cycle breaking, other layering and
+node placement strategies, merged edges, node model order in crossing
+minimisation, north/south ports, separately laid out groups with ports and a
+minimum size) lay out with core's `layered` instead.
 
 Shared helpers: `check.rs` (`check_graph`, the check compass, swimlane and
 tree share), `title.rs` (`title_point`, `title_low`, `title_align`),

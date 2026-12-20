@@ -26,9 +26,17 @@ use crate::elk::math::{KVector, Spacing};
 
 /// `IndividualSpacings.getIndividualOrInherited(node, property)`.
 ///
-/// Individual spacings (`org.eclipse.elk.spacing.individual`) are not
-/// supported, so this is the parent graph's value or the default.
+/// The node's individual spacing (`org.eclipse.elk.spacing.individual`) when it
+/// sets this one, else the parent graph's value or the default.
 pub(crate) fn get_individual_or_inherited<P: Prop>(a: &Arena, node: &LNodeAdapter) -> P::T {
+    if let Some(Some(own)) = a[node.element]
+        .props
+        .get_ref::<crate::elk::layered::props::SpacingIndividual>()
+    {
+        if let Some(v) = own.0.get_ref::<P>() {
+            return v.clone();
+        }
+    }
     node.graph_property::<P>(a).unwrap_or_else(P::default)
 }
 

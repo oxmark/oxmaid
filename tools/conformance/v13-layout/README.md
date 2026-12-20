@@ -42,3 +42,27 @@ corpus's swimlane cases, then `tests/fixtures/svg13/swimlane.txt`
 (lanes, nested groups, self-loops, labels, end markers, every direction and
 random `swimlane` tuning). `RANDOM_SWIMLANE=3000` with `RANDOM_FIRST=1000`
 makes a larger extra set for `V13_LAYOUT_EXTRA`.
+## Layout plugins (`elk`, `tidy`)
+
+`record-plugins.sh WORK_DIR [types...]` does the same for the optional
+plugins `@mermaid-js/layout-elk` and `@mermaid-js/layout-tidy-tree`: it
+records `elkEngine` calls as `elk` (input `{graph, algorithm, elk}`, the
+`elk` config section as `elkConfigOf` reads it) and the tidy-tree engine as
+`tidy` (input `{graph, orientation}`), renders the given fixture types, runs
+the seeded random calls of `random-plugins.mjs`, and writes the fixtures.
+Every raw elkjs call also goes to `$WORK_DIR/elkjs.jsonl`.
+
+```sh
+tools/conformance/v13-layout/record-plugins.sh /tmp/oxmaid-v13-elk \
+  flowchart state er requirement mindmap class
+cargo test --release --lib v13::layout
+```
+
+The crate's ELK port lacks some of ELK Layered (greedy cycle breaking,
+network-simplex and simple node placement, other layering strategies,
+north/south port dummies, hyperedge merging), so `elk_engine` lays such
+graphs out with core's `layered`. The test marks those calls `FALLBACK`;
+the committed `elk.txt` leaves them out (list them with
+`V13_LAYOUT_LIST=1 ... -- --nocapture`, every `BAD` line that says
+`FALLBACK`). No fixture diagram needs them. Random calls that crash elkjs or
+the tidy-tree engine record no output and are not kept.

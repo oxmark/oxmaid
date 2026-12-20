@@ -376,6 +376,11 @@ pub(crate) fn replay(engine: &str, run: impl Fn(&Json) -> String) {
             eprintln!("{}", got.chars().take(400).collect::<String>());
         }
     }
+    if std::env::var("V13_LAYOUT_LIST").is_ok() {
+        for (case, got) in &bad {
+            eprintln!("BAD {case} {}", got.lines().next().unwrap_or(""));
+        }
+    }
     let names: Vec<&str> = bad.iter().take(40).map(|(c, _)| c.as_str()).collect();
     assert!(
         bad.is_empty(),

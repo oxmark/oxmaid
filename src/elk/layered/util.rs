@@ -687,10 +687,15 @@ pub(crate) fn change_coord_system(
     }
 }
 
-/// `LGraphUtil.getIndividualOrInherited`. Individual spacings
-/// (`org.eclipse.elk.spacing.individual`) are not supported: Mermaid never
-/// sets them, so this is the graph's value.
+/// `LGraphUtil.getIndividualOrInherited`: the node's individual spacing
+/// (`org.eclipse.elk.spacing.individual`) when it sets this one, else the
+/// graph's value.
 pub(crate) fn get_individual_or_inherited<P: Prop>(a: &Arena, node: NodeId) -> P::T {
+    if let Some(Some(own)) = a[node].props.get_ref::<SpacingIndividual>() {
+        if let Some(v) = own.0.get_ref::<P>() {
+            return v.clone();
+        }
+    }
     match a.node_graph(node) {
         Some(g) => a[g].props.get::<P>(),
         None => P::default(),

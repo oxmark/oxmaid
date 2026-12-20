@@ -384,8 +384,8 @@ fn node_view(b: &Build<'_, '_>, model: &MindmapModel, index: usize) -> NodeView 
 }
 
 /// The engine `layout` names, through the plugin's aliases (`layoutName`, `Registry.layout`).
-/// `grid` is the plugin's (`crate::v13::layout`); `tidy-tree` and ELK are not ported: the
-/// diagram's default draws.
+/// The plugin engines (`crate::v13::layout`) come first; any other name draws with the
+/// diagram's default.
 fn engine_of(name: &str) -> fn(&LayoutGraph) -> Result<LayoutModel, LayoutError> {
     match name {
         "layered" | "dagre" => layered::layered,
@@ -471,13 +471,11 @@ pub(crate) fn layout(model: &MindmapModel, ctx: &RenderContext<'_>) -> MindmapLa
         "cose-bilkent" => "tree",
         n => n,
     };
-    let model = if name == "grid" {
-        crate::v13::layout::plugin_layout(ctx.config, &graph).unwrap_or_default()
-    } else {
+    let model = crate::v13::layout::plugin_layout(ctx.config, &graph).unwrap_or_else(|| {
         let engine = engine_of(name);
         let call = |g: &LayoutGraph, _w: &mut Vec<LayoutWarning>| engine(g);
         title_ladder::layout_titles(&call, &graph, &mut Vec::new()).unwrap_or_default()
-    };
+    });
     MindmapLayout {
         model,
         nodes,
