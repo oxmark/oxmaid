@@ -201,6 +201,7 @@ async function diagram(type) {
     }
     out += `/// \`${p.id}\`'s config section (\`${p.configSection ?? p.id}\`) and its \`configDefaults\`.\n`;
     out += `pub(crate) const ${id}_SECTION: &str = ${lit(p.configSection ?? p.id)};\n`;
+    out += `/// \`${p.id}.layoutEngine.default\`, the layout below the user's config.\npub(crate) const ${id}_LAYOUT: Option<&str> = ${p.layoutEngine ? `Some(${lit(p.layoutEngine.default)})` : 'None'};\n`;
     out += `pub(crate) fn ${id.toLowerCase()}_config_defaults() -> Option<Value> {\n  ${p.configDefaults ? `Some(${value(p.configDefaults)})` : 'None'}\n}\n\n`;
   }
   write(`src/v13/diagrams/${type.replace(/-/g, '_')}/generated.rs`, out);

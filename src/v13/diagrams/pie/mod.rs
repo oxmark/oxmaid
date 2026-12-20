@@ -24,7 +24,7 @@ pub(crate) static THEME: &DiagramTable = &generated::PIE_THEME;
 pub(crate) const PLUGIN: Plugin = Plugin {
     section: generated::PIE_SECTION,
     defaults: Some(generated::pie_config_defaults),
-    layout: None,
+    layout: generated::PIE_LAYOUT,
 };
 
 /// `PieSection`: one section the chart draws (negative, too large and repeated ones are

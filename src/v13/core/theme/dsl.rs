@@ -84,7 +84,7 @@ fn token(s: &str, at: usize) -> Option<(Tok<'_>, usize)> {
         while j < b.len() && j - i - 1 < 8 && b[j].is_ascii_hexdigit() {
             j += 1;
         }
-        if j - i - 1 >= 3 {
+        if j - i > 3 {
             return Some((Tok::Hex(&s[i..j]), j));
         }
         return None;

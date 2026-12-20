@@ -449,6 +449,7 @@ mod tests {
         let src = "x %% c\n  title  T %%c\n%%{init: {}}%%\n";
         let toks = lex(src, 1, |s, p| s.accessibility(p)).unwrap();
         let kinds: Vec<u16> = toks.iter().map(|t| t.kind).collect();
-        assert_eq!(kinds, [NEWLINE, TITLE, NEWLINE, NEWLINE, EOF]);
+        // A directive takes the line break after it.
+        assert_eq!(kinds, [NEWLINE, TITLE, NEWLINE, EOF]);
     }
 }

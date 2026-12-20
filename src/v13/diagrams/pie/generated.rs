@@ -10,6 +10,8 @@ pub(crate) static PIE_THEME: DiagramTable = DiagramTable { section: None, vars: 
 
 /// `pie`'s config section (`pie`) and its `configDefaults`.
 pub(crate) const PIE_SECTION: &str = "pie";
+/// `pie.layoutEngine.default`, the layout below the user's config.
+pub(crate) const PIE_LAYOUT: Option<&str> = None;
 pub(crate) fn pie_config_defaults() -> Option<Value> {
   Some(Value::Obj(Map::from_vec(vec![("useMaxWidth".into(), Value::Bool(true)), ("textPosition".into(), Value::Num(0.75)), ("donutHole".into(), Value::Num(0.0)), ("legendPosition".into(), Value::Str("right".into())), ("highlightSlice".into(), Value::Str("".into()))])))
 }

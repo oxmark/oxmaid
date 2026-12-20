@@ -112,3 +112,57 @@ fn detect(src: &str) -> Result<DiagramKind> {
         other => other,
     }
 }
+
+#[cfg(test)]
+mod robustness {
+    use crate::RenderOptions;
+
+    /// Hostile sources neither panic nor hang: each renders or is rejected.
+    #[test]
+    fn hostile_sources_never_panic() {
+        let options = RenderOptions::mermaid13();
+        let bodies = [
+            "pie",
+            "pie showData",
+            "pie\n\"a\": 1\n\"a\": 2",
+            "pie\n\"é\\\": 1",
+            "pie\n\"a\" : -1",
+            "pie\n\"a\" : 1e400",
+            "pie\n\"a\" : 99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+            "pie\n\"a\" : 00",
+            "pie\n\"a\" : 1.2.3",
+            "pie\n\"`**a**`\" : 1\n\"``\":2",
+            "pie title\n\"a\":0",
+            "pie\naccDescr {\nunclosed",
+            "pie\naccDescr {\n  a\n\n  b\n}\n\"x\":1",
+            "pie\n\"😀👍🏽\u{200d}\" : 1",
+            "pie\n%%{init: {\"pie\": {\"textPosition\": \"x\", \"donutHole\": 0.5}}}%%\n\"a\":1",
+            "info showInfo\ntitle  t\naccTitle: x",
+            "info\n---\n",
+            "info\n%%{",
+            "info é",
+        ];
+        for body in bodies {
+            for src in [
+                body.to_string(),
+                format!("---\ntitle: T\nconfig:\n  theme: dark\n  themeVariables:\n    pie1: \"#f00\"\n---\n{body}"),
+                format!("%%{{init: {{\"theme\": \"forest\", \"pie\": {{\"legendPosition\": \"top\"}}}}}}%%\n{body}"),
+            ] {
+                let _ = crate::render_with(&src, &options);
+            }
+        }
+    }
+
+    /// A source at the size limit renders in linear time.
+    #[test]
+    fn large_pie_renders() {
+        let mut src = String::from("pie\n");
+        let mut i = 0;
+        while src.len() < 49_000 {
+            src.push_str(&format!("\"slice {i}\" : {}\n", i % 7 + 1));
+            i += 1;
+        }
+        let svg = crate::render_with(&src, &RenderOptions::mermaid13()).unwrap();
+        assert!(svg.contains("slice 1"));
+    }
+}
