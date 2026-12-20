@@ -37,6 +37,8 @@ use self::diagrams::{
     railroad, sankey, sequence, timeline, treemap, treeview, venn, wardley, xychart,
     class, cynefin, gantt, gitgraph, info, ishikawa, journey, packet, pie, quadrant, radar,
     railroad, sankey, sequence, state, timeline, treemap, treeview, venn, wardley, xychart,
+    cynefin, er, gantt, gitgraph, info, ishikawa, journey, packet, pie, quadrant, radar, railroad,
+    requirement, sankey, sequence, timeline, treemap, treeview, venn, wardley, xychart,
 };
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
@@ -77,6 +79,8 @@ enum Model {
     Flowchart(Box<flowchart::FlowModel>),
     Class(Box<class::ClassModel>),
     State(Box<state::StateModel>),
+    Er(er::ErModel),
+    Requirement(requirement::RequirementModel),
 }
 
 impl Diagram {
@@ -109,6 +113,8 @@ impl Diagram {
             Model::Flowchart(_) => Some(flowchart::THEME),
             Model::Class(_) => Some(class::THEME),
             Model::State(_) => Some(state::THEME),
+            Model::Er(_) => Some(er::THEME),
+            Model::Requirement(_) => Some(requirement::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
@@ -134,6 +140,8 @@ impl Diagram {
             Model::Flowchart(m) => flowchart::render(m, &ctx),
             Model::Class(m) => class::render(m, &ctx),
             Model::State(m) => state::render(m, &ctx),
+            Model::Er(m) => er::render(m, &ctx),
+            Model::Requirement(m) => requirement::render(m, &ctx),
         }
     }
 }
@@ -167,6 +175,8 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Flowchart => flowchart::PLUGIN,
         DiagramKind::Class => class::PLUGIN,
         DiagramKind::State => state::PLUGIN,
+        DiagramKind::Er => er::PLUGIN,
+        DiagramKind::Requirement => requirement::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -203,6 +213,8 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         }
         DiagramKind::Class => Model::Class(Box::new(class::parse(src, &pre, &limits)?)),
         DiagramKind::State => Model::State(Box::new(state::parse(src, &pre, &limits)?)),
+        DiagramKind::Er => Model::Er(er::parse(src, &pre, &limits)?),
+        DiagramKind::Requirement => Model::Requirement(requirement::parse(src, &pre, &limits)?),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {
