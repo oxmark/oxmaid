@@ -311,9 +311,9 @@ pub(crate) fn palette_source(
     table_palettes: &[&'static str],
 ) -> Palettes {
     let mut lists: Vec<(&'static str, Vec<Cow<'static, str>>)> = Vec::new();
-    let mut add = |lists: &mut Vec<(&'static str, Vec<Cow<'static, str>>)>,
-                   name: &'static str,
-                   l: Vec<Cow<'static, str>>| {
+    let add = |lists: &mut Vec<(&'static str, Vec<Cow<'static, str>>)>,
+               name: &'static str,
+               l: Vec<Cow<'static, str>>| {
         if let Some(slot) = lists.iter_mut().find(|(n, _)| *n == name) {
             slot.1 = l;
         } else {
@@ -673,7 +673,7 @@ impl Resolver {
 
     fn written(&self, name: &str) -> Rc<Resolved> {
         let key = format!(" {name}");
-        self.once(&key, |r| r.from_spec(name).unwrap_or_else(|| r.unset(name)))
+        self.once(&key, |r| r.of_spec(name).unwrap_or_else(|| r.unset(name)))
     }
 
     fn once(&self, key: &str, f: impl FnOnce(&Self) -> Resolved) -> Rc<Resolved> {
@@ -749,13 +749,13 @@ impl Resolver {
             if r.rgba.is_some() || self.kind(name) != Some(Kind::Color) {
                 return r;
             }
-            r.rgba = self.from_spec(name).and_then(|s| s.rgba);
+            r.rgba = self.of_spec(name).and_then(|s| s.rgba);
             return r;
         }
-        self.from_spec(name).unwrap_or_else(|| self.unset(name))
+        self.of_spec(name).unwrap_or_else(|| self.unset(name))
     }
 
-    fn from_spec(&self, name: &str) -> Option<Resolved> {
+    fn of_spec(&self, name: &str) -> Option<Resolved> {
         if let Some(text) = self.source(name) {
             let base_rule = lookup(self.spec.base, name).is_some()
                 && self.kind(name) == Some(Kind::Color)
@@ -803,7 +803,7 @@ impl Resolver {
                     r.deps = vec![def.name];
                     return r;
                 }
-                if let Some(s) = self.from_spec(name) {
+                if let Some(s) = self.of_spec(name) {
                     return s;
                 }
                 if parse_color(name).is_none() {

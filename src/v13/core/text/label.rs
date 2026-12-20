@@ -486,6 +486,7 @@ fn wrap_plain_lines(
 }
 
 /// `wrapPlain`: `wrap` and `finish` for a trimmed line of single-space separated words.
+#[allow(clippy::neg_cmp_op_on_partial_ord)] // NaN widths never fit, as in JavaScript.
 fn wrap_plain(
     text: &str,
     font: &FontKey,

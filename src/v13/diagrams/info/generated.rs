@@ -7,6 +7,8 @@ use crate::v13::core::theme::{DiagramTable, Entries, FamilyEntries, Family, Kind
 
 /// `info`'s config section (`info`) and its `configDefaults`.
 pub(crate) const INFO_SECTION: &str = "info";
+/// `info.layoutEngine.default`, the layout below the user's config.
+pub(crate) const INFO_LAYOUT: Option<&str> = None;
 pub(crate) fn info_config_defaults() -> Option<Value> {
   None
 }

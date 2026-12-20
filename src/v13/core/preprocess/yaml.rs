@@ -79,9 +79,9 @@ fn quoted_end(s: &str, at: usize, limit: usize) -> Option<usize> {
     let q = b[at];
     let mut i = at + 1;
     while i < limit {
-        if q == b'"' && b[i] == b'\\' {
-            i += 1;
-        } else if b[i] == q && q == b'\'' && b.get(i + 1) == Some(&q) {
+        let escaped = q == b'"' && b[i] == b'\\';
+        let doubled = b[i] == q && q == b'\'' && b.get(i + 1) == Some(&q);
+        if escaped || doubled {
             i += 1;
         } else if b[i] == q {
             return Some(i + 1);
@@ -187,7 +187,7 @@ fn flush_breaks(out: &mut String, run: usize) {
     match run {
         0 => {}
         1 => out.push(' '),
-        n => out.extend(std::iter::repeat('\n').take(n - 1)),
+        n => out.extend(std::iter::repeat_n('\n', n - 1)),
     }
 }
 
@@ -863,7 +863,7 @@ impl<'a> Reader<'a> {
                 if j >= self.lines.len() || leading(self.line(j)) as isize <= indent {
                     break;
                 }
-                text.extend(std::iter::repeat('\n').take(j - self.i));
+                text.extend(std::iter::repeat_n('\n', j - self.i));
                 broken = true;
                 self.i = j;
                 continue;

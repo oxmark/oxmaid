@@ -24,7 +24,7 @@ use crate::Result;
 pub(crate) const PLUGIN: Plugin = Plugin {
     section: generated::INFO_SECTION,
     defaults: Some(generated::info_config_defaults),
-    layout: None,
+    layout: generated::INFO_LAYOUT,
 };
 
 /// `InfoModel`.

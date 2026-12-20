@@ -144,6 +144,7 @@ fn pie_angles(values: &[f64]) -> Vec<(f64, f64)> {
 }
 
 /// `slicePath`: d3's arc path, without corners or padding.
+#[allow(clippy::neg_cmp_op_on_partial_ord)] // a NaN radius draws nothing, as in d3.
 pub(super) fn slice_path(start: f64, end: f64, inner: f64, outer: f64) -> String {
     let (r0, r1) = if outer < inner {
         (outer, inner)

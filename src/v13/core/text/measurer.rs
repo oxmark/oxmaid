@@ -283,9 +283,8 @@ impl Measurer {
                 units += if cp > 0xffff
                     || (is_symbol(cp) && (next == VS16 || is_tone(next)))
                     || (mark < end && cp_at(text, mark) == Some(KEYCAP))
+                    || is_wide(cp)
                 {
-                    wide
-                } else if is_wide(cp) {
                     wide
                 } else if mono {
                     600

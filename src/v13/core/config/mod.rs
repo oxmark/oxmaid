@@ -87,8 +87,11 @@ fn core_defaults() -> &'static Map {
     })
 }
 
-fn aliases() -> &'static [(&'static str, Option<Value>, &'static str, Option<Value>)] {
-    static ALIASES: OnceLock<Vec<(&str, Option<Value>, &str, Option<Value>)>> = OnceLock::new();
+/// A `ConfigAlias`: from, when, to, value.
+type Alias = (&'static str, Option<Value>, &'static str, Option<Value>);
+
+fn aliases() -> &'static [Alias] {
+    static ALIASES: OnceLock<Vec<Alias>> = OnceLock::new();
     ALIASES.get_or_init(generated::aliases)
 }
 
