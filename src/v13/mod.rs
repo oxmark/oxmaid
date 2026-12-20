@@ -33,9 +33,9 @@ use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
 use self::diagrams::{
-    architecture, cynefin, gantt, gitgraph, info, ishikawa, journey, mindmap, packet, pie,
-    quadrant, radar, railroad, sankey, sequence, timeline, treemap, treeview, venn, wardley,
-    xychart,
+    architecture, cynefin, eventmodeling, gantt, gitgraph, info, ishikawa, journey, mindmap,
+    packet, pie, quadrant, radar, railroad, sankey, sequence, timeline, treemap, treeview, venn,
+    wardley, xychart,
 };
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
@@ -75,6 +75,7 @@ enum Model {
     TreeView(treeview::TreeViewModel),
     Mindmap(mindmap::MindmapModel),
     Architecture(architecture::ArchitectureModel),
+    EventModeling(eventmodeling::EventModel),
 }
 
 impl Diagram {
@@ -106,6 +107,7 @@ impl Diagram {
             Model::TreeView(_) => Some(treeview::THEME),
             Model::Mindmap(_) => Some(mindmap::THEME),
             Model::Architecture(_) => Some(architecture::THEME),
+            Model::EventModeling(_) => Some(eventmodeling::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
@@ -130,6 +132,7 @@ impl Diagram {
             Model::TreeView(m) => treeview::render(m, &ctx),
             Model::Mindmap(m) => mindmap::render(m, &ctx),
             Model::Architecture(m) => architecture::render(m, &ctx),
+            Model::EventModeling(m) => eventmodeling::render(m, &ctx),
         }
     }
 }
@@ -162,6 +165,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::TreeView => treeview::PLUGIN,
         DiagramKind::Mindmap => mindmap::PLUGIN,
         DiagramKind::Architecture => architecture::PLUGIN,
+        DiagramKind::EventModeling => eventmodeling::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -195,6 +199,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::TreeView => Model::TreeView(treeview::parse(src, &pre, &limits)?),
         DiagramKind::Mindmap => Model::Mindmap(mindmap::parse(src, &pre, &config, &limits)?),
         DiagramKind::Architecture => Model::Architecture(architecture::parse(src, &pre, &limits)?),
+        DiagramKind::EventModeling => Model::EventModeling(eventmodeling::parse(src, &limits)?),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {
