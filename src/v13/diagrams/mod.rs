@@ -16,6 +16,7 @@ pub(crate) mod pie;
 pub(crate) mod quadrant;
 pub(crate) mod radar;
 pub(crate) mod railroad;
+pub(crate) mod requirement;
 pub(crate) mod sankey;
 pub(crate) mod sequence;
 pub(crate) mod timeline;

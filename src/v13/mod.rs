@@ -34,7 +34,7 @@ use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
 use self::diagrams::{
     cynefin, er, gantt, gitgraph, info, ishikawa, journey, packet, pie, quadrant, radar, railroad,
-    sankey, sequence, timeline, treemap, treeview, venn, wardley, xychart,
+    requirement, sankey, sequence, timeline, treemap, treeview, venn, wardley, xychart,
 };
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
@@ -73,6 +73,7 @@ enum Model {
     Ishikawa(ishikawa::IshikawaModel),
     TreeView(treeview::TreeViewModel),
     Er(er::ErModel),
+    Requirement(requirement::RequirementModel),
 }
 
 impl Diagram {
@@ -103,6 +104,7 @@ impl Diagram {
             Model::Ishikawa(_) => None,
             Model::TreeView(_) => Some(treeview::THEME),
             Model::Er(_) => Some(er::THEME),
+            Model::Requirement(_) => Some(requirement::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
@@ -126,6 +128,7 @@ impl Diagram {
             Model::Ishikawa(m) => ishikawa::render(m, &ctx),
             Model::TreeView(m) => treeview::render(m, &ctx),
             Model::Er(m) => er::render(m, &ctx),
+            Model::Requirement(m) => requirement::render(m, &ctx),
         }
     }
 }
@@ -157,6 +160,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Ishikawa => ishikawa::PLUGIN,
         DiagramKind::TreeView => treeview::PLUGIN,
         DiagramKind::Er => er::PLUGIN,
+        DiagramKind::Requirement => requirement::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -189,6 +193,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Ishikawa => Model::Ishikawa(ishikawa::parse(src, &pre, &limits)?),
         DiagramKind::TreeView => Model::TreeView(treeview::parse(src, &pre, &limits)?),
         DiagramKind::Er => Model::Er(er::parse(src, &pre, &limits)?),
+        DiagramKind::Requirement => Model::Requirement(requirement::parse(src, &pre, &limits)?),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {
