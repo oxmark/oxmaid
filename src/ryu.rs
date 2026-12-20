@@ -327,6 +327,45 @@ pub(crate) fn shortest(v: f64) -> (u64, i32) {
     (output, e10 + removed)
 }
 
+/// The decimal digits of `n`, written right-aligned into `buf`.
+#[inline]
+pub(crate) fn decimal_digits(n: u64, buf: &mut [u8; 20]) -> &[u8] {
+    let mut at = buf.len();
+    let mut m = n;
+    while m >= 100 {
+        let pair = (m % 100) as usize * 2;
+        m /= 100;
+        at -= 2;
+        buf[at..at + 2].copy_from_slice(&DIGIT_PAIRS[pair..pair + 2]);
+    }
+    if m >= 10 {
+        let pair = m as usize * 2;
+        at -= 2;
+        buf[at..at + 2].copy_from_slice(&DIGIT_PAIRS[pair..pair + 2]);
+    } else {
+        at -= 1;
+        buf[at] = b'0' + m as u8;
+    }
+    &buf[at..]
+}
+
+/// Appends the decimal digits of `n` (Rust's `{}` without its formatter).
+#[inline]
+pub(crate) fn push_u64(out: &mut String, n: u64) {
+    let mut buf = [0u8; 20];
+    // Only ASCII digits were written.
+    out.push_str(std::str::from_utf8(decimal_digits(n, &mut buf)).unwrap_or_default());
+}
+
+/// Appends `n` as Rust's `{}` spells it.
+#[inline]
+pub(crate) fn push_i64(out: &mut String, n: i64) {
+    if n < 0 {
+        out.push('-');
+    }
+    push_u64(out, n.unsigned_abs());
+}
+
 /// A spelling [`write_plain`] wrote.
 pub(crate) struct Plain {
     /// Its length in bytes.
@@ -341,25 +380,8 @@ pub(crate) struct Plain {
 /// its shortest digits, into `buf`, or returns `None` when it does not fit.
 pub(crate) fn write_plain(v: f64, buf: &mut [u8]) -> Option<Plain> {
     let (mantissa, exponent) = shortest(v);
-    // The digits, right-aligned in `digits[20 - n..]`.
     let mut digits = [b'0'; 20];
-    let mut at = digits.len();
-    let mut m = mantissa;
-    while m >= 100 {
-        let pair = (m % 100) as usize * 2;
-        m /= 100;
-        at -= 2;
-        digits[at..at + 2].copy_from_slice(&DIGIT_PAIRS[pair..pair + 2]);
-    }
-    if m >= 10 {
-        let pair = m as usize * 2;
-        at -= 2;
-        digits[at..at + 2].copy_from_slice(&DIGIT_PAIRS[pair..pair + 2]);
-    } else {
-        at -= 1;
-        digits[at] = b'0' + m as u8;
-    }
-    let digits = &digits[at..];
+    let digits = decimal_digits(mantissa, &mut digits);
     let n = digits.len();
     // The decimal point sits after `point` digits.
     let point = n as i32 + exponent;

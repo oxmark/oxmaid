@@ -14,23 +14,59 @@ pub(crate) fn has_invalid_xml(text: &str) -> bool {
     text.chars().any(invalid_xml)
 }
 
+/// Bytes [`escape_into`] looks at: `&<>"`, C0 controls, DEL and 0xEF (the lead byte of
+/// U+FFFE and U+FFFF).
+const SPECIAL: [bool; 256] = {
+    let mut t = [false; 256];
+    let mut b = 0;
+    while b < 0x20 {
+        t[b] = true;
+        b += 1;
+    }
+    t[b'&' as usize] = true;
+    t[b'<' as usize] = true;
+    t[b'>' as usize] = true;
+    t[b'"' as usize] = true;
+    t[0x7f] = true;
+    t[0xef] = true;
+    t
+};
+
 fn escape_into(out: &mut String, text: &str, attr: bool) {
+    let bytes = text.as_bytes();
     let mut from = 0;
-    for (i, c) in text.char_indices() {
-        let rep = match c {
-            '&' => "&amp;",
-            '<' => "&lt;",
-            '>' => "&gt;",
-            '"' => "&quot;",
-            '\t' if attr => "&#9;",
-            '\n' if attr => "&#10;",
-            '\r' if attr => "&#13;",
-            c if invalid_xml(c) => "",
-            _ => continue,
+    let mut i = 0;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if !SPECIAL[b as usize] {
+            i += 1;
+            continue;
+        }
+        let (rep, len) = match b {
+            b'&' => ("&amp;", 1),
+            b'<' => ("&lt;", 1),
+            b'>' => ("&gt;", 1),
+            b'"' => ("&quot;", 1),
+            b'\t' if attr => ("&#9;", 1),
+            b'\n' if attr => ("&#10;", 1),
+            b'\r' if attr => ("&#13;", 1),
+            b'\t' | b'\n' | b'\r' => {
+                i += 1;
+                continue;
+            }
+            // U+FFFE and U+FFFF.
+            0xef if matches!(bytes.get(i + 1..i + 3), Some([0xbf, 0xbe | 0xbf])) => ("", 3),
+            0xef => {
+                i += 1;
+                continue;
+            }
+            // The other C0 controls and DEL.
+            _ => ("", 1),
         };
         out.push_str(&text[from..i]);
         out.push_str(rep);
-        from = i + c.len_utf8();
+        i += len;
+        from = i;
     }
     out.push_str(&text[from..]);
 }
@@ -59,10 +95,26 @@ pub(crate) fn esc_attr(text: &str) -> String {
     out
 }
 
+/// `x.floor()` without the library call x86-64 makes for it (no SSE4.1 by default).
+#[inline]
+pub(crate) fn floor(x: f64) -> f64 {
+    if x.abs() < 4_503_599_627_370_496.0 && x != 0.0 {
+        let t = x as i64 as f64;
+        if t > x {
+            t - 1.0
+        } else {
+            t
+        }
+    } else {
+        // Integers, zeros, infinities and NaN.
+        x.floor()
+    }
+}
+
 /// `Math.round`: the nearest integer, a half rounded up (towards +∞).
 #[inline]
 pub(crate) fn js_round(x: f64) -> f64 {
-    let f = x.floor();
+    let f = floor(x);
     if x - f >= 0.5 {
         f + 1.0
     } else {
@@ -73,10 +125,12 @@ pub(crate) fn js_round(x: f64) -> f64 {
 /// `num()`: a finite number to at most two decimals, without trailing zeros. A number that is
 /// not finite, which Mermaid refuses to write, is written as JavaScript spells it.
 pub(crate) fn num_into(out: &mut String, value: f64) {
-    use std::fmt::Write;
-    if value.fract() == 0.0 && value.abs() <= 2_147_483_647.0 && value >= -2_147_483_648.0 {
-        let _ = write!(out, "{}", value as i32);
-        return;
+    if (-2_147_483_648.0..=2_147_483_647.0).contains(&value) {
+        let i = value as i32;
+        if f64::from(i) == value {
+            crate::ryu::push_i64(out, i64::from(i));
+            return;
+        }
     }
     if !value.is_finite() {
         js_number_into(out, value);
@@ -89,12 +143,12 @@ pub(crate) fn num_into(out: &mut String, value: f64) {
     }
     let m = n.abs();
     if m < 1e11 {
-        let q = (m / 100.0).floor();
+        let q = floor(m / 100.0);
         let r = (m - q * 100.0) as u32;
         if n < 0.0 {
             out.push('-');
         }
-        let _ = write!(out, "{}", q as u64);
+        crate::ryu::push_u64(out, q as u64);
         if r != 0 {
             out.push('.');
             out.push(char::from(b'0' + (r / 10) as u8));
@@ -116,7 +170,6 @@ pub(crate) fn num(value: f64) -> String {
 
 /// `String(value)` for a JavaScript number.
 pub(crate) fn js_number_into(out: &mut String, value: f64) {
-    use std::fmt::Write;
     if value.is_nan() {
         out.push_str("NaN");
         return;
@@ -133,12 +186,14 @@ pub(crate) fn js_number_into(out: &mut String, value: f64) {
         out.push('-');
     }
     let (mantissa, exponent) = crate::ryu::shortest(value);
-    let digits = mantissa.to_string();
+    let mut buf = [0u8; 20];
+    // Only ASCII digits were written.
+    let digits = std::str::from_utf8(crate::ryu::decimal_digits(mantissa, &mut buf)).unwrap_or("");
     let k = digits.len() as i32;
     // The decimal point sits after `n` digits.
     let n = k + exponent;
     if k <= n && n <= 21 {
-        out.push_str(&digits);
+        out.push_str(digits);
         for _ in 0..(n - k) {
             out.push('0');
         }
@@ -151,7 +206,7 @@ pub(crate) fn js_number_into(out: &mut String, value: f64) {
         for _ in 0..(-n) {
             out.push('0');
         }
-        out.push_str(&digits);
+        out.push_str(digits);
     } else {
         out.push_str(&digits[..1]);
         if k > 1 {
@@ -159,7 +214,8 @@ pub(crate) fn js_number_into(out: &mut String, value: f64) {
             out.push_str(&digits[1..]);
         }
         let e = n - 1;
-        let _ = write!(out, "e{}{}", if e < 0 { '-' } else { '+' }, e.abs());
+        out.push_str(if e < 0 { "e-" } else { "e+" });
+        crate::ryu::push_u64(out, u64::from(e.unsigned_abs()));
     }
 }
 
@@ -180,6 +236,9 @@ pub(crate) fn to_fixed(value: f64, digits: usize) -> String {
     // V8 rounds a tie up (away from zero). A tie is exact only when the value has at most
     // `digits + 1` decimals in binary, so check it exactly.
     let s = format!("{:.*}", digits, value);
+    if !may_be_fixed_tie(value, digits) {
+        return s;
+    }
     let longer = format!("{:.*}", digits + 30, value);
     let tail = &longer[longer.len() - 30..];
     if tail.starts_with('5') && tail[1..].bytes().all(|b| b == b'0') {
@@ -212,6 +271,25 @@ pub(crate) fn to_fixed(value: f64, digits: usize) -> String {
         return s;
     }
     s
+}
+
+/// Whether `value * 10^digits` can lie halfway between two integers: with `value = m * 2^e`
+/// (`m` odd), twice it must be an integer, so `e + digits + 1 >= 0`, and `value` must not be
+/// an integer (`e < 0`).
+fn may_be_fixed_tie(value: f64, digits: usize) -> bool {
+    let bits = value.to_bits();
+    let exp = ((bits >> 52) & 0x7ff) as i64;
+    let frac = bits & ((1 << 52) - 1);
+    let (m, e) = if exp == 0 {
+        (frac, -1074)
+    } else {
+        (frac | (1 << 52), exp - 1075)
+    };
+    if m == 0 {
+        return false;
+    }
+    let e = e + i64::from(m.trailing_zeros());
+    e < 0 && e + digits as i64 + 1 >= 0
 }
 
 /// `Math.min(a, b)`: NaN spreads, and -0 is below 0.
