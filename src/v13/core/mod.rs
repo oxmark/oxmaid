@@ -7,9 +7,10 @@
 //! - [`svg`]: the SVG writer, number formatting, escaping, style checks, paths;
 //! - [`pipeline`]: the render context, limits and errors.
 //!
-//! `layout/` (the graph layout engines) is ported separately.
+//! - [`layout`]: the graph layout engines (layered, tree, compass, line hops).
 
 pub(crate) mod config;
+pub(crate) mod layout;
 pub(crate) mod pipeline;
 pub(crate) mod preprocess;
 pub(crate) mod svg;
