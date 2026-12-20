@@ -187,31 +187,31 @@ pub(crate) fn js_number_into(out: &mut String, value: f64) {
     }
     let (mantissa, exponent) = crate::ryu::shortest(value);
     let mut buf = [0u8; 20];
-    // Only ASCII digits were written.
-    let digits = std::str::from_utf8(crate::ryu::decimal_digits(mantissa, &mut buf)).unwrap_or("");
+    let digits = crate::ryu::decimal_digits(mantissa, &mut buf);
+    let push = |out: &mut String, d: &[u8]| out.extend(d.iter().map(|&b| char::from(b)));
     let k = digits.len() as i32;
     // The decimal point sits after `n` digits.
     let n = k + exponent;
     if k <= n && n <= 21 {
-        out.push_str(digits);
+        push(out, digits);
         for _ in 0..(n - k) {
             out.push('0');
         }
     } else if 0 < n && n <= 21 {
-        out.push_str(&digits[..n as usize]);
+        push(out, &digits[..n as usize]);
         out.push('.');
-        out.push_str(&digits[n as usize..]);
+        push(out, &digits[n as usize..]);
     } else if -6 < n && n <= 0 {
         out.push_str("0.");
         for _ in 0..(-n) {
             out.push('0');
         }
-        out.push_str(digits);
+        push(out, digits);
     } else {
-        out.push_str(&digits[..1]);
+        push(out, &digits[..1]);
         if k > 1 {
             out.push('.');
-            out.push_str(&digits[1..]);
+            push(out, &digits[1..]);
         }
         let e = n - 1;
         out.push_str(if e < 0 { "e-" } else { "e+" });

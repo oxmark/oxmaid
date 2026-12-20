@@ -353,8 +353,7 @@ pub(crate) fn decimal_digits(n: u64, buf: &mut [u8; 20]) -> &[u8] {
 #[inline]
 pub(crate) fn push_u64(out: &mut String, n: u64) {
     let mut buf = [0u8; 20];
-    // Only ASCII digits were written.
-    out.push_str(std::str::from_utf8(decimal_digits(n, &mut buf)).unwrap_or_default());
+    out.extend(decimal_digits(n, &mut buf).iter().map(|&b| char::from(b)));
 }
 
 /// Appends `n` as Rust's `{}` spells it.
