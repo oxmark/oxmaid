@@ -11,7 +11,7 @@ use super::super::types::{
 use super::super::units::LayoutMetrics;
 use super::end_markers::outward;
 use super::layered::{jmax, jmin, js_order};
-use std::collections::HashMap;
+use crate::grid::hash::HashMap;
 
 /// Where one end of an edge goes: its side, how far `layered` holds it off
 /// the middle across the flow, and its way out: 0 along the flow, 1 out of
@@ -378,7 +378,7 @@ pub(crate) fn misfits(
             keyed.push((2 * k + end, u));
         }
     }
-    let mut want: Sides = HashMap::new();
+    let mut want: Sides = HashMap::default();
     let mut wrong = 0;
     for (key, u) in keyed {
         let list = &facing
