@@ -28,7 +28,7 @@ pub(crate) mod shared;
 use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
-use self::diagrams::{gitgraph, info, pie, railroad};
+use self::diagrams::{gitgraph, info, ishikawa, pie, railroad};
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
 /// A diagram parsed as Mermaid 13 parses it, ready to render.
@@ -50,6 +50,7 @@ enum Model {
     Pie(pie::PieModel),
     GitGraph(gitgraph::GitModel),
     Railroad(railroad::RailroadModel),
+    Ishikawa(ishikawa::IshikawaModel),
 }
 
 impl Diagram {
@@ -64,6 +65,7 @@ impl Diagram {
             Model::Pie(_) => Some(pie::THEME),
             Model::GitGraph(_) => Some(gitgraph::THEME),
             Model::Railroad(_) => Some(railroad::THEME),
+            Model::Ishikawa(_) => None,
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
@@ -71,6 +73,7 @@ impl Diagram {
             Model::Pie(m) => pie::render(m, &ctx),
             Model::GitGraph(m) => gitgraph::render(m, &ctx),
             Model::Railroad(m) => railroad::render(m, &ctx),
+            Model::Ishikawa(m) => ishikawa::render(m, &ctx),
         }
     }
 }
@@ -86,6 +89,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Pie => pie::PLUGIN,
         DiagramKind::GitGraph => gitgraph::PLUGIN,
         DiagramKind::Railroad => railroad::PLUGIN,
+        DiagramKind::Ishikawa => ishikawa::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -100,6 +104,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Info => Model::Info(info::parse(src, &pre)?),
         DiagramKind::GitGraph => Model::GitGraph(gitgraph::parse(src, &pre, &config, &limits)?),
         DiagramKind::Railroad => Model::Railroad(railroad::parse(src, &pre, &limits)?),
+        DiagramKind::Ishikawa => Model::Ishikawa(ishikawa::parse(src, &pre, &limits)?),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {
@@ -119,6 +124,10 @@ fn detect(src: &str) -> Result<DiagramKind> {
                 // Mermaid 13 also detects the bare railroad headers, in any case.
                 _ if preprocess(src).is_ok_and(|pre| railroad::is_railroad_header(src, &pre)) => {
                     Ok(DiagramKind::Railroad)
+                }
+                // Mermaid 13 detects `ishikawa` and `ishikawa-beta` before any word boundary.
+                _ if preprocess(src).is_ok_and(|pre| ishikawa::is_ishikawa_header(src, &pre)) => {
+                    Ok(DiagramKind::Ishikawa)
                 }
                 _ => Err(e),
             }

@@ -2,5 +2,6 @@
 
 pub(crate) mod gitgraph;
 pub(crate) mod info;
+pub(crate) mod ishikawa;
 pub(crate) mod pie;
 pub(crate) mod railroad;
