@@ -556,6 +556,7 @@ fn truncate_block(
         line_height: label.line_height,
         baseline: label.baseline,
         left: false,
+        baselines: None,
     })
 }
 

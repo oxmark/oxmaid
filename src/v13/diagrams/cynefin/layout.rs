@@ -447,7 +447,7 @@ struct Env<'a, 'c> {
 }
 
 impl Env<'_, '_> {
-    fn options(f: &Font, markup: crate::v13::core::text::Markup) -> LabelOptions {
+    fn options(f: &Font, markup: crate::v13::core::text::Markup) -> LabelOptions<'_> {
         LabelOptions {
             markup,
             style: if f.italic { style::ITALIC } else { 0 },

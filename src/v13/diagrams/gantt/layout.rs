@@ -245,6 +245,7 @@ impl Env<'_, '_> {
                 markup: source.markup,
                 style: st,
                 keep_words: false,
+                inline: None,
             },
         )
     }

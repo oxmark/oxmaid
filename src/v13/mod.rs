@@ -32,7 +32,10 @@ pub(crate) mod shared;
 use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
-use self::diagrams::{cynefin, gantt, gitgraph, info, ishikawa, journey, packet, pie, quadrant, radar, railroad, sankey, sequence, timeline, treemap, treeview, venn, wardley, xychart};
+use self::diagrams::{
+    cynefin, gantt, gitgraph, info, ishikawa, journey, packet, pie, quadrant, radar, railroad,
+    sankey, sequence, timeline, treemap, treeview, venn, wardley, xychart,
+};
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
 /// A diagram parsed as Mermaid 13 parses it, ready to render.
@@ -204,6 +207,7 @@ fn detect(src: &str) -> Result<DiagramKind> {
                     }) =>
                 {
                     Ok(DiagramKind::Radar)
+                }
                 // Mermaid 13 also detects the bare railroad headers, in any case.
                 _ if preprocess(src).is_ok_and(|pre| railroad::is_railroad_header(src, &pre)) => {
                     Ok(DiagramKind::Railroad)

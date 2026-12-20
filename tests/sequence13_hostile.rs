@@ -47,7 +47,9 @@ fn fixture_sources() -> Vec<String> {
 #[test]
 fn truncated_and_mutated_fixtures_do_not_panic() {
     let options = options();
-    let splices = ["\"", "+", "-", ">>", "\n", ";", "#", "%%", "@{", "}", "<br>", "end\n"];
+    let splices = [
+        "\"", "+", "-", ">>", "\n", ";", "#", "%%", "@{", "}", "<br>", "end\n",
+    ];
     for src in fixture_sources() {
         let bounds: Vec<usize> = (0..=src.len())
             .filter(|&i| src.is_char_boundary(i))

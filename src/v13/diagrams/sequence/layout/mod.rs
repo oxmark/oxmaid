@@ -428,6 +428,7 @@ impl<'a> Env<'a> {
                 markup: source.markup,
                 style: 0,
                 keep_words,
+                inline: None,
             },
         )
     }

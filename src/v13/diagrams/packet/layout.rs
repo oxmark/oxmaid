@@ -165,6 +165,7 @@ fn truncate_label(
             line_height: label.line_height,
             baseline: label.baseline,
             left: label.left,
+            baselines: None,
         };
     }
     let width = widths.iter().fold(0.0f64, |m, &w| m.max(w));
