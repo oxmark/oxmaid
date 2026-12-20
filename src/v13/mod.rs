@@ -28,7 +28,7 @@ pub(crate) mod shared;
 use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
-use self::diagrams::{info, pie};
+use self::diagrams::{info, pie, sequence};
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
 /// A diagram parsed as Mermaid 13 parses it, ready to render.
@@ -48,6 +48,7 @@ pub struct Diagram {
 enum Model {
     Info(info::InfoModel),
     Pie(pie::PieModel),
+    Sequence(sequence::SequenceModel),
 }
 
 impl Diagram {
@@ -60,11 +61,13 @@ impl Diagram {
         let table = match &self.model {
             Model::Info(_) => None,
             Model::Pie(_) => Some(pie::THEME),
+            Model::Sequence(_) => Some(sequence::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
             Model::Info(m) => info::render(m, &ctx, &self.config),
             Model::Pie(m) => pie::render(m, &ctx),
+            Model::Sequence(m) => sequence::render(m, &ctx),
         }
     }
 }
@@ -78,6 +81,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
     let plugin: Plugin = match kind {
         DiagramKind::Info => info::PLUGIN,
         DiagramKind::Pie => pie::PLUGIN,
+        DiagramKind::Sequence => sequence::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -90,6 +94,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
     let config = Site::new(&plugin).resolve(&pre);
     let model = match kind {
         DiagramKind::Info => Model::Info(info::parse(src, &pre)?),
+        DiagramKind::Sequence => Model::Sequence(sequence::parse(src, &pre, &limits)?),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {
