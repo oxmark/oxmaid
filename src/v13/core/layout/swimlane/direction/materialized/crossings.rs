@@ -16,7 +16,7 @@ use super::super::crossing_index::{
 };
 use super::super::geometry::{
     bend_points, count_bends, dedupe, is_horizontal, is_vertical, orthogonal_port_path,
-    port_for_rect_side, rect_of_node, same_axis_overlap, same_side_track_path,
+    port_for_rect_side, rect_of_node, same_axis_overlap, same_side_track_path, segment_count,
     segment_hits_any_rect, segment_overlaps_rect, simplify, NodeInfo, RectEntry, Seg, EPS,
 };
 use super::super::label_anchoring::NodeMap;
@@ -90,7 +90,7 @@ fn route_shape(points: &[Pt], segments: Option<Vec<Seg>>) -> (Vec<Seg>, RouteSha
 
 fn push_orthogonal(candidates: &mut Vec<Vec<Pt>>, points: Vec<Pt>) {
     let c = simplify(dedupe(&points, EPS));
-    if segs(&c).len() + 1 == c.len() {
+    if segment_count(&c, EPS) + 1 == c.len() {
         candidates.push(c);
     }
 }

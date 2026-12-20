@@ -261,7 +261,12 @@ impl Site {
         chain: Option<(&'static str, &'static str)>,
         pre: &Preprocessed,
     ) -> Arc<Map> {
-        type Entry = (&'static str, Option<&'static str>, Rc<Site>, Option<Arc<Map>>);
+        type Entry = (
+            &'static str,
+            Option<&'static str>,
+            Rc<Site>,
+            Option<Arc<Map>>,
+        );
         thread_local! {
             static SITES: RefCell<Vec<Entry>> = const { RefCell::new(Vec::new()) };
         }

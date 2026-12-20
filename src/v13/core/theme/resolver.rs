@@ -2,9 +2,9 @@
 //! `palette-source.ts`. Every variable of one spec is resolved under one set of overrides, to
 //! the fallback CSS the root writes (`var(--mermaid-x, <css>)`) and the literal value.
 
+use crate::grid::hash::{HashMap, HashSet};
 use std::borrow::Cow;
 use std::cell::RefCell;
-use crate::grid::hash::{HashMap, HashSet};
 use std::rc::Rc;
 
 use super::color::{

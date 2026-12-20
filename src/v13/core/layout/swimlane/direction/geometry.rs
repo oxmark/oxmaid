@@ -76,6 +76,14 @@ pub(crate) fn segments_of(points: &[Pt], eps: f64) -> Vec<Seg> {
     out
 }
 
+/// `segments_of(points, eps).len()`, without building the segments.
+pub(crate) fn segment_count(points: &[Pt], eps: f64) -> usize {
+    points
+        .windows(2)
+        .filter(|w| is_horizontal(w[0], w[1], eps) || is_vertical(w[0], w[1], eps))
+        .count()
+}
+
 /// `countOrthogonalBends`.
 pub(crate) fn count_bends(points: &[Pt], eps: f64) -> usize {
     let s = segments_of(points, eps);

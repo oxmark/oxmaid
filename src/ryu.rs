@@ -362,8 +362,22 @@ pub(crate) fn push_ascii(out: &mut String, bytes: &[u8]) {
 /// [`PAIRS`].
 #[inline]
 pub(crate) fn push_u64(out: &mut String, n: u64) {
+    // Divisions by constants for the usual sizes.
     if n < 100 {
         out.push_str(pair(n as usize, n < 10));
+        return;
+    }
+    if n < 10_000 {
+        let n = n as usize;
+        out.push_str(pair(n / 100, n < 1000));
+        out.push_str(pair(n % 100, false));
+        return;
+    }
+    if n < 1_000_000 {
+        let n = n as usize;
+        out.push_str(pair(n / 10_000, n < 100_000));
+        out.push_str(pair(n / 100 % 100, false));
+        out.push_str(pair(n % 100, false));
         return;
     }
     let mut div = 100u64;
@@ -490,6 +504,22 @@ mod tests {
         assert_eq!(std::str::from_utf8(&buf[..len]).unwrap(), rust, "{v:e}");
         assert_eq!(plain.significant, digits, "{v:e}");
         assert_eq!(plain.decimals, crate::svg::decimals(&rust), "{v:e}");
+    }
+
+    #[test]
+    fn push_u64_spells_like_display() {
+        let mut n: u64 = 1;
+        let mut out = String::new();
+        for i in 0..2000u64 {
+            for v in [i, i * 997, n, n - 1, n + 1, u64::MAX - i] {
+                out.clear();
+                super::push_u64(&mut out, v);
+                assert_eq!(out, v.to_string());
+            }
+            if i % 100 == 0 && n < u64::MAX / 10 {
+                n *= 10;
+            }
+        }
     }
 
     #[test]
