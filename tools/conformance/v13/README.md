@@ -1,0 +1,38 @@
+# Mermaid 13 oracle
+
+`tests/svg13_conformance.rs` compares the SVGs oxmaid renders under
+`MermaidVersion::V13` byte for byte with Mermaid 13.0.0's. It uses the same
+cases as the Mermaid 12 check (`tests/fixtures/svg/<type>.txt`), stored with
+Mermaid 13's hashes in `tests/fixtures/svg13/<type>.txt`.
+
+Mermaid 13 renders without a DOM, so the oracle runs in Node, not Chromium:
+
+- `@mermaid-js/mermaid-max` (every first-party diagram, plus the hand-drawn,
+  ELK, grid and tidy-tree plugins; HTML labels need a browser and stay SVG
+  text);
+- `initialize({ deterministic: true })`, so text is measured with Mermaid's
+  own font tables (`@mermaid-js/core/text`), never with a canvas;
+- the id `d`, and `now` fixed to 2026-01-01T00:00:00Z, with `TZ=UTC`.
+
+Every case renders the same bytes on every run, so no case is `random`.
+
+```sh
+cd tools/conformance/v13
+npm install
+TZ=UTC node oracle.mjs            # every type, about 10 s
+TZ=UTC node oracle.mjs flowchart  # one type
+cd ../../.. && OXMAID_SVG_RESTATUS=1 cargo test --release --test svg13_conformance
+```
+
+`oracle.mjs` keeps the status of each case whose expected SVG did not
+change. To see what differs for one case:
+
+```sh
+OXMAID_SVG13_TYPES=pie OXMAID_CONFORMANCE_OUT=/tmp/ox cargo test --release --test svg13_conformance
+TZ=UTC node tools/conformance/v13/render.mjs case.mmd > expected.svg
+```
+
+The TypeScript sources the port follows are in the Mermaid repository at
+the tag `mermaid@13.0.0` (`git clone --depth 1 --branch mermaid@13.0.0
+https://github.com/mermaid-js/mermaid`): `packages/core`, `packages/shared`
+and `packages/diagram-<type>`. The npm packages ship no source maps.

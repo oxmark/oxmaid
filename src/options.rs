@@ -24,12 +24,39 @@ impl Default for Theme {
     }
 }
 
+/// The Mermaid release whose output oxmaid reproduces.
+///
+/// [`V12`](Self::V12), the default, renders like Mermaid 12.4.1. [`V13`](Self::V13)
+/// renders like Mermaid 13.0.0 in Node with `deterministic: true` and the
+/// plugins of `@mermaid-js/mermaid-max` (hand-drawn look, ELK, grid and
+/// tidy-tree layouts): text is measured with Mermaid 13's own font tables, so
+/// the output does not depend on a browser. Mermaid 13 is a rewrite whose SVG
+/// differs from Mermaid 12's for every diagram type, and its renderer is being
+/// ported type by type: until a type is ported, [`parse_with`](crate::parse_with)
+/// and [`render_with`](crate::render_with) reject it with
+/// [`ErrorKind::UnsupportedDiagram`](crate::ErrorKind::UnsupportedDiagram) under
+/// `V13`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum MermaidVersion {
+    /// Mermaid 12.4.1.
+    #[default]
+    V12,
+    /// Mermaid 13.0.0.
+    V13,
+}
+
 /// SVG rendering options.
 ///
 /// All renderers use [`Self::id_prefix`]. The font, spacing, padding and theme
 /// fields apply to classic flowcharts (`config.look: classic`). Neo flowcharts,
 /// sequence diagrams and class diagrams use their own drawing defaults and
 /// supported source configuration.
+///
+/// Under [`MermaidVersion::V13`], only [`Self::id_prefix`], the limits and
+/// [`Self::now`] apply: fonts, spacing and colours come from the diagram's
+/// configuration (front matter and directives), as in Mermaid 13. Start from
+/// [`RenderOptions::mermaid13`] for Mermaid 13's defaults.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RenderOptions {
     pub font_family: String,
@@ -58,6 +85,12 @@ pub struct RenderOptions {
     /// 500 links like Mermaid, but their router grows with the cube of the
     /// links: 500 dense links take several seconds.
     pub max_edges: usize,
+    /// The Mermaid release to reproduce.
+    pub mermaid_version: MermaidVersion,
+    /// The instant Gantt charts take as today, in milliseconds since the Unix
+    /// epoch (Mermaid 13's `now` render option). `None` reads the system
+    /// clock. Only [`MermaidVersion::V13`] renders read it.
+    pub now: Option<i64>,
 }
 
 impl Default for RenderOptions {
@@ -72,6 +105,20 @@ impl Default for RenderOptions {
             theme: Theme::default(),
             max_text_size: 50_000,
             max_edges: 500,
+            mermaid_version: MermaidVersion::V12,
+            now: None,
+        }
+    }
+}
+
+impl RenderOptions {
+    /// Mermaid 13's defaults: [`MermaidVersion::V13`], and 5,000 edges at
+    /// most (Mermaid 13's `maxEdges`).
+    pub fn mermaid13() -> Self {
+        Self {
+            max_edges: 5_000,
+            mermaid_version: MermaidVersion::V13,
+            ..Self::default()
         }
     }
 }
