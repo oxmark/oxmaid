@@ -413,21 +413,32 @@ pub(crate) fn misfits(
 /// Grows the drawing where the route points reach into its `margin`,
 /// moving everything over.
 pub(crate) fn grow(model: &mut LayoutModel, margin: f64) {
+    let drawn: Vec<Point> = model
+        .edges
+        .values()
+        .flat_map(|e| e.points.iter().map(|p| Point { x: p.x, y: p.y }))
+        .collect();
+    grow_by(model, &drawn, margin);
+}
+
+/// `grow` of `ports.ts`: grows the drawing where the `drawn` points reach
+/// into its `margin`, moving everything over.
+pub(crate) fn grow_by(model: &mut LayoutModel, drawn: &[Point], margin: f64) {
     let mut min = [f64::INFINITY; 2];
     let mut max = [f64::NEG_INFINITY; 2];
-    for e in model.edges.values() {
-        for p in &e.points {
-            min[0] = jmin(min[0], p.x);
-            min[1] = jmin(min[1], p.y);
-            max[0] = jmax(max[0], p.x);
-            max[1] = jmax(max[1], p.y);
-        }
+    for p in drawn {
+        min[0] = jmin(min[0], p.x);
+        min[1] = jmin(min[1], p.y);
+        max[0] = jmax(max[0], p.x);
+        max[1] = jmax(max[1], p.y);
     }
     let dx = jmax(0.0, margin - min[0]);
     let dy = jmax(0.0, margin - min[1]);
     model.width = jmax(model.width, max[0] + margin) + dx;
     model.height = jmax(model.height, max[1] + margin) + dy;
-    if dx == 0.0 && dy == 0.0 {
+    // `!dx && !dy`: NaN counts as no move too.
+    let none = |v: f64| v == 0.0 || v.is_nan();
+    if none(dx) && none(dy) {
         return;
     }
     for n in model.nodes.values_mut() {

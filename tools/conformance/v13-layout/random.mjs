@@ -5,6 +5,7 @@
 import { layered } from './node_modules/@mermaid-js/core/dist/layout/layered/index.js';
 import { tree } from './node_modules/@mermaid-js/core/dist/layout/tree/index.js';
 import { compass } from './node_modules/@mermaid-js/core/dist/layout/compass/index.js';
+import { honourSides } from './node_modules/@mermaid-js/core/dist/layout/layered/sides.js';
 import { hopPaths } from './node_modules/@mermaid-js/core/dist/layout/hops/hops.js';
 
 // mulberry32, as the TypeScript fuzz specs use.
@@ -259,4 +260,22 @@ const CP = Number(process.env.RANDOM_COMPASS ?? 250);
 for (let seed = FIRST; seed < FIRST + CP; seed++) {
   globalThis.__recCase = `random-compass:${seed}`;
   tryCall(compass, architecture(seed * 6007));
+}
+
+// `honourSides` after `layered`, on graphs whose edges name sides (as
+// architecture with a flow engine and json pass them).
+const SD = Number(process.env.RANDOM_SIDES ?? 250);
+for (let seed = FIRST; seed < FIRST + SD; seed++) {
+  const r = random(seed * 92821);
+  const g = r() < 0.5 ? architecture(seed * 31) : general(seed * 37);
+  for (const e of g.edges) {
+    if (r() < 0.6) e.sides = { source: SIDES[Math.floor(r() * 4)], target: SIDES[Math.floor(r() * 4)] };
+    else if (r() < 0.3) e.sides = r() < 0.5 ? { source: SIDES[Math.floor(r() * 4)] } : { target: SIDES[Math.floor(r() * 4)] };
+    if (r() < 0.1) e.label = { width: Math.round(r() * 900) / 10, height: 16.1 };
+  }
+  if (r() < 0.5) g.headRoom = 7;
+  globalThis.__recCase = `random-sides:${seed}`;
+  try {
+    honourSides(g, layered(g));
+  } catch {}
 }
