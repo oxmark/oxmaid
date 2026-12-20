@@ -7,7 +7,7 @@ use crate::v13::core::config::value::Value;
 use crate::v13::core::config::ConfigExt;
 use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::text::{label_source, layout_label, FontKey, LabelOptions, MeasuredLabel};
-use crate::v13::diagrams::chart_kit::config_range;
+use crate::v13::diagrams::chart_kit::{config_range, js_max, js_min};
 use crate::v13::shared::layout::{PlacedLabel, Rect, RectUnion};
 
 const LABEL_PAD: f64 = 4.0;
@@ -158,22 +158,6 @@ fn closed_round_curve(points: &[Point], tension: f64) -> Vec<Segment> {
             }
         })
         .collect()
-}
-
-fn js_min(a: f64, b: f64) -> f64 {
-    if a.is_nan() || b.is_nan() {
-        f64::NAN
-    } else {
-        a.min(b)
-    }
-}
-
-fn js_max(a: f64, b: f64) -> f64 {
-    if a.is_nan() || b.is_nan() {
-        f64::NAN
-    } else {
-        a.max(b)
-    }
 }
 
 /// `relativeRadius`.

@@ -5,3 +5,4 @@ pub(crate) mod info;
 pub(crate) mod packet;
 pub(crate) mod pie;
 pub(crate) mod radar;
+pub(crate) mod sankey;

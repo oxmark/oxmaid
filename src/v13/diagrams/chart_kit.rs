@@ -2,6 +2,8 @@
 //! JavaScript's `Number(string)`, `rawConfigNumber` of `shared/src/config/readers.ts`, and
 //! `truncateLineWithEllipsis` of `shared/src/text/ellipsis.ts`.
 
+use std::cmp::Ordering;
+
 use crate::v13::core::config::value::Value;
 use crate::v13::core::config::{ConfigExt, Map};
 use crate::v13::core::svg::style::js_trim;
@@ -180,6 +182,73 @@ pub(crate) fn points_value(pairs: impl Iterator<Item = (f64, f64)>) -> String {
         crate::v13::core::svg::escape::num_into(&mut out, y);
     }
     out
+}
+
+/// A stable merge sort, as V8's `Array.prototype.sort` (TimSort) orders: unlike
+/// `slice::sort_by`, it accepts a comparator that is not a total order (NaN) without panicking.
+pub(crate) fn stable_sort_by<T: Copy>(v: &mut [T], cmp: &mut impl FnMut(&T, &T) -> Ordering) {
+    if v.len() < 2 {
+        return;
+    }
+    if v.len() <= 16 {
+        for i in 1..v.len() {
+            let mut j = i;
+            while j > 0 && cmp(&v[j], &v[j - 1]) == Ordering::Less {
+                v.swap(j, j - 1);
+                j -= 1;
+            }
+        }
+        return;
+    }
+    let mid = v.len() / 2;
+    stable_sort_by(&mut v[..mid], cmp);
+    stable_sort_by(&mut v[mid..], cmp);
+    let left: Vec<T> = v[..mid].to_vec();
+    let (mut i, mut j, mut k) = (0, mid, 0);
+    while i < left.len() && j < v.len() {
+        if cmp(&v[j], &left[i]) == Ordering::Less {
+            v[k] = v[j];
+            j += 1;
+        } else {
+            v[k] = left[i];
+            i += 1;
+        }
+        k += 1;
+    }
+    while i < left.len() {
+        v[k] = left[i];
+        i += 1;
+        k += 1;
+    }
+}
+
+/// A JavaScript comparator's result as an ordering: NaN and 0 are equal.
+pub(crate) fn js_order(d: f64) -> Ordering {
+    if d < 0.0 {
+        Ordering::Less
+    } else if d > 0.0 {
+        Ordering::Greater
+    } else {
+        Ordering::Equal
+    }
+}
+
+/// `Math.min` (a NaN spreads).
+pub(crate) fn js_min(a: f64, b: f64) -> f64 {
+    if a.is_nan() || b.is_nan() {
+        f64::NAN
+    } else {
+        a.min(b)
+    }
+}
+
+/// `Math.max` (a NaN spreads).
+pub(crate) fn js_max(a: f64, b: f64) -> f64 {
+    if a.is_nan() || b.is_nan() {
+        f64::NAN
+    } else {
+        a.max(b)
+    }
 }
 
 #[cfg(test)]
