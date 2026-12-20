@@ -13,6 +13,7 @@ pub(crate) mod compass;
 pub(crate) mod hops;
 pub(crate) mod layered;
 pub(crate) mod rect;
+pub(crate) mod swimlane;
 pub(crate) mod title;
 pub(crate) mod title_ladder;
 pub(crate) mod title_room;
