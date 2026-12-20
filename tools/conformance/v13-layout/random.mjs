@@ -6,6 +6,7 @@ import { layered } from './node_modules/@mermaid-js/core/dist/layout/layered/ind
 import { tree } from './node_modules/@mermaid-js/core/dist/layout/tree/index.js';
 import { compass } from './node_modules/@mermaid-js/core/dist/layout/compass/index.js';
 import { honourSides } from './node_modules/@mermaid-js/core/dist/layout/layered/sides.js';
+import { layoutTitles } from './node_modules/@mermaid-js/core/dist/layout/title-ladder.js';
 import { hopPaths } from './node_modules/@mermaid-js/core/dist/layout/hops/hops.js';
 
 // mulberry32, as the TypeScript fuzz specs use.
@@ -278,4 +279,19 @@ for (let seed = FIRST; seed < FIRST + SD; seed++) {
   try {
     honourSides(g, layered(g));
   } catch {}
+}
+
+// `layoutTitles` (where `ctx.layout` calls an engine) around `layered`, on
+// graphs with `auto` group titles (`titleLadder`) and bottom titles.
+const TL = Number(process.env.RANDOM_TITLES ?? 200);
+const titled = (g) => layoutTitles(layered, g, {});
+for (let seed = FIRST; seed < FIRST + TL; seed++) {
+  const r = random(seed * 15485863);
+  const g = general(seed * 41);
+  for (const group of g.groups) {
+    if (!group.title && r() < 0.5) group.title = { width: Math.round(r() * 1200) / 10, height: 16.1 };
+    if (group.title && r() < 0.7) group.titleLadder = r() < 0.5 ? 'top-right' : 'bottom-center';
+  }
+  globalThis.__recCase = `random-titles:${seed}`;
+  tryCall(globalThis.__rec('titles', titled), g);
 }

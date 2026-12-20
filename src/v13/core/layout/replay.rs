@@ -445,3 +445,15 @@ fn sides_replay_bit_exact() {
         }
     });
 }
+
+#[test]
+fn titles_replay_bit_exact() {
+    replay("titles", |j| {
+        let engine = |g: &LayoutGraph, _: &mut Vec<LayoutWarning>| super::layered::layered(g);
+        model_text(super::title_ladder::layout_titles(
+            &engine,
+            &graph_of(j),
+            &mut Vec::new(),
+        ))
+    });
+}
