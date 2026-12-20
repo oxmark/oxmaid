@@ -1,17 +1,17 @@
 //! The ports of the `@mermaid-js/diagram-*` packages, one module per type.
 
+pub(crate) mod architecture;
 pub(crate) mod block;
 pub(crate) mod c4;
-pub(crate) mod architecture;
 pub(crate) mod chart_kit;
 pub(crate) mod charts_common;
 pub(crate) mod charts_view;
 pub(crate) mod class;
 pub(crate) mod cynefin;
-pub(crate) mod flowchart;
 pub(crate) mod er;
 pub(crate) mod erreq_kit;
 pub(crate) mod eventmodeling;
+pub(crate) mod flowchart;
 pub(crate) mod gantt;
 pub(crate) mod gitgraph;
 pub(crate) mod graph_common;

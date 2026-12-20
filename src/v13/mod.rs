@@ -33,18 +33,9 @@ use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_output, check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
 use self::diagrams::{
-    cynefin, flowchart, gantt, gitgraph, info, ishikawa, journey, packet, pie, quadrant, radar,
-    railroad, sankey, sequence, timeline, treemap, treeview, venn, wardley, xychart,
-    class, cynefin, gantt, gitgraph, info, ishikawa, journey, packet, pie, quadrant, radar,
-    railroad, sankey, sequence, state, timeline, treemap, treeview, venn, wardley, xychart,
-    cynefin, er, gantt, gitgraph, info, ishikawa, journey, packet, pie, quadrant, radar, railroad,
-    requirement, sankey, sequence, timeline, treemap, treeview, venn, wardley, xychart,
-    block, c4, cynefin, gantt, gitgraph, info, ishikawa, journey, kanban, packet, pie, quadrant,
-    radar, railroad, sankey, sequence, timeline, treemap, treeview, usecase, venn, wardley,
-    xychart,
-    architecture, cynefin, eventmodeling, gantt, gitgraph, info, ishikawa, journey, mindmap,
-    packet, pie, quadrant, radar, railroad, sankey, sequence, timeline, treemap, treeview, venn,
-    wardley, xychart,
+    architecture, block, c4, class, cynefin, er, eventmodeling, flowchart, gantt, gitgraph, info,
+    ishikawa, journey, kanban, mindmap, packet, pie, quadrant, radar, railroad, requirement,
+    sankey, sequence, state, timeline, treemap, treeview, usecase, venn, wardley, xychart,
 };
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
