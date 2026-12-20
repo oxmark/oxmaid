@@ -44,6 +44,7 @@ pub fn parse(src: &str) -> Result<ClassDiagram> {
             pos: 0,
             stack: vec![St::Initial],
             done: false,
+            no_direction: std::cell::Cell::new((0, 0)),
         },
         db: Db {
             html_labels,
@@ -206,6 +207,7 @@ pub(crate) fn lex_all(text: &[char]) -> std::result::Result<Vec<Token>, usize> {
         pos: 0,
         stack: vec![St::Initial],
         done: false,
+        no_direction: std::cell::Cell::new((0, 0)),
     };
     let mut out = Vec::with_capacity(text.len() / 4 + 8);
     loop {
@@ -276,6 +278,9 @@ struct Lexer<'a> {
     pos: usize,
     stack: Vec<St>,
     done: bool,
+    /// `(from, to)`: no `direction` starts in `s[from..to]`, up to the end of the line (the
+    /// four direction rules scan the line for it at every token).
+    no_direction: std::cell::Cell<(usize, usize)>,
 }
 
 impl Lexer<'_> {
@@ -640,12 +645,21 @@ impl Lexer<'_> {
 
     /// `.*direction\s+XX[^\n]*`: the last `direction` on the line wins.
     fn direction(&self, dir: &str) -> Option<usize> {
+        const WORD: [char; 9] = ['d', 'i', 'r', 'e', 'c', 't', 'i', 'o', 'n'];
+        let (from, to) = self.no_direction.get();
+        if from <= self.pos && self.pos < to {
+            return None;
+        }
         let s = self.rest();
         let line = s.iter().position(|&c| is_line_end(c)).unwrap_or(s.len());
-        let word: Vec<char> = "direction".chars().collect();
+        if !(0..=line).any(|p| s[p..].starts_with(&WORD)) {
+            self.no_direction.set((self.pos, self.pos + line + 1));
+            return None;
+        }
+        let word = &WORD[..];
         let d: Vec<char> = dir.chars().collect();
         (0..=line).rev().find_map(|p| {
-            if !s[p..].starts_with(&word) {
+            if !s[p..].starts_with(word) {
                 return None;
             }
             let mut i = p + word.len();
