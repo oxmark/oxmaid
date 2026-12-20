@@ -1,9 +1,13 @@
 //! SVG output: `packages/core/src/svg` (escaping, number formatting, paths, the style
 //! allow-list's value checks and the writer).
 
+pub(crate) mod arc;
+pub(crate) mod declarations;
 pub(crate) mod escape;
+pub(crate) mod fragment;
 pub(crate) mod path;
 pub(crate) mod style;
+pub(crate) mod url;
 pub(crate) mod writer;
 
 pub(crate) use escape::{esc, esc_attr, js_number, num, to_fixed};

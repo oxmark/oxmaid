@@ -97,9 +97,10 @@ digits, blanks, line_tail, trivia}`, `lex`, the `Tokens` cursor with `id()` for 
 
 ## Pitfalls
 
-- **Maths**: `Math.sin`, `cos`, `atan2`, `pow`, `exp`, `log`… must come from `crate::jsmath`
-  (fdlibm ports, bit-identical to V8), never `f64::sin`. `Math.round` is `escape::js_round`.
-  `Math.min`/`max` spread NaN; `f64::min`/`max` do not (see `RectUnion::add`).
+- **Maths**: `Math.sin`, `cos`, `atan`, `atan2` must come from `crate::fdlibm` (Node's V8
+  fdlibm, see "The graph kit" below); `pow`, `exp`, `log`, `hypot`… from `crate::jsmath`; never
+  `f64::sin`. `Math.round` is `escape::js_round`. `Math.min`/`max` spread NaN and order -0
+  below 0; `f64::min`/`max` do neither: use `escape::js_min`/`js_max`.
 - **Strings**: JavaScript indexes UTF-16 units. Byte offsets are fine for ASCII delimiters, but
   any length or slice the output depends on (`text.length`, `slice(0, 24)`, limits) must count
   UTF-16 units.
@@ -112,11 +113,84 @@ digits, blanks, line_tail, trivia}`, `lex`, the `Tokens` cursor with `id()` for 
 - **No panics**: diagram text is untrusted. No `unwrap` on parsed data, no slicing at offsets
   that may split a character, no recursion without a depth bound.
 
+## The graph kit (`shared/`, for the node/edge/group diagrams)
+
+What flowchart, class, state, ER, requirement, agentflow, use case, block, C4, mindmap,
+kanban, architecture, event modeling and swimlane draw with. Each item is checked bit for bit
+against the 13.0.0 dist JS by replaying fixtures recorded with
+`tools/conformance/v13/kit/record.mjs <section> [count] [seed]` (sections `shapes`, `misc`,
+`labels`, `helpers`; small fixtures in `tests/fixtures/v13kit/`, set `V13_KIT_EXTRA=<dir>/` to
+replay big ones too, e.g. `/mnt/project-files/oxmaid/v13-kit/`).
+
+- **The writer.** Get it with `ctx.writer("<plugin id>")` once, *after* layout and before
+  drawing: it carries the theme's gradient (`useGradient`), the hand-drawn drawer when
+  `handDrawn: true` (seeded with `handDrawnSeed` as Mermaid 13 does, `plugins/hand_drawn`),
+  and the id prefix. Draw every shape outline with
+  `w.outline(OutlineRole::Node|Part|Divider|Mark|Group|Edge|Label, OutlineTag::Rect|…, &attrs)`
+  (a plain `leaf` unless the drawer sketches it), an edge line with
+  `w.outline(OutlineRole::Edge, OutlineTag::Path, …)` or `w.plain_edge(…)` for one that stays
+  plain in every look. A `fill`/`stroke` equal to `theme.outline(name)` (`url(#<scope>-gradient)`
+  when the gradient is on) makes `finish()` write the `<defs>`; user-space gradients:
+  `w.linear_gradient(&LinearGradient { … })` returns the paint.
+- **Node shapes** (`shared/shapes`): `shapes::by_name("rect" | "diamond" | "cylinder" | …)`
+  (the TS export names, 57 shapes in `shapes::ALL`) gives a `Shape`:
+  `(shape.size)(label_w, label_h, &pads) -> ShapeSize { w, h, dy, dx, frame }`, then
+  `(shape.draw)(w, size.w, size.h, &attrs, &line_attrs, &pads)` draws it centred on the origin
+  (open a `<g transform>` first); `attrs` is the outline's paint, `line_attrs` the inner lines'.
+  `pads = theme_pads(&ctx.theme, pad)`. For edge ends: `shape.inset` (how far in from the box a
+  side's outline is), `shape.span`, `shape.points` / `shape.outline` / `shape.polygons()`
+  (outline polygons about the centre) and `kit::toward_centre(dx, dy, &polygons)`. Flags:
+  `symbol`, `no_label`, `bare`, `plain` (draw `node_paint.plain_stroke` instead of the gradient),
+  `solid`. `shared/shapes/outline.rs` has the outline boxes ELK/TALA use.
+- **Node paint**: `svg::node_paint::node_paint(&theme, || uses_plain_shapes)` reads the flow
+  family's colours in the TS order (the order theme variables first appear in the root style);
+  `plain_line` swaps the gradient stroke on a plain shape's inner lines.
+- **Edges** (`shared/svg/route.rs`, `arrowheads.rs`): `curve_kind(config curve)` /
+  `resolve_curve`, then `draw_edge_route(&model_edge, source, target, curve, start_trim,
+  end_trim) -> EdgePath { d, sx, sy, sdx, sdy, ex, ey, edx, edy }` (or `route_path` on points).
+  Trims: `marker_trim(kind, &arrowheads(&theme))`; markers are drawn inline with
+  `marker(w, kind, LineEnd { x: ex, y: ey, dx: edx, dy: edy }, &MarkerPaint::fill(colour), &g,
+  fade)` (`MarkerPaint` writes `fill`, `opacity`, `fill-opacity` in that order).
+  `marker_reach` gives a head's extent for label placement.
+- **Labels**: `layout_label(text, &font, max_w, &ctx.measurer, LabelOptions { markup,
+  inline: Some(&ctx.inline), .. })` reads inline links (`<a href>`, Markdown `[t](url)` in
+  Markdown labels, URLs checked by `core/svg/url.rs` at `securityLevel`) and, with
+  `imageLabels: true`, images (`<img>`, `![alt](src)`; else a `data:` payload is drawn as `…`).
+  Pass `Some(&ctx.inline.tags_only())` where the TS passes `tagsOnly(ctx.inline)` (titles), and
+  `inline: None` where it passes none. `w.label(&label, cx, cy, &attrs)` writes the `<a>`s (or
+  flattens them inside an enclosing `<a>`) and the `<image>` boxes. Edge labels:
+  `svg::graph::edge_label(w, &label, x, y, id, &EdgeLabelPaint { … })`. Author styles:
+  `core/svg/declarations.rs` `check_style(&decls, joined) -> CheckedStyle { shape, text }`,
+  `graph::text_style(&checked, &font)` for the label font and emphasis bits;
+  `core/text/font_size.rs` for `font-size` values. Cut a line to fit with
+  `shared::text::truncate_line_with_ellipsis`.
+- **Graph building** (`shared/layout`): `graph::graph_spacing(&PX_BUILDER, |key| px, min_rank)`,
+  `group_padding`, `labelled_edge`, `grown_box`, `clip_segment`; `pin::layout_node` (pins and
+  grid `@{ row, column, … }`), `with_config_pins`, `with_placement_keys`;
+  `symbol_end::ends_on_symbols`; `RectUnion`, `union_rects`, `points_box`.
+- **Config** (`shared/config`): `readers::{config_number, config_range, config_length,
+  read_length, font_weight_of, use_max_width, numeric_value, js_to_number}`,
+  `GroupTitles::new(config, "flowchart", bottom, own).read(own_value)` + `title_group`,
+  `authored_colours`. `shared::theme::{slot_tint, slot_outline}` for theme tables.
+- **Icons**: `svg::icons::normalize_icon_name`; no icon pack is registered (the oracle has
+  none), so `ctx.icon` gives no glyph (`null` in the TS): each diagram draws its own fallback
+  (architecture and treeView v12's `?` square, `svg::unknown_icon::unknown_icon(w, size)`;
+  mindmap the name as written; flowchart its `ICON_UNAVAILABLE` fallback), and `fa:fa-…` in a
+  label stays text (`ICON_NOT_RENDERED`).
+- **Root**: `svg::document::open_svg_root_with(w, ctx, &o, reduced_motion)` for
+  `RootOptions.reducedMotion` (step-animated edges: `data-p` and the scoped `<style>`).
+- **Maths: `crate::fdlibm` vs `crate::jsmath`.** Mermaid 13 runs in Node, whose `Math.sin`,
+  `cos`, `atan` and `atan2` are V8's fdlibm ports, which are sometimes 1 ulp away from the
+  results `crate::jsmath` gives (which match Mermaid 12's Chromium oracle). Use `crate::fdlibm`
+  for those four in v13 code (`tests/fixtures/v13kit/math.txt` checks them and `hypot` against
+  Node; `pow`, `exp`, `log` were not compared). The kit uses
+  it; `core/theme/color.rs`, `core/layout/{hops,compass,layered}` and `diagrams/pie` still call
+  `jsmath` and may differ by an ulp where they use trigonometry.
+
 ## Not ported yet (core)
 
 - `theme: 'auto'` (light and dark style sheets in the SVG): `auto` renders as `default`.
-- Gradients (`theme.gradient()`), the reduced-motion style sheet, extension hooks, icons.
-- Links, images and inline boxes in labels (`inline` spans): labels are text, markdown
-  emphasis, inline code, bullets and `<br>`.
+- The extension hooks beyond the outline drawer (inline-box
+  providers: Mermaid 13's math extension draws `$$…$$` with MathJax, oxmaid leaves it as text).
 - Warnings (`ctx.warn`): not reported.
 - The literal (non-CSS-variable) output mode.
