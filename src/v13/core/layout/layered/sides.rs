@@ -13,7 +13,7 @@ use super::super::units::LayoutMetrics;
 use super::end_markers::{hits, outward, rect_of, Rect};
 use super::layered::{jmax, jmin};
 use super::ports::grow_by;
-use crate::jsmath::{atan2, hypot};
+use crate::fdlibm::{atan2, hypot};
 use std::collections::HashMap;
 
 /// A box by its centre and size (a model node or group).

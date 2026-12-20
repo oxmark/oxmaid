@@ -11,7 +11,7 @@ use super::layout::{
 use super::TimelineModel;
 use crate::v13::core::config::{ConfigExt, Value};
 use crate::v13::core::pipeline::RenderContext;
-use crate::v13::core::svg::style::{check_color, check_css_color, style_scope};
+use crate::v13::core::svg::style::{check_color, check_css_color};
 use crate::v13::core::svg::{js_number, Attr, Attrs, PathBuilder, SvgWriter};
 use crate::v13::core::theme::color::Rgba;
 use crate::v13::diagrams::charts_common::font_size_px;
@@ -312,7 +312,7 @@ fn authored_colours(ctx: &RenderContext<'_>) -> HashSet<String> {
 fn paints<'a, 'c>(ctx: &'a RenderContext<'c>, titled: bool, slots: &[usize]) -> Paints<'a, 'c> {
     let th = &ctx.theme;
     let gradient_on = gradient_on(ctx);
-    let gradient = gradient_on.then(|| format!("url(#{}-gradient)", style_scope(ctx.id_prefix)));
+    let gradient = gradient_on.then(|| th.outline("nodeBorder"));
     let (outline_width, rule_width) = box_strokes(ctx);
     let weight = weight_of(&th.value("fontWeight"), 700.0, NORMAL_WEIGHT);
     let border_len = th.palette("borderColorArray").len();
@@ -403,7 +403,7 @@ pub(crate) fn render(model: &TimelineModel, ctx: &RenderContext<'_>) -> String {
         slots.extend(p.events.iter().map(|e| e.slot));
     }
     let paint = paints(ctx, l.title.is_some(), &slots);
-    let mut w = SvgWriter::new();
+    let mut w = ctx.writer("timeline");
     let font = ctx.theme.font("fontFamily");
     let font_size = ctx.theme.length("fontSize");
     let b = &l.bounds;

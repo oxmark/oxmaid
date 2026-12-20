@@ -30,11 +30,12 @@ pub(crate) mod plugins;
 pub(crate) mod shared;
 
 use self::core::config::{Map, Plugin, Site};
-use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
+use self::core::pipeline::{check_output, check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
 use self::diagrams::{
-    cynefin, gantt, gitgraph, info, ishikawa, journey, packet, pie, quadrant, radar, railroad,
-    sankey, sequence, timeline, treemap, treeview, venn, wardley, xychart,
+    architecture, block, c4, class, cynefin, er, eventmodeling, flowchart, gantt, gitgraph, info,
+    ishikawa, journey, kanban, mindmap, packet, pie, quadrant, radar, railroad, requirement,
+    sankey, sequence, state, timeline, treemap, treeview, usecase, venn, wardley, xychart,
 };
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
@@ -72,6 +73,18 @@ enum Model {
     Railroad(railroad::RailroadModel),
     Ishikawa(ishikawa::IshikawaModel),
     TreeView(treeview::TreeViewModel),
+    Flowchart(Box<flowchart::FlowModel>),
+    Class(Box<class::ClassModel>),
+    State(Box<state::StateModel>),
+    Er(er::ErModel),
+    Requirement(requirement::RequirementModel),
+    Kanban(kanban::KanbanModel),
+    UseCase(Box<usecase::UsecaseModel>),
+    Block(Box<block::BlockModel>),
+    C4(Box<c4::C4Model>),
+    Mindmap(mindmap::MindmapModel),
+    Architecture(architecture::ArchitectureModel),
+    EventModeling(eventmodeling::EventModel),
 }
 
 impl Diagram {
@@ -80,6 +93,15 @@ impl Diagram {
         self.kind
     }
 
+    /// The SVG, then `checkOutput`: [`to_svg`](Self::to_svg) with Mermaid 13's last render
+    /// step, a `LIMIT` error for an SVG over `maxOutputLength` (4,000,000 characters).
+    pub(crate) fn render(&self, options: &RenderOptions) -> Result<String> {
+        let svg = self.to_svg(options);
+        check_output(&svg, &Limits::of(options))?;
+        Ok(svg)
+    }
+
+    /// The SVG, whatever its length: the output limit is [`render`](Self::render)'s.
     pub(crate) fn to_svg(&self, options: &RenderOptions) -> String {
         let table = match &self.model {
             Model::Info(_) => None,
@@ -101,6 +123,18 @@ impl Diagram {
             Model::Railroad(_) => Some(railroad::THEME),
             Model::Ishikawa(_) => None,
             Model::TreeView(_) => Some(treeview::THEME),
+            Model::Flowchart(_) => Some(flowchart::THEME),
+            Model::Class(_) => Some(class::THEME),
+            Model::State(_) => Some(state::THEME),
+            Model::Er(_) => Some(er::THEME),
+            Model::Requirement(_) => Some(requirement::THEME),
+            Model::Kanban(_) => Some(kanban::THEME),
+            Model::UseCase(_) => Some(usecase::THEME),
+            Model::Block(_) => Some(block::THEME),
+            Model::C4(_) => Some(c4::THEME),
+            Model::Mindmap(_) => Some(mindmap::THEME),
+            Model::Architecture(_) => Some(architecture::THEME),
+            Model::EventModeling(_) => Some(eventmodeling::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
@@ -123,6 +157,18 @@ impl Diagram {
             Model::Railroad(m) => railroad::render(m, &ctx),
             Model::Ishikawa(m) => ishikawa::render(m, &ctx),
             Model::TreeView(m) => treeview::render(m, &ctx),
+            Model::Flowchart(m) => flowchart::render(m, &ctx),
+            Model::Class(m) => class::render(m, &ctx),
+            Model::State(m) => state::render(m, &ctx),
+            Model::Er(m) => er::render(m, &ctx),
+            Model::Requirement(m) => requirement::render(m, &ctx),
+            Model::Kanban(m) => kanban::render(m, &ctx),
+            Model::UseCase(m) => usecase::render(m, &ctx),
+            Model::Block(m) => block::render(m, &ctx),
+            Model::C4(m) => c4::render(m, &ctx),
+            Model::Mindmap(m) => mindmap::render(m, &ctx),
+            Model::Architecture(m) => architecture::render(m, &ctx),
+            Model::EventModeling(m) => eventmodeling::render(m, &ctx),
         }
     }
 }
@@ -153,6 +199,18 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Railroad => railroad::PLUGIN,
         DiagramKind::Ishikawa => ishikawa::PLUGIN,
         DiagramKind::TreeView => treeview::PLUGIN,
+        DiagramKind::Flowchart => flowchart::PLUGIN,
+        DiagramKind::Class => class::PLUGIN,
+        DiagramKind::State => state::PLUGIN,
+        DiagramKind::Er => er::PLUGIN,
+        DiagramKind::Requirement => requirement::PLUGIN,
+        DiagramKind::Kanban => kanban::PLUGIN,
+        DiagramKind::UseCase => usecase::PLUGIN,
+        DiagramKind::Block => block::PLUGIN,
+        DiagramKind::C4 => c4::PLUGIN,
+        DiagramKind::Mindmap => mindmap::PLUGIN,
+        DiagramKind::Architecture => architecture::PLUGIN,
+        DiagramKind::EventModeling => eventmodeling::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -184,6 +242,20 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Railroad => Model::Railroad(railroad::parse(src, &pre, &limits)?),
         DiagramKind::Ishikawa => Model::Ishikawa(ishikawa::parse(src, &pre, &limits)?),
         DiagramKind::TreeView => Model::TreeView(treeview::parse(src, &pre, &limits)?),
+        DiagramKind::Flowchart => {
+            Model::Flowchart(Box::new(flowchart::parse(src, &pre, &config, &limits)?))
+        }
+        DiagramKind::Class => Model::Class(Box::new(class::parse(src, &pre, &limits)?)),
+        DiagramKind::State => Model::State(Box::new(state::parse(src, &pre, &limits)?)),
+        DiagramKind::Er => Model::Er(er::parse(src, &pre, &limits)?),
+        DiagramKind::Requirement => Model::Requirement(requirement::parse(src, &pre, &limits)?),
+        DiagramKind::Kanban => Model::Kanban(kanban::parse(src, &pre, &limits)?),
+        DiagramKind::UseCase => Model::UseCase(Box::new(usecase::parse(src, &pre, &limits)?)),
+        DiagramKind::Block => Model::Block(Box::new(block::parse(src, &pre, &limits)?)),
+        DiagramKind::C4 => Model::C4(Box::new(c4::parse(src, &pre, &limits)?)),
+        DiagramKind::Mindmap => Model::Mindmap(mindmap::parse(src, &pre, &config, &limits)?),
+        DiagramKind::Architecture => Model::Architecture(architecture::parse(src, &pre, &limits)?),
+        DiagramKind::EventModeling => Model::EventModeling(eventmodeling::parse(src, &limits)?),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {
@@ -216,9 +288,17 @@ fn detect(src: &str) -> Result<DiagramKind> {
                 _ if preprocess(src).is_ok_and(|pre| ishikawa::is_ishikawa_header(src, &pre)) => {
                     Ok(DiagramKind::Ishikawa)
                 }
+                // Mermaid 13 also detects the bare `swimlane` header (a flowchart, D946).
+                _ if preprocess(src).is_ok_and(|pre| flowchart::is_swimlane_header(src, &pre)) => {
+                    Ok(DiagramKind::Flowchart)
+                }
                 // Mermaid 13 also detects the bare `treeView` header.
                 _ if preprocess(src).is_ok_and(|pre| treeview::is_treeview_header(src, &pre)) => {
                     Ok(DiagramKind::TreeView)
+                }
+                // Mermaid 13 also detects the bare `usecase` header.
+                _ if preprocess(src).is_ok_and(|pre| usecase::is_usecase_header(src, &pre)) => {
+                    Ok(DiagramKind::UseCase)
                 }
                 _ => Err(e),
             }

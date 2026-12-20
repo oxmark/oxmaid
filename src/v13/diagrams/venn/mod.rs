@@ -9,7 +9,6 @@
 #[rustfmt::skip]
 #[allow(clippy::all)]
 mod generated;
-mod fdlibm;
 mod layout;
 mod parser;
 mod render;

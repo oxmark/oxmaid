@@ -116,7 +116,8 @@ mod tests {
         }
     }
 
-    /// Many commits and branches render in linear time.
+    /// Many commits and branches render in linear time; the SVG is past Mermaid 13's output
+    /// limit, so `render_with` refuses it, as Mermaid 13 does (`LIMIT`).
     #[test]
     fn large_graph_renders() {
         let mut src = String::from("gitGraph\n");
@@ -128,7 +129,10 @@ mod tests {
             src.push_str("commit\n");
             i += 1;
         }
-        let svg = crate::render_with(&src, &RenderOptions::mermaid13()).unwrap();
+        let options = RenderOptions::mermaid13();
+        let svg = crate::parse_with(&src, &options).unwrap().to_svg(&options);
         assert!(svg.contains("b10"));
+        let err = crate::render_with(&src, &options).unwrap_err();
+        assert_eq!(err.kind(), crate::ErrorKind::LimitExceeded);
     }
 }

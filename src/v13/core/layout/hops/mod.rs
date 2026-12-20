@@ -6,7 +6,7 @@
 //! `writer.ts` (the SVG writer wrapper) belong with the pipeline and the SVG
 //! writer, which call [`hop_paths`].
 
-use crate::jsmath::{atan2, hypot};
+use crate::fdlibm::{atan2, hypot};
 use crate::v13::core::layout::js_round;
 
 /// `arc` draws a half circle over the crossing; `gap` breaks the line there.

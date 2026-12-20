@@ -3,7 +3,7 @@
 
 use super::super::types::{EndMarker, Point, RoutePoint, Side, Size};
 use super::layered::{jmax, jmin};
-use crate::jsmath::hypot;
+use crate::fdlibm::hypot;
 
 /// The axis a side faces along (`x` when true), and which way is out of the box.
 #[derive(Clone, Copy, Debug)]

@@ -140,9 +140,9 @@ pub(super) fn scale_colors(ctx: &RenderContext<'_>) -> bool {
     ctx.theme.value("timelineScaleColors") == "true"
 }
 
-/// `theme.gradient() !== undefined` (the kit's `Theme::gradient` once merged).
+/// `theme.gradient() !== undefined`.
 pub(super) fn gradient_on(ctx: &RenderContext<'_>) -> bool {
-    ctx.theme.value("useGradient") == "true"
+    ctx.theme.gradient().is_some()
 }
 
 /// `BoxStrokes`: (outline, rule).

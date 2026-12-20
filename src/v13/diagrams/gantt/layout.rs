@@ -137,8 +137,7 @@ pub(crate) struct Bar {
     pub done: bool,
     pub crit: bool,
     pub clickable: bool,
-    /// The `click … href` URL (drawn once the shared kit's URL check lands).
-    #[allow(dead_code)]
+    /// The `click … href` URL, checked when drawn.
     pub href: Option<String>,
     pub slot: usize,
     pub milestone: bool,

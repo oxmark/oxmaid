@@ -58,6 +58,23 @@ pub(crate) fn check_source(src: &str, limits: &Limits) -> crate::Result<()> {
     Ok(())
 }
 
+/// `checkOutput`: the last step of every render, refusing an SVG over `maxOutputLength`
+/// (UTF-16 code units, as JavaScript counts them).
+pub(crate) fn check_output(svg: &str, limits: &Limits) -> crate::Result<()> {
+    let max = limits.max_output_length;
+    // A UTF-16 length never exceeds the UTF-8 one.
+    if svg.len() <= max {
+        return Ok(());
+    }
+    let len = svg.encode_utf16().count();
+    if len > max {
+        return Err(limit_error(format!(
+            "The rendered SVG is {len} characters long, over the limit of {max}."
+        )));
+    }
+    Ok(())
+}
+
 /// A `LimitError` (`LIMIT`, and the parse diagnostics `*_LIMIT`).
 pub(crate) fn limit_error(message: impl Into<String>) -> Error {
     Error::new(ErrorKind::LimitExceeded, 0, 0, message.into())
@@ -142,5 +159,34 @@ impl RenderContext<'_> {
             outline,
             id_prefix: Some(self.id_prefix.to_string()),
         })
+    }
+}
+
+#[cfg(test)]
+mod output_limit_tests {
+    use super::{check_output, Limits};
+    use crate::{ErrorKind, RenderOptions};
+
+    /// `checkOutput` counts UTF-16 code units and refuses only past the limit.
+    #[test]
+    fn refuses_an_svg_over_the_output_limit() {
+        let limits = Limits {
+            max_output_length: 4,
+            ..Limits::of(&RenderOptions::mermaid13())
+        };
+        assert!(check_output("<sv>", &limits).is_ok());
+        // Nine UTF-8 bytes, four UTF-16 code units.
+        assert!(check_output("ééé€", &limits).is_ok());
+        let err = check_output("<svg/>", &limits).unwrap_err();
+        assert_eq!(err.kind(), ErrorKind::LimitExceeded);
+        assert_eq!(
+            err.message(),
+            "The rendered SVG is 6 characters long, over the limit of 4."
+        );
+        // The default limit is Mermaid's.
+        assert_eq!(
+            Limits::of(&RenderOptions::mermaid13()).max_output_length,
+            4_000_000
+        );
     }
 }

@@ -1,68 +1,68 @@
 >>> ---\ndescription: A root node given an explicit square shape (`root[root]`).\n---\nmindmap\nroot[root]\n
-a14cea5825d16631	1168	gap
+a14cea5825d16631	1168	ok
 >>> ---\ndescription: A square-shaped root carrying an `::icon(mdi mdi-fire)` directive.\n---\nmindmap\nroot[root]\n::icon(mdi mdi-fire)\n
-19012b8bde708c2b	1288	gap
+19012b8bde708c2b	1288	ok
 >>> ---\ndescription: >-\n  A square-shaped root whose label text is long enough to wrap onto multiple\n  lines while keeping the node size in check.\n---\nmindmap\nroot[A root with a long text that wraps to keep the node size in check]\n
-900b7ea0164f70b7	1339	gap
+900b7ea0164f70b7	1339	ok
 >>> ---\ndescription: >-\n  A square-shaped root whose label mixes normal words with one very long\n  unbroken word, verifying wrapping does not exceed the configured width even\n  when a single word is wider than the wrap limit.\n---\nmindmap\nroot[A few smaller words but then averylongsetofcharacterswithoutwhitespacetoseparate that we expect to wrapontonextlinesandnotexceedwidthparameters]\n
-9f89bb1c10385679	1453	gap
+9f89bb1c10385679	1453	ok
 >>> ---\ndescription: A default-shape root with two direct children and no grandchildren.\n---\nmindmap\n  The root\n    child1\n    child2\n
-35dddb83d9ed04a2	2502	gap
+35dddb83d9ed04a2	2502	ok
 >>> ---\ndescription: A default-shape root with one child that itself has two grandchildren.\n---\nmindmap\n  The root\n    child1\n      child2\n      child3\n
-f94ac08f12ae25a3	2923	gap
+f94ac08f12ae25a3	2923	ok
 >>> ---\ndescription: >-\n  Comprehensive mindmap covering every node shape (square, rounded, circle,\n  bang, cloud, hexagon, default) two levels deep, rendered under the "neo" look\n  with the "neo-dark" theme.\nconfig:\n  look: neo\n  theme: neo-dark\n---\nmindmap\n  root((All Shapes))\n    Square Branch\n      sq[Square Node]\n        sq1[Nested Square]\n        sq2[Another Square]\n    Rounded Branch\n      rd(Rounded Node)\n        rd1(Nested Rounded)\n        rd2(Another Rounded)\n    Circle Branch\n      ci((Circle Node))\n        ci1((Nested Circle))\n        ci2((Another Circle))\n    Bang Branch\n      bg))Bang Node((\n        bg1))Nested Bang((\n        bg2))Another Bang((\n    Cloud Branch\n      cl)Cloud Node(\n        cl1)Nested Cloud(\n        cl2)Another Cloud(\n    Hexagon Branch\n      hx{{Hexagon Node}}\n        hx1{{Nested Hexagon}}\n        hx2{{Another Hexagon}}\n    Default Branch\n      df Default Node\n        df1 Nested Default\n        df2 Another Default\n
-79347a24083ec4a6	19641	gap
+79347a24083ec4a6	19641	ok
 >>> ---\ndescription: >-\n  Comprehensive mindmap covering every node shape (square, rounded, circle,\n  bang, cloud, hexagon, default) two levels deep, rendered under the "neo" look\n  with the "neo" theme.\nconfig:\n  look: neo\n  theme: neo\n---\nmindmap\n  root((All Shapes))\n    Square Branch\n      sq[Square Node]\n        sq1[Nested Square]\n        sq2[Another Square]\n    Rounded Branch\n      rd(Rounded Node)\n        rd1(Nested Rounded)\n        rd2(Another Rounded)\n    Circle Branch\n      ci((Circle Node))\n        ci1((Nested Circle))\n        ci2((Another Circle))\n    Bang Branch\n      bg))Bang Node((\n        bg1))Nested Bang((\n        bg2))Another Bang((\n    Cloud Branch\n      cl)Cloud Node(\n        cl1)Nested Cloud(\n        cl2)Another Cloud(\n    Hexagon Branch\n      hx{{Hexagon Node}}\n        hx1{{Nested Hexagon}}\n        hx2{{Another Hexagon}}\n    Default Branch\n      df Default Node\n        df1 Nested Default\n        df2 Another Default\n
-e0497ec7ee4cd25e	19459	gap
+e0497ec7ee4cd25e	19459	ok
 >>> ---\ndescription: >-\n  Comprehensive mindmap covering every node shape (square, rounded, circle,\n  bang, cloud, hexagon, default) two levels deep, rendered under the "neo" look\n  with the "redux-color" theme.\nconfig:\n  look: neo\n  theme: redux-color\n---\nmindmap\n  root((All Shapes))\n    Square Branch\n      sq[Square Node]\n        sq1[Nested Square]\n        sq2[Another Square]\n    Rounded Branch\n      rd(Rounded Node)\n        rd1(Nested Rounded)\n        rd2(Another Rounded)\n    Circle Branch\n      ci((Circle Node))\n        ci1((Nested Circle))\n        ci2((Another Circle))\n    Bang Branch\n      bg))Bang Node((\n        bg1))Nested Bang((\n        bg2))Another Bang((\n    Cloud Branch\n      cl)Cloud Node(\n        cl1)Nested Cloud(\n        cl2)Another Cloud(\n    Hexagon Branch\n      hx{{Hexagon Node}}\n        hx1{{Nested Hexagon}}\n        hx2{{Another Hexagon}}\n    Default Branch\n      df Default Node\n        df1 Nested Default\n        df2 Another Default\n
-e632c3b59cefbdf3	18382	gap
+e632c3b59cefbdf3	18382	ok
 >>> ---\ndescription: >-\n  Comprehensive mindmap covering every node shape (square, rounded, circle,\n  bang, cloud, hexagon, default) two levels deep, rendered under the "neo" look\n  with the "redux-dark-color" theme.\nconfig:\n  look: neo\n  theme: redux-dark-color\n---\nmindmap\n  root((All Shapes))\n    Square Branch\n      sq[Square Node]\n        sq1[Nested Square]\n        sq2[Another Square]\n    Rounded Branch\n      rd(Rounded Node)\n        rd1(Nested Rounded)\n        rd2(Another Rounded)\n    Circle Branch\n      ci((Circle Node))\n        ci1((Nested Circle))\n        ci2((Another Circle))\n    Bang Branch\n      bg))Bang Node((\n        bg1))Nested Bang((\n        bg2))Another Bang((\n    Cloud Branch\n      cl)Cloud Node(\n        cl1)Nested Cloud(\n        cl2)Another Cloud(\n    Hexagon Branch\n      hx{{Hexagon Node}}\n        hx1{{Nested Hexagon}}\n        hx2{{Another Hexagon}}\n    Default Branch\n      df Default Node\n        df1 Nested Default\n        df2 Another Default\n
-ceefb71a2a2db2c1	18337	gap
+ceefb71a2a2db2c1	18337	ok
 >>> ---\ndescription: >-\n  Comprehensive mindmap covering every node shape (square, rounded, circle,\n  bang, cloud, hexagon, default) two levels deep, rendered under the "neo" look\n  with the "redux-dark" theme.\nconfig:\n  look: neo\n  theme: redux-dark\n---\nmindmap\n  root((All Shapes))\n    Square Branch\n      sq[Square Node]\n        sq1[Nested Square]\n        sq2[Another Square]\n    Rounded Branch\n      rd(Rounded Node)\n        rd1(Nested Rounded)\n        rd2(Another Rounded)\n    Circle Branch\n      ci((Circle Node))\n        ci1((Nested Circle))\n        ci2((Another Circle))\n    Bang Branch\n      bg))Bang Node((\n        bg1))Nested Bang((\n        bg2))Another Bang((\n    Cloud Branch\n      cl)Cloud Node(\n        cl1)Nested Cloud(\n        cl2)Another Cloud(\n    Hexagon Branch\n      hx{{Hexagon Node}}\n        hx1{{Nested Hexagon}}\n        hx2{{Another Hexagon}}\n    Default Branch\n      df Default Node\n        df1 Nested Default\n        df2 Another Default\n
-5f70bc2a51484f1a	18592	gap
+5f70bc2a51484f1a	18592	ok
 >>> ---\ndescription: >-\n  Comprehensive mindmap covering every node shape (square, rounded, circle,\n  bang, cloud, hexagon, default) two levels deep, rendered under the "neo" look\n  with the "redux" theme.\nconfig:\n  look: neo\n  theme: redux\n---\nmindmap\n  root((All Shapes))\n    Square Branch\n      sq[Square Node]\n        sq1[Nested Square]\n        sq2[Another Square]\n    Rounded Branch\n      rd(Rounded Node)\n        rd1(Nested Rounded)\n        rd2(Another Rounded)\n    Circle Branch\n      ci((Circle Node))\n        ci1((Nested Circle))\n        ci2((Another Circle))\n    Bang Branch\n      bg))Bang Node((\n        bg1))Nested Bang((\n        bg2))Another Bang((\n    Cloud Branch\n      cl)Cloud Node(\n        cl1)Nested Cloud(\n        cl2)Another Cloud(\n    Hexagon Branch\n      hx{{Hexagon Node}}\n        hx1{{Nested Hexagon}}\n        hx2{{Another Hexagon}}\n    Default Branch\n      df Default Node\n        df1 Nested Default\n        df2 Another Default\n
-176e981017d52264	18637	gap
+176e981017d52264	18637	ok
 >>> ---\ndescription: >-\n  A rounded-rectangle root plus one child per remaining shape (square, rounded,\n  circle, bang, cloud, hexagon, default), every node carrying the same\n  `::icon(mdi:fire)` directive — the comprehensive shape x icon combination\n  sweep.\n---\nmindmap\n  root((MindMap))\n  ::icon(mdi:fire)\n    square[I am a square]\n    ::icon(mdi:fire)\n    rounded(I am a rounded square)\n    ::icon(mdi:fire)\n    circle((I am a circle))\n    ::icon(mdi:fire)\n    bang))I am a bang((\n    ::icon(mdi:fire)\n    cloud)I am a cloud(\n    ::icon(mdi:fire)\n    hex{{I am a hexagon}}\n    ::icon(mdi:fire)\n    I am the default shape\n    ::icon(mdi:fire)\n
-c9dfc0ac90cdc64d	7381	gap
+c9dfc0ac90cdc64d	7381	ok
 >>> ---\ndescription: >-\n  The same bang/cloud shape root and children as bang-and-cloud-shape.mmd, but\n  without any icon directives — isolates the shape rendering from the icon\n  rendering.\n---\nmindmap\nroot))bang((\n\n  a))Another bang((\n  a)A cloud(\n
-51e0de1a5ec7ea72	3486	gap
+51e0de1a5ec7ea72	3486	ok
 >>> ---\ndescription: >-\n  A root and two children using the bang (`))...((`) and cloud (`)...(`) shapes,\n  each carrying its own icon.\n---\nmindmap\nroot))bang((\n  ::icon(mdi mdi-fire)\n  a))Another bang((\n  ::icon(mdi mdi-fire)\n  a)A cloud(\n  ::icon(mdi mdi-fire)\n
-127e4eb15f029ed3	3888	gap
+127e4eb15f029ed3	3888	ok
 >>> ---\ndescription: >-\n  Three branches using three different child shapes (circle, rounded rectangle,\n  square), where the square branch's children include a plain grandchild, an\n  icon directive, and a circle-shaped grandchild with an explicit `<br/>` line\n  break in its label.\n---\nmindmap\nroot\n  child1((Circle))\n      grandchild 1\n      grandchild 2\n  child2(Round rectangle)\n      grandchild 3\n      grandchild 4\n  child3[Square]\n      grandchild 5\n      ::icon(mdi mdi-fire)\n      gc6((grand<br/>child 6))\n      ::icon(mdi mdi-fire)\n
-c566b51cf113b418	6786	gap
+c566b51cf113b418	6786	ok
 >>> ---\ndescription: >-\n  Three branches (child1/child2/child3), each with two grandchildren — a plain\n  3-level tree with no shapes or icons.\n---\nmindmap\nroot\n  child1\n      grandchild 1\n      grandchild 2\n  child2\n      grandchild 3\n      grandchild 4\n  child3\n      grandchild 5\n      grandchild 6\n
-11e694359a6fcb31	6545	gap
+11e694359a6fcb31	6545	ok
 >>> ---\ndescription: >-\n  A root using the circle shape (`(...)`) with its label split across multiple\n  source lines.\n---\nmindmap\n    root(\n      The root\n    )\n
-ec8dc00046ce2cc9	1179	gap
+ec8dc00046ce2cc9	1179	ok
 >>> ---\ndescription: >-\n  A root with no explicit shape syntax at all — just plain text, exercising the\n  default shape.\n---\nmindmap\n  The root\n
-d54f80f48f4b56fd	1187	gap
+d54f80f48f4b56fd	1187	ok
 >>> ---\ndescription: >-\n  A root with 15 direct (level-2) children — verifies all of them render\n  correctly once the count exceeds the 11-node threshold that a past regression\n  tripped on.\n---\nmindmap\nroot\n  Node1\n  Node2\n  Node3\n  Node4\n  Node5\n  Node6\n  Node7\n  Node8\n  Node9\n  Node10\n  Node11\n  Node12\n  Node13\n  Node14\n  Node15\n
-bfb629f8a1def643	10459	gap
+bfb629f8a1def643	10459	ok
 >>> ---\ndescription: 'The minimal mindmap: a single default-shape root node with no children.'\n---\nmindmap\nroot\n
-fa6fe484efcf2c52	1179	gap
+fa6fe484efcf2c52	1179	ok
 >>> ---\ndescription: >-\n  A root using the rounded-rectangle shape (`((...))`) with its label split\n  across multiple source lines.\n---\nmindmap\n    root((\n      The root\n    ))\n
-ced3a03e85961dcf	1169	gap
+ced3a03e85961dcf	1169	ok
 >>> ---\ndescription: >-\n  A root using the square shape with its label split across multiple source\n  lines inside the brackets.\n---\nmindmap\n    root[\n      The root\n    ]\n
-d490e8f87a466dbe	1168	gap
+d490e8f87a466dbe	1168	ok
 >>> ---\ndescription: >-\n  A single child node (rounded-rectangle shape) carrying both an icon and a long\n  label that must wrap while keeping the node size in check.\n---\nmindmap\nroot\n  Child3(A node with an icon and with a long text that wraps to keep the node size in check)\n
-5440987aab5801aa	2032	gap
+5440987aab5801aa	2032	ok
 >>> ---\ndescription: >-\n  Simple mindmap under the tidy-tree layout with a circular root and two\n  flat leaf children, no further nesting.\nconfig:\n  layout: tidy-tree\n---\nmindmap\n  root((mindmap))\n    A\n    B\n
-53e90856832def11	2442	gap
+53e90856832def11	2442	ok
 >>> ---\ndescription: >-\n  Tidy-tree layout mindmap with a long circular root label ("mindmap is a\n  long thing") and four flat leaf children, testing root node sizing\n  against a longer text string.\nconfig:\n  layout: tidy-tree\n---\nmindmap\n  root((mindmap is a long thing))\n    A\n    B\n    C\n    D\n
-9913e31c26194af7	3719	gap
+9913e31c26194af7	3719	ok
 >>> ---\ndescription: >-\n  Tidy-tree mindmap exercising multiple node shapes (circular root, default\n  rounded nodes, a cloud shape `id)...( ` and a bang shape `id))...((`)\n  plus an icon annotation (`::icon(fa fa-book)`), spread across three\n  branches with multi-level nesting.\nconfig:\n  layout: tidy-tree\n---\nmindmap\n  root((mindmap))\n    Origins\n      Long history\n      ::icon(fa fa-book)\n      Popularisation\n        British popular psychology author Tony Buzan\n    Research\n      On effectiveness&lt;br/>and features\n      On Automatic creation\n        Uses\n          Creative techniques\n          Strategic planning\n          Argument mapping\n    Tools\n      id)I am a cloud(\n        id))I am a bang((\n          Tools\n
 bd60f718b8a12447	11185	gap
 >>> ---\ndescription: >-\n  Tidy-tree mindmap with a circular root written as top-level `((text))`\n  shorthand (rather than `root(())`) and three branches, each with two\n  grandchildren, testing deeper multi-level nesting than the other\n  tidy-tree fixtures.\nconfig:\n  layout: tidy-tree\n---\nmindmap\n  ((This is a mindmap))\n    child1\n      grandchild 1\n      grandchild 2\n    child2\n      grandchild 3\n      grandchild 4\n    child3\n      grandchild 5\n      grandchild 6\n
-5758479edb9e5347	6549	gap
+5758479edb9e5347	6549	ok
 >>> ---\ndescription: >-\n  Regression test for issue #7572: root node "A" uses the default\n  (rectangular) shape rather than a circle, with six flat children under\n  it, verifying edges stay correctly connected to a non-circular root\n  shape under the tidy-tree layout.\nconfig:\n  layout: tidy-tree\n---\nmindmap\n  A\n      B\n      C\n      D\n      E\n      F\n      G\n
-9fcf846916e7a8e3	4899	gap
+9fcf846916e7a8e3	4899	ok
 >>> ---\nconfig:\n  htmlLabels: false\n---\nmindmap\n  root((Cell))\n    a[Square]\n    b(Rounded)\n    c{{Hexagon}}\n    d)Cloud(\n    e))Bang((\n    Default\n
-4f39f23c0ac88fc0	5642	gap
+4f39f23c0ac88fc0	5642	ok
 >>> ---\nconfig:\n  theme: base\n  look: neo\n  mindmap:\n    colorBy: depth\n  themeVariables:\n    useGradient: false\n    git0: '#374151'\n    gitBranchLabel0: '#ffffff'\n    cScaleLabel0: '#ffffff'\n    cScale1: '#bfdbfe'\n    cScaleLabel1: '#172554'\n    cScale2: '#bbf7d0'\n    cScaleLabel2: '#14532d'\n    cScale3: '#fde68a'\n    cScaleLabel3: '#451a03'\n---\nmindmap\n  root((mindmap))\n    origins{{Origins}}\n      history[Long history]\n      popularisation[Popularisation]\n        British popular psychology author Tony Buzan\n    research{{Research}}\n      effectiveness[On effectiveness and features]\n      creation[On Automatic creation]\n        uses[Uses]\n          Creative techniques\n          Strategic planning\n          Argument mapping\n    tools{{Tools}}\n      Pen and paper\n      Mermaid\n
-d594dd083039b905	9178	gap
+d594dd083039b905	9178	ok
 >>> ---\ndescription: >-\n  Mindmap using markdown-string node labels (backtick syntax) with bold\n  text, an explicit line break, an emoji, and a long wrapping label that\n  mixes bold and italic formatting on the child node.\n---\nmindmap\n  id1[`**Start** with\n  a second line 😎`]\n    id2[`The dog in **the** hog... a *very long text* about it Word!`]\n
-09bf9ed12b3ae714	2199	gap
+09bf9ed12b3ae714	2199	ok
 >>> ---\ndescription:\n  A mindmap under the layered layout, with several levels and node shapes.\nconfig:\n  layout: layered\n---\nmindmap\n  root((Layout))\n    Layered\n      [Ranks]\n      (Ordering)\n      Routing\n        curved\n        stepped\n    Force\n      cose-bilkent\n    Tree\n      {{tidy tree}}\n
-c52508fe641a23de	7035	gap
+c52508fe641a23de	7035	ok
 >>> ---\ndescription: >-\n  Basic mindmap smoke test with a plain-text "root" node (no shape or\n  config overrides) and two branches, Photograph and Geography, each with\n  two grandchildren.\n---\nmindmap\n  root\n    Photograph\n      Waterfall\n      Landscape\n    Geography\n      Mountains\n      Rocks\n
-1da50f02953e1d61	4711	gap
+1da50f02953e1d61	4711	ok
