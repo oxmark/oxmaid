@@ -3,6 +3,7 @@
 // that the replay covers what the fixture corpus does not reach.
 // usage (from record.sh's work dir): REC_OUT=random.jsonl node random.mjs
 import { layered } from './node_modules/@mermaid-js/core/dist/layout/layered/index.js';
+import { hopPaths } from './node_modules/@mermaid-js/core/dist/layout/hops/hops.js';
 
 // mulberry32, as the TypeScript fuzz specs use.
 function random(seed) {
@@ -128,4 +129,61 @@ const FIRST = Number(process.env.RANDOM_FIRST ?? 1);
 for (let seed = FIRST; seed < FIRST + N; seed++) {
   globalThis.__recCase = `random:${seed}`;
   tryCall(layered, general(seed * 7919));
+}
+
+// Line hops: orthogonal and slanted polylines on a small lattice (so that
+// crossings cluster and hops merge), with corners, curves and closed paths.
+function paths(seed) {
+  const r = random(seed);
+  const int = (a, b) => a + Math.floor(r() * (b - a + 1));
+  const at = () => int(0, 40) * pickStep() + (r() < 0.2 ? Math.round(r() * 100) / 100 : 0);
+  const pickStep = () => (r() < 0.5 ? 5 : r() < 0.5 ? 3 : 11);
+  const out = [];
+  for (let i = 0, n = int(1, 12); i < n; i++) {
+    if (r() < 0.05) {
+      out.push(r() < 0.5 ? 'M0,0 l10,10' : '');
+      continue;
+    }
+    let x = at();
+    let y = at();
+    let d = `M${x},${y}`;
+    for (let k = 0, m = int(1, 6); k < m; k++) {
+      const kind = r();
+      if (kind < 0.35) x = at();
+      else if (kind < 0.7) y = at();
+      else if (kind < 0.8) {
+        x = at();
+        y = at();
+      } else if (kind < 0.87) {
+        const nx = at();
+        d += `Q${x},${y} ${nx},${y}`;
+        x = nx;
+        continue;
+      } else if (kind < 0.93) {
+        const ny = at();
+        d += `A5,5 0 0,1 ${x + 5},${ny}`;
+        x += 5;
+        y = ny;
+        continue;
+      } else if (kind < 0.97) {
+        const nx = at();
+        const ny = at();
+        d += `C${x},${ny} ${nx},${y} ${nx},${ny}`;
+        x = nx;
+        y = ny;
+        continue;
+      } else {
+        d += 'Z';
+        continue;
+      }
+      d += `L${x},${y}`;
+    }
+    out.push(d);
+  }
+  return out;
+}
+const H = Number(process.env.RANDOM_HOPS ?? 300);
+for (let seed = FIRST; seed < FIRST + H; seed++) {
+  globalThis.__recCase = `random-hops:${seed}`;
+  tryCall(hopPaths, paths(seed * 104729), seed % 3 === 0 ? 'gap' : 'arc');
 }
