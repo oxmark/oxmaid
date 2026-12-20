@@ -427,3 +427,10 @@ fn hops_replay_bit_exact() {
 fn tree_replays_bit_exact() {
     replay("tree", |j| model_text(super::tree::tree(&graph_of(j))));
 }
+
+#[test]
+fn compass_replays_bit_exact() {
+    replay("compass", |j| {
+        model_text(super::compass::compass(&graph_of(j)))
+    });
+}

@@ -4,6 +4,7 @@
 // usage (from record.sh's work dir): REC_OUT=random.jsonl node random.mjs
 import { layered } from './node_modules/@mermaid-js/core/dist/layout/layered/index.js';
 import { tree } from './node_modules/@mermaid-js/core/dist/layout/tree/index.js';
+import { compass } from './node_modules/@mermaid-js/core/dist/layout/compass/index.js';
 import { hopPaths } from './node_modules/@mermaid-js/core/dist/layout/hops/hops.js';
 
 // mulberry32, as the TypeScript fuzz specs use.
@@ -205,4 +206,57 @@ for (let seed = FIRST; seed < FIRST + TR; seed++) {
   }
   globalThis.__recCase = `random-tree:${seed}`;
   tryCall(tree, g);
+}
+
+// Architecture-like graphs for the compass engine: icons with labels below,
+// nested groups, sides (some missing, some alike), borders, edges to groups,
+// labels, end labels, markers and align hints.
+function architecture(seed) {
+  const r = random(seed);
+  const int = (a, b) => a + Math.floor(r() * (b - a + 1));
+  const pick = (xs) => xs[Math.floor(r() * xs.length)];
+  const groups = [];
+  for (let i = 0, n = int(0, 5); i < n; i++) {
+    const g = { id: `g${i}`, padding: { top: 20, right: 20, bottom: 20, left: 20 } };
+    if (i > 0 && r() < 0.5) g.parent = `g${int(0, i - 1)}`;
+    if (r() < 0.05) g.parent = `g${i}`;
+    if (r() < 0.7) g.title = { width: Math.round(r() * 1500) / 10, height: 16.1 };
+    if (g.title && r() < 0.2) g.titlePosition = pick(TITLES);
+    groups.push(g);
+  }
+  const nodes = [];
+  for (let i = 0, n = int(1, 16); i < n; i++) {
+    const v = r() < 0.8
+      ? { id: `n${i}`, width: 80, height: pick([80, 102.05, 126.1]), anchorY: 40, shape: 'service' }
+      : { id: `n${i}`, width: pick([10, 20, 80]), height: pick([10, 20, 80]) };
+    if (groups.length && r() < 0.6) v.parent = pick(groups).id;
+    nodes.push(v);
+  }
+  const ends = [...nodes.map((v) => v.id), ...(r() < 0.3 ? groups.map((g) => g.id) : [])];
+  const edges = [];
+  for (let i = 0, m = int(0, Math.round(nodes.length * 1.5)); i < m; i++) {
+    const source = pick(ends);
+    const target = r() < 0.05 ? source : pick(ends);
+    const e = { id: `e${i}`, source, target, minLen: 1 };
+    if (r() < 0.85) e.sides = { source: pick(SIDES), target: pick(SIDES) };
+    if (r() < 0.25) e.label = { width: Math.round(r() * 1200) / 10, height: pick([16.1, 40]) };
+    if (r() < 0.1) e.startLabel = { width: Math.round(r() * 300) / 10, height: 16.1 };
+    if (r() < 0.1) e.endLabel = { width: Math.round(r() * 300) / 10, height: 16.1 };
+    if (r() < 0.3) e.endMarker = { length: 10, width: 10 };
+    if (r() < 0.1) e.startMarker = { length: 10, width: 10 };
+    if (r() < 0.1) e.border = { source: r() < 0.5, target: r() < 0.5 };
+    edges.push(e);
+  }
+  const graph = { direction: pick(DIRS), nodes, edges, groups, spacing: { node: 50, rank: 50, edge: 20 }, diagramPadding: 40 };
+  if (r() < 0.3) {
+    graph.align = [];
+    for (let i = 0, n = int(1, 3); i < n; i++)
+      graph.align.push({ axis: r() < 0.5 ? 'row' : 'column', members: Array.from({ length: int(2, 4) }, () => pick(nodes).id) });
+  }
+  return graph;
+}
+const CP = Number(process.env.RANDOM_COMPASS ?? 250);
+for (let seed = FIRST; seed < FIRST + CP; seed++) {
+  globalThis.__recCase = `random-compass:${seed}`;
+  tryCall(compass, architecture(seed * 6007));
 }
