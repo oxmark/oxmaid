@@ -39,6 +39,9 @@ use self::diagrams::{
     railroad, sankey, sequence, state, timeline, treemap, treeview, venn, wardley, xychart,
     cynefin, er, gantt, gitgraph, info, ishikawa, journey, packet, pie, quadrant, radar, railroad,
     requirement, sankey, sequence, timeline, treemap, treeview, venn, wardley, xychart,
+    block, c4, cynefin, gantt, gitgraph, info, ishikawa, journey, kanban, packet, pie, quadrant,
+    radar, railroad, sankey, sequence, timeline, treemap, treeview, usecase, venn, wardley,
+    xychart,
 };
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
@@ -81,6 +84,10 @@ enum Model {
     State(Box<state::StateModel>),
     Er(er::ErModel),
     Requirement(requirement::RequirementModel),
+    Kanban(kanban::KanbanModel),
+    UseCase(Box<usecase::UsecaseModel>),
+    Block(Box<block::BlockModel>),
+    C4(Box<c4::C4Model>),
 }
 
 impl Diagram {
@@ -115,6 +122,10 @@ impl Diagram {
             Model::State(_) => Some(state::THEME),
             Model::Er(_) => Some(er::THEME),
             Model::Requirement(_) => Some(requirement::THEME),
+            Model::Kanban(_) => Some(kanban::THEME),
+            Model::UseCase(_) => Some(usecase::THEME),
+            Model::Block(_) => Some(block::THEME),
+            Model::C4(_) => Some(c4::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
@@ -142,6 +153,10 @@ impl Diagram {
             Model::State(m) => state::render(m, &ctx),
             Model::Er(m) => er::render(m, &ctx),
             Model::Requirement(m) => requirement::render(m, &ctx),
+            Model::Kanban(m) => kanban::render(m, &ctx),
+            Model::UseCase(m) => usecase::render(m, &ctx),
+            Model::Block(m) => block::render(m, &ctx),
+            Model::C4(m) => c4::render(m, &ctx),
         }
     }
 }
@@ -177,6 +192,10 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::State => state::PLUGIN,
         DiagramKind::Er => er::PLUGIN,
         DiagramKind::Requirement => requirement::PLUGIN,
+        DiagramKind::Kanban => kanban::PLUGIN,
+        DiagramKind::UseCase => usecase::PLUGIN,
+        DiagramKind::Block => block::PLUGIN,
+        DiagramKind::C4 => c4::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -215,6 +234,10 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::State => Model::State(Box::new(state::parse(src, &pre, &limits)?)),
         DiagramKind::Er => Model::Er(er::parse(src, &pre, &limits)?),
         DiagramKind::Requirement => Model::Requirement(requirement::parse(src, &pre, &limits)?),
+        DiagramKind::Kanban => Model::Kanban(kanban::parse(src, &pre, &limits)?),
+        DiagramKind::UseCase => Model::UseCase(Box::new(usecase::parse(src, &pre, &limits)?)),
+        DiagramKind::Block => Model::Block(Box::new(block::parse(src, &pre, &limits)?)),
+        DiagramKind::C4 => Model::C4(Box::new(c4::parse(src, &pre, &limits)?)),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {
@@ -254,6 +277,10 @@ fn detect(src: &str) -> Result<DiagramKind> {
                 // Mermaid 13 also detects the bare `treeView` header.
                 _ if preprocess(src).is_ok_and(|pre| treeview::is_treeview_header(src, &pre)) => {
                     Ok(DiagramKind::TreeView)
+                }
+                // Mermaid 13 also detects the bare `usecase` header.
+                _ if preprocess(src).is_ok_and(|pre| usecase::is_usecase_header(src, &pre)) => {
+                    Ok(DiagramKind::UseCase)
                 }
                 _ => Err(e),
             }
