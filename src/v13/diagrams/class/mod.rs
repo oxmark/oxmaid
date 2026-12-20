@@ -194,3 +194,50 @@ pub(crate) fn esc_id(name: &str) -> std::borrow::Cow<'_, str> {
     }
     out.into()
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::RenderOptions;
+
+    #[test]
+    fn hostile_sources_never_panic() {
+        let deep = format!(
+            "classDiagram\n{}class A\n{}",
+            "namespace N {\n".repeat(300),
+            "}\n".repeat(300)
+        );
+        let many = format!("classDiagram\n{}", "A --> B\n".repeat(6000));
+        let members = format!("classDiagram\nclass A {{\n{}}}", "+int x\n".repeat(3000));
+        let generics = format!("classDiagram\nclass A~{}~", "B~".repeat(2000));
+        let sources = [
+            "classDiagram",
+            "classDiagram\n",
+            "classDiagram\nclass",
+            "classDiagram\nclass A {",
+            "classDiagram\nclass A {\n+foo(",
+            "classDiagram\nA <|-- ",
+            "classDiagram\nA \"1\" --> \"*\"",
+            "classDiagram\nnote for",
+            "classDiagram\nnote for A \"x",
+            "classDiagram\nnamespace N {",
+            "classDiagram\n}",
+            "classDiagram\nclass A~T~\nA : +f(List~int~ x) Map~K,V~",
+            "classDiagram\nA ()-- B\nA --() C",
+            "classDiagram\nclassDef x fill:#f00\nclass A:::x\nstyle A fill:red;",
+            "classDiagram\nclick A href \"javascript:alert(1)\" \"t\"\nclick A call f()",
+            "classDiagram\nclass `A` {\n<<interface>>\n}\nA : #amp; #59; #nope;",
+            "classDiagram\n%%{init: {}}%%\nA --> B %% c",
+            "classDiagram\ndirection",
+            "classDiagram\nclass A[\"label\"]\nclass B[",
+            "\u{feff}classDiagram\n\u{2028}class A",
+            &deep,
+            &many,
+            &members,
+            &generics,
+        ];
+        let options = RenderOptions::mermaid13();
+        for src in sources {
+            let _ = crate::render_with(src, &options);
+        }
+    }
+}

@@ -1144,16 +1144,11 @@ fn acc_description(text: &str) -> String {
     while let Some(c) = chars.next() {
         out.push(c);
         if c == '\n' {
-            if chars
+            while chars
                 .peek()
                 .is_some_and(|&d| crate::v13::core::svg::style::is_js_space(d))
             {
-                while chars
-                    .peek()
-                    .is_some_and(|&d| crate::v13::core::svg::style::is_js_space(d))
-                {
-                    chars.next();
-                }
+                chars.next();
             }
         }
     }

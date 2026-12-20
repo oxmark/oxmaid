@@ -1,35 +1,75 @@
 //! What the graph diagrams (class, state) share beyond the graph kit: `ctx.layout` as
 //! `mermaid-base/src/draw-context.ts` calls it (`layoutCall`), and the helpers of
 //! `shared/src/svg/document.ts` they draw with (`cls`, `clickCursor`, `paletteSlots`,
-//! `placeTitle`, `titledViewBox`).
+//! `placeTitle`, `titledViewBox`), and the parser kit's `AstIds`.
+
+use std::collections::HashMap;
 
 use crate::v13::core::config::{ConfigExt, Value};
 use crate::v13::core::layout::layered::layered;
 use crate::v13::core::layout::title_ladder::layout_titles;
 use crate::v13::core::layout::types::{LayoutGraph, LayoutModel, LayoutWarning};
 use crate::v13::core::pipeline::RenderContext;
+use crate::v13::core::svg::declarations::{check_style, join_style, CheckedStyle};
+use crate::v13::core::svg::style::js_trim;
 use crate::v13::core::text::{label_source, layout_label, FontKey, LabelOptions, MeasuredLabel};
 use crate::v13::core::theme::Theme;
 
-/// The layout names whose engine is a plugin oxmaid does not port (`elk`, `tidy-tree`, `grid`)
-/// or core's `swimlane`: those graphs are laid out with `layered`, which differs.
-pub(crate) fn unported_layout(ctx: &RenderContext<'_>) -> bool {
-    matches!(
-        ctx.config.str("layout"),
-        Some(
-            "elk"
-                | "elk.layered"
-                | "elk.stress"
-                | "elk.force"
-                | "elk.mrtree"
-                | "elk.sporeCompaction"
-                | "elk.radial"
-                | "elk.rectpacking"
-                | "tidy-tree"
-                | "grid"
-                | "swimlane"
-        )
-    )
+pub(crate) use crate::v13::diagrams::class::esc_id;
+
+/// `AstIds` of `core/src/parser-kit/ast.ts`: hands out the AST ids of one parse, in call order.
+#[derive(Default)]
+pub(crate) struct AstIds {
+    nodes: HashMap<String, u32>,
+    edges: HashMap<(String, String), u32>,
+    subgraphs: HashMap<String, u32>,
+    statements: HashMap<&'static str, u32>,
+}
+
+fn bump<K: std::hash::Hash + Eq>(seen: &mut HashMap<K, u32>, key: K) -> u32 {
+    let n = seen.entry(key).or_insert(0);
+    *n += 1;
+    *n
+}
+
+impl AstIds {
+    /// `n:<name>`, then `n:<name>@2`, … for later mentions.
+    pub(crate) fn node(&mut self, name: &str) -> String {
+        let n = bump(&mut self.nodes, name.to_string());
+        let id = format!("n:{}", esc_id(name));
+        if n == 1 {
+            id
+        } else {
+            format!("{id}@{n}")
+        }
+    }
+
+    /// `e:<from>><to>`, then `#2`, … for parallel edges.
+    pub(crate) fn edge(&mut self, from: &str, to: &str) -> String {
+        let n = bump(&mut self.edges, (from.to_string(), to.to_string()));
+        let id = format!("e:{}>{}", esc_id(from), esc_id(to));
+        if n == 1 {
+            id
+        } else {
+            format!("{id}#{n}")
+        }
+    }
+
+    /// `s:<name>`, then `@2`, … if the same subgraph is opened again.
+    pub(crate) fn subgraph(&mut self, name: &str) -> String {
+        let n = bump(&mut self.subgraphs, name.to_string());
+        let id = format!("s:{}", esc_id(name));
+        if n == 1 {
+            id
+        } else {
+            format!("{id}@{n}")
+        }
+    }
+
+    /// `<kind>:<n>`: the n-th statement of `kind` with no user name.
+    pub(crate) fn statement(&mut self, kind: &'static str) -> String {
+        format!("{kind}:{}", bump(&mut self.statements, kind))
+    }
 }
 
 /// `ctx.layout(graph)`: core's `layered` through `layoutTitles`. A graph the engine refuses
@@ -182,5 +222,51 @@ pub(crate) fn section_num(ctx: &RenderContext<'_>, section: &str, key: &str) -> 
             _ => None,
         },
         _ => None,
+    }
+}
+
+/// `styleCache` of `shared/src/svg/document.ts`: the checked style of a thing from its classes'
+/// declarations, then its own; one check per distinct list.
+pub(crate) struct StyleCache {
+    defs: HashMap<String, Vec<String>>,
+    seen: HashMap<String, CheckedStyle>,
+}
+
+impl StyleCache {
+    /// `classDefs`: each class's declarations as written.
+    pub(crate) fn new<'a>(class_defs: impl IntoIterator<Item = (&'a str, &'a [String])>) -> Self {
+        let mut defs = HashMap::new();
+        for (id, styles) in class_defs {
+            // `new Map(…)`: a later entry of the same id wins.
+            defs.insert(id.to_string(), join_style(styles));
+        }
+        StyleCache {
+            defs,
+            seen: HashMap::new(),
+        }
+    }
+
+    /// The style of a thing with `classes` and its `own` declarations.
+    pub(crate) fn of<S: AsRef<str>>(&mut self, classes: &[S], own: &[String]) -> CheckedStyle {
+        if own.is_empty() && (self.defs.is_empty() || classes.is_empty()) {
+            return CheckedStyle::default();
+        }
+        let mut decls: Vec<String> = Vec::new();
+        for name in classes {
+            if let Some(def) = self.defs.get(name.as_ref()) {
+                decls.extend(def.iter().map(|s| js_trim(s).to_string()));
+            }
+        }
+        if !own.is_empty() {
+            decls.extend(join_style(own).iter().map(|s| js_trim(s).to_string()));
+        }
+        if decls.is_empty() {
+            return CheckedStyle::default();
+        }
+        let key = decls.join(";");
+        self.seen
+            .entry(key)
+            .or_insert_with(|| check_style(&decls, true))
+            .clone()
     }
 }

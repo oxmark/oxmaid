@@ -18,6 +18,7 @@ pub(crate) mod radar;
 pub(crate) mod railroad;
 pub(crate) mod sankey;
 pub(crate) mod sequence;
+pub(crate) mod state;
 pub(crate) mod timeline;
 pub(crate) mod treemap;
 pub(crate) mod treeview;

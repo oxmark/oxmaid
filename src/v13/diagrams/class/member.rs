@@ -90,7 +90,7 @@ fn method(t: &[char]) -> Option<MemberParts> {
                 let mut r = close + 1;
                 let mut mark = "";
                 if let Some(&next) = t.get(r) {
-                    if is_js_space(next) || classifier_of(next) != "" {
+                    if is_js_space(next) || !classifier_of(next).is_empty() {
                         mark = classifier_of(next);
                         r += 1;
                     }
@@ -179,7 +179,7 @@ fn process_set(input: &str, open: &str, close: &str, out: &mut String) {
     let at: Vec<usize> = text.match_indices('~').map(|(i, _)| i).collect();
     let mut repl: Vec<(usize, &str)> = Vec::new();
     let mut k = 0;
-    while at.len() >= 1 + k && k < at.len() - 1 - k {
+    while at.len() > k && k < at.len() - 1 - k {
         repl.push((at[k], open));
         repl.push((at[at.len() - 1 - k], close));
         k += 1;
