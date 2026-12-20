@@ -460,8 +460,7 @@ fn compute_populated_groups<'a, 'g>(
     };
     let mut populated = vec![false; graph.groups.len()];
     let mut empty = Vec::new();
-    for i in 0..h.inner_first.len() {
-        let g = h.inner_first[i];
+    for &g in &h.inner_first {
         let Some(inner) = b.content[g] else {
             empty.push(g);
             continue;
@@ -517,8 +516,7 @@ pub(crate) fn populate_all_group_boxes(
         let rect = b.close(g, inner, WidenMode::Symmetric);
         cursor = js_max(cursor, rect.y1 + spacing);
     }
-    for i in 0..h.inner_first.len() {
-        let g = h.inner_first[i];
+    for &g in &h.inner_first {
         if !is_empty[g] {
             let inner = b.content[g].ok_or_else(|| unread("x0"))?;
             b.close(g, inner, widen_of(widen, g));

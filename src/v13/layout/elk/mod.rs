@@ -522,8 +522,7 @@ fn side_ports(
         };
         let anchor_y = shape.anchor_y.unwrap_or(f64::NAN);
         let mut seen: Vec<(Side, usize)> = Vec::new();
-        let count = j.nodes[*n].ports.len();
-        for i in 0..count {
+        for (i, port) in j.nodes[*n].ports.iter_mut().enumerate() {
             // `list[i]`: the TS indexes the side list by port index.
             let Some(&side) = list.get(i) else {
                 continue;
@@ -549,7 +548,7 @@ fn side_ports(
                 anchor_y,
                 graph.spacing.edge,
             );
-            j.nodes[*n].ports[i].at = Some((x, y));
+            port.at = Some((x, y));
         }
     }
     Ok(ends)
