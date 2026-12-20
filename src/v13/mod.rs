@@ -33,7 +33,7 @@ use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
 use self::diagrams::{
-    cynefin, gantt, gitgraph, info, ishikawa, journey, kanban, packet, pie, quadrant, radar,
+    block, cynefin, gantt, gitgraph, info, ishikawa, journey, kanban, packet, pie, quadrant, radar,
     railroad, sankey, sequence, timeline, treemap, treeview, usecase, venn, wardley, xychart,
 };
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
@@ -74,6 +74,7 @@ enum Model {
     TreeView(treeview::TreeViewModel),
     Kanban(kanban::KanbanModel),
     UseCase(Box<usecase::UsecaseModel>),
+    Block(Box<block::BlockModel>),
 }
 
 impl Diagram {
@@ -105,6 +106,7 @@ impl Diagram {
             Model::TreeView(_) => Some(treeview::THEME),
             Model::Kanban(_) => Some(kanban::THEME),
             Model::UseCase(_) => Some(usecase::THEME),
+            Model::Block(_) => Some(block::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
@@ -129,6 +131,7 @@ impl Diagram {
             Model::TreeView(m) => treeview::render(m, &ctx),
             Model::Kanban(m) => kanban::render(m, &ctx),
             Model::UseCase(m) => usecase::render(m, &ctx),
+            Model::Block(m) => block::render(m, &ctx),
         }
     }
 }
@@ -161,6 +164,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::TreeView => treeview::PLUGIN,
         DiagramKind::Kanban => kanban::PLUGIN,
         DiagramKind::UseCase => usecase::PLUGIN,
+        DiagramKind::Block => block::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -194,6 +198,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::TreeView => Model::TreeView(treeview::parse(src, &pre, &limits)?),
         DiagramKind::Kanban => Model::Kanban(kanban::parse(src, &pre, &limits)?),
         DiagramKind::UseCase => Model::UseCase(Box::new(usecase::parse(src, &pre, &limits)?)),
+        DiagramKind::Block => Model::Block(Box::new(block::parse(src, &pre, &limits)?)),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {

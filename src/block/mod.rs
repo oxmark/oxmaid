@@ -10,6 +10,7 @@ mod render;
 mod tables;
 
 pub use parser::parse;
+pub(crate) use parser::{statements, Rec, V};
 pub use render::render;
 
 use crate::config::DiagramConfig;

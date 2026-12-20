@@ -23,6 +23,32 @@ pub fn parse(src: &str) -> Result<Block> {
     }
     let config =
         DiagramConfig::from_source(split.front_matter.as_deref(), &split.directives, "block");
+    let statements = statements(src)?;
+    let mut db = Db::new(config);
+    db.populate(statements, 0)
+        .map_err(|m| Error::new(ErrorKind::Syntax, 1, 1, m))?;
+    db.check_columns()
+        .map_err(|m| Error::new(ErrorKind::Syntax, 1, 1, m))?;
+    if sizing_calls(&db.nodes, 0) > MAX_SIZING_CALLS {
+        return Err(Error::new(
+            ErrorKind::LimitExceeded,
+            1,
+            1,
+            "block diagram nesting is too deep to lay out",
+        ));
+    }
+    Ok(Block {
+        nodes: db.nodes,
+        root: 0,
+        edges: db.edges,
+        classes: db.classes,
+        config: db.config,
+    })
+}
+
+/// The statements Mermaid's Jison grammar hands `populateBlockDatabase`, in source order (the
+/// Mermaid 13 port builds its own model from them).
+pub(crate) fn statements(src: &str) -> Result<Vec<V>> {
     let prepared = Prepared::new(src);
     let mut g = Parser {
         lexer: Lexer {
@@ -44,27 +70,7 @@ pub fn parse(src: &str) -> Result<Block> {
         let (l, c) = prepared.line_col(pos);
         Error::new(ErrorKind::Syntax, l, c, msg)
     })?;
-    let mut db = Db::new(config);
-    let statements = g.hierarchy.take().unwrap_or_default();
-    db.populate(statements, 0)
-        .map_err(|m| Error::new(ErrorKind::Syntax, 1, 1, m))?;
-    db.check_columns()
-        .map_err(|m| Error::new(ErrorKind::Syntax, 1, 1, m))?;
-    if sizing_calls(&db.nodes, 0) > MAX_SIZING_CALLS {
-        return Err(Error::new(
-            ErrorKind::LimitExceeded,
-            1,
-            1,
-            "block diagram nesting is too deep to lay out",
-        ));
-    }
-    Ok(Block {
-        nodes: db.nodes,
-        root: 0,
-        edges: db.edges,
-        classes: db.classes,
-        config: db.config,
-    })
+    Ok(g.hierarchy.take().unwrap_or_default())
 }
 
 /// The most `setBlockWidths` calls accepted (about 0.2 s of layout): 22
@@ -677,7 +683,7 @@ impl Lexer<'_> {
 /// A Jison value: a token's text, or the objects and arrays the actions
 /// build.
 #[derive(Debug, Clone, Default)]
-enum V {
+pub(crate) enum V {
     #[default]
     None,
     Str(String),
@@ -712,25 +718,28 @@ impl V {
 
 /// A JavaScript object built by the grammar's actions.
 #[derive(Debug, Clone, Default)]
-struct Rec {
-    id: Option<String>,
-    label: Option<String>,
-    kind: Option<String>,
-    type_str: Option<String>,
-    directions: Option<Vec<String>>,
-    width_in_columns: Option<f64>,
-    children: Option<Vec<V>>,
-    start: Option<String>,
-    end: Option<String>,
-    thickness: String,
-    pattern: String,
-    arrow_end: String,
-    arrow_start: String,
-    width: Option<f64>,
-    columns: Option<f64>,
-    css: String,
-    style_class: String,
-    styles_str: String,
+pub(crate) struct Rec {
+    pub(crate) id: Option<String>,
+    pub(crate) label: Option<String>,
+    pub(crate) kind: Option<String>,
+    pub(crate) type_str: Option<String>,
+    pub(crate) directions: Option<Vec<String>>,
+    pub(crate) width_in_columns: Option<f64>,
+    pub(crate) children: Option<Vec<V>>,
+    pub(crate) start: Option<String>,
+    pub(crate) end: Option<String>,
+    pub(crate) thickness: String,
+    pub(crate) pattern: String,
+    pub(crate) arrow_end: String,
+    pub(crate) arrow_start: String,
+    pub(crate) width: Option<f64>,
+    pub(crate) columns: Option<f64>,
+    pub(crate) css: String,
+    pub(crate) style_class: String,
+    pub(crate) styles_str: String,
+    /// The chain before an edge's first node (`a --> b` of `a --> b --> c`): v12 lost it (its
+    /// edge starts at `undefined`), Mermaid 13 keeps it. Only the Mermaid 13 port reads it.
+    pub(crate) chain: Option<Vec<V>>,
 }
 
 /// JavaScript's `parseInt` of a digit string.
@@ -860,9 +869,10 @@ impl Grammar for Parser<'_> {
                 }))
             }
             23 => {
-                let a = match take(1) {
-                    V::Obj(r) => *r,
-                    _ => Rec::default(),
+                let (a, chain) = match take(1) {
+                    V::Obj(r) => (*r, None),
+                    V::List(l) => (Rec::default(), Some(l)),
+                    _ => (Rec::default(), None),
                 };
                 let (edge_type, label) = match take(2) {
                     V::Link(t, l) => (t, l),
@@ -877,6 +887,7 @@ impl Grammar for Parser<'_> {
                         label: a.label.clone(),
                         kind: a.kind.clone(),
                         directions: a.directions.clone(),
+                        chain,
                         ..Rec::default()
                     })),
                     V::Obj(Box::new(Rec {
