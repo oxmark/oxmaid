@@ -8,3 +8,4 @@ pub(crate) mod quadrant;
 pub(crate) mod radar;
 pub(crate) mod sankey;
 pub(crate) mod treemap;
+pub(crate) mod xychart;

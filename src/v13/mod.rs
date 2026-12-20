@@ -32,7 +32,7 @@ pub(crate) mod shared;
 use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
-use self::diagrams::{info, packet, pie, quadrant, radar, sankey, treemap};
+use self::diagrams::{info, packet, pie, quadrant, radar, sankey, treemap, xychart};
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
 /// A diagram parsed as Mermaid 13 parses it, ready to render.
@@ -57,6 +57,7 @@ enum Model {
     Sankey(sankey::SankeyModel),
     Quadrant(Box<quadrant::QuadrantModel>),
     Treemap(treemap::TreemapModel),
+    XyChart(Box<xychart::XyChartModel>),
 }
 
 impl Diagram {
@@ -74,6 +75,7 @@ impl Diagram {
             Model::Sankey(_) => None,
             Model::Quadrant(_) => Some(quadrant::THEME),
             Model::Treemap(_) => Some(treemap::THEME),
+            Model::XyChart(_) => Some(xychart::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
@@ -84,6 +86,7 @@ impl Diagram {
             Model::Sankey(m) => sankey::render(m, &ctx),
             Model::Quadrant(m) => quadrant::render(m, &ctx),
             Model::Treemap(m) => treemap::render(m, &ctx),
+            Model::XyChart(m) => xychart::render(m, &ctx),
         }
     }
 }
@@ -102,6 +105,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Sankey => sankey::PLUGIN,
         DiagramKind::Quadrant => quadrant::PLUGIN,
         DiagramKind::Treemap => treemap::PLUGIN,
+        DiagramKind::XYChart => xychart::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -119,6 +123,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Sankey => Model::Sankey(sankey::parse(src, &pre, &limits)?),
         DiagramKind::Quadrant => Model::Quadrant(Box::new(quadrant::parse(src, &pre, &limits)?)),
         DiagramKind::Treemap => Model::Treemap(treemap::parse(src, &pre, &limits)?),
+        DiagramKind::XYChart => Model::XyChart(Box::new(xychart::parse(src, &pre, &limits)?)),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {
