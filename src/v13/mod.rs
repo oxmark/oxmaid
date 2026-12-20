@@ -17,6 +17,8 @@
 //! A diagram type that is not ported yet is rejected with
 //! [`ErrorKind::UnsupportedDiagram`].
 
+pub(crate) mod core;
+
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
 /// A diagram parsed as Mermaid 13 parses it, ready to render.
