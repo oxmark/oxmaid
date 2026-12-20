@@ -6,7 +6,7 @@
 //! An arc knows the innermost group it runs in or along; a level arc has the index of its left
 //! crossing, an upright arc that of its upper crossing.
 
-use std::collections::HashMap;
+use crate::grid::hash::HashMap;
 
 use super::edges::Rect;
 use super::lines::{line_of, merged, Lines, Track};
@@ -405,7 +405,7 @@ pub(crate) fn build_lattice(scene: &Scene<'_>, lines: &Lines, most: usize) -> Op
     let mut c = Crossings {
         x: Vec::new(),
         y: Vec::new(),
-        ids: HashMap::new(),
+        ids: HashMap::default(),
         rows: vec![Vec::new(); rows.len()],
         columns: vec![Vec::new(); columns.len()],
     };

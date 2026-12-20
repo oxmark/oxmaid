@@ -5,7 +5,7 @@
 //! the middle, quarters and eighths of each run, on it and to either side, and else moves
 //! across past what is in the way.
 
-use std::collections::HashMap;
+use crate::grid::hash::HashMap;
 
 use super::edges::Rect;
 use super::scene::rect_at;

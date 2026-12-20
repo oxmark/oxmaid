@@ -8,8 +8,8 @@
 //! engine warns once (`GRID_ROUTE_BUDGET_EXHAUSTED`). Where there is no route at all the layout
 //! fails (`GRID_ROUTE_NOT_FOUND`).
 
+use crate::grid::hash::HashMap;
 use std::cmp::Ordering;
-use std::collections::HashMap;
 
 use super::cmp_units;
 use super::edges::{route, to_route, Rect};
@@ -124,7 +124,7 @@ fn plans_of(graph: &LayoutGraph, scene: &Scene<'_>) -> Vec<Plan> {
         })
         .collect();
     let mut bundles: Vec<Vec<usize>> = Vec::new();
-    let mut of: HashMap<(usize, usize), usize> = HashMap::new();
+    let mut of: HashMap<(usize, usize), usize> = HashMap::default();
     for (k, p) in plans.iter().enumerate() {
         if p.s == p.t {
             continue;
@@ -207,7 +207,7 @@ fn wants(scene: &Scene<'_>, p: &Plan) -> (Option<f64>, Option<f64>) {
 /// `demandsOf`: what the edges ask of the lines through their boxes, by box, first use first.
 fn demands_of(scene: &Scene<'_>, plans: &[Plan]) -> Vec<(usize, Demand)> {
     let mut demands: Vec<(usize, Demand)> = Vec::new();
-    let mut of: HashMap<usize, usize> = HashMap::new();
+    let mut of: HashMap<usize, usize> = HashMap::default();
     for p in plans {
         let w = if p.s == p.t {
             (None, None)
@@ -257,9 +257,9 @@ pub(crate) fn start_routing<'g>(
             enough: limits.enough,
         },
         taken: vec![Vec::new(); boxes],
-        loops: HashMap::new(),
+        loops: HashMap::default(),
         direct: Vec::new(),
-        loop_labels: HashMap::new(),
+        loop_labels: HashMap::default(),
         edges: vec![None; graph.edges.len()],
         scene,
     };

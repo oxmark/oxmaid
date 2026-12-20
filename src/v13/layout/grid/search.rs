@@ -3,7 +3,7 @@
 //! route arrived in (`crossing * 4 + direction`), so a turn has a price. Each expanded state
 //! counts against a budget; nothing reads a clock.
 
-use std::collections::HashMap;
+use crate::grid::hash::HashMap;
 
 use super::edges::Rect;
 use super::lattice::Lattice;
@@ -405,7 +405,7 @@ pub(crate) fn search(l: &Lattice, ws: &mut Workspace, q: &Query<'_>, budget: &mu
         ws,
         q,
         heap: Heap::default(),
-        goals: HashMap::with_capacity(q.to.len()),
+        goals: HashMap::with_capacity_and_hasher(q.to.len(), Default::default()),
         best: None,
     };
     for p in q.to {
