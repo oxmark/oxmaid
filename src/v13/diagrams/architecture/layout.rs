@@ -126,9 +126,12 @@ fn level(e: &LayoutEdge) -> bool {
         })
 }
 
-/// `flowEngine`: an engine that reads no side (`layered`, `dagre`).
+/// `flowEngine`: an engine that reads no side (`layered`, `dagre`, the `tidy-tree` plugin).
 fn flow_engine(ctx: &RenderContext<'_>) -> bool {
-    matches!(ctx.config.str("layout"), Some("layered" | "dagre"))
+    matches!(
+        ctx.config.str("layout"),
+        Some("layered" | "dagre" | "tidy-tree")
+    )
 }
 
 fn run(
@@ -141,10 +144,16 @@ fn run(
 
 /// `laidOut`: the graph the engine lays out, and its layout.
 fn laid_out(graph: LayoutGraph, ctx: &RenderContext<'_>) -> LayoutModel {
+    // `ctx.layout`: a layout plugin's engine (ELK maps the sides to fixed ports), else the
+    // diagram's own.
+    let plugin = |g: &LayoutGraph| crate::v13::layout::plugin_layout(ctx.config, g);
     if flow_engine(ctx) {
-        let model = run(layered::layered, &graph);
+        let model = plugin(&graph).unwrap_or_else(|| run(layered::layered, &graph));
         return honour_sides(&graph, model);
     }
+    let run = |engine: fn(&LayoutGraph) -> Result<LayoutModel, LayoutError>, g: &LayoutGraph| {
+        plugin(g).unwrap_or_else(|| run(engine, g))
+    };
     let engine = compass::compass;
     if !graph.edges.iter().any(level) {
         return run(engine, &graph);
