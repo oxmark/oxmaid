@@ -3,6 +3,7 @@
 // that the replay covers what the fixture corpus does not reach.
 // usage (from record.sh's work dir): REC_OUT=random.jsonl node random.mjs
 import { layered } from './node_modules/@mermaid-js/core/dist/layout/layered/index.js';
+import { tree } from './node_modules/@mermaid-js/core/dist/layout/tree/index.js';
 import { hopPaths } from './node_modules/@mermaid-js/core/dist/layout/hops/hops.js';
 
 // mulberry32, as the TypeScript fuzz specs use.
@@ -186,4 +187,22 @@ const H = Number(process.env.RANDOM_HOPS ?? 300);
 for (let seed = FIRST; seed < FIRST + H; seed++) {
   globalThis.__recCase = `random-hops:${seed}`;
   tryCall(hopPaths, paths(seed * 104729), seed % 3 === 0 ? 'gap' : 'arc');
+}
+
+// Trees, forests and non-trees (cycles, extra edges, self loops, edges to
+// groups) for the tree engine, with groups and labels.
+const TR = Number(process.env.RANDOM_TREES ?? 200);
+for (let seed = FIRST; seed < FIRST + TR; seed++) {
+  const g = general(seed * 3571);
+  const r = random(seed);
+  if (r() < 0.6) {
+    // Mostly a tree: each node after the first hangs off an earlier one.
+    g.edges = g.nodes.slice(1).map((v, i) => {
+      const e = { id: `t${i}`, source: g.nodes[Math.floor(r() * (i + 1))].id, target: v.id, minLen: 1 };
+      if (r() < 0.3) e.label = { width: Math.round(r() * 800) / 10, height: 16.1 };
+      return e;
+    }).concat(r() < 0.3 ? g.edges.slice(0, 3) : []);
+  }
+  globalThis.__recCase = `random-tree:${seed}`;
+  tryCall(tree, g);
 }
