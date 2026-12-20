@@ -6,6 +6,7 @@ use std::cmp::Ordering;
 
 use crate::v13::core::config::value::Value;
 use crate::v13::core::config::{ConfigExt, Map};
+use crate::v13::core::preprocess::Preprocessed;
 use crate::v13::core::svg::style::js_trim;
 use crate::v13::core::text::{layout_label, FontKey, LabelOptions, Measurer, Run};
 
@@ -249,6 +250,82 @@ pub(crate) fn js_max(a: f64, b: f64) -> f64 {
     } else {
         a.max(b)
     }
+}
+
+/// `commentAt`: the offset of the comment text when the line from `ls` is a `%%` comment.
+fn comment_at(
+    src: &[u8],
+    ls: usize,
+    directive_at: &dyn Fn(usize) -> Option<usize>,
+) -> Option<usize> {
+    let past = |mut i: usize| {
+        while let Some(e) = directive_at(i) {
+            i = e;
+        }
+        i
+    };
+    let mut q = past(ls);
+    while q < src.len() && (src[q] as char).is_ascii_whitespace() {
+        q = past(q + 1);
+    }
+    if src.get(q) != Some(&b'%') {
+        return None;
+    }
+    let second = past(q + 1);
+    if src.get(second) != Some(&b'%') {
+        return None;
+    }
+    let third = past(second + 1);
+    (third < src.len() && !matches!(src[third], b'{' | b'\n' | b'\r')).then_some(third)
+}
+
+/// The spans v12 removed before lexing the body: its directives and its `%%` comment lines (each
+/// with its line break), sorted by start. Ports the holes of the parser kit's `sourceView`.
+pub(crate) fn v12_holes(src: &str, pre: &Preprocessed) -> Vec<(usize, usize)> {
+    let b = src.as_bytes();
+    let from = pre.body_start;
+    let dirs: Vec<(usize, usize)> = pre
+        .directives
+        .iter()
+        .map(|d| (d.range.start, d.range.end))
+        .filter(|&(_, e)| e > from)
+        .collect();
+    let directive_at = |i: usize| dirs.iter().find(|d| d.0 == i).map(|d| d.1);
+    let mut holes: Vec<(usize, usize)> = dirs.clone();
+    if src[from..].contains("%%") {
+        let mut ls = from;
+        while ls < b.len() {
+            if let Some(third) = comment_at(b, ls, &directive_at) {
+                let mut e = third;
+                while e < b.len() && b[e] != b'\n' && b[e] != b'\r' {
+                    e += 1;
+                }
+                if b.get(e) == Some(&b'\r') {
+                    e += 1;
+                }
+                if b.get(e) == Some(&b'\n') {
+                    e += 1;
+                }
+                holes.push((ls, e));
+                ls = e.max(ls + 1);
+                continue;
+            }
+            let mut e = ls;
+            while e < b.len() && b[e] != b'\n' && b[e] != b'\r' {
+                e += 1;
+            }
+            if e >= b.len() {
+                break;
+            }
+            ls = if b[e] == b'\r' && b.get(e + 1) == Some(&b'\n') {
+                e + 2
+            } else {
+                e + 1
+            };
+        }
+    }
+    holes.sort_unstable();
+    holes
 }
 
 #[cfg(test)]

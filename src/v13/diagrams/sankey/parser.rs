@@ -10,6 +10,7 @@ use super::d3::has_cycle;
 use super::{SankeyLink, SankeyModel, SankeyNode};
 use crate::v13::core::pipeline::{limit_error, syntax_error, Limits};
 use crate::v13::core::preprocess::{is_space, Preprocessed};
+use crate::v13::diagrams::chart_kit::v12_holes;
 use crate::v13::shared::parser::rule::escape_id;
 use crate::Result;
 
@@ -19,78 +20,11 @@ struct V12Text {
     at: Vec<usize>,
 }
 
-/// `commentAt`: the offset of the comment text when the line from `ls` is a `%%` comment.
-fn comment_at(
-    src: &[u8],
-    ls: usize,
-    directive_at: &dyn Fn(usize) -> Option<usize>,
-) -> Option<usize> {
-    let past = |mut i: usize| {
-        while let Some(e) = directive_at(i) {
-            i = e;
-        }
-        i
-    };
-    let mut q = past(ls);
-    while q < src.len() && (src[q] as char).is_ascii_whitespace() {
-        q = past(q + 1);
-    }
-    if src.get(q) != Some(&b'%') {
-        return None;
-    }
-    let second = past(q + 1);
-    if src.get(second) != Some(&b'%') {
-        return None;
-    }
-    let third = past(second + 1);
-    (third < src.len() && !matches!(src[third], b'{' | b'\n' | b'\r')).then_some(third)
-}
-
 /// The view of the body without its directives and comment lines, then v12's rewrites.
 fn v12_text(src: &str, pre: &Preprocessed) -> V12Text {
     let b = src.as_bytes();
     let from = pre.body_start;
-    let dirs: Vec<(usize, usize)> = pre
-        .directives
-        .iter()
-        .map(|d| (d.range.start, d.range.end))
-        .filter(|&(_, e)| e > from)
-        .collect();
-    let directive_at = |i: usize| dirs.iter().find(|d| d.0 == i).map(|d| d.1);
-    let mut holes: Vec<(usize, usize)> = dirs.clone();
-    if src[from..].contains("%%") {
-        let mut ls = from;
-        while ls < b.len() {
-            if let Some(third) = comment_at(b, ls, &directive_at) {
-                let mut e = third;
-                while e < b.len() && b[e] != b'\n' && b[e] != b'\r' {
-                    e += 1;
-                }
-                if b.get(e) == Some(&b'\r') {
-                    e += 1;
-                }
-                if b.get(e) == Some(&b'\n') {
-                    e += 1;
-                }
-                holes.push((ls, e));
-                ls = e.max(ls + 1);
-                continue;
-            }
-            let mut e = ls;
-            while e < b.len() && b[e] != b'\n' && b[e] != b'\r' {
-                e += 1;
-            }
-            if e >= b.len() {
-                break;
-            }
-            ls = if b[e] == b'\r' && b.get(e + 1) == Some(&b'\n') {
-                e + 2
-            } else {
-                e + 1
-            };
-        }
-    }
-    holes.sort_unstable();
+    let holes = v12_holes(src, pre);
     let mut text = Vec::with_capacity(b.len() - from);
     let mut at = Vec::with_capacity(b.len() - from);
     let mut h = 0;
