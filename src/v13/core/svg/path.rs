@@ -13,6 +13,13 @@ impl PathBuilder {
         Self::default()
     }
 
+    /// A builder whose data can grow to `bytes` without reallocating.
+    pub(crate) fn with_capacity(bytes: usize) -> Self {
+        Self {
+            d: String::with_capacity(bytes),
+        }
+    }
+
     fn pair(&mut self, x: f64, y: f64) {
         num_into(&mut self.d, x);
         self.d.push(',');
