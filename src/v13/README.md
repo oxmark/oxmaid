@@ -173,8 +173,12 @@ replay big ones too, e.g. `/mnt/project-files/oxmaid/v13-kit/`).
   `GroupTitles::new(config, "flowchart", bottom, own).read(own_value)` + `title_group`,
   `authored_colours`. `shared::theme::{slot_tint, slot_outline}` for theme tables.
 - **Icons**: `svg::icons::normalize_icon_name`; no icon pack is registered (the oracle has
-  none), so an icon is drawn as `svg::unknown_icon::unknown_icon(w, size)` and `fa:fa-…` in a
+  none), so `ctx.icon` gives no glyph (`null` in the TS): each diagram draws its own fallback
+  (architecture and treeView v12's `?` square, `svg::unknown_icon::unknown_icon(w, size)`;
+  mindmap the name as written; flowchart its `ICON_UNAVAILABLE` fallback), and `fa:fa-…` in a
   label stays text (`ICON_NOT_RENDERED`).
+- **Root**: `svg::document::open_svg_root_with(w, ctx, &o, reduced_motion)` for
+  `RootOptions.reducedMotion` (step-animated edges: `data-p` and the scoped `<style>`).
 - **Maths: `crate::fdlibm` vs `crate::jsmath`.** Mermaid 13 runs in Node, whose `Math.sin`,
   `cos`, `atan` and `atan2` are V8's fdlibm ports, which are sometimes 1 ulp away from the
   results `crate::jsmath` gives (which match Mermaid 12's Chromium oracle). Use `crate::fdlibm`
@@ -186,7 +190,7 @@ replay big ones too, e.g. `/mnt/project-files/oxmaid/v13-kit/`).
 ## Not ported yet (core)
 
 - `theme: 'auto'` (light and dark style sheets in the SVG): `auto` renders as `default`.
-- The reduced-motion style sheet; the extension hooks beyond the outline drawer (inline-box
+- The extension hooks beyond the outline drawer (inline-box
   providers: Mermaid 13's math extension draws `$$…$$` with MathJax, oxmaid leaves it as text).
 - Warnings (`ctx.warn`): not reported.
 - The literal (non-CSS-variable) output mode.
