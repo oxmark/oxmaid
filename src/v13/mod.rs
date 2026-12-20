@@ -28,7 +28,7 @@ pub(crate) mod shared;
 use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
-use self::diagrams::{info, pie};
+use self::diagrams::{info, packet, pie, radar};
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
 /// A diagram parsed as Mermaid 13 parses it, ready to render.
@@ -48,6 +48,8 @@ pub struct Diagram {
 enum Model {
     Info(info::InfoModel),
     Pie(pie::PieModel),
+    Packet(packet::PacketModel),
+    Radar(radar::RadarModel),
 }
 
 impl Diagram {
@@ -60,11 +62,15 @@ impl Diagram {
         let table = match &self.model {
             Model::Info(_) => None,
             Model::Pie(_) => Some(pie::THEME),
+            Model::Packet(_) => Some(packet::THEME),
+            Model::Radar(_) => Some(radar::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
             Model::Info(m) => info::render(m, &ctx, &self.config),
             Model::Pie(m) => pie::render(m, &ctx),
+            Model::Packet(m) => packet::render(m, &ctx),
+            Model::Radar(m) => radar::render(m, &ctx),
         }
     }
 }
@@ -78,6 +84,8 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
     let plugin: Plugin = match kind {
         DiagramKind::Info => info::PLUGIN,
         DiagramKind::Pie => pie::PLUGIN,
+        DiagramKind::Packet => packet::PLUGIN,
+        DiagramKind::Radar => radar::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -90,6 +98,8 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
     let config = Site::new(&plugin).resolve(&pre);
     let model = match kind {
         DiagramKind::Info => Model::Info(info::parse(src, &pre)?),
+        DiagramKind::Packet => Model::Packet(packet::parse(src, &pre, &config, &limits)?),
+        DiagramKind::Radar => Model::Radar(radar::parse(src, &pre, &limits)?),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {
@@ -106,6 +116,14 @@ fn detect(src: &str) -> Result<DiagramKind> {
             let first = crate::source::first_line(src).map(|l| l.text.trim());
             match first {
                 Some("json" | "json-beta") => Ok(DiagramKind::Json),
+                // `detectRadar`: bare `radar` (D946), not followed by a name character.
+                Some(l)
+                    if l.strip_prefix("radar").is_some_and(|r| {
+                        !r.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+                    }) =>
+                {
+                    Ok(DiagramKind::Radar)
+                }
                 _ => Err(e),
             }
         }

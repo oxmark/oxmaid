@@ -1,0 +1,200 @@
+//! Small helpers the chart diagrams (packet, quadrant, radar, sankey, treemap, xychart) share:
+//! JavaScript's `Number(string)`, `rawConfigNumber` of `shared/src/config/readers.ts`, and
+//! `truncateLineWithEllipsis` of `shared/src/text/ellipsis.ts`.
+
+use crate::v13::core::config::value::Value;
+use crate::v13::core::config::{ConfigExt, Map};
+use crate::v13::core::svg::style::js_trim;
+use crate::v13::core::text::{layout_label, FontKey, LabelOptions, Measurer, Run};
+
+/// JavaScript's `Number(text)` for a string.
+pub(crate) fn js_number_of(text: &str) -> f64 {
+    let t = js_trim(text);
+    if t.is_empty() {
+        return 0.0;
+    }
+    let (sign, body) = match t.as_bytes()[0] {
+        b'-' => (-1.0, &t[1..]),
+        b'+' => (1.0, &t[1..]),
+        _ => (1.0, t),
+    };
+    if body == "Infinity" {
+        return sign * f64::INFINITY;
+    }
+    if body.len() > 2 && body.as_bytes()[0] == b'0' && sign > 0.0 && t.as_bytes()[0] != b'+' {
+        let radix = match body.as_bytes()[1] {
+            b'x' | b'X' => 16,
+            b'o' | b'O' => 8,
+            b'b' | b'B' => 2,
+            _ => 0,
+        };
+        if radix != 0 {
+            let mut v = 0.0f64;
+            for c in body[2..].chars() {
+                match c.to_digit(radix) {
+                    Some(d) => v = v * f64::from(radix) + f64::from(d),
+                    None => return f64::NAN,
+                }
+            }
+            return v;
+        }
+    }
+    // StrDecimalLiteral: digits, an optional fraction, an optional exponent.
+    let b = body.as_bytes();
+    let mut i = 0;
+    let digits = |i: &mut usize| {
+        let s = *i;
+        while *i < b.len() && b[*i].is_ascii_digit() {
+            *i += 1;
+        }
+        *i - s
+    };
+    let int = digits(&mut i);
+    let mut frac = 0;
+    if i < b.len() && b[i] == b'.' {
+        i += 1;
+        frac = digits(&mut i);
+    }
+    if int + frac == 0 {
+        return f64::NAN;
+    }
+    if i < b.len() && (b[i] == b'e' || b[i] == b'E') {
+        i += 1;
+        if i < b.len() && (b[i] == b'+' || b[i] == b'-') {
+            i += 1;
+        }
+        if digits(&mut i) == 0 {
+            return f64::NAN;
+        }
+    }
+    if i != b.len() {
+        return f64::NAN;
+    }
+    sign * body.parse::<f64>().unwrap_or(f64::NAN)
+}
+
+/// `rawConfigNumber`: a number, or a non-blank string as `Number()` reads it; else NaN.
+pub(crate) fn raw_config_number(value: Option<&Value>) -> f64 {
+    match value {
+        Some(Value::Num(n)) => *n,
+        Some(Value::Str(s)) if !js_trim(s).is_empty() => js_number_of(s),
+        _ => f64::NAN,
+    }
+}
+
+/// `configRanges(...)(key, fallback, range)`: the number at `path` (a number or a numeric
+/// string), finite and in `[min, max]`; else `fallback`.
+pub(crate) fn config_range(config: &Map, path: &str, fallback: f64, min: f64, max: f64) -> f64 {
+    let Some(v) = config.at(path) else {
+        return fallback;
+    };
+    let n = raw_config_number(Some(v));
+    if n.is_finite() && n >= min && n <= max {
+        n
+    } else {
+        fallback
+    }
+}
+
+const ELLIPSIS: &str = "…";
+
+/// A run of `…` in style 0, as `truncateLineWithEllipsis` makes it.
+fn ellipsis_run(font: &FontKey, measurer: &Measurer) -> Run {
+    let label = layout_label(
+        ELLIPSIS,
+        font,
+        f64::INFINITY,
+        measurer,
+        LabelOptions::default(),
+    );
+    let mut run = label.lines[0][0].clone();
+    run.width = measurer.width(ELLIPSIS, font, 0);
+    run
+}
+
+/// `fitRunWithEllipsis`.
+fn fit_run(run: &Run, rest: f64, room: f64, font: &FontKey, measurer: &Measurer) -> Run {
+    let chars: Vec<char> = run.text.chars().collect();
+    let text_of = |n: usize| -> String {
+        let head: String = chars[..n].iter().collect();
+        let mut s = head
+            .trim_end_matches(crate::v13::core::svg::style::is_js_space)
+            .to_string();
+        s.push_str(ELLIPSIS);
+        s
+    };
+    let width_of = |n: usize| measurer.width(&text_of(n), font, run.style);
+    let (mut lo, mut hi) = (0usize, chars.len());
+    while lo < hi {
+        let mid = (lo + hi).div_ceil(2);
+        if rest + width_of(mid) <= room {
+            lo = mid;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    let mut out = run.clone();
+    out.text = text_of(lo);
+    out.width = width_of(lo);
+    out
+}
+
+/// `truncateLineWithEllipsis`: cuts `runs` from the end until they and a trailing `…` fit in
+/// `room`. Returns the runs and their width.
+pub(crate) fn truncate_line_with_ellipsis(
+    runs: &[Run],
+    room: f64,
+    font: &FontKey,
+    measurer: &Measurer,
+    allow_empty: bool,
+) -> (Vec<Run>, f64) {
+    let mut out: Vec<Run> = runs.to_vec();
+    let mut width = out.iter().fold(0.0, |s, r| s + r.width);
+    while let Some(last) = out.pop() {
+        let rest = width - last.width;
+        let dots = measurer.width(ELLIPSIS, font, last.style);
+        if rest + dots <= room {
+            let run = fit_run(&last, rest, room, font, measurer);
+            let w = rest + run.width;
+            out.push(run);
+            return (out, w);
+        }
+        width = rest;
+    }
+    let dots = measurer.width(ELLIPSIS, font, 0);
+    if allow_empty && (dots > room || dots.is_nan() || room.is_nan()) {
+        return (Vec::new(), 0.0);
+    }
+    (vec![ellipsis_run(font, measurer)], dots)
+}
+
+/// `formatChecked('points', list)`: `x,y` pairs joined by spaces, each number through `num`.
+pub(crate) fn points_value(pairs: impl Iterator<Item = (f64, f64)>) -> String {
+    let mut out = String::new();
+    for (i, (x, y)) in pairs.enumerate() {
+        if i > 0 {
+            out.push(' ');
+        }
+        crate::v13::core::svg::escape::num_into(&mut out, x);
+        out.push(',');
+        crate::v13::core::svg::escape::num_into(&mut out, y);
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::js_number_of;
+
+    #[test]
+    fn numbers() {
+        assert_eq!(js_number_of(" 8 "), 8.0);
+        assert_eq!(js_number_of("0x10"), 16.0);
+        assert_eq!(js_number_of("-1.5e2"), -150.0);
+        assert_eq!(js_number_of(".5"), 0.5);
+        assert_eq!(js_number_of("5."), 5.0);
+        assert!(js_number_of("inf").is_nan());
+        assert!(js_number_of("1_0").is_nan());
+        assert_eq!(js_number_of("-Infinity"), f64::NEG_INFINITY);
+    }
+}
