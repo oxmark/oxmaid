@@ -101,9 +101,12 @@ fn many_messages_render_in_linear_time() {
     }
     let options = unbounded();
     let start = Instant::now();
-    let svg = oxmaid::render_with(&src, &options).unwrap();
+    // Past Mermaid 13's output limit, which `render_with` applies: render without it.
+    let svg = oxmaid::parse_with(&src, &options).unwrap().to_svg(&options);
     assert!(svg.starts_with("<svg"));
     assert!(start.elapsed() < Duration::from_secs(20));
+    let err = oxmaid::render_with(&src, &options).unwrap_err();
+    assert_eq!(err.kind(), ErrorKind::LimitExceeded);
 }
 
 #[test]

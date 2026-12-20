@@ -30,7 +30,7 @@ pub(crate) mod plugins;
 pub(crate) mod shared;
 
 use self::core::config::{Map, Plugin, Site};
-use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
+use self::core::pipeline::{check_output, check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
 use self::diagrams::{
     architecture, cynefin, eventmodeling, gantt, gitgraph, info, ishikawa, journey, mindmap,
@@ -84,6 +84,15 @@ impl Diagram {
         self.kind
     }
 
+    /// The SVG, then `checkOutput`: [`to_svg`](Self::to_svg) with Mermaid 13's last render
+    /// step, a `LIMIT` error for an SVG over `maxOutputLength` (4,000,000 characters).
+    pub(crate) fn render(&self, options: &RenderOptions) -> Result<String> {
+        let svg = self.to_svg(options);
+        check_output(&svg, &Limits::of(options))?;
+        Ok(svg)
+    }
+
+    /// The SVG, whatever its length: the output limit is [`render`](Self::render)'s.
     pub(crate) fn to_svg(&self, options: &RenderOptions) -> String {
         let table = match &self.model {
             Model::Info(_) => None,
