@@ -33,8 +33,8 @@ use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
 use self::diagrams::{
-    cynefin, gantt, gitgraph, info, ishikawa, journey, packet, pie, quadrant, radar, railroad,
-    sankey, sequence, timeline, treemap, treeview, venn, wardley, xychart,
+    cynefin, gantt, gitgraph, info, ishikawa, journey, kanban, packet, pie, quadrant, radar,
+    railroad, sankey, sequence, timeline, treemap, treeview, venn, wardley, xychart,
 };
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
@@ -72,6 +72,7 @@ enum Model {
     Railroad(railroad::RailroadModel),
     Ishikawa(ishikawa::IshikawaModel),
     TreeView(treeview::TreeViewModel),
+    Kanban(kanban::KanbanModel),
 }
 
 impl Diagram {
@@ -101,6 +102,7 @@ impl Diagram {
             Model::Railroad(_) => Some(railroad::THEME),
             Model::Ishikawa(_) => None,
             Model::TreeView(_) => Some(treeview::THEME),
+            Model::Kanban(_) => Some(kanban::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
@@ -123,6 +125,7 @@ impl Diagram {
             Model::Railroad(m) => railroad::render(m, &ctx),
             Model::Ishikawa(m) => ishikawa::render(m, &ctx),
             Model::TreeView(m) => treeview::render(m, &ctx),
+            Model::Kanban(m) => kanban::render(m, &ctx),
         }
     }
 }
@@ -153,6 +156,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Railroad => railroad::PLUGIN,
         DiagramKind::Ishikawa => ishikawa::PLUGIN,
         DiagramKind::TreeView => treeview::PLUGIN,
+        DiagramKind::Kanban => kanban::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -184,6 +188,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Railroad => Model::Railroad(railroad::parse(src, &pre, &limits)?),
         DiagramKind::Ishikawa => Model::Ishikawa(ishikawa::parse(src, &pre, &limits)?),
         DiagramKind::TreeView => Model::TreeView(treeview::parse(src, &pre, &limits)?),
+        DiagramKind::Kanban => Model::Kanban(kanban::parse(src, &pre, &limits)?),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {
