@@ -32,7 +32,7 @@ pub(crate) mod shared;
 use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
-use self::diagrams::{info, packet, pie, quadrant, radar, sankey, sequence, treemap, xychart};
+use self::diagrams::{cynefin, gantt, info, journey, packet, pie, quadrant, radar, sankey, sequence, timeline, treemap, venn, wardley, xychart};
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
 /// A diagram parsed as Mermaid 13 parses it, ready to render.
@@ -59,6 +59,12 @@ enum Model {
     Quadrant(Box<quadrant::QuadrantModel>),
     Treemap(treemap::TreemapModel),
     XyChart(Box<xychart::XyChartModel>),
+    Cynefin(cynefin::CynefinModel),
+    Wardley(Box<wardley::WardleyModel>),
+    Journey(journey::JourneyModel),
+    Timeline(timeline::TimelineModel),
+    Venn(venn::VennModel),
+    Gantt(Box<gantt::GanttModel>),
 }
 
 impl Diagram {
@@ -78,6 +84,12 @@ impl Diagram {
             Model::Quadrant(_) => Some(quadrant::THEME),
             Model::Treemap(_) => Some(treemap::THEME),
             Model::XyChart(_) => Some(xychart::THEME),
+            Model::Cynefin(_) => Some(cynefin::THEME),
+            Model::Wardley(_) => Some(wardley::THEME),
+            Model::Journey(_) => Some(journey::THEME),
+            Model::Timeline(_) => Some(timeline::THEME),
+            Model::Venn(_) => Some(venn::THEME),
+            Model::Gantt(_) => Some(gantt::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
@@ -90,6 +102,12 @@ impl Diagram {
             Model::Quadrant(m) => quadrant::render(m, &ctx),
             Model::Treemap(m) => treemap::render(m, &ctx),
             Model::XyChart(m) => xychart::render(m, &ctx),
+            Model::Cynefin(m) => cynefin::render(m, &ctx),
+            Model::Wardley(m) => wardley::render(m, &ctx),
+            Model::Journey(m) => journey::render(m, &ctx),
+            Model::Timeline(m) => timeline::render(m, &ctx),
+            Model::Venn(m) => venn::render(m, &ctx),
+            Model::Gantt(m) => gantt::render(m, &ctx),
         }
     }
 }
@@ -110,6 +128,12 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Quadrant => quadrant::PLUGIN,
         DiagramKind::Treemap => treemap::PLUGIN,
         DiagramKind::XYChart => xychart::PLUGIN,
+        DiagramKind::Cynefin => cynefin::PLUGIN,
+        DiagramKind::Wardley => wardley::PLUGIN,
+        DiagramKind::Journey => journey::PLUGIN,
+        DiagramKind::Timeline => timeline::PLUGIN,
+        DiagramKind::Venn => venn::PLUGIN,
+        DiagramKind::Gantt => gantt::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -129,6 +153,14 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Quadrant => Model::Quadrant(Box::new(quadrant::parse(src, &pre, &limits)?)),
         DiagramKind::Treemap => Model::Treemap(treemap::parse(src, &pre, &limits)?),
         DiagramKind::XYChart => Model::XyChart(Box::new(xychart::parse(src, &pre, &limits)?)),
+        DiagramKind::Cynefin => Model::Cynefin(cynefin::parse(src, &pre, &limits)?),
+        DiagramKind::Wardley => Model::Wardley(Box::new(wardley::parse(src, &pre, &limits)?)),
+        DiagramKind::Journey => Model::Journey(journey::parse(src, &pre, &limits)?),
+        DiagramKind::Timeline => Model::Timeline(timeline::parse(src, &pre, &limits)?),
+        DiagramKind::Venn => Model::Venn(venn::parse(src, &pre, &limits)?),
+        DiagramKind::Gantt => {
+            Model::Gantt(Box::new(gantt::parse(src, &pre, &limits, options.now)?))
+        }
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {
