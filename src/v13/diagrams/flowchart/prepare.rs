@@ -220,11 +220,12 @@ pub(crate) fn prepare<'m>(model: &'m FlowModel, ctx: &'m RenderContext<'m>) -> P
     let theme = &ctx.theme;
     let config = ctx.config;
     let flow = section(config);
-    let defaults = match super::generated::flowchart_config_defaults() {
+    static DEFAULTS: std::sync::OnceLock<Map> = std::sync::OnceLock::new();
+    let defaults = DEFAULTS.get_or_init(|| match super::generated::flowchart_config_defaults() {
         Some(Value::Obj(m)) => m,
         _ => Map::new(),
-    };
-    let length = |key: &str| config_length(flow, &defaults, key);
+    });
+    let length = |key: &str| config_length(flow, defaults, key);
     let font = FontKey {
         family: theme.value("fontFamily"),
         size: theme.number("fontSize"),

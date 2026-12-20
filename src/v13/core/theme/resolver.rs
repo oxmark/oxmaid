@@ -4,7 +4,7 @@
 
 use std::borrow::Cow;
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
+use crate::grid::hash::{HashMap, HashSet};
 use std::rc::Rc;
 
 use super::color::{
