@@ -32,6 +32,8 @@ p "$D/hops/hops.js" 's/^export function hopPaths(paths, style) {/export function
 cp "$HERE/run.mjs" "$W/run.mjs"
 rm -f "$W/calls.jsonl"
 (cd "$W" && REC_OUT="$W/calls.jsonl" FIXTURES="$ROOT/tests/fixtures/svg" TZ=UTC node run.mjs)
+# The Mermaid 13 corpus's swimlane cases (the v12 corpus has few that reach the engine).
+(cd "$W" && REC_OUT="$W/calls.jsonl" FIXTURES="$ROOT/tests/fixtures/svg13" CASE_PREFIX=v13- TZ=UTC node run.mjs swimlane)
 cp "$HERE/random.mjs" "$W/random.mjs"
 (cd "$W" && REC_OUT="$W/calls.jsonl" node random.mjs)
 node "$HERE/fixtures.mjs" "$W/calls.jsonl" "$ROOT/tests/fixtures/v13-layout" --full "$W/full"

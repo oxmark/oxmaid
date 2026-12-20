@@ -84,6 +84,19 @@ pub(crate) fn parse_vector(s: &str) -> Option<KVector> {
     ))
 }
 
+/// `IndividualSpacings.parse`: `key:value` entries split on `;,;`, each key resolved by id
+/// suffix and its value parsed by the option's type; entries that do not parse are left out.
+fn individual_spacings(s: &str) -> Option<IndividualSpacings> {
+    let mut props = Props::default();
+    for entry in s.split(";,;") {
+        let parts: Vec<&str> = entry.split(':').collect();
+        if parts.len() == 2 {
+            set_option(&mut props, parts[0].trim(), parts[1].trim());
+        }
+    }
+    Some(IndividualSpacings(props))
+}
+
 macro_rules! setter {
     ($p:ty, $parse:expr) => {
         |props: &mut Props, s: &str| match $parse(s) {
@@ -233,6 +246,52 @@ const OPTIONS: &[(&str, Setter)] = &[
         "org.eclipse.elk.edgeLabels.placement",
         setter!(EdgeLabelsPlacement, enum_value::<EdgeLabelPlacement>),
     ),
+    // Set by Mermaid 13's ELK adapter (`@mermaid-js/layout-elk`).
+    (
+        "org.eclipse.elk.layered.spacing.nodeNodeBetweenLayers",
+        setter!(SpacingNodeNodeBetweenLayers, number),
+    ),
+    (
+        "org.eclipse.elk.portConstraints",
+        setter!(PortConstraintsProp, enum_value::<PortConstraints>),
+    ),
+    (
+        "org.eclipse.elk.port.side",
+        setter!(PortSideProp, enum_value::<PortSide>),
+    ),
+    (
+        "org.eclipse.elk.portAlignment.north",
+        setter!(PortAlignmentNorth, |s: &str| enum_value::<PortAlignment>(s)
+            .map(Some)),
+    ),
+    (
+        "org.eclipse.elk.portAlignment.south",
+        setter!(PortAlignmentSouth, |s: &str| enum_value::<PortAlignment>(s)
+            .map(Some)),
+    ),
+    (
+        "org.eclipse.elk.portAlignment.west",
+        setter!(PortAlignmentWest, |s: &str| enum_value::<PortAlignment>(s)
+            .map(Some)),
+    ),
+    (
+        "org.eclipse.elk.portAlignment.east",
+        setter!(PortAlignmentEast, |s: &str| enum_value::<PortAlignment>(s)
+            .map(Some)),
+    ),
+    (
+        "org.eclipse.elk.spacing.nodeSelfLoop",
+        setter!(SpacingNodeSelfLoop, number),
+    ),
+    (
+        "org.eclipse.elk.spacing.edgeLabel",
+        setter!(SpacingEdgeLabel, number),
+    ),
+    (
+        "org.eclipse.elk.spacing.individual",
+        setter!(SpacingIndividual, |s: &str| individual_spacings(s)
+            .map(Some)),
+    ),
     // The rectangle packing options of `RECTPACKING_OPTIONS`.
     (
         "org.eclipse.elk.rectpacking.trybox",
@@ -300,8 +359,19 @@ pub(crate) fn set_option(props: &mut Props, key: &str, value: &str) -> bool {
 mod tests {
     use super::*;
 
+    /// The properties, without the addresses of the keys' conversion
+    /// functions: one function can have several addresses (one per codegen
+    /// unit), so only the rest of the dump is compared.
     fn dump(props: &Props) -> String {
-        format!("{:?}", props.entries().collect::<Vec<_>>())
+        let text = format!("{:?}", props.entries().collect::<Vec<_>>());
+        let mut out = String::with_capacity(text.len());
+        let mut rest = text.as_str();
+        while let Some(i) = rest.find("0x") {
+            out.push_str(&rest[..i + 2]);
+            rest = rest[i + 2..].trim_start_matches(|c: char| c.is_ascii_hexdigit());
+        }
+        out.push_str(rest);
+        out
     }
 
     /// The options Mermaid hands ELK (every key and value form the oracle

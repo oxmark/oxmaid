@@ -6,10 +6,11 @@
 //! [`shapes`], [`prepare`], [`render`], [`step`] and [`assets`].
 
 mod assets;
-mod document;
+pub(crate) mod document;
 #[rustfmt::skip]
 #[allow(clippy::all)]
 mod generated;
+mod lanes;
 mod nesting;
 mod parser;
 mod prepare;
@@ -31,6 +32,15 @@ pub(crate) fn is_swimlane_header(src: &str, pre: &Preprocessed) -> bool {
     parser::is_swimlane(src, crate::v13::core::preprocess::diagram_start(src, pre))
 }
 pub(crate) use render::render;
+
+/// The resolved config of a `swimlane` type (`swimlane-beta`, or the bare `swimlane` header):
+/// its own section over flowchart's, and the `swimlane` layout by default
+/// (`mermaid-base/src/registry.ts`, D534). `None` for any other flowchart header.
+pub(crate) fn site_config(src: &str, pre: &Preprocessed) -> Option<Map> {
+    is_swimlane_header(src, pre).then(|| {
+        crate::v13::core::config::Site::chained(&PLUGIN, "swimlane", "swimlane").resolve(pre)
+    })
+}
 
 /// The flowchart theme table (`theme/table.ts`).
 pub(crate) static THEME: &DiagramTable = &generated::FLOWCHART_THEME;

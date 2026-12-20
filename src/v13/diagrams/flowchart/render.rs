@@ -2,7 +2,8 @@
 //!
 //! Structure follows v12's group classes (`clusters`, `edgePaths`, `edgeLabels`, `nodes`);
 //! every vertex, edge and subgraph is one element with `data-id`, `data-ast` and semantic
-//! classes. The `swimlane` layout's lanes, embedded blocks and icon glyphs are not ported.
+//! classes. Under the `swimlane` layout the top-level groups are lanes ([`super::lanes`]).
+//! Embedded blocks and icon glyphs are not ported.
 
 use std::collections::HashMap;
 
@@ -11,6 +12,7 @@ use super::document::{
     animate_edge, click_cursor, cls, layout, place_title, titled_view_box, PaletteSlots,
     PaletteTint, ANIMATED_DASH,
 };
+use super::lanes::{self, LanePaint, Lanes};
 use super::parser::FlowModel;
 use super::prepare::{prepare, section, EdgeView, NodeView, Prepared};
 use super::shapes::{
@@ -54,6 +56,8 @@ pub(crate) struct Paints {
     symbol: Option<String>,
     cluster: Option<ClusterPaint>,
     collapsed_line: Option<String>,
+    /// A lane's border (`laneStroke`): clusterBorder as a colour, only under the swimlane layout.
+    lane_stroke: Option<String>,
     slots: PaletteSlots,
     /// `(fill, text)` of an edge label.
     edge_label: Option<(String, String)>,
@@ -84,13 +88,14 @@ impl Paints {
 /// What an unset colour variable resolves to.
 const UNSET: &str = "currentColor";
 
-fn paints(ctx: &RenderContext<'_>, flow: &Prepared<'_>) -> Paints {
+fn paints(ctx: &RenderContext<'_>, flow: &Prepared<'_>, lanes: bool) -> Paints {
     let theme = &ctx.theme;
     let heads = arrowheads(theme);
     let node = node_paint(theme, || {
         flow.nodes.iter().any(|&k| uses_plain(flow.views[k].shape))
     });
-    let cluster = (!flow.groups.is_empty()).then(|| ClusterPaint {
+    // Under the swimlane engine loose nodes sit in a lane, which flowchart's model does not have.
+    let cluster = (!flow.groups.is_empty() || lanes).then(|| ClusterPaint {
         fill: theme.color("clusterBkg"),
         stroke: theme.outline("clusterBorder"),
         stroke_width: theme.length("clusterStrokeWidth"),
@@ -101,6 +106,7 @@ fn paints(ctx: &RenderContext<'_>, flow: &Prepared<'_>) -> Paints {
         .iter()
         .any(|&k| flow.views[k].shape == "collapsedGroup")
         .then(|| theme.color("clusterBorder"));
+    let lane_stroke = lanes.then(|| theme.color("clusterBorder"));
     let slots = PaletteSlots::new(theme);
     let edge_label = flow.edges.iter().any(|e| e.label.width > 0.0).then(|| {
         (
@@ -117,6 +123,7 @@ fn paints(ctx: &RenderContext<'_>, flow: &Prepared<'_>) -> Paints {
         symbol,
         cluster,
         collapsed_line,
+        lane_stroke,
         slots,
         edge_label,
     }
@@ -131,14 +138,25 @@ struct Scene<'s, 'm> {
     level: SecurityLevel,
     inks: HashMap<String, Option<&'static str>>,
     steps: step::Steps,
+    /// The lanes, on a render the `swimlane` layout laid out.
+    lanes: Option<Lanes>,
+    /// `model.subgraphs.length`: the palette slot of the first lane the engine made.
+    subgraphs: usize,
 }
 
 /// `renderFlowchart`: the whole `<svg>` document.
 pub(crate) fn render(model: &FlowModel, ctx: &RenderContext<'_>) -> String {
     let flow = prepare(model, ctx);
-    let laid = layout(&flow.graph);
+    let swim = lanes::is_swimlane_layout(ctx.config);
+    let laid = if swim {
+        crate::v13::core::layout::swimlane::layout_call(&flow.graph, ctx.config)
+    } else {
+        crate::v13::layout::plugin_layout(ctx.config, &flow.graph)
+            .unwrap_or_else(|| layout(&flow.graph))
+    };
+    let lanes = swim.then(|| Lanes::new(&laid, &flow));
     let mut w = ctx.writer("flowchart");
-    let paint = paints(ctx, &flow);
+    let paint = paints(ctx, &flow, swim);
     let conf = section(ctx.config);
     let steps = step::Steps::new(model, &laid, &flow, &paint.heads, &paint.node.line, ctx);
     let mut scene = Scene {
@@ -149,6 +167,8 @@ pub(crate) fn render(model: &FlowModel, ctx: &RenderContext<'_>) -> String {
         level: SecurityLevel::resolve(ctx.config.str("securityLevel")),
         inks: HashMap::new(),
         steps,
+        lanes,
+        subgraphs: model.subgraphs.len(),
     };
     let num = |key: &str, fallback: f64| match conf.and_then(|c| c.get(key)) {
         Some(Value::Num(n)) => *n,
@@ -268,61 +288,117 @@ fn draw_clusters(w: &mut SvgWriter, scene: &mut Scene<'_, '_>) {
         .as_ref()
         .expect("clusters drawn with a cluster paint");
     w.open("g", &[("class", Attr::Str("clusters"))]);
-    for &k in &flow.groups {
-        let g = &flow.views[k];
-        let Some(bx) = layout.groups.get(g.id) else {
-            continue;
+    if let Some(lanes) = &scene.lanes {
+        let lane = LanePaint {
+            fill: &cluster.fill,
+            stroke: paint.lane_stroke.as_deref().unwrap_or(UNSET),
+            stroke_width: &cluster.stroke_width,
+            text: &cluster.text,
         };
-        let fill = g.style.shape_get("fill");
-        let slot = paint.slot_of(g);
-        w.open(
-            "g",
-            &[
-                ("class", Attr::Owned(format!("cluster{}", cls(g.classes)))),
-                ("data-id", Attr::Str(g.id)),
-                ("data-ast", Attr::Str(g.ast)),
-                ("data-color-id", slot.as_ref().map(|s| s.id.as_str()).into()),
-            ],
-        );
-        let mut attrs: Attrs<'_> = vec![
-            ("x", Attr::Num(bx.x - bx.width / 2.0)),
-            ("y", Attr::Num(bx.y - bx.height / 2.0)),
-            ("width", Attr::Num(bx.width)),
-            ("height", Attr::Num(bx.height)),
-            (
-                "fill",
-                Attr::Str(
-                    slot.as_ref()
-                        .and_then(|s| s.fill.as_deref())
-                        .unwrap_or(&cluster.fill),
-                ),
-            ),
-            (
-                "stroke",
-                Attr::Str(
-                    slot.as_ref()
-                        .map_or(cluster.stroke.as_str(), |s| s.stroke.as_str()),
-                ),
-            ),
-            ("stroke-width", Attr::Str(&cluster.stroke_width)),
-            ("filter", paint.node.shadow.as_deref().into()),
-        ];
-        style_attrs(&mut attrs, &g.style.shape);
-        w.outline(OutlineRole::Group, OutlineTag::Rect, &attrs);
-        let below = if bx.title.y < bx.y {
-            flow.title_top
-        } else {
-            0.0
-        };
-        let ink = fill.and_then(|f| ctx.theme.ink(f));
-        let mut text: Attrs<'_> = vec![
-            ("class", Attr::Str("cluster-label")),
-            ("fill", Attr::Str(ink.unwrap_or(&cluster.text))),
-        ];
-        style_attrs(&mut text, &g.style.text);
-        w.label(&g.label, bx.title.x, bx.title.y + below, &text);
-        w.close();
+        // Lanes the engine made (the default lane for loose nodes) have no subgraph: v12 gives
+        // them the slots after every subgraph's.
+        let mut made = scene.subgraphs;
+        for id in lanes.made(flow) {
+            if let Some(bx) = layout.groups.get(id) {
+                let slot = paint.slots.of(made);
+                made += 1;
+                lanes::draw_lane(w, &ctx.theme, &lane, layout.direction, id, bx, None, slot);
+            }
+        }
+        for &k in &flow.groups {
+            let g = &flow.views[k];
+            let Some(bx) = layout.groups.get(g.id) else {
+                continue;
+            };
+            if lanes.has(g.id) {
+                let slot = paint.slot_of(g);
+                lanes::draw_lane(
+                    w,
+                    &ctx.theme,
+                    &lane,
+                    layout.direction,
+                    g.id,
+                    bx,
+                    Some(g),
+                    slot,
+                );
+            } else {
+                draw_plain_cluster(w, scene, g, bx);
+            }
+        }
+    } else {
+        for &k in &flow.groups {
+            let g = &flow.views[k];
+            if let Some(bx) = layout.groups.get(g.id) {
+                draw_plain_cluster(w, scene, g, bx);
+            }
+        }
     }
+    w.close();
+}
+
+/// `plain`: one subgraph as a plain box.
+fn draw_plain_cluster(
+    w: &mut SvgWriter,
+    scene: &Scene<'_, '_>,
+    g: &NodeView<'_>,
+    bx: &crate::v13::core::layout::types::LayoutModelGroup,
+) {
+    let Scene {
+        flow, ctx, paint, ..
+    } = *scene;
+    let cluster = paint
+        .cluster
+        .as_ref()
+        .expect("clusters drawn with a cluster paint");
+    let fill = g.style.shape_get("fill");
+    let slot = paint.slot_of(g);
+    w.open(
+        "g",
+        &[
+            ("class", Attr::Owned(format!("cluster{}", cls(g.classes)))),
+            ("data-id", Attr::Str(g.id)),
+            ("data-ast", Attr::Str(g.ast)),
+            ("data-color-id", slot.as_ref().map(|s| s.id.as_str()).into()),
+        ],
+    );
+    let mut attrs: Attrs<'_> = vec![
+        ("x", Attr::Num(bx.x - bx.width / 2.0)),
+        ("y", Attr::Num(bx.y - bx.height / 2.0)),
+        ("width", Attr::Num(bx.width)),
+        ("height", Attr::Num(bx.height)),
+        (
+            "fill",
+            Attr::Str(
+                slot.as_ref()
+                    .and_then(|s| s.fill.as_deref())
+                    .unwrap_or(&cluster.fill),
+            ),
+        ),
+        (
+            "stroke",
+            Attr::Str(
+                slot.as_ref()
+                    .map_or(cluster.stroke.as_str(), |s| s.stroke.as_str()),
+            ),
+        ),
+        ("stroke-width", Attr::Str(&cluster.stroke_width)),
+        ("filter", paint.node.shadow.as_deref().into()),
+    ];
+    style_attrs(&mut attrs, &g.style.shape);
+    w.outline(OutlineRole::Group, OutlineTag::Rect, &attrs);
+    let below = if bx.title.y < bx.y {
+        flow.title_top
+    } else {
+        0.0
+    };
+    let ink = fill.and_then(|f| ctx.theme.ink(f));
+    let mut text: Attrs<'_> = vec![
+        ("class", Attr::Str("cluster-label")),
+        ("fill", Attr::Str(ink.unwrap_or(&cluster.text))),
+    ];
+    style_attrs(&mut text, &g.style.text);
+    w.label(&g.label, bx.title.x, bx.title.y + below, &text);
     w.close();
 }
 

@@ -177,6 +177,22 @@ impl Props {
     }
 }
 
+/// `IndividualSpacings` (`org.eclipse.elk.spacing.individual`): spacing values a node sets
+/// for itself, which `getIndividualOrInherited` reads before the graph's. Parsed from ELK's
+/// `key:value;,;key:value` string form.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct IndividualSpacings(pub Props);
+
+#[cfg(test)]
+impl super::state::JsonValue for IndividualSpacings {
+    fn from_json(_: &crate::elk::json::Json, _: &super::state::LoadCx) -> Result<Self, String> {
+        Err("individual spacings are not read from the step oracle".into())
+    }
+    fn to_json(&self, _: &super::state::DumpCx) -> crate::elk::json::Json {
+        crate::elk::json::Json::Null
+    }
+}
+
 /// Where an LGraph element comes from (`InternalProperties.ORIGIN`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Origin {

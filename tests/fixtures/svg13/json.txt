@@ -1,0 +1,300 @@
+>>> ---\ntitle: Service Manifest\n---\njson\ndirection LR\nclassDef accent fill:#fef3c7,stroke:#d97706\n\n{\n  "service": "checkout",\n  "version": 3,\n  "regions": ["us-east", "eu-west"],\n  "retry": {\n    "attempts": 3,\n    "backoff": "250ms"\n  },\n  "database": {\n    "engine": "postgres",\n    "poolSize": 20\n  }\n}\n\nclass retry accent\n
+ea7289ae7cea79a4	9183	ok
+>>> json\ndatabase@{ view: collapsed }\n\n{\n  "app": "billing",\n  "status": "healthy",\n  "database": {\n    "host": "db.internal",\n    "port": 5432,\n    "replicas": 3\n  }\n}\n
+6622fe903691ba73	3487	ok
+>>> ---\ntitle: Fruits\n---\njson\ndirection LR\nclassDef hot fill:#fff5ad,stroke:#ca8a04\nclass fruits[1] hot\nfruits[2].nutrients@{ view: collapsed }\n{\n  "fruits": [\n    { "name": "Apple", "color": "#FF0000", "details": { "type": "Pome", "season": "Fall" } }\n  ]\n}\n
+431c185db12762f2	6498	ok
+>>> ---\ntitle: Apple\n---\njson\n{ "name": "Apple", "calories": 52, "ripe": true, "origin": null }\n
+2bc6f571761c2325	4320	ok
+>>> json\n"hello"\n
+38aaebd152b26bba	1672	ok
+>>> json\n{ "名前": "りんご", "x": "a\\tb" }\n
+28ff627153ed6b83	2151	ok
+>>> ---\nconfig:\n  json:\n    maxValueWidth: 80\n---\njson\n{ "note": "one two three four five", "n": 1, "more": { "a": 1 } }\n
+7ccedb5c705851a0	4604	ok
+>>> json\n{ "a": [], "b": {}, "c": "x" }\n
+be3d5d4023b961e6	2801	ok
+>>> json\ndirection RL\n
+!SYNTAX	0	ok
+>>> json\n{ "id": 1, "items": [ { "a": 1 }, { "b": 2 }, { "c": 3 } ] }\n
+b60001cf87b7f200	6168	ok
+>>> json\n{ "a": { "x": 1 }, "b": { "y": 2 }, "c": { "z": { "deep": true } } }\n
+8f6011f8066849f0	8169	ok
+>>> json\n[1, { "a": 2 }]\n
+e550b4df65439475	4081	ok
+>>> json\ndirection TB\n{ "name": "Apple", "details": { "type": "Pome" } }\n
+8e5c32f11704ed50	3838	ok
+>>> json\nmore@{ view: collapsed }\n{ "name": "Apple", "more": { "a": 1 }, "tags": { "b": 2 } }\n
+dc2e1c8e3c79711f	5115	ok
+>>> json\nitems[0]@{ view: collapsed }\n{ "items": [ { "a": 1 }, { "b": 2 } ] }\n
+8bedf91985f1d1ce	5110	ok
+>>> json\n{ "d": { "k": 1 }, "d": { "k": 2, "z": 3 } }\nstyle d.z fill:#f00\nstyle d.k fill:#0f0\n
+760b155669c22573	5701	ok
+>>> json\n{ "$": { "a": 1 } }\nstyle ["$"] fill:#f00\nstyle $ stroke:#000\n
+7dea3cc3f44176a4	3746	ok
+>>> json\n[1, 2]\n
+324c59a1c221f0bf	2780	ok
+>>> json\n{ "a": a@{ view: collapsed } }\n
+!SYNTAX	0	ok
+>>> json\n{\n  "a": 1,\n}\n
+!SYNTAX	0	ok
+>>> json\n["a\tb"]\n
+!SYNTAX	0	ok
+>>> json\n{}\n{}\n
+!SYNTAX	0	ok
+>>> json\n[1, 2]\n
+!SYNTAX	0	ok
+>>> json\n[\n%%{init: {}}%%\n1]\n
+!SYNTAX	0	ok
+>>> json {"a": 1}\n
+!SYNTAX	0	ok
+>>> json\ndirection TR\n{}\n
+!SYNTAX	0	ok
+>>> ---\ntitle: T\n---\njson\n{ "a": }\n
+!SYNTAX	0	ok
+>>> json x\n
+!SYNTAX	0	ok
+>>> \n\n  json\n
+!SYNTAX	0	ok
+>>> json\naccTitle: A\n
+!SYNTAX	0	ok
+>>> json\naccTitle: A\n{ "a": 1 }\naccTitle:   B   two  %% note\naccDescr {\n  x\n\n   y\n}\n
+04a017993f7d8815	2166	ok
+>>> json\n\ndirection TB %% down\n{ "a": 1 }\n\ndirection BT\n
+c4d654277bb372dc	2053	ok
+>>> %% before\njson %% the header\n%%{init: {}}%%\n{ "a": "100%% sure" }\n%% after\n
+0937ad141eaab9f0	1770	ok
+>>> json\n{ "a": 1, "first name": [true, { "b": null }], "a": 2 }\n
+0fb181be838cafab	6986	ok
+>>> json\n{ "a": [1, 2, { "b": "c" }] }\n
+6de2f28fdbe1f158	5678	ok
+>>> json\n{}\n
+f42c57a968f0c79d	1463	ok
+>>> json\n{ "m": [[1, 2], [{ "a": 1 }, { "b": 2 }]] }\n
+fee5342f9c3acce3	7899	ok
+>>> json\n{ "nicknames": ["Johnny", "JS"], "n": 1 }\n
+956665b09224bbc0	4555	ok
+>>> json\n{ "tags": ["a", { "k": 1 }, [{ "x": 1 }, { "y": 2 }], [] ] }\n
+34373dd328a78c85	8336	ok
+>>> json\n{ "o": {}, "a": [], "in": [[], {}] }\n
+2a960acd27ce23a9	4432	ok
+>>> json\n42\n
+0753d49531240363	1964	ok
+>>> json\n[1, "two", null]\n
+69178072d8a99a29	3556	ok
+>>> json\n[{ "a": 1 }, { "b": 2 }, { "c": 3 }]\n
+6fce63f579bd174f	6703	ok
+>>> ---\ntitle: Items\n---\njson\n[{ "a": 1 }, [{ "b": 2 }]]\n
+95b023b3587a4be2	5649	ok
+>>> json\n{ "k": 1, "a": ["x", [1]] }\n
+f4cb60e94510bd56	5681	ok
+>>> ---\ntitle: Fruits\n---\njson\n{\n  "fruits": [\n    { "name": "Apple", "details": { "type": "Pome" }, "nutrients": { "calories": 52 } },\n    { "name": "Banana", "details": { "type": "Berry" }, "nutrients": { "calories": 89 } },\n    { "name": "Orange", "details": { "type": "Citrus" }, "nutrients": { "calories": 47 } }\n  ]\n}\n
+336affded134153f	16060	ok
+>>> json\n{ "d": { "k": 1 }, "d": { "k": 2, "z": 3 } }\nstyle d.k fill:#00ff00\n
+d01442e0f69327c1	5704	ok
+>>> json\n{ "a": { "x": 1 }, "s": 1, "b": { "p": { "q": 1 }, "r": { "t": 2 } }, "c": { "y": 3 } }\n
+0ecb551db46d9869	9679	ok
+>>> json\n{ "a": { "n": 1, "c": "x", "d": { "t": 1, "s": 2 }, "u": { "c": 5, "f": 2, "v": 4 } }, "b": { "d": { "t": 1 } } }\n
+c8c0a8843f8fb698	10814	ok
+>>> json\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall" },\n  "nutrients": { "calories": 52, "vitamins": { "c": "4.6mg" } }\n}\n
+1de2a20079e299ef	7765	ok
+>>> json\n{ "a": "say "hi" é", "b": "<b>x</b> &amp; #quot; **y**", "c": "tab\there", "": "", "d": " a  b " }\n
+!SYNTAX	0	ok
+>>> json\n["a\nb", "", "😀", "half �", "nbsp "]\n
+!SYNTAX	0	ok
+>>> json\n{ "a": 1.0, "b": -2.5e+3, "c": 0 }\n
+df3024f442cf65a5	2758	ok
+>>> json\n{ "a": 1, "first name": "x", "a": 2 }\n
+b1026ad3c1f64178	2859	ok
+>>> json\n{ "o": { "a": 1, "b": 2 }, "one": { "a": 1 }, "l": [1, 2, 3], "e": {}, "n": [] }\n
+adbb3add09dfc92b	8482	ok
+>>> json\n{\n  "name": "Apple",\n  "calories": 52,\n  "ripe": true,\n  "origin": null\n}\n
+5f5fa65e335b6289	3922	ok
+>>> json\n{ "a": "x\\ny" }\n
+f9a1f2109579af24	1761	ok
+>>> json\n{"a":{"b":1},"c":{"d":2}}\na@{ view: collapsed }\n
+020508e5fc5a2bf4	4661	ok
+>>> json\nl[0]@{ view: collapsed }\n{"l":[{"a":1},{"b":2}]}\n
+f4c9c2852913450a	5039	ok
+>>> ---\ntitle: Root\n---\njson\n{ "a": { "b": 1 } }\n
+9c9107269fa395a7	4069	ok
+>>> json\n{\n  "id": "ord_1042",\n  "status": "shipped",\n  "customer": {\n    "name": "Ada Lovelace",\n    "email": "ada@example.com"\n  },\n  "items": [\n    { "sku": "BOOK-01", "qty": 1, "price": 29.99 },\n    { "sku": "PEN-04", "qty": 2, "price": 4.5 }\n  ],\n  "paid": true\n}\n
+06bbaef58c9edbcf	9796	ok
+>>> json\ndirection TB\nclassDef highlight fill:#fff5ad,stroke:#d4a017\nclass database highlight\n{\n  "service": "billing-api",\n  "port": 8080,\n  "database": {\n    "host": "db.internal",\n    "pool": 16,\n    "ssl": true\n  },\n  "features": ["invoices", "webhooks"]\n}\n
+9e66f42ee923ac31	7582	ok
+>>> json-beta\n{}\n
+f42c57a968f0c79d	1463	ok
+>>> ---\ntitle: T\n---\njson\n{}\n
+8c2b3ab927df2870	1853	ok
+>>> %%{init: {"theme": "classic-dark"}}%%\njson\n{}\n
+4010fc3fd5b57425	1372	ok
+>>> ---\ntitle: T\n---\n%%{init: {}}%%\n\n  json-beta\n[1]\n
+45be81903b85bfd1	2800	ok
+>>> json\nclassDef hot fill:#fff5ad\nclass fruits hot\nstyle fruits stroke:#f00\n{ "fruits": { "a": 1 } }\n
+b5edf38babdf69f6	3697	ok
+>>> json\n{ "id": 1 }\naccTitle: First\naccTitle: Last %% the last one wins\naccDescr: Short\n
+d8671c9105d47c8e	2170	ok
+>>> json\naccTitle: Order\naccDescr: One order\n{ "id": 1 }\n
+808016288e1a49c4	2175	ok
+>>> json\n{ "id": 1 }\naccDescr {\n  never closed\n
+!SYNTAX	0	ok
+>>> json\ndirection TB\n
+!SYNTAX	0	ok
+>>> ---\ntitle: Apple\n---\njson\n{\n  "name": "Apple",\n  "calories": 52,\n  "ripe": true,\n  "origin": null\n}\n
+2bc6f571761c2325	4320	ok
+>>> ---\ntitle: Order\n---\njson\naccTitle: Order 1234\n{ "id": 1234 }\naccDescr {\n  One order,\n  as the shop sent it\n}\n
+100ee34226916639	2594	ok
+>>> json\n{}\na@{ view: collapsed }\n
+f42c57a968f0c79d	1463	ok
+>>> json\n["a"]@{ view: collapsed }\na@{ view: expanded }\n{}\n
+f42c57a968f0c79d	1463	ok
+>>> json\n{}\n
+f42c57a968f0c79d	1463	ok
+>>> json\n{ "a": { "x": 1 }, "list": [ { "p": 1 }, { "q": 2 } ] }\n
+0bbdb77b7ef39b60	6260	ok
+>>> json\ndirection LR\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+a59d79c2b1b36eb0	14773	ok
+>>> json\ndirection RL\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+39f09e7ef9f5d6c2	14753	ok
+>>> json\ndirection TB\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+03ea96857e4bea05	14848	ok
+>>> json\ndirection BT\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+5531fb62a54225e5	14822	ok
+>>> ---\nconfig:\n  theme: default\n---\njson\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+a59d79c2b1b36eb0	14773	ok
+>>> ---\nconfig:\n  theme: dark\n---\njson\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+b5ce5b4b7a3b8e2d	14784	ok
+>>> ---\nconfig:\n  theme: forest\n---\njson\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+a32bbca8c598805c	14536	ok
+>>> ---\nconfig:\n  theme: neutral\n---\njson\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+33eb978e71f17c89	14536	ok
+>>> ---\nconfig:\n  theme: base\n---\njson\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+ac988de5b93e3489	14841	ok
+>>> ---\nconfig:\n  theme: classic-dark\n---\njson\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+a76a451c16095925	14488	ok
+>>> ---\nconfig:\n  theme: neo-dark\n---\njson\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+e401d241e3a1d2ae	14600	ok
+>>> ---\nconfig:\n  theme: redux\n---\njson\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+caf28e191d32e472	14723	ok
+>>> ---\nconfig:\n  theme: redux-dark\n---\njson\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+a7e3c64d8f1778f5	14645	ok
+>>> ---\nconfig:\n  theme: redux-color\n---\njson\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+92f4828f6aa99ef6	14806	ok
+>>> ---\nconfig:\n  theme: redux-dark-color\n---\njson\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+43d737f24139b121	14726	ok
+>>> ---\nconfig:\n  look: handDrawn\n  handDrawnSeed: 1\n---\njson\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+b460f09b306f3762	112861	ok
+>>> ---\nconfig:\n  look: handDrawn\n  handDrawnSeed: 7\n  theme: redux-color\n---\njson\ndirection TB\nclassDef hot fill:#fde68a,stroke:#b45309\nclass details hot\nvariants[0]@{ view: collapsed }\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+b3a62d947a33cb44	107542	ok
+>>> ---\nconfig:\n  json:\n    useMaxWidth: false\n---\njson\n{ "a": 1, "b": { "c": 2 } }\n
+1d624499e09a3d98	4025	ok
+>>> ---\nconfig:\n  json:\n    collapseDepth: 1\n---\njson\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+424997fbeadc6d48	13413	ok
+>>> ---\nconfig:\n  json:\n    collapseDepth: 0\n---\njson\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+ba7f2c76abae389a	6595	ok
+>>> ---\nconfig:\n  json:\n    collapseDepth: 1\n---\njson\ndetails@{ view: expanded }\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+a59d79c2b1b36eb0	14773	ok
+>>> ---\nconfig:\n  json:\n    collapseDepth: 2\n---\njson\ndirection TB\nvariants[1]@{ view: collapsed }\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+183e291dba634c25	14604	ok
+>>> json\nvariants@{ view: collapsed }\ndetails.origin@{ view: collapsed }\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+f1192eabc58d36ab	10343	ok
+>>> json\nvariants[0]@{ view: collapsed }\nvariants[1]@{ view: collapsed }\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+296e50af9d55459c	13927	ok
+>>> json\ndetails@{ view: collapsed }\ndetails@{ view: expanded }\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+a59d79c2b1b36eb0	14773	ok
+>>> json\n$@{ view: collapsed }\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+a59d79c2b1b36eb0	14773	ok
+>>> json\nnope@{ view: collapsed }\nname@{ view: collapsed }\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+a59d79c2b1b36eb0	14773	ok
+>>> json\ndetails@{ view: collapsed } trailing\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+!SYNTAX	0	ok
+>>> ---\nconfig:\n  json:\n    maxValueWidth: 120\n---\njson\n{ "quote": "The quick brown fox jumps over the lazy dog and keeps running far away", "word": "Supercalifragilisticexpialidocious-and-more-and-more", "short": "ok" }\n
+5b322e5b1c754c51	2899	ok
+>>> ---\nconfig:\n  json:\n    maxValueWidth: 40\n---\njson\ndirection TB\n{ "a": "one two three four five six", "b": "abcdefghijklmnopqrstuvwxyz", "c": 123456789012345 }\n
+a3a0b5c23f74160d	3365	ok
+>>> json\n{ "long": "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet" }\n
+0ac35bd6d866f0b1	2157	ok
+>>> json\n{ "c1": "#abc", "c2": "#AABBCC", "c3": "#abcd", "c4": "#12345g", "c5": "red", "c6": "#000000", "nested": { "fg": "#fff", "bg": "#1e293b" } }\n
+7547c142da933762	6704	ok
+>>> json\n["#ff0000", "#00ff00", "#0000ff", 1, true]\n
+90cc9cb7b7dd6c2c	4765	ok
+>>> json\nclassDef default fill:#eef,stroke:#88f\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+fc49c48a1799320d	14626	ok
+>>> json\nclassDef default stroke:#888,color:#333\nclassDef warm fill:#fee2e2,stroke:#dc2626,stroke-width:2px\nclassDef cool fill:#dbeafe,color:#1e40af,font-weight:bold\nclass details,variants[0] warm\nclass name,price cool\nstyle stock fill:#eee,stroke:#999,stroke-dasharray:3 3\nstyle details.origin stroke:#16a34a,stroke-width:3px\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+c2770eaf3c590cfe	14873	ok
+>>> json\nclassDef it font-style:italic,font-size:18px\nclass $ it\nstyle tags[1] fill:#dcfce7\nstyle tags[0] fill:#fef9c3,stroke:#ca8a04\nstyle tags[2] color:#be123c\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+f99f39bea5f6f0e3	15582	ok
+>>> json\nclassDef bad fill:url(x),stroke:#f00;evil\nclass name bad\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+a59d79c2b1b36eb0	14773	ok
+>>> json\nclass name 1bad\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+!SYNTAX	0	ok
+>>> json\nstyle name,price fill:#f00\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+!SYNTAX	0	ok
+>>> json\nstyle ["first name"] fill:#fef3c7\nstyle meta["x-id"] stroke:#000\n{ "first name": "Ada", "meta": { "x-id": 7, "a.b": "dot", "$": "dollar" }, "0": "zero" }\n
+8b05761500b733b6	5630	ok
+>>> json\nstyle name] fill:#f00\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+!SYNTAX	0	ok
+>>> json\n{ "matrix": [[1, 2, 3], [4, 5, 6], [7, 8, 9]], "grid": [[{ "x": 1 }], [{ "y": 2 }]] }\n
+682dd4b3cf611cd8	13083	ok
+>>> json\ndirection TB\n[{ "id": 1, "kids": [{ "id": 11 }, { "id": 12 }] }, { "id": 2, "kids": [{ "id": 21 }] }, { "id": 3 }]\n
+8f794b78b86ff289	10997	ok
+>>> json\ndirection RL\n{ "a": { "b": { "c": { "d": { "e": 1 } } } }, "z": [{ "k": 1 }, { "k": 2 }, { "k": 3 }, { "k": 4 }] }\n
+bc89941e05cc31b8	11840	ok
+>>> json\n{ "l0": { "l1": { "l2": { "l3": { "l4": { "l5": { "l6": { "l7": { "l8": { "l9": { "l10": { "l11": { "l12": { "l13": { "l14": 1, "v": 14 }, "v": 13 }, "v": 12 }, "v": 11 }, "v": 10 }, "v": 9 }, "v": 8 }, "v": 7 }, "v": 6 }, "v": 5 }, "v": 4 }, "v": 3 }, "v": 2 }, "v": 1 }, "v": 0 }\n
+cb2680d090d14d4c	26043	ok
+>>> ---\nconfig:\n  theme: redux-color\n---\njson\n{ "l0": { "l1": { "l2": { "l3": { "l4": { "l5": { "l6": { "l7": { "l8": { "l9": { "l10": { "l11": { "l12": { "l13": { "l14": 1, "v": 14 }, "v": 13 }, "v": 12 }, "v": 11 }, "v": 10 }, "v": 9 }, "v": 8 }, "v": 7 }, "v": 6 }, "v": 5 }, "v": 4 }, "v": 3 }, "v": 2 }, "v": 1 }, "v": 0 }\n
+f999155cf5140999	26072	ok
+>>> ---\nconfig:\n  theme: base\n  themeVariables:\n    fontSize: 20px\n    primaryBorderColor: "#ff00ff"\n    lineColor: "#00aa00"\n---\njson\n{ "a": { "b": 1 }, "c": [1, 2] }\n
+08d44ccceb6d7ec1	5555	ok
+>>> ---\nconfig:\n  themeVariables:\n    fontFamily: monospace\n---\njson\n{ "mono": "font", "n": 42 }\n
+02a212fdc64621e6	2410	ok
+>>> json\n{ "dup": 1, "dup": { "x": 1 }, "dup": [1], "other": { "dup": "a", "dup": "b" } }\n
+0fd80b2f6e081f09	7502	ok
+>>> json\nstyle dup fill:#f00\nclass dup@2 hot\n{ "dup": 1, "dup": 2 }\n
+!SYNTAX	0	ok
+>>> json\n{ "esc": "tab\\there", "nl": "line\\nbreak", "uni": "\\u00e9\\u4e2d", "ctrl": "\\u0001", "q": "\\"quoted\\"", "slash": "a\\/b", "emoji": "😀🎉" }\n
+a0d12ecff9e699bd	3966	ok
+>>> json\n{ "  lead": "  spaced  ", "trail ": "x ", "a  b": "c  d" }\n
+6a1e0fcec8cf5331	2720	ok
+>>> json\n{ "big": 1e308, "neg": -0, "frac": 0.000001, "exp": 6.02E23, "int": 9007199254740993 }\n
+8d52a45935f95a22	3517	ok
+>>> json\ntrue\n
+a7773da48a51e4ce	1969	ok
+>>> json\nnull\n
+0a30ea7ce25c428c	1979	ok
+>>> json\n[]\n
+f42c57a968f0c79d	1463	ok
+>>> json\n[[]]\n
+1d7810a5ff59bbdf	2073	ok
+>>> json\n[[1], [2]]\n
+338566fe1ffe280f	5274	ok
+>>> json\n[{}, {}]\n
+c0a9f67bdf43b55e	2438	ok
+>>> json\n[{ "a": 1 }, {}]\n
+32f89d085daddea6	4079	ok
+>>> ---\ntitle: A very long title for a small box that should widen it\n---\njson\n{ "a": 1 }\n
+a52db240b883260e	2497	ok
+>>> ---\ntitle: Root\n---\njson\ndirection TB\n[{ "a": 1 }, { "b": 2 }]\n
+d99501266ca3d1a1	5594	ok
+>>> ---\ntitle: ""\n---\njson\n{ "a": 1 }\n
+c4d654277bb372dc	2053	ok
+>>> json\naccTitle: Fruits\naccDescr: A list of fruits\n{ "fruits": ["apple", "pear"] }\n
+d6ab09cf289fa759	3960	ok
+>>> json\n{ "a": "\\x41" }\n
+!SYNTAX	0	ok
+>>> json\nclassDef\n{}\n
+!SYNTAX	0	ok
+>>> json\nclass a\n{ "a": 1 }\n
+!SYNTAX	0	ok
+>>> ---\nconfig:\n  layout: elk\n---\njson\n{ "a": { "b": 1 }, "c": { "d": 2 } }\n
+48ed513394efb94c	5167	ok
+>>> json\n%% comment line\n{\n  "a": 1, %% not a comment\n  "b": 2\n}\n
+!SYNTAX	0	ok
+>>> json-beta\ndirection BT\n{ "x": { "y": { "z": [1, { "w": 2 }] } } }\n
+51de58e21d91d408	7723	ok
+>>> json\n{ "html": "<script>alert(1)</script>", "amp": "a & b", "lt": "1 < 2" }\n
+8eae6ddb02c5b85a	2527	ok
+>>> json\n{ "a": { "b": 1 }, "c": "x" }\nb@{ view: collapsed }\na@{ view: collapsed }\n
+4d73c6c60d195f93	3079	ok
+>>> json\ndirection LR\ndirection TB\n{ "a": { "b": 1 } }\n
+e15f80459f2c6f5d	3701	ok

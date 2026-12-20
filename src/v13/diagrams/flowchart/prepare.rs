@@ -104,8 +104,12 @@ pub(crate) fn section(config: &Map) -> Option<&Map> {
     }
 }
 
-/// `titleMarginTop`: `flowchart.subGraphTitleMargin.top` in px.
+/// `titleMarginTop`: `flowchart.subGraphTitleMargin.top` in px. The `swimlane` layout places
+/// its titles its own way.
 fn title_margin_top(config: &Map) -> f64 {
+    if super::lanes::is_swimlane_layout(config) {
+        return 0.0;
+    }
     let Some(margin) = section(config).and_then(|s| s.get("subGraphTitleMargin")) else {
         return 0.0;
     };
