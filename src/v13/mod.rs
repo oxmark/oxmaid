@@ -33,8 +33,9 @@ use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
 use self::diagrams::{
-    cynefin, gantt, gitgraph, info, ishikawa, journey, mindmap, packet, pie, quadrant, radar,
-    railroad, sankey, sequence, timeline, treemap, treeview, venn, wardley, xychart,
+    architecture, cynefin, gantt, gitgraph, info, ishikawa, journey, mindmap, packet, pie,
+    quadrant, radar, railroad, sankey, sequence, timeline, treemap, treeview, venn, wardley,
+    xychart,
 };
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
@@ -73,6 +74,7 @@ enum Model {
     Ishikawa(ishikawa::IshikawaModel),
     TreeView(treeview::TreeViewModel),
     Mindmap(mindmap::MindmapModel),
+    Architecture(architecture::ArchitectureModel),
 }
 
 impl Diagram {
@@ -103,6 +105,7 @@ impl Diagram {
             Model::Ishikawa(_) => None,
             Model::TreeView(_) => Some(treeview::THEME),
             Model::Mindmap(_) => Some(mindmap::THEME),
+            Model::Architecture(_) => Some(architecture::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
@@ -126,6 +129,7 @@ impl Diagram {
             Model::Ishikawa(m) => ishikawa::render(m, &ctx),
             Model::TreeView(m) => treeview::render(m, &ctx),
             Model::Mindmap(m) => mindmap::render(m, &ctx),
+            Model::Architecture(m) => architecture::render(m, &ctx),
         }
     }
 }
@@ -157,6 +161,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Ishikawa => ishikawa::PLUGIN,
         DiagramKind::TreeView => treeview::PLUGIN,
         DiagramKind::Mindmap => mindmap::PLUGIN,
+        DiagramKind::Architecture => architecture::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -189,6 +194,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Ishikawa => Model::Ishikawa(ishikawa::parse(src, &pre, &limits)?),
         DiagramKind::TreeView => Model::TreeView(treeview::parse(src, &pre, &limits)?),
         DiagramKind::Mindmap => Model::Mindmap(mindmap::parse(src, &pre, &config, &limits)?),
+        DiagramKind::Architecture => Model::Architecture(architecture::parse(src, &pre, &limits)?),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {
