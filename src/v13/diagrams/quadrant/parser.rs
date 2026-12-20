@@ -12,13 +12,8 @@ use super::{QuadrantAxis, QuadrantModel, QuadrantPoint, QuadrantText, Styles};
 use crate::v13::core::pipeline::{limit_error, syntax_error, Limits};
 use crate::v13::core::preprocess::Preprocessed;
 use crate::v13::core::svg::style::{is_js_space, js_trim};
-use crate::v13::core::text::entities::entity_at;
-use crate::v13::diagrams::chart_kit::v12_holes;
+use crate::v13::diagrams::chart_kit::{decode_placeholders, v12_holes, v12_text};
 use crate::{Error, Result};
-
-const PLACEHOLDER_OPEN: &str = "\u{fb02}\u{b0}";
-const PLACEHOLDER_DIGITS: &str = "\u{fb02}\u{b0}\u{b0}";
-const PLACEHOLDER_CLOSE: &str = "\u{b6}\u{df}";
 
 /// The token kinds (`tokens.ts`), with the lexer's trivia.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -92,127 +87,6 @@ enum S {
     PointStart,
     PointX,
     PointY,
-}
-
-/// `v12Text`: the body as v12's lexer saw it, with its appended `\n`, and the source offset of
-/// each character.
-fn v12_text(src: &str, pre: &Preprocessed) -> (Vec<char>, Vec<usize>) {
-    let holes = v12_holes(src, pre);
-    let from = pre.body_start.min(src.len());
-    let mut chars = Vec::with_capacity(src.len() - from + 1);
-    let mut at = Vec::with_capacity(src.len() - from + 1);
-    let mut h = 0;
-    let mut it = src[from..]
-        .char_indices()
-        .map(|(i, c)| (i + from, c))
-        .peekable();
-    let mut started = false;
-    while let Some((q, c)) = it.next() {
-        while h < holes.len() && holes[h].1 <= q {
-            h += 1;
-        }
-        if h < holes.len() && holes[h].0 <= q {
-            continue;
-        }
-        let c = if c == '\r' {
-            if it.peek().is_some_and(|&(j, d)| d == '\n' && j == q + 1) {
-                it.next();
-            }
-            '\n'
-        } else {
-            c
-        };
-        if !started {
-            if is_js_space(c) {
-                continue;
-            }
-            started = true;
-        }
-        chars.push(c);
-        at.push(q);
-    }
-    // `encodeEntities`: `#name;` and `#123;` as v12's placeholders.
-    if chars.contains(&'#') {
-        let (mut out, mut out_at) = (Vec::with_capacity(chars.len() + 8), Vec::new());
-        let mut i = 0;
-        while i < chars.len() {
-            if chars[i] == '#' {
-                let mut j = i + 1;
-                while j < chars.len() && (chars[j].is_ascii_alphanumeric() || chars[j] == '_') {
-                    j += 1;
-                }
-                if j > i + 1 && chars.get(j) == Some(&';') {
-                    let digits = chars[i + 1..j].iter().all(char::is_ascii_digit);
-                    let open = if digits {
-                        PLACEHOLDER_DIGITS
-                    } else {
-                        PLACEHOLDER_OPEN
-                    };
-                    for c in open.chars() {
-                        out.push(c);
-                        out_at.push(at[i]);
-                    }
-                    out.extend_from_slice(&chars[i + 1..j]);
-                    out_at.extend_from_slice(&at[i + 1..j]);
-                    for c in PLACEHOLDER_CLOSE.chars() {
-                        out.push(c);
-                        out_at.push(at[j]);
-                    }
-                    i = j + 1;
-                    continue;
-                }
-            }
-            out.push(chars[i]);
-            out_at.push(at[i]);
-            i += 1;
-        }
-        chars = out;
-        at = out_at;
-    }
-    chars.push('\n');
-    at.push(src.len());
-    (chars, at)
-}
-
-/// `decodePlaceholders`.
-fn decode_placeholders(text: &str) -> String {
-    if !text.contains('\u{fb02}') && !text.contains(PLACEHOLDER_CLOSE) {
-        return text.to_string();
-    }
-    // `ﬂ°(?!°)(\w+)¶ß` whose name no entity has: `#name;`.
-    let mut first = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(i) = rest.find(PLACEHOLDER_OPEN) {
-        first.push_str(&rest[..i]);
-        let after = &rest[i + PLACEHOLDER_OPEN.len()..];
-        let name_len = after
-            .bytes()
-            .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_')
-            .count();
-        if !after.starts_with('\u{b0}')
-            && name_len > 0
-            && after[name_len..].starts_with(PLACEHOLDER_CLOSE)
-        {
-            let name = &after[..name_len];
-            if entity_at(&format!("&{name};"), 0, false).is_some() {
-                first.push_str(&rest[i..i + PLACEHOLDER_OPEN.len() + name_len]);
-                first.push_str(PLACEHOLDER_CLOSE);
-            } else {
-                first.push('#');
-                first.push_str(name);
-                first.push(';');
-            }
-            rest = &after[name_len + PLACEHOLDER_CLOSE.len()..];
-            continue;
-        }
-        first.push_str(PLACEHOLDER_OPEN);
-        rest = after;
-    }
-    first.push_str(rest);
-    first
-        .replace(PLACEHOLDER_DIGITS, "&#")
-        .replace(PLACEHOLDER_OPEN, "&")
-        .replace(PLACEHOLDER_CLOSE, ";")
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -1064,7 +938,7 @@ fn styles_of(list: &[String]) -> Styles {
 
 /// `parseQuadrant`, then `buildModel`.
 pub(crate) fn parse(src: &str, pre: &Preprocessed, limits: &Limits) -> Result<QuadrantModel> {
-    let (text, at) = v12_text(src, pre);
+    let (text, at) = v12_text(src, pre.body_start, &v12_holes(src, pre));
     let toks = lex(&text);
     let mut p = Parser {
         src,

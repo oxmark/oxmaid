@@ -7,7 +7,8 @@ use std::cmp::Ordering;
 use crate::v13::core::config::value::Value;
 use crate::v13::core::config::{ConfigExt, Map};
 use crate::v13::core::preprocess::Preprocessed;
-use crate::v13::core::svg::style::js_trim;
+use crate::v13::core::svg::style::{is_js_space, js_trim};
+use crate::v13::core::text::entities::entity_at;
 use crate::v13::core::text::{layout_label, FontKey, LabelOptions, Measurer, Run};
 
 /// JavaScript's `Number(text)` for a string.
@@ -282,7 +283,6 @@ fn comment_at(
 /// The spans v12 removed before lexing the body: its directives and its `%%` comment lines (each
 /// with its line break), sorted by start. Ports the holes of the parser kit's `sourceView`.
 pub(crate) fn v12_holes(src: &str, pre: &Preprocessed) -> Vec<(usize, usize)> {
-    let b = src.as_bytes();
     let from = pre.body_start;
     let dirs: Vec<(usize, usize)> = pre
         .directives
@@ -290,7 +290,21 @@ pub(crate) fn v12_holes(src: &str, pre: &Preprocessed) -> Vec<(usize, usize)> {
         .map(|d| (d.range.start, d.range.end))
         .filter(|&(_, e)| e > from)
         .collect();
-    let directive_at = |i: usize| dirs.iter().find(|d| d.0 == i).map(|d| d.1);
+    v12_holes_with(src, from, dirs)
+}
+
+/// [`v12_holes`] over the given directive spans (sorted, each ending after `from`).
+pub(crate) fn v12_holes_with(
+    src: &str,
+    from: usize,
+    dirs: Vec<(usize, usize)>,
+) -> Vec<(usize, usize)> {
+    let b = src.as_bytes();
+    let directive_at = |i: usize| {
+        dirs.binary_search_by_key(&i, |d| d.0)
+            .ok()
+            .map(|k| dirs[k].1)
+    };
     let mut holes: Vec<(usize, usize)> = dirs.clone();
     if src[from..].contains("%%") {
         let mut ls = from;
@@ -326,6 +340,134 @@ pub(crate) fn v12_holes(src: &str, pre: &Preprocessed) -> Vec<(usize, usize)> {
     }
     holes.sort_unstable();
     holes
+}
+
+const PLACEHOLDER_OPEN: &str = "\u{fb02}\u{b0}";
+const PLACEHOLDER_DIGITS: &str = "\u{fb02}\u{b0}\u{b0}";
+const PLACEHOLDER_CLOSE: &str = "\u{b6}\u{df}";
+
+/// `v12Text`: the body as v12's lexer saw it, with its appended `\n`, and the source offset of
+/// each character.
+pub(crate) fn v12_text(
+    src: &str,
+    from: usize,
+    holes: &[(usize, usize)],
+) -> (Vec<char>, Vec<usize>) {
+    let from = from.min(src.len());
+    let mut chars = Vec::with_capacity(src.len() - from + 1);
+    let mut at = Vec::with_capacity(src.len() - from + 1);
+    let mut h = 0;
+    let mut it = src[from..]
+        .char_indices()
+        .map(|(i, c)| (i + from, c))
+        .peekable();
+    let mut started = false;
+    while let Some((q, c)) = it.next() {
+        while h < holes.len() && holes[h].1 <= q {
+            h += 1;
+        }
+        if h < holes.len() && holes[h].0 <= q {
+            continue;
+        }
+        let c = if c == '\r' {
+            if it.peek().is_some_and(|&(j, d)| d == '\n' && j == q + 1) {
+                it.next();
+            }
+            '\n'
+        } else {
+            c
+        };
+        if !started {
+            if is_js_space(c) {
+                continue;
+            }
+            started = true;
+        }
+        chars.push(c);
+        at.push(q);
+    }
+    // `encodeEntities`: `#name;` and `#123;` as v12's placeholders.
+    if chars.contains(&'#') {
+        let (mut out, mut out_at) = (Vec::with_capacity(chars.len() + 8), Vec::new());
+        let mut i = 0;
+        while i < chars.len() {
+            if chars[i] == '#' {
+                let mut j = i + 1;
+                while j < chars.len() && (chars[j].is_ascii_alphanumeric() || chars[j] == '_') {
+                    j += 1;
+                }
+                if j > i + 1 && chars.get(j) == Some(&';') {
+                    let digits = chars[i + 1..j].iter().all(char::is_ascii_digit);
+                    let open = if digits {
+                        PLACEHOLDER_DIGITS
+                    } else {
+                        PLACEHOLDER_OPEN
+                    };
+                    for c in open.chars() {
+                        out.push(c);
+                        out_at.push(at[i]);
+                    }
+                    out.extend_from_slice(&chars[i + 1..j]);
+                    out_at.extend_from_slice(&at[i + 1..j]);
+                    for c in PLACEHOLDER_CLOSE.chars() {
+                        out.push(c);
+                        out_at.push(at[j]);
+                    }
+                    i = j + 1;
+                    continue;
+                }
+            }
+            out.push(chars[i]);
+            out_at.push(at[i]);
+            i += 1;
+        }
+        chars = out;
+        at = out_at;
+    }
+    chars.push('\n');
+    at.push(src.len());
+    (chars, at)
+}
+
+/// `decodePlaceholders`.
+pub(crate) fn decode_placeholders(text: &str) -> String {
+    if !text.contains('\u{fb02}') && !text.contains(PLACEHOLDER_CLOSE) {
+        return text.to_string();
+    }
+    // `ﬂ°(?!°)(\w+)¶ß` whose name no entity has: `#name;`.
+    let mut first = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = rest.find(PLACEHOLDER_OPEN) {
+        first.push_str(&rest[..i]);
+        let after = &rest[i + PLACEHOLDER_OPEN.len()..];
+        let name_len = after
+            .bytes()
+            .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_')
+            .count();
+        if !after.starts_with('\u{b0}')
+            && name_len > 0
+            && after[name_len..].starts_with(PLACEHOLDER_CLOSE)
+        {
+            let name = &after[..name_len];
+            if entity_at(&format!("&{name};"), 0, false).is_some() {
+                first.push_str(&rest[i..i + PLACEHOLDER_OPEN.len() + name_len]);
+                first.push_str(PLACEHOLDER_CLOSE);
+            } else {
+                first.push('#');
+                first.push_str(name);
+                first.push(';');
+            }
+            rest = &after[name_len + PLACEHOLDER_CLOSE.len()..];
+            continue;
+        }
+        first.push_str(PLACEHOLDER_OPEN);
+        rest = after;
+    }
+    first.push_str(rest);
+    first
+        .replace(PLACEHOLDER_DIGITS, "&#")
+        .replace(PLACEHOLDER_OPEN, "&")
+        .replace(PLACEHOLDER_CLOSE, ";")
 }
 
 #[cfg(test)]

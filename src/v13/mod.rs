@@ -32,7 +32,7 @@ pub(crate) mod shared;
 use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
-use self::diagrams::{info, packet, pie, quadrant, radar, sankey};
+use self::diagrams::{info, packet, pie, quadrant, radar, sankey, treemap};
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
 /// A diagram parsed as Mermaid 13 parses it, ready to render.
@@ -56,6 +56,7 @@ enum Model {
     Radar(radar::RadarModel),
     Sankey(sankey::SankeyModel),
     Quadrant(Box<quadrant::QuadrantModel>),
+    Treemap(treemap::TreemapModel),
 }
 
 impl Diagram {
@@ -72,6 +73,7 @@ impl Diagram {
             Model::Radar(_) => Some(radar::THEME),
             Model::Sankey(_) => None,
             Model::Quadrant(_) => Some(quadrant::THEME),
+            Model::Treemap(_) => Some(treemap::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
@@ -81,6 +83,7 @@ impl Diagram {
             Model::Radar(m) => radar::render(m, &ctx),
             Model::Sankey(m) => sankey::render(m, &ctx),
             Model::Quadrant(m) => quadrant::render(m, &ctx),
+            Model::Treemap(m) => treemap::render(m, &ctx),
         }
     }
 }
@@ -98,6 +101,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Radar => radar::PLUGIN,
         DiagramKind::Sankey => sankey::PLUGIN,
         DiagramKind::Quadrant => quadrant::PLUGIN,
+        DiagramKind::Treemap => treemap::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -114,6 +118,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Radar => Model::Radar(radar::parse(src, &pre, &limits)?),
         DiagramKind::Sankey => Model::Sankey(sankey::parse(src, &pre, &limits)?),
         DiagramKind::Quadrant => Model::Quadrant(Box::new(quadrant::parse(src, &pre, &limits)?)),
+        DiagramKind::Treemap => Model::Treemap(treemap::parse(src, &pre, &limits)?),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {
