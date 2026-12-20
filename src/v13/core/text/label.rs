@@ -83,6 +83,29 @@ impl Run {
         self.boxed.as_deref()
     }
 
+    /// A plain run of `text` in `style`, `width` wide (`{ text, style, width }`).
+    pub(crate) fn plain(text: String, style: u32, width: f64) -> Run {
+        Run {
+            text,
+            style,
+            width,
+            mono: false,
+            font_size: None,
+            dy: None,
+            link: None,
+            boxed: None,
+        }
+    }
+
+    /// `{ ...run, text, width }`.
+    pub(crate) fn with_text(&self, text: String, width: f64) -> Run {
+        Run {
+            text,
+            width,
+            ..self.clone()
+        }
+    }
+
     /// The inline link around the run (`link`).
     pub(crate) fn link(&self) -> Option<&LabelLink> {
         self.link.as_deref()

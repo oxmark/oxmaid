@@ -3,7 +3,7 @@
 // and hand-drawn), insets, spans and outlines, on random label boxes and every theme's pads.
 //
 // usage: node kit/record.mjs <section> [count] [seed] > out.jsonl
-//   sections: pads, shapes, misc, labels
+//   sections: pads, shapes, misc, labels, helpers
 import { createTheme, loadTheme, THEME_NAMES } from '@mermaid-js/core/theme';
 import { streamWriter } from '@mermaid-js/core/svg';
 import { themePads } from '@mermaid-js/shared/shapes/kit';
@@ -47,6 +47,11 @@ for (const n of THEME_NAMES) themes.push(createTheme(await loadTheme(n), {}));
 
 if (section === 'misc') {
   await import('./record-misc.mjs').then((m) => m.record({ themes, rand, pick, round, json, COUNT }));
+  process.exit(0);
+}
+
+if (section === 'helpers') {
+  await import('./record-helpers.mjs').then((m) => m.record({ rand, pick, round, json, COUNT }));
   process.exit(0);
 }
 
