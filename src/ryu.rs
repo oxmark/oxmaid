@@ -358,12 +358,39 @@ pub(crate) fn push_ascii(out: &mut String, bytes: &[u8]) {
     }
 }
 
-/// Appends the decimal digits of `n` (Rust's `{}` without its formatter).
+/// Appends the decimal digits of `n` (Rust's `{}` without its formatter), two at a time from
+/// [`PAIRS`].
 #[inline]
 pub(crate) fn push_u64(out: &mut String, n: u64) {
-    let mut buf = [0u8; 20];
-    push_ascii(out, decimal_digits(n, &mut buf));
+    if n < 100 {
+        out.push_str(pair(n as usize, n < 10));
+        return;
+    }
+    let mut div = 100u64;
+    while n / div >= 100 {
+        div *= 100;
+    }
+    let head = (n / div) as usize;
+    out.push_str(pair(head, head < 10));
+    let mut rest = n % div;
+    while div > 1 {
+        div /= 100;
+        out.push_str(pair((rest / div) as usize, false));
+        rest %= div;
+    }
 }
+
+/// `n` (below 100) as two digits, or as one when `short`.
+#[inline]
+pub(crate) fn pair(n: usize, short: bool) -> &'static str {
+    &PAIRS[2 * n + usize::from(short)..2 * n + 2]
+}
+
+/// [`DIGIT_PAIRS`] as a string, checked once at compile time.
+const PAIRS: &str = match std::str::from_utf8(&DIGIT_PAIRS) {
+    Ok(s) => s,
+    Err(_) => panic!("ASCII digits"),
+};
 
 /// Appends `n` as Rust's `{}` spells it.
 #[inline]
@@ -430,7 +457,7 @@ pub(crate) fn write_plain(v: f64, buf: &mut [u8]) -> Option<Plain> {
 }
 
 /// `"00"`, `"01"`, …, `"99"`.
-static DIGIT_PAIRS: [u8; 200] = {
+const DIGIT_PAIRS: [u8; 200] = {
     let mut t = [0u8; 200];
     let mut i = 0;
     while i < 100 {

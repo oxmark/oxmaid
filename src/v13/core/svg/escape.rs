@@ -125,47 +125,37 @@ pub(crate) fn js_round(x: f64) -> f64 {
 /// `num()`: a finite number to at most two decimals, without trailing zeros. A number that is
 /// not finite, which Mermaid refuses to write, is written as JavaScript spells it.
 pub(crate) fn num_into(out: &mut String, value: f64) {
-    if (-2_147_483_648.0..=2_147_483_647.0).contains(&value) {
-        let i = value as i32;
-        if f64::from(i) == value {
-            crate::ryu::push_i64(out, i64::from(i));
-            return;
-        }
-    }
-    if !value.is_finite() {
-        js_number_into(out, value);
+    // Saturating: a value outside i32's range, or not finite, falls through.
+    let i = value as i32;
+    if f64::from(i) == value {
+        crate::ryu::push_i64(out, i64::from(i));
         return;
     }
     let n = js_round(value * 100.0);
-    if n == 0.0 {
-        out.push('0');
-        return;
-    }
     let m = n.abs();
     if m < 1e11 {
+        if m == 0.0 {
+            out.push('0');
+            return;
+        }
         // `m` is an integer below 2^53: hundredths.
         let m = m as i64 as u64;
-        let (q, r) = (m / 100, (m % 100) as u8);
-        let mut buf = [0u8; 24];
-        let mut at = buf.len();
-        if r != 0 {
-            if r % 10 != 0 {
-                at -= 1;
-                buf[at] = b'0' + r % 10;
-            }
-            at -= 2;
-            buf[at] = b'.';
-            buf[at + 1] = b'0' + r / 10;
-        }
-        let mut digits = [0u8; 20];
-        let digits = crate::ryu::decimal_digits(q, &mut digits);
-        at -= digits.len();
-        buf[at..at + digits.len()].copy_from_slice(digits);
+        let (q, r) = (m / 100, (m % 100) as usize);
+        out.reserve(16);
         if n < 0.0 {
-            at -= 1;
-            buf[at] = b'-';
+            out.push('-');
         }
-        crate::ryu::push_ascii(out, &buf[at..]);
+        crate::ryu::push_u64(out, q);
+        if r != 0 {
+            out.push('.');
+            // Without a trailing zero.
+            let tens = r % 10 == 0;
+            out.push_str(crate::ryu::pair(if tens { r / 10 } else { r }, tens));
+        }
+        return;
+    }
+    if !value.is_finite() {
+        js_number_into(out, value);
         return;
     }
     js_number_into(out, n / 100.0);
@@ -339,6 +329,90 @@ pub(crate) fn js_max(a: f64, b: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `num()` as first written: through Rust's formatter.
+    fn reference_num(value: f64) -> String {
+        if value.fract() == 0.0 && value.abs() <= 2_147_483_647.0 && value >= -2_147_483_648.0 {
+            return format!("{}", value as i32);
+        }
+        if !value.is_finite() {
+            return js_number(value);
+        }
+        let n = (value * 100.0).floor();
+        let n = if value * 100.0 - n >= 0.5 { n + 1.0 } else { n };
+        if n == 0.0 {
+            return "0".into();
+        }
+        let m = n.abs();
+        if m < 1e11 {
+            let q = (m / 100.0).floor();
+            let r = (m - q * 100.0) as u32;
+            let mut s = format!("{}{}", if n < 0.0 { "-" } else { "" }, q as u64);
+            if r != 0 {
+                s.push_str(&format!(".{}", r / 10));
+                if r % 10 != 0 {
+                    s.push_str(&(r % 10).to_string());
+                }
+            }
+            return s;
+        }
+        js_number(n / 100.0)
+    }
+
+    #[test]
+    fn num_matches_the_formatter() {
+        let mut x: u64 = 0x9e37_79b9_7f4a_7c15;
+        let mut next = || {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            x
+        };
+        for i in 0..200_000 {
+            let r = next();
+            let v = match i % 5 {
+                0 => f64::from_bits(r),
+                1 => (r % 2_000_000) as f64 / 1000.0 - 1000.0,
+                2 => (r % 100_000_000_000) as f64 / 7.0 * if r & 1 == 0 { 1.0 } else { -1.0 },
+                3 => (r % 40_000) as f64 / 200.0 - 100.0,
+                _ => (r >> 11) as f64 * 2f64.powi((r % 80) as i32 - 40),
+            };
+            assert_eq!(num(v), reference_num(v), "{v:e}");
+        }
+        for v in [0.005, -0.005, 0.0049, 999_999_999.995, 1e9 + 0.5, -1e11, 2147483648.0, -2147483649.0] {
+            assert_eq!(num(v), reference_num(v), "{v:e}");
+        }
+    }
+
+    #[test]
+    fn to_fixed_matches_the_exact_expansion() {
+        let mut x: u64 = 0x2545_f491_4f6c_dd1d;
+        for i in 0..100_000 {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            let digits = (x % 8) as usize;
+            let v = match i % 3 {
+                0 => (x % 1_000_000) as f64 / 2f64.powi((x % 12) as i32),
+                1 => f64::from_bits(x) % 1e6,
+                _ => (x % 100_000) as f64 / 1000.0 - 50.0,
+            };
+            if !v.is_finite() {
+                continue;
+            }
+            // V8: the exact value rounded half away from zero.
+            let exact = format!("{:.*}", digits + 40, v);
+            let s = format!("{:.*}", digits, v);
+            let tail = &exact[exact.len() - 40..];
+            let tie = tail.starts_with('5') && tail[1..].bytes().all(|b| b == b'0');
+            if !tie {
+                assert_eq!(to_fixed(v, digits), s, "{v:e} {digits}");
+            }
+        }
+        assert_eq!(to_fixed(0.125, 2), "0.13");
+        assert_eq!(to_fixed(-0.125, 2), "-0.13");
+        assert_eq!(to_fixed(2.5, 0), "3");
+    }
 
     #[test]
     fn formats_numbers_as_mermaid() {
