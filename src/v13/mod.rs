@@ -35,6 +35,8 @@ use self::core::preprocess::preprocess;
 use self::diagrams::{
     cynefin, flowchart, gantt, gitgraph, info, ishikawa, journey, packet, pie, quadrant, radar,
     railroad, sankey, sequence, timeline, treemap, treeview, venn, wardley, xychart,
+    class, cynefin, gantt, gitgraph, info, ishikawa, journey, packet, pie, quadrant, radar,
+    railroad, sankey, sequence, state, timeline, treemap, treeview, venn, wardley, xychart,
 };
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
@@ -73,6 +75,8 @@ enum Model {
     Ishikawa(ishikawa::IshikawaModel),
     TreeView(treeview::TreeViewModel),
     Flowchart(Box<flowchart::FlowModel>),
+    Class(Box<class::ClassModel>),
+    State(Box<state::StateModel>),
 }
 
 impl Diagram {
@@ -103,6 +107,8 @@ impl Diagram {
             Model::Ishikawa(_) => None,
             Model::TreeView(_) => Some(treeview::THEME),
             Model::Flowchart(_) => Some(flowchart::THEME),
+            Model::Class(_) => Some(class::THEME),
+            Model::State(_) => Some(state::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
@@ -126,6 +132,8 @@ impl Diagram {
             Model::Ishikawa(m) => ishikawa::render(m, &ctx),
             Model::TreeView(m) => treeview::render(m, &ctx),
             Model::Flowchart(m) => flowchart::render(m, &ctx),
+            Model::Class(m) => class::render(m, &ctx),
+            Model::State(m) => state::render(m, &ctx),
         }
     }
 }
@@ -157,6 +165,8 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Ishikawa => ishikawa::PLUGIN,
         DiagramKind::TreeView => treeview::PLUGIN,
         DiagramKind::Flowchart => flowchart::PLUGIN,
+        DiagramKind::Class => class::PLUGIN,
+        DiagramKind::State => state::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -191,6 +201,8 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Flowchart => {
             Model::Flowchart(Box::new(flowchart::parse(src, &pre, &config, &limits)?))
         }
+        DiagramKind::Class => Model::Class(Box::new(class::parse(src, &pre, &limits)?)),
+        DiagramKind::State => Model::State(Box::new(state::parse(src, &pre, &limits)?)),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {

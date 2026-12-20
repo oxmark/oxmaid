@@ -1400,7 +1400,7 @@ pub(super) const TABLES: Tables = Tables {
 
 /// Grammar symbols.
 #[allow(dead_code)]
-pub(super) mod sym {
+pub(crate) mod sym {
     pub const N_ACCEPT: u16 = 0;
     pub const N_END: u16 = 1;
     pub const ERROR: u16 = 2;
