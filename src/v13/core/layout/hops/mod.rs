@@ -2,9 +2,12 @@
 //! (D537), where two edges cross the one that gives way draws a small arc or
 //! a break. A pure function over the path data of edges drawn in one frame.
 //!
-//! `style.ts` (which style a render uses, from its config layers) and
-//! `writer.ts` (the SVG writer wrapper) belong with the pipeline and the SVG
-//! writer, which call [`hop_paths`].
+//! `style.ts` (which style a render uses, from its config layers) is
+//! `style.rs`, `writer.ts` (the SVG writer's hop step, which `SvgWriter`
+//! runs when `WriterOptions::hops` is set) `writer.rs`.
+
+pub(crate) mod style;
+pub(crate) mod writer;
 
 use crate::fdlibm::{atan2, hypot};
 use crate::v13::core::layout::js_round;

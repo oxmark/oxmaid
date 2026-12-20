@@ -248,6 +248,10 @@ fn basis(p: &mut PathBuilder, pts: &[RoutePoint]) {
 /// `edgePath`.
 fn edge_path(route: &LayoutModelEdge) -> String {
     let pts = &route.points;
+    // The curve the engine asks for (grid, D878) draws the route as it is.
+    if let Some(curve) = route.curve {
+        return crate::v13::shared::svg::route::route_path(pts, curve, 0.0, 0.0, route.radius).d;
+    }
     let mut p = PathBuilder::new();
     if pts.len() > 2 {
         basis(&mut p, pts);

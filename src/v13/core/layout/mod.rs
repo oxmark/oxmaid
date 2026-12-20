@@ -13,6 +13,7 @@ pub(crate) mod compass;
 pub(crate) mod hops;
 pub(crate) mod layered;
 pub(crate) mod rect;
+pub(crate) mod swimlane;
 pub(crate) mod title;
 pub(crate) mod title_ladder;
 pub(crate) mod title_room;
@@ -22,7 +23,7 @@ pub(crate) mod units;
 pub(crate) mod validate;
 
 #[cfg(test)]
-mod replay;
+pub(crate) mod replay;
 
 /// `String(n)`: a number as JavaScript prints it.
 pub(crate) fn js_number(v: f64) -> String {

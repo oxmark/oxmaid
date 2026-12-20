@@ -79,7 +79,7 @@ pub(crate) fn set_attr<'a>(attrs: &mut Attrs<'a>, name: &'a str, value: Attr<'a>
     }
 }
 
-fn has_attr(attrs: &[(&str, Attr<'_>)], name: &str) -> bool {
+pub(crate) fn has_attr(attrs: &[(&str, Attr<'_>)], name: &str) -> bool {
     attrs.iter().any(|(n, v)| *n == name && *v != Attr::None)
 }
 
@@ -201,6 +201,8 @@ pub(crate) struct WriterOptions {
     pub outline: Option<std::rc::Rc<dyn OutlineDraw>>,
     /// The render's id prefix, which scopes user-space gradient ids (`mermaid` when absent).
     pub id_prefix: Option<String>,
+    /// The render's line hops (`lineHops`, the draw step's `hopWriter`), when it draws any.
+    pub hops: Option<crate::v13::core::layout::hops::HopStyle>,
 }
 
 /// The render's user-space gradients (`UserGradients`).
@@ -228,6 +230,11 @@ pub(crate) struct SvgWriter {
     drawer: Option<std::rc::Rc<dyn OutlineDraw>>,
     id_prefix: Option<String>,
     user: Option<UserGradients>,
+    /// The hop step's notes (`hopWriter`), when the render draws line hops.
+    hops: Option<Box<crate::v13::core::layout::hops::writer::HopNotes>>,
+    /// While an outline drawer writes: the hop step sees only the calls made on it, not the
+    /// drawer's own (which TypeScript makes on the wrapped writer).
+    hops_quiet: bool,
 }
 
 /// A `<linearGradient>`'s two stops and its end tag.
@@ -260,6 +267,9 @@ impl SvgWriter {
             gradient_ref,
             drawer: options.outline,
             id_prefix: options.id_prefix,
+            hops: options
+                .hops
+                .map(|s| Box::new(crate::v13::core::layout::hops::writer::HopNotes::new(s))),
             ..Self::new()
         }
     }
@@ -277,17 +287,38 @@ impl SvgWriter {
         tag: OutlineTag,
         attrs: &[(&str, Attr<'_>)],
     ) {
+        if role == OutlineRole::Edge && tag == OutlineTag::Path {
+            if let Some(h) = self.hop_notes() {
+                h.note(attrs);
+            }
+        }
         if let Some(d) = self.drawer.clone() {
-            if d.draw(role, tag, attrs, self) {
+            let quiet = std::mem::replace(&mut self.hops_quiet, true);
+            let drawn = d.draw(role, tag, attrs, self);
+            self.hops_quiet = quiet;
+            if drawn {
                 return;
             }
         }
-        self.leaf(tag.name(), attrs);
+        self.begin(tag.name(), attrs);
+        self.out.push_str("/>");
     }
 
     /// `plainEdge()`: an edge line drawn plain in every look.
     pub(crate) fn plain_edge(&mut self, attrs: &[(&str, Attr<'_>)]) {
-        self.leaf("path", attrs);
+        if let Some(h) = self.hop_notes() {
+            h.note(attrs);
+        }
+        self.begin("path", attrs);
+        self.out.push_str("/>");
+    }
+
+    /// The hop step's notes, unless an outline drawer is writing.
+    fn hop_notes(&mut self) -> Option<&mut crate::v13::core::layout::hops::writer::HopNotes> {
+        if self.hops_quiet {
+            return None;
+        }
+        self.hops.as_deref_mut()
     }
 
     /// `linearGradient()`: a user-space gradient's paint, `url(#<scope>-g-<hash>)`, its element
@@ -414,6 +445,10 @@ impl SvgWriter {
 
     /// Opens `<tag …>`.
     pub(crate) fn open(&mut self, tag: &'static str, attrs: &[(&str, Attr<'_>)]) {
+        if let Some(h) = self.hop_notes() {
+            h.mark_step(tag, attrs);
+            h.open(attrs);
+        }
         self.begin(tag, attrs);
         self.pending = true;
         self.stack.push(tag);
@@ -425,6 +460,9 @@ impl SvgWriter {
             debug_assert!(false, "SvgWriter.close() without a matching open()");
             return;
         };
+        if let Some(h) = self.hop_notes() {
+            h.close();
+        }
         if self.pending {
             self.out.push_str("/>");
             self.pending = false;
@@ -437,6 +475,9 @@ impl SvgWriter {
 
     /// Writes `<tag …/>`.
     pub(crate) fn leaf(&mut self, tag: &'static str, attrs: &[(&str, Attr<'_>)]) {
+        if let Some(h) = self.hop_notes() {
+            h.mark_step(tag, attrs);
+        }
         self.begin(tag, attrs);
         self.out.push_str("/>");
     }
@@ -732,7 +773,15 @@ impl SvgWriter {
     /// The document. Every element must be closed. The gradients' `<defs>` are the root's
     /// first child (`withDefs`): the render's gradient when an element refers to it, then the
     /// user-space ones.
-    pub(crate) fn finish(self) -> String {
+    pub(crate) fn finish(mut self) -> String {
+        match self.hops.take() {
+            Some(h) => h.done(self.finish_defs()),
+            None => self.finish_defs(),
+        }
+    }
+
+    /// `finish` before the hop step.
+    fn finish_defs(self) -> String {
         debug_assert!(
             self.stack.is_empty(),
             "SvgWriter.finish() with open elements"
