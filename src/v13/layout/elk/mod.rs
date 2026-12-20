@@ -19,7 +19,7 @@ pub(crate) mod titles;
 pub(crate) mod tree;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use std::collections::{HashMap, HashSet};
 
@@ -1636,18 +1636,56 @@ fn fall_back(graph: &LayoutGraph) -> Result<LayoutModel, LayoutError> {
 
 /// Whether the crate's ELK Layered port has the strategies the graph's options select: it has
 /// depth-first cycle breaking, network-simplex layering, layer-sweep crossing minimisation and
-/// Brandes-Koepf placement, without merged edges (the `default` preset's choices).
+/// Brandes-Koepf placement, without merged edges or node model order in crossing
+/// minimisation (the `default` preset's choices).
 fn supported(built: &Built<'_>) -> bool {
     use crate::elk::layered::options::{
         CrossingMinimizationStrategy, CycleBreakingStrategy, LayeringStrategy,
         NodePlacementStrategy,
     };
     use crate::elk::layered::props::{
+        ConsiderModelOrderCrossingCounterNodeInfluence,
+        ConsiderModelOrderCrossingCounterPortInfluence, CrossingMinimizationForceNodeModelOrder,
         CrossingMinimizationStrategyProp, CycleBreakingStrategyProp, LayeringStrategyProp,
         MergeEdges, NodePlacementStrategyProp, Props,
     };
     if !built.layered {
         return true;
+    }
+    // North/south ports (a port across the flow: top or bottom in `LR`, left or right in `TB`)
+    // need ELK's north/south port dummies, and a group laid out on its own with ports and a
+    // minimum size the importer's size computation for compound nodes; the port has neither.
+    let j = &built.j;
+    let mut parent = vec![0usize; j.nodes.len()];
+    for (i, n) in j.nodes.iter().enumerate() {
+        for &c in &n.children {
+            parent[c] = i;
+        }
+    }
+    let across = |dir: Option<&str>, side: &str| match dir {
+        Some("RIGHT" | "LEFT") => side == "NORTH" || side == "SOUTH",
+        Some("DOWN" | "UP") => side == "EAST" || side == "WEST",
+        _ => false,
+    };
+    let root_dir = j.nodes[0].options.get("elk.direction");
+    for (i, n) in j.nodes.iter().enumerate() {
+        if n.ports.is_empty() {
+            continue;
+        }
+        if i > 0
+            && n.options.get("elk.hierarchyHandling") == Some("SEPARATE_CHILDREN")
+            && n.options.get("elk.nodeSize.constraints").is_some()
+        {
+            return false;
+        }
+        let dir = j.nodes[parent[i]].options.get("elk.direction");
+        for p in &n.ports {
+            if let Some(side) = p.options.get("elk.port.side") {
+                if across(dir, side) || across(root_dir, side) {
+                    return false;
+                }
+            }
+        }
     }
     built.j.nodes.iter().filter(|n| n.group).all(|n| {
         let mut props = Props::default();
@@ -1660,6 +1698,9 @@ fn supported(built: &Built<'_>) -> bool {
                 == CrossingMinimizationStrategy::LayerSweep
             && props.get::<NodePlacementStrategyProp>() == NodePlacementStrategy::BrandesKoepf
             && !props.get::<MergeEdges>()
+            && !props.get::<CrossingMinimizationForceNodeModelOrder>()
+            && props.get::<ConsiderModelOrderCrossingCounterNodeInfluence>() == 0.0
+            && props.get::<ConsiderModelOrderCrossingCounterPortInfluence>() == 0.0
     })
 }
 

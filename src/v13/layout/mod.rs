@@ -39,7 +39,7 @@ pub(crate) fn plugin_layout(config: &Map, graph: &LayoutGraph) -> Option<LayoutM
         };
         return Some(titled(&engine, graph));
     }
-    if name == "tidy-tree" && tidy_tree::PORTED {
+    if name == "tidy-tree" {
         let orientation = match config.get("tidyTree") {
             Some(Value::Obj(m)) => m.get("orientation"),
             _ => None,
@@ -57,4 +57,72 @@ fn titled(engine: Engine<'_>, graph: &LayoutGraph) -> LayoutModel {
         direction: graph.direction,
         ..LayoutModel::default()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::RenderOptions;
+
+    /// Hostile sources laid out by the plugins neither panic nor hang: each renders or is
+    /// rejected.
+    #[test]
+    fn hostile_sources_never_panic() {
+        let options = RenderOptions::mermaid13();
+        let layouts = [
+            "elk",
+            "elk.layered",
+            "elk.stress",
+            "elk.force",
+            "elk.mrtree",
+            "elk.sporeOverlap",
+            "elk.box",
+            "elk.rectpacking",
+            "elk.radial",
+            "elk.nope",
+            "tidy-tree",
+        ];
+        let configs = [
+            "",
+            "  elk:\n    nodePlacementStrategy: GREEDY\n    cycleBreakingStrategy: INTERACTIVE\n    mergeEdges: true\n",
+            "  elk:\n    preset: modelOrder\n    layeringStrategy: LONGEST_PATH\n    considerModelOrder: 7\n",
+            "  elk:\n    keepEntryNodeOnTop: true\n    forceNodeModelOrder: true\n    layeringLayerBound: -1\n",
+            "  tidyTree:\n    orientation: bogus\n",
+            "  tidyTree:\n    orientation: RL\n  flowchart:\n    padding: -5\n",
+        ];
+        let chain = format!("graph LR\n{}z", "a-->".repeat(300));
+        let fan = format!(
+            "graph TD\n{}",
+            (0..400).map(|i| format!("a-->n{i}\n")).collect::<String>()
+        );
+        let nested = format!(
+            "flowchart TD\n{}a-->b\n{}",
+            "subgraph s\n".repeat(40),
+            "end\n".repeat(40)
+        );
+        let bodies = [
+            chain.as_str(),
+            fan.as_str(),
+            nested.as_str(),
+            "graph TD\nA-->A\nA-->B\nB-->A\nB-->B",
+            "graph TD\nsubgraph A\nB\nend\nB-->A\nA-->A\nA-->B",
+            "graph LR\nsubgraph a\nsubgraph b\nend\nend\nsubgraph c\nend\nx-->a\nb-->c",
+            "graph TD\nA-- long label here -->B\nA-->|x|C\nC-.->|y|A",
+            "graph TD\nA@{ shape: circle }\nsubgraph s@{ algorithm: elk.box }\nB\nC\nend\nA-->B",
+            "stateDiagram-v2\n[*]-->A\nA-->[*]\nstate A {\n[*]-->B\nB-->[*]\n}\nA-->A",
+            "erDiagram\nA ||--o{ B : x\nB }|--|{ A : y\nA ||--|| A : self",
+            "requirementDiagram\nrequirement r {\nid: 1\n}\nelement e {\ntype: x\n}\ne - satisfies -> r\nr - contains -> r",
+            "classDiagram\nA <|-- B\nB *-- A\nnamespace N {\nclass C\n}",
+            "mindmap\nroot\n  a\n    b\n  c\n    d\n      e",
+            "mindmap",
+            "graph TD",
+        ];
+        for layout in layouts {
+            for config in configs {
+                for body in bodies {
+                    let src = format!("---\nconfig:\n  layout: {layout}\n{config}---\n{body}");
+                    let _ = crate::render_with(&src, &options);
+                }
+            }
+        }
+    }
 }

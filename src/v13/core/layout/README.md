@@ -71,7 +71,21 @@ linear scan for huge boxes, where TypeScript would loop for ever.
 | line hops | `hops::hop_paths(&paths, HopStyle::Arc)` | `hops/hops.ts` | Over the SVG path data of the edges drawn in one frame; `None` where a line does not hop. `style.ts` (which style) and `writer.ts` belong with the pipeline and SVG writer. |
 
 Not ported yet: `swimlane` (`core/src/layout/swimlane`), and the plugin
-engines `layout-grid`, `layout-tidy-tree`, `layout-elk`.
+engine `layout-grid`.
+
+The plugin engines `layout-elk` and `layout-tidy-tree` live in
+`src/v13/layout` (`elk::elk_engine`, `tidy_tree::tidy_tree`);
+`v13::layout::plugin_layout(config, &graph)` is `ctx.layout` for a
+`layout` name a plugin lays out (`elk`, `elk.<algorithm>`, `tidy-tree`),
+through `layoutTitles`, and `None` for any other name. Their replays are
+`v13::layout::*::tests` (fixtures `elk.txt`, `tidy.txt`, recorded with
+`tools/conformance/v13-layout/record-plugins.sh`). The crate's ELK port has
+`layered`, `box` and `rectpacking`; the other ELK algorithms (`stress`,
+`force`, `mrtree`, `sporeOverlap`, `radial`) and the ELK Layered strategies
+the port lacks (greedy and model-order cycle breaking, other layering and
+node placement strategies, merged edges, node model order in crossing
+minimisation, north/south ports, separately laid out groups with ports and a
+minimum size) lay out with core's `layered` instead.
 
 Shared helpers: `check.rs` (`check_graph`, the check compass, swimlane and
 tree share), `title.rs` (`title_point`, `title_low`, `title_align`),
