@@ -1,0 +1,338 @@
+{"k":"reader","v":{"undef":true},"numeric":null,"num":"NaN","raw":"NaN","rawBlank":"NaN","cfg":null,"weight":400,"umw":[true,true,false],"len":9,"lens":null,"range":5}
+{"k":"reader","v":null,"numeric":null,"num":0,"raw":"NaN","rawBlank":"NaN","cfg":null,"weight":400,"umw":[true,false,false],"len":9,"lens":33,"range":5}
+{"k":"reader","v":true,"numeric":null,"num":1,"raw":"NaN","rawBlank":"NaN","cfg":null,"weight":1,"umw":[true,true,true],"len":9,"lens":33,"range":5}
+{"k":"reader","v":false,"numeric":null,"num":0,"raw":"NaN","rawBlank":"NaN","cfg":null,"weight":400,"umw":[false,false,false],"len":9,"lens":33,"range":5}
+{"k":"reader","v":0,"numeric":null,"num":0,"raw":0,"rawBlank":0,"cfg":0,"weight":400,"umw":[true,false,false],"len":9,"lens":0,"range":0}
+{"k":"reader","v":"-0","numeric":null,"num":"-0","raw":"-0","rawBlank":"-0","cfg":"-0","weight":400,"umw":[true,false,false],"len":9,"lens":"-0","range":"-0"}
+{"k":"reader","v":12,"numeric":null,"num":12,"raw":12,"rawBlank":12,"cfg":12,"weight":12,"umw":[true,true,false],"len":12,"lens":12,"range":12}
+{"k":"reader","v":-3.5,"numeric":null,"num":-3.5,"raw":-3.5,"rawBlank":-3.5,"cfg":null,"weight":400,"umw":[true,true,false],"len":9,"lens":33,"range":5}
+{"k":"reader","v":100000,"numeric":null,"num":100000,"raw":100000,"rawBlank":100000,"cfg":100,"weight":100000,"umw":[true,true,false],"len":100000,"lens":33,"range":5}
+{"k":"reader","v":"NaN","numeric":null,"num":"NaN","raw":"NaN","rawBlank":"NaN","cfg":null,"weight":400,"umw":[true,false,false],"len":9,"lens":33,"range":5}
+{"k":"reader","v":"Infinity","numeric":null,"num":"Infinity","raw":"Infinity","rawBlank":"Infinity","cfg":null,"weight":400,"umw":[true,true,false],"len":9,"lens":33,"range":5}
+{"k":"reader","v":"","numeric":false,"num":0,"raw":"NaN","rawBlank":0,"cfg":null,"weight":400,"umw":[true,false,false],"len":9,"lens":33,"range":5}
+{"k":"reader","v":" ","numeric":false,"num":0,"raw":"NaN","rawBlank":0,"cfg":null,"weight":400,"umw":[true,true,false],"len":9,"lens":33,"range":5}
+{"k":"reader","v":"20","numeric":true,"num":20,"raw":20,"rawBlank":20,"cfg":20,"weight":20,"umw":[true,true,false],"len":9,"lens":20,"range":20}
+{"k":"reader","v":" 20 ","numeric":true,"num":20,"raw":20,"rawBlank":20,"cfg":20,"weight":20,"umw":[true,true,false],"len":9,"lens":20,"range":20}
+{"k":"reader","v":"2.5","numeric":true,"num":2.5,"raw":2.5,"rawBlank":2.5,"cfg":2.5,"weight":2.5,"umw":[true,true,false],"len":9,"lens":2.5,"range":2.5}
+{"k":"reader","v":"20px","numeric":false,"num":"NaN","raw":"NaN","rawBlank":"NaN","cfg":null,"weight":400,"umw":[true,true,false],"len":9,"lens":33,"range":5}
+{"k":"reader","v":".5","numeric":true,"num":0.5,"raw":0.5,"rawBlank":0.5,"cfg":0.5,"weight":0.5,"umw":[true,true,false],"len":9,"lens":0.5,"range":0.5}
+{"k":"reader","v":"5.","numeric":true,"num":5,"raw":5,"rawBlank":5,"cfg":5,"weight":5,"umw":[true,true,false],"len":9,"lens":5,"range":5}
+{"k":"reader","v":"+3","numeric":true,"num":3,"raw":3,"rawBlank":3,"cfg":3,"weight":3,"umw":[true,true,false],"len":9,"lens":3,"range":3}
+{"k":"reader","v":"-1e3","numeric":true,"num":-1000,"raw":-1000,"rawBlank":-1000,"cfg":null,"weight":400,"umw":[true,true,false],"len":9,"lens":33,"range":5}
+{"k":"reader","v":"1e","numeric":false,"num":"NaN","raw":"NaN","rawBlank":"NaN","cfg":null,"weight":400,"umw":[true,true,false],"len":9,"lens":33,"range":5}
+{"k":"reader","v":"0x10","numeric":false,"num":16,"raw":16,"rawBlank":16,"cfg":16,"weight":16,"umw":[true,true,false],"len":9,"lens":33,"range":16}
+{"k":"reader","v":"bold","numeric":false,"num":"NaN","raw":"NaN","rawBlank":"NaN","cfg":null,"weight":700,"umw":[true,true,false],"len":9,"lens":33,"range":5}
+{"k":"reader","v":"bolder","numeric":false,"num":"NaN","raw":"NaN","rawBlank":"NaN","cfg":null,"weight":700,"umw":[true,true,false],"len":9,"lens":33,"range":5}
+{"k":"reader","v":"normal","numeric":false,"num":"NaN","raw":"NaN","rawBlank":"NaN","cfg":null,"weight":400,"umw":[true,true,false],"len":9,"lens":33,"range":5}
+{"k":"reader","v":"700","numeric":true,"num":700,"raw":700,"rawBlank":700,"cfg":100,"weight":700,"umw":[true,true,false],"len":9,"lens":700,"range":5}
+{"k":"reader","v":"abc","numeric":false,"num":"NaN","raw":"NaN","rawBlank":"NaN","cfg":null,"weight":400,"umw":[true,true,false],"len":9,"lens":33,"range":5}
+{"k":"reader","v":[],"numeric":null,"num":0,"raw":"NaN","rawBlank":"NaN","cfg":null,"weight":400,"umw":[true,true,false],"len":9,"lens":33,"range":5}
+{"k":"reader","v":[7],"numeric":null,"num":7,"raw":"NaN","rawBlank":"NaN","cfg":null,"weight":7,"umw":[true,true,false],"len":9,"lens":33,"range":5}
+{"k":"reader","v":["8"],"numeric":null,"num":8,"raw":"NaN","rawBlank":"NaN","cfg":null,"weight":8,"umw":[true,true,false],"len":9,"lens":33,"range":5}
+{"k":"reader","v":[1,2],"numeric":null,"num":"NaN","raw":"NaN","rawBlank":"NaN","cfg":null,"weight":400,"umw":[true,true,false],"len":9,"lens":33,"range":5}
+{"k":"reader","v":{},"numeric":null,"num":"NaN","raw":"NaN","rawBlank":"NaN","cfg":null,"weight":400,"umw":[true,true,false],"len":9,"lens":33,"range":5}
+{"k":"reader","v":"1_0","numeric":false,"num":"NaN","raw":"NaN","rawBlank":"NaN","cfg":null,"weight":400,"umw":[true,true,false],"len":9,"lens":33,"range":5}
+{"k":"reader","v":"١٢","numeric":false,"num":"NaN","raw":"NaN","rawBlank":"NaN","cfg":null,"weight":400,"umw":[true,true,false],"len":9,"lens":33,"range":5}
+{"k":"ellipsis","raw":"**beta gamma","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":400},"room":81.36,"allowEmpty":true,"runs":[["**beta ga…",73.648]],"width":73.648}
+{"k":"ellipsis","raw":"Supercalifragilistic x 😀 ok","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":67.48,"allowEmpty":true,"runs":[["Superc…",62.864]],"width":62.864}
+{"k":"ellipsis","raw":"Supercalifragilistic beta gamma 漢字 Supercalifragilistic","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":1.74,"allowEmpty":true,"runs":[],"width":0}
+{"k":"ellipsis","raw":"Supercalifragilistic","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":52.76,"allowEmpty":false,"runs":[["Supe…",47.744]],"width":47.744}
+{"k":"ellipsis","raw":"alpha x","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":147.4,"allowEmpty":true,"runs":[["alpha x…",47.82]],"width":47.82}
+{"k":"ellipsis","raw":"**😀 ok alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":77.07,"allowEmpty":false,"runs":[["**😀 ok alph…",73.152]],"width":73.152}
+{"k":"ellipsis","raw":"**😀 ok Supercalifragilistic alpha **漢字","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":126.02,"allowEmpty":false,"runs":[["😀 ok Supercali…",124.224]],"width":124.224}
+{"k":"ellipsis","raw":"漢字 **😀 ok beta gamma","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":152.82,"allowEmpty":false,"runs":[["漢字 **😀 ok beta gamma…",140.58]],"width":140.58}
+{"k":"ellipsis","raw":"x alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":13.04,"allowEmpty":true,"runs":[["…",6.468]],"width":6.468}
+{"k":"ellipsis","raw":"x","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":109.19,"allowEmpty":true,"runs":[["x…",13.14]],"width":13.14}
+{"k":"ellipsis","raw":"**漢字 漢字 x alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":106,"allowEmpty":false,"runs":[["**漢字 漢字 x alph…",105.156]],"width":105.156}
+{"k":"ellipsis","raw":"x alpha Supercalifragilistic","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":144.13,"allowEmpty":false,"runs":[["x alpha Supercalifragilisti…",138.576]],"width":138.576}
+{"k":"ellipsis","raw":"漢字","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":90.21,"allowEmpty":true,"runs":[["漢字…",30.468]],"width":30.468}
+{"k":"ellipsis","raw":"x alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":400},"room":120.99,"allowEmpty":true,"runs":[["x alpha…",59.408]],"width":59.408}
+{"k":"ellipsis","raw":"alpha Supercalifragilistic","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":400},"room":142.2,"allowEmpty":false,"runs":[["alpha Supercalifra…",136.768]],"width":136.768}
+{"k":"ellipsis","raw":"漢字 Supercalifragilistic","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":56.7,"allowEmpty":true,"runs":[["漢字 S…",55.744]],"width":55.744}
+{"k":"ellipsis","raw":"**😀 ok 漢字 **Supercalifragilistic","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":110.07,"allowEmpty":true,"runs":[["😀 ok 漢字 **…",101.088]],"width":101.088}
+{"k":"ellipsis","raw":"漢字 😀 ok **Supercalifragilistic alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":13.23,"allowEmpty":true,"runs":[["…",6.468]],"width":6.468}
+{"k":"ellipsis","raw":"😀 ok **😀 ok alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":18.05,"allowEmpty":false,"runs":[["…",6.468]],"width":6.468}
+{"k":"ellipsis","raw":"**x","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":107.79,"allowEmpty":false,"runs":[["**x…",29.968]],"width":29.968}
+{"k":"ellipsis","raw":"😀 ok x **x","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":158.03,"allowEmpty":false,"runs":[["😀 ok x **x…",86.88]],"width":86.88}
+{"k":"ellipsis","raw":"**😀 ok 😀 ok beta gamma **漢字","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":36.39,"allowEmpty":true,"runs":[["😀…",24.624]],"width":24.624}
+{"k":"ellipsis","raw":"Supercalifragilistic **x 漢字 😀 ok","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":111.02,"allowEmpty":false,"runs":[["Supercalifrag…",110.88]],"width":110.88}
+{"k":"ellipsis","raw":"😀 ok","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":50.31,"allowEmpty":true,"runs":[["😀 ok…",47.744]],"width":47.744}
+{"k":"ellipsis","raw":"Supercalifragilistic x","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":39.24,"allowEmpty":false,"runs":[["Super…",37.884]],"width":37.884}
+{"k":"ellipsis","raw":"**x","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":156.03,"allowEmpty":true,"runs":[["**x…",22.476]],"width":22.476}
+{"k":"ellipsis","raw":"**Supercalifragilistic **Supercalifragilistic x **Supercalifragilistic","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":400},"room":148.08,"allowEmpty":false,"runs":[["Supercalifragilisti…",142.896]],"width":142.896}
+{"k":"ellipsis","raw":"漢字 😀 ok 😀 ok","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":77.47,"allowEmpty":true,"runs":[["漢字 😀 o…",75.296]],"width":75.296}
+{"k":"ellipsis","raw":"beta gamma Supercalifragilistic **alpha Supercalifragilistic","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":400},"room":149.4,"allowEmpty":true,"runs":[["beta gamma Super…",143.888]],"width":143.888}
+{"k":"ellipsis","raw":"x alpha 漢字","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":400},"room":136.89,"allowEmpty":true,"runs":[["x alpha 漢字…",95.856]],"width":95.856}
+{"k":"ellipsis","raw":"😀 ok Supercalifragilistic 漢字","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":400},"room":41.92,"allowEmpty":false,"runs":[["😀 o…",37.168]],"width":37.168}
+{"k":"ellipsis","raw":"**Supercalifragilistic x **alpha x","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":400},"room":3.05,"allowEmpty":false,"runs":[["…",7.824]],"width":7.824}
+{"k":"ellipsis","raw":"alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":157.89,"allowEmpty":true,"runs":[["alpha…",50.416]],"width":50.416}
+{"k":"ellipsis","raw":"**Supercalifragilistic **Supercalifragilistic","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":89.04,"allowEmpty":true,"runs":[["Supercalifragi…",86.496]],"width":86.496}
+{"k":"ellipsis","raw":"😀 ok alpha 😀 ok 😀 ok","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":26.82,"allowEmpty":false,"runs":[["😀…",18.468]],"width":18.468}
+{"k":"ellipsis","raw":"Supercalifragilistic","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":84.04,"allowEmpty":false,"runs":[["Supercali…",80.656]],"width":80.656}
+{"k":"ellipsis","raw":"**Supercalifragilistic","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":113.78,"allowEmpty":true,"runs":[["**Supercalifragilist…",113.172]],"width":113.172}
+{"k":"ellipsis","raw":"**😀 ok beta gamma x alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":151.29,"allowEmpty":true,"runs":[["**😀 ok beta gamm…",149.104]],"width":149.104}
+{"k":"ellipsis","raw":"😀 ok 😀 ok 漢字","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":400},"room":129.37,"allowEmpty":true,"runs":[["😀 ok 😀 ok 漢字…",123.408]],"width":123.408}
+{"k":"ellipsis","raw":"😀 ok beta gamma Supercalifragilistic beta gamma","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":15.24,"allowEmpty":true,"runs":[["…",6.468]],"width":6.468}
+{"k":"ellipsis","raw":"Supercalifragilistic **😀 ok","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":21.8,"allowEmpty":false,"runs":[["S…",19.296]],"width":19.296}
+{"k":"ellipsis","raw":"漢字","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":120.4,"allowEmpty":true,"runs":[["漢字…",30.468]],"width":30.468}
+{"k":"ellipsis","raw":"😀 ok **Supercalifragilistic alpha alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":400},"room":93.7,"allowEmpty":false,"runs":[["😀 ok **Sup…",90.528]],"width":90.528}
+{"k":"ellipsis","raw":"**beta gamma **alpha **漢字 **😀 ok","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":151.21,"allowEmpty":false,"runs":[["beta gamma *",104.032],["alph…",41.52]],"width":145.552}
+{"k":"ellipsis","raw":"**漢字 **alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":62.17,"allowEmpty":true,"runs":[["漢字 **alp…",60.48]],"width":60.48}
+{"k":"ellipsis","raw":"**😀 ok","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":400},"room":12.85,"allowEmpty":false,"runs":[["…",7.824]],"width":7.824}
+{"k":"ellipsis","raw":"**Supercalifragilistic 漢字 x **beta gamma","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":49.15,"allowEmpty":false,"runs":[["Superc…",47.148]],"width":47.148}
+{"k":"ellipsis","raw":"beta gamma alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":111.99,"allowEmpty":true,"runs":[["beta gamma alpha…",111.168]],"width":111.168}
+{"k":"ellipsis","raw":"beta gamma","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":91.74,"allowEmpty":true,"runs":[["beta gam…",78.864]],"width":78.864}
+{"k":"ellipsis","raw":"**Supercalifragilistic","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":136.67,"allowEmpty":true,"runs":[["**Supercalifragilistic…",123.18]],"width":123.18}
+{"k":"ellipsis","raw":"x 😀 ok x","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":28.21,"allowEmpty":false,"runs":[["x…",13.14]],"width":13.14}
+{"k":"ellipsis","raw":"x **😀 ok","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":106.22,"allowEmpty":true,"runs":[["x **😀 ok…",73.536]],"width":73.536}
+{"k":"ellipsis","raw":"alpha Supercalifragilistic beta gamma","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":400},"room":6.68,"allowEmpty":false,"runs":[["…",7.824]],"width":7.824}
+{"k":"ellipsis","raw":"漢字 beta gamma","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":400},"room":83.89,"allowEmpty":true,"runs":[["漢字 beta…",75.408]],"width":75.408}
+{"k":"ellipsis","raw":"漢字 alpha **alpha **alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":400},"room":152.7,"allowEmpty":false,"runs":[["漢字 alpha ",80.032],["alpha **…",67.312]],"width":147.344}
+{"k":"ellipsis","raw":"x x","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":23.86,"allowEmpty":false,"runs":[["x x…",21.204]],"width":21.204}
+{"k":"ellipsis","raw":"x","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":143.11,"allowEmpty":true,"runs":[["x…",11.868]],"width":11.868}
+{"k":"ellipsis","raw":"**😀 ok","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":63.28,"allowEmpty":false,"runs":[["**😀 ok…",60.192]],"width":60.192}
+{"k":"ellipsis","raw":"Supercalifragilistic alpha **😀 ok","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":400},"room":86.9,"allowEmpty":false,"runs":[["Supercalifr…",84.288]],"width":84.288}
+{"k":"ellipsis","raw":"x x **😀 ok","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":135.73,"allowEmpty":false,"runs":[["x x **😀 ok…",65.16]],"width":65.16}
+{"k":"ellipsis","raw":"**😀 ok alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":62.55,"allowEmpty":false,"runs":[["**😀 ok al…",55.884]],"width":55.884}
+{"k":"ellipsis","raw":"**😀 ok","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":115.03,"allowEmpty":false,"runs":[["**😀 ok…",60.192]],"width":60.192}
+{"k":"ellipsis","raw":"beta gamma beta gamma 😀 ok 😀 ok","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":113.22,"allowEmpty":true,"runs":[["beta gamma…",101.984]],"width":101.984}
+{"k":"ellipsis","raw":"x alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":79.63,"allowEmpty":false,"runs":[["x alpha…",44.556]],"width":44.556}
+{"k":"ellipsis","raw":"beta gamma beta gamma beta gamma 😀 ok","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":81.55,"allowEmpty":false,"runs":[["beta gam…",78.864]],"width":78.864}
+{"k":"ellipsis","raw":"beta gamma **x **alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":34.08,"allowEmpty":false,"runs":[["beta…",29.22]],"width":29.22}
+{"k":"ellipsis","raw":"Supercalifragilistic 漢字 Supercalifragilistic x","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":2.39,"allowEmpty":false,"runs":[["…",6.468]],"width":6.468}
+{"k":"ellipsis","raw":"alpha 😀 ok **Supercalifragilistic","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":98.88,"allowEmpty":true,"runs":[["alpha 😀 ok **Su…",93.912]],"width":93.912}
+{"k":"ellipsis","raw":"beta gamma **Supercalifragilistic **漢字","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":82.24,"allowEmpty":false,"runs":[["beta gamma ",70.032],["…",6.468]],"width":76.49999999999999}
+{"k":"ellipsis","raw":"alpha x **alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":51.78,"allowEmpty":true,"runs":[["alpha…",50.416]],"width":50.416}
+{"k":"ellipsis","raw":"alpha 漢字 alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":122.93,"allowEmpty":true,"runs":[["alpha 漢字 alpha…",99.828]],"width":99.828}
+{"k":"ellipsis","raw":"😀 ok **x","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":50.63,"allowEmpty":false,"runs":[["😀 ok **…",46.548]],"width":46.548}
+{"k":"ellipsis","raw":"**漢字 **😀 ok 漢字","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":92.04,"allowEmpty":true,"runs":[["漢字 **😀 o…",87.744]],"width":87.744}
+{"k":"ellipsis","raw":"**x **漢字 Supercalifragilistic **漢字","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":153.65,"allowEmpty":true,"runs":[["x *",14.676],["漢字 Supercalifragilisti…",134.508]],"width":149.184}
+{"k":"ellipsis","raw":"Supercalifragilistic Supercalifragilistic 😀 ok **😀 ok","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":51.97,"allowEmpty":true,"runs":[["Superc…",47.148]],"width":47.148}
+{"k":"ellipsis","raw":"beta gamma 漢字 x **alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":121.32,"allowEmpty":true,"runs":[["beta gamma 漢字 x *…",117.24]],"width":117.24}
+{"k":"ellipsis","raw":"alpha 漢字","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":83.89,"allowEmpty":false,"runs":[["alpha 漢…",70.864]],"width":70.864}
+{"k":"ellipsis","raw":"x **漢字 漢字 beta gamma","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":15.29,"allowEmpty":true,"runs":[["x…",13.14]],"width":13.14}
+{"k":"ellipsis","raw":"Supercalifragilistic","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":134.16,"allowEmpty":false,"runs":[["Supercalifragilis…",133.12]],"width":133.12}
+{"k":"ellipsis","raw":"alpha 漢字 alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":79.94,"allowEmpty":false,"runs":[["alpha 漢字 al…",78.492]],"width":78.492}
+{"k":"ellipsis","raw":"**漢字 **漢字","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":37.35,"allowEmpty":true,"runs":[["漢字…",30.468]],"width":30.468}
+{"k":"ellipsis","raw":"**😀 ok 😀 ok 漢字 x","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":36.56,"allowEmpty":true,"runs":[["**😀…",27.204]],"width":27.204}
+{"k":"ellipsis","raw":"x x","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":36.02,"allowEmpty":true,"runs":[["x x…",21.204]],"width":21.204}
+{"k":"ellipsis","raw":"beta gamma x","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":80.89,"allowEmpty":true,"runs":[["beta gamma…",76.488]],"width":76.488}
+{"k":"ellipsis","raw":"😀 ok **Supercalifragilistic 😀 ok","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":110.12,"allowEmpty":true,"runs":[["😀 ok **Supercalifr…",103.896]],"width":103.896}
+{"k":"ellipsis","raw":"**😀 ok","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":159.45,"allowEmpty":true,"runs":[["**😀 ok…",43.212]],"width":43.212}
+{"k":"ellipsis","raw":"😀 ok 漢字 **漢字","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":124.3,"allowEmpty":true,"runs":[["😀 ok 漢字 **漢字…",97.884]],"width":97.884}
+{"k":"ellipsis","raw":"**漢字 Supercalifragilistic","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":400},"room":106.38,"allowEmpty":false,"runs":[["**漢字 Super…",99.408]],"width":99.408}
+{"k":"ellipsis","raw":"**alpha **alpha **x Supercalifragilistic","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":96.6,"allowEmpty":false,"runs":[["alpha *",52.464],["alph…",41.52]],"width":93.98400000000001}
+{"k":"ellipsis","raw":"**漢字 😀 ok **beta gamma 漢字","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":400},"room":151.54,"allowEmpty":true,"runs":[["漢字 😀 ok **beta g…",148.208]],"width":148.208}
+{"k":"ellipsis","raw":"Supercalifragilistic Supercalifragilistic alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":68.46,"allowEmpty":false,"runs":[["Supercalifr…",63.216]],"width":63.216}
+{"k":"ellipsis","raw":"Supercalifragilistic","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":35.99,"allowEmpty":false,"runs":[["Supe…",35.808]],"width":35.808}
+{"k":"ellipsis","raw":"**beta gamma **beta gamma","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":102.57,"allowEmpty":false,"runs":[["beta gamma **b…",96.492]],"width":96.492}
+{"k":"ellipsis","raw":"x","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":108.72,"allowEmpty":false,"runs":[["x…",13.14]],"width":13.14}
+{"k":"ellipsis","raw":"Supercalifragilistic","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":14.62,"allowEmpty":false,"runs":[["…",8.624]],"width":8.624}
+{"k":"ellipsis","raw":"beta gamma 😀 ok","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":400},"room":147.89,"allowEmpty":true,"runs":[["beta gamma 😀 ok…",103.908]],"width":103.908}
+{"k":"ellipsis","raw":"**alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":12,"weight":700},"room":134.93,"allowEmpty":false,"runs":[["**alpha…",47.148]],"width":47.148}
+{"k":"ellipsis","raw":"x 😀 ok beta gamma","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":700},"room":37.02,"allowEmpty":false,"runs":[["x…",17.52]],"width":17.52}
+{"k":"ellipsis","raw":"alpha","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":400},"room":84.06,"allowEmpty":true,"runs":[["alpha…",46.96]],"width":46.96}
+{"k":"ellipsis","raw":"beta gamma 漢字 **漢字 😀 ok","font":{"family":"Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif","size":16,"weight":400},"room":144.82,"allowEmpty":true,"runs":[["beta gamma 漢字 *…",143.872]],"width":143.872}
+{"k":"clip","p":{"x":5.26,"y":10.61},"d":{"x":6.13,"y":-3.54},"s":{"x0":0,"y0":0,"x1":8.71,"y1":4.87},"out":null}
+{"k":"grown","ms":{"width":48.7,"height":29.65},"bx":{"width":48.972,"height":30.946},"out":{"width":48.972,"height":30.946,"dx":0.13599999999999923,"dy":0.6480000000000015}}
+{"k":"clip","p":{"x":5.65,"y":8.6},"d":{"x":0,"y":3.13},"s":{"x0":0,"y0":0,"x1":7.61,"y1":8.77},"out":[0,0.05431309904153352]}
+{"k":"grown","ms":{"width":28.94,"height":37.68},"bx":{"width":30.018,"height":40.524},"out":{"width":30.018,"height":40.524,"dx":0.5389999999999997,"dy":1.4220000000000006}}
+{"k":"clip","p":{"x":0.11,"y":2.9},"d":{"x":-0.83,"y":0},"s":{"x0":0,"y0":0,"x1":2.92,"y1":7.77},"out":[0,0.13253012048192772]}
+{"k":"grown","ms":{"width":38.53,"height":16.3},"bx":{"width":38.056,"height":18.765},"out":{"width":38.53,"height":18.765,"dx":0,"dy":1.2325}}
+{"k":"clip","p":{"x":12.47,"y":1.97},"d":{"x":-4.39,"y":0},"s":{"x0":0,"y0":0,"x1":2.35,"y1":0.01},"out":null}
+{"k":"grown","ms":{"width":47.43,"height":4.55},"bx":{"width":47.344,"height":7.034},"out":{"width":47.43,"height":7.034,"dx":0,"dy":1.242}}
+{"k":"clip","p":{"x":4.76,"y":12.58},"d":{"x":0,"y":0},"s":{"x0":0,"y0":0,"x1":1.06,"y1":9.99},"out":null}
+{"k":"grown","ms":{"width":35.32,"height":42.86},"bx":{"width":37.861,"height":44.813},"out":{"width":37.861,"height":44.813,"dx":1.2704999999999984,"dy":0.9765000000000015}}
+{"k":"clip","p":{"x":2.72,"y":1.68},"d":{"x":-4.03,"y":-0.87},"s":{"x0":0,"y0":0,"x1":4.58,"y1":5.89},"out":[0,0.674937965260546]}
+{"k":"grown","ms":{"width":7.1,"height":26.21},"bx":{"width":9.498,"height":27.246},"out":{"width":9.498,"height":27.246,"dx":1.1989999999999998,"dy":0.5179999999999989}}
+{"k":"clip","p":{"x":-1.22,"y":-4.87},"d":{"x":0,"y":0},"s":{"x0":0,"y0":0,"x1":7.43,"y1":0.69},"out":null}
+{"k":"grown","ms":{"width":1.39,"height":37.65},"bx":{"width":1.817,"height":37.072},"out":{"width":1.817,"height":37.65,"dx":0.21350000000000002,"dy":0}}
+{"k":"clip","p":{"x":2.52,"y":-0.19},"d":{"x":2.83,"y":1.37},"s":{"x0":0,"y0":0,"x1":5.29,"y1":3.36},"out":[0.1386861313868613,0.9787985865724381]}
+{"k":"grown","ms":{"width":30.33,"height":34.96},"bx":{"width":32.63,"height":36.35},"out":{"width":32.63,"height":36.35,"dx":1.1500000000000021,"dy":0.6950000000000003}}
+{"k":"clip","p":{"x":14.25,"y":5.1},"d":{"x":-7.09,"y":1.15},"s":{"x0":0,"y0":0,"x1":8.25,"y1":1.91},"out":null}
+{"k":"grown","ms":{"width":8.97,"height":32.04},"bx":null,"out":{"width":8.97,"height":32.04,"dx":0,"dy":0}}
+{"k":"clip","p":{"x":10.62,"y":4.68},"d":{"x":0,"y":0},"s":{"x0":0,"y0":0,"x1":8.01,"y1":10},"out":null}
+{"k":"grown","ms":{"width":3.25,"height":26.41},"bx":null,"out":{"width":3.25,"height":26.41,"dx":0,"dy":0}}
+{"k":"clip","p":{"x":10.02,"y":11.81},"d":{"x":-7.7,"y":0},"s":{"x0":0,"y0":0,"x1":0.93,"y1":4.08},"out":null}
+{"k":"grown","ms":{"width":45.78,"height":37.67},"bx":null,"out":{"width":45.78,"height":37.67,"dx":0,"dy":0}}
+{"k":"clip","p":{"x":3.37,"y":14.71},"d":{"x":0,"y":-0.52},"s":{"x0":0,"y0":0,"x1":9.37,"y1":1.54},"out":null}
+{"k":"grown","ms":{"width":48.47,"height":29.9},"bx":{"width":50.814,"height":29.483},"out":{"width":50.814,"height":29.9,"dx":1.1720000000000006,"dy":0}}
+{"k":"clip","p":{"x":13.98,"y":3.96},"d":{"x":0,"y":5.71},"s":{"x0":0,"y0":0,"x1":6.68,"y1":3.33},"out":null}
+{"k":"grown","ms":{"width":49.8,"height":6.2},"bx":{"width":52.432,"height":5.87},"out":{"width":52.432,"height":6.2,"dx":1.3160000000000025,"dy":0}}
+{"k":"clip","p":{"x":10.46,"y":-4.03},"d":{"x":0,"y":0},"s":{"x0":0,"y0":0,"x1":7.68,"y1":1.24},"out":null}
+{"k":"grown","ms":{"width":43.59,"height":39.7},"bx":{"width":46.346,"height":42.576},"out":{"width":46.346,"height":42.576,"dx":1.3779999999999966,"dy":1.4379999999999988}}
+{"k":"clip","p":{"x":9.19,"y":6.28},"d":{"x":0,"y":-2.98},"s":{"x0":0,"y0":0,"x1":1.26,"y1":3.34},"out":null}
+{"k":"grown","ms":{"width":8.83,"height":45.82},"bx":{"width":10.951,"height":48.794},"out":{"width":10.951,"height":48.794,"dx":1.0605000000000002,"dy":1.4869999999999983}}
+{"k":"clip","p":{"x":11.53,"y":1.46},"d":{"x":0,"y":0},"s":{"x0":0,"y0":0,"x1":4.77,"y1":4.94},"out":null}
+{"k":"grown","ms":{"width":18.41,"height":1.08},"bx":{"width":19.555,"height":3.307},"out":{"width":19.555,"height":3.307,"dx":0.5724999999999998,"dy":1.1135}}
+{"k":"clip","p":{"x":-1.32,"y":4.33},"d":{"x":7.81,"y":-7.53},"s":{"x0":0,"y0":0,"x1":3.16,"y1":7.04},"out":[0.16901408450704228,0.5736235595390525]}
+{"k":"grown","ms":{"width":40.51,"height":28.68},"bx":{"width":41.882,"height":28.466},"out":{"width":41.882,"height":28.68,"dx":0.6859999999999999,"dy":0}}
+{"k":"clip","p":{"x":-4.88,"y":0.54},"d":{"x":-1.7,"y":-9.08},"s":{"x0":0,"y0":0,"x1":7.58,"y1":1.88},"out":null}
+{"k":"grown","ms":{"width":40.4,"height":37.13},"bx":{"width":41.886,"height":37.585},"out":{"width":41.886,"height":37.585,"dx":0.7430000000000021,"dy":0.22749999999999915}}
+{"k":"clip","p":{"x":12.29,"y":6.71},"d":{"x":0,"y":0},"s":{"x0":0,"y0":0,"x1":5.98,"y1":0.83},"out":null}
+{"k":"grown","ms":{"width":27.45,"height":17.43},"bx":{"width":30.199,"height":18.101},"out":{"width":30.199,"height":18.101,"dx":1.3745000000000012,"dy":0.3354999999999997}}
+{"k":"clip","p":{"x":0.04,"y":2.51},"d":{"x":1.96,"y":0},"s":{"x0":0,"y0":0,"x1":4.37,"y1":1.31},"out":null}
+{"k":"grown","ms":{"width":11.2,"height":3.47},"bx":{"width":11.509,"height":5.551},"out":{"width":11.509,"height":5.551,"dx":0.15450000000000053,"dy":1.0405}}
+{"k":"clip","p":{"x":7.89,"y":-1.11},"d":{"x":0,"y":0},"s":{"x0":0,"y0":0,"x1":1.64,"y1":1.29},"out":null}
+{"k":"grown","ms":{"width":0.55,"height":45.39},"bx":{"width":1.939,"height":47.381},"out":{"width":1.939,"height":47.381,"dx":0.6945,"dy":0.9954999999999998}}
+{"k":"clip","p":{"x":9.86,"y":14.55},"d":{"x":-6.88,"y":0.74},"s":{"x0":0,"y0":0,"x1":1.09,"y1":1.11},"out":null}
+{"k":"grown","ms":{"width":15.82,"height":45.62},"bx":{"width":17.68,"height":47.451},"out":{"width":17.68,"height":47.451,"dx":0.9299999999999997,"dy":0.9155000000000015}}
+{"k":"clip","p":{"x":13.13,"y":-4.96},"d":{"x":2.12,"y":0},"s":{"x0":0,"y0":0,"x1":0.53,"y1":7.74},"out":null}
+{"k":"grown","ms":{"width":28.09,"height":21.18},"bx":{"width":29.622,"height":20.637},"out":{"width":29.622,"height":21.18,"dx":0.766,"dy":0}}
+{"k":"clip","p":{"x":7.06,"y":8.46},"d":{"x":0,"y":0},"s":{"x0":0,"y0":0,"x1":3.25,"y1":6.18},"out":null}
+{"k":"grown","ms":{"width":29.5,"height":1.59},"bx":null,"out":{"width":29.5,"height":1.59,"dx":0,"dy":0}}
+{"k":"clip","p":{"x":12.72,"y":-3.56},"d":{"x":-7.64,"y":-4.05},"s":{"x0":0,"y0":0,"x1":0.75,"y1":3.49},"out":null}
+{"k":"grown","ms":{"width":42.28,"height":3.54},"bx":{"width":42.213,"height":5.161},"out":{"width":42.28,"height":5.161,"dx":0,"dy":0.8104999999999998}}
+{"k":"clip","p":{"x":-1.27,"y":-2.05},"d":{"x":-7.28,"y":0},"s":{"x0":0,"y0":0,"x1":8.38,"y1":5.01},"out":null}
+{"k":"grown","ms":{"width":31.59,"height":4.35},"bx":{"width":33.894,"height":5.547},"out":{"width":33.894,"height":5.547,"dx":1.1519999999999992,"dy":0.5985}}
+{"k":"clip","p":{"x":0.46,"y":5.62},"d":{"x":0,"y":0},"s":{"x0":0,"y0":0,"x1":4.26,"y1":0.19},"out":null}
+{"k":"grown","ms":{"width":44.31,"height":12.25},"bx":null,"out":{"width":44.31,"height":12.25,"dx":0,"dy":0}}
+{"k":"clip","p":{"x":-4.95,"y":-1.98},"d":{"x":1.62,"y":-6.68},"s":{"x0":0,"y0":0,"x1":0.78,"y1":2.43},"out":null}
+{"k":"grown","ms":{"width":12.64,"height":30.93},"bx":{"width":13.144,"height":31.2},"out":{"width":13.144,"height":31.2,"dx":0.2519999999999998,"dy":0.1349999999999998}}
+{"k":"clip","p":{"x":5.54,"y":6.18},"d":{"x":-5.03,"y":0},"s":{"x0":0,"y0":0,"x1":5.71,"y1":8.55},"out":[0,1]}
+{"k":"grown","ms":{"width":49.88,"height":0.71},"bx":{"width":50.921,"height":1.862},"out":{"width":50.921,"height":1.862,"dx":0.5204999999999984,"dy":0.5760000000000001}}
+{"k":"clip","p":{"x":9.11,"y":12.41},"d":{"x":0,"y":-6.61},"s":{"x0":0,"y0":0,"x1":9.4,"y1":6.9},"out":[0.8335854765506807,1]}
+{"k":"grown","ms":{"width":37.15,"height":47.05},"bx":{"width":39.234,"height":48.896},"out":{"width":39.234,"height":48.896,"dx":1.0420000000000016,"dy":0.9230000000000018}}
+{"k":"clip","p":{"x":8.9,"y":10.96},"d":{"x":0,"y":3.69},"s":{"x0":0,"y0":0,"x1":1.82,"y1":2.98},"out":null}
+{"k":"grown","ms":{"width":33.48,"height":47.52},"bx":null,"out":{"width":33.48,"height":47.52,"dx":0,"dy":0}}
+{"k":"clip","p":{"x":4.05,"y":5.89},"d":{"x":4.93,"y":0},"s":{"x0":0,"y0":0,"x1":1.65,"y1":0.36},"out":null}
+{"k":"grown","ms":{"width":33.02,"height":12.6},"bx":{"width":34.988,"height":12.093},"out":{"width":34.988,"height":12.6,"dx":0.9839999999999982,"dy":0}}
+{"k":"clip","p":{"x":12.79,"y":-4.27},"d":{"x":5.7,"y":0},"s":{"x0":0,"y0":0,"x1":1.44,"y1":8.86},"out":null}
+{"k":"grown","ms":{"width":48.34,"height":35},"bx":null,"out":{"width":48.34,"height":35,"dx":0,"dy":0}}
+{"k":"clip","p":{"x":3.75,"y":-4.53},"d":{"x":8.42,"y":0},"s":{"x0":0,"y0":0,"x1":6.97,"y1":2.8},"out":null}
+{"k":"grown","ms":{"width":6.21,"height":21.17},"bx":{"width":9.183,"height":20.348},"out":{"width":9.183,"height":21.17,"dx":1.4865,"dy":0}}
+{"k":"clip","p":{"x":3.21,"y":10.26},"d":{"x":3.04,"y":0},"s":{"x0":0,"y0":0,"x1":3.59,"y1":9.47},"out":null}
+{"k":"grown","ms":{"width":33.89,"height":40.54},"bx":{"width":34.285,"height":43.481},"out":{"width":34.285,"height":43.481,"dx":0.197499999999998,"dy":1.4705000000000013}}
+{"k":"clip","p":{"x":14.4,"y":2.53},"d":{"x":0,"y":7.97},"s":{"x0":0,"y0":0,"x1":2.18,"y1":4.94},"out":null}
+{"k":"grown","ms":{"width":35.5,"height":18.34},"bx":null,"out":{"width":35.5,"height":18.34,"dx":0,"dy":0}}
+{"k":"clip","p":{"x":14.43,"y":0.26},"d":{"x":0,"y":0},"s":{"x0":0,"y0":0,"x1":1.06,"y1":7.02},"out":null}
+{"k":"grown","ms":{"width":49.99,"height":4.19},"bx":{"width":52.796,"height":3.657},"out":{"width":52.796,"height":4.19,"dx":1.4029999999999987,"dy":0}}
+{"k":"clip","p":{"x":-3.56,"y":6.82},"d":{"x":1.41,"y":0},"s":{"x0":0,"y0":0,"x1":8.47,"y1":1.45},"out":null}
+{"k":"grown","ms":{"width":37.88,"height":0.06},"bx":null,"out":{"width":37.88,"height":0.06,"dx":0,"dy":0}}
+{"k":"clip","p":{"x":10.57,"y":9.59},"d":{"x":-4.94,"y":-3.17},"s":{"x0":0,"y0":0,"x1":4.65,"y1":2.04},"out":null}
+{"k":"grown","ms":{"width":3.68,"height":2.54},"bx":{"width":4.522,"height":1.679},"out":{"width":4.522,"height":2.54,"dx":0.42100000000000004,"dy":0}}
+{"k":"clip","p":{"x":5.88,"y":4.16},"d":{"x":0,"y":0},"s":{"x0":0,"y0":0,"x1":8.18,"y1":3.71},"out":null}
+{"k":"grown","ms":{"width":46.3,"height":48.07},"bx":{"width":45.619,"height":48.792},"out":{"width":46.3,"height":48.792,"dx":0,"dy":0.36100000000000065}}
+{"k":"clip","p":{"x":-2.16,"y":9.16},"d":{"x":-4.04,"y":-0.64},"s":{"x0":0,"y0":0,"x1":7.4,"y1":2.84},"out":null}
+{"k":"grown","ms":{"width":29.12,"height":11.29},"bx":{"width":31.069,"height":12.57},"out":{"width":31.069,"height":12.57,"dx":0.974499999999999,"dy":0.6400000000000006}}
+{"k":"clip","p":{"x":1.2,"y":14.04},"d":{"x":-3.4,"y":0},"s":{"x0":0,"y0":0,"x1":5.53,"y1":3.06},"out":null}
+{"k":"grown","ms":{"width":24.43,"height":28.34},"bx":{"width":27.424,"height":30.628},"out":{"width":27.424,"height":30.628,"dx":1.4969999999999999,"dy":1.1440000000000001}}
+{"k":"clip","p":{"x":-3.8,"y":3.06},"d":{"x":6.32,"y":0},"s":{"x0":0,"y0":0,"x1":2.16,"y1":7.57},"out":[0.6012658227848101,0.9430379746835442]}
+{"k":"grown","ms":{"width":24.49,"height":29.11},"bx":{"width":26.935,"height":30.061},"out":{"width":26.935,"height":30.061,"dx":1.2225000000000001,"dy":0.47550000000000026}}
+{"k":"clip","p":{"x":5.11,"y":-4.51},"d":{"x":6.52,"y":0},"s":{"x0":0,"y0":0,"x1":2.11,"y1":6.43},"out":null}
+{"k":"grown","ms":{"width":27.99,"height":46.18},"bx":{"width":30.74,"height":48.269},"out":{"width":30.74,"height":48.269,"dx":1.375,"dy":1.0444999999999993}}
+{"k":"clip","p":{"x":-3.1,"y":-2.82},"d":{"x":1.5,"y":0},"s":{"x0":0,"y0":0,"x1":8.25,"y1":9.82},"out":null}
+{"k":"grown","ms":{"width":47.67,"height":35.71},"bx":{"width":48.346,"height":35.906},"out":{"width":48.346,"height":35.906,"dx":0.3379999999999974,"dy":0.09799999999999898}}
+{"k":"clip","p":{"x":0.61,"y":-3.9},"d":{"x":-6.42,"y":-6.65},"s":{"x0":0,"y0":0,"x1":9.61,"y1":2.24},"out":null}
+{"k":"grown","ms":{"width":9.9,"height":18.77},"bx":{"width":11.456,"height":19.163},"out":{"width":11.456,"height":19.163,"dx":0.7779999999999996,"dy":0.19650000000000034}}
+{"k":"clip","p":{"x":9.9,"y":9.52},"d":{"x":0,"y":0},"s":{"x0":0,"y0":0,"x1":1.26,"y1":2.4},"out":null}
+{"k":"grown","ms":{"width":0.58,"height":40.91},"bx":{"width":1.351,"height":43.769},"out":{"width":1.351,"height":43.769,"dx":0.3855,"dy":1.4295000000000009}}
+{"k":"clip","p":{"x":-1.91,"y":3.13},"d":{"x":4.8,"y":0},"s":{"x0":0,"y0":0,"x1":0.74,"y1":8.93},"out":[0.39791666666666664,0.5520833333333334]}
+{"k":"grown","ms":{"width":2.64,"height":46.79},"bx":null,"out":{"width":2.64,"height":46.79,"dx":0,"dy":0}}
+{"k":"clip","p":{"x":14.78,"y":-0.88},"d":{"x":0,"y":-9.72},"s":{"x0":0,"y0":0,"x1":3.77,"y1":4.89},"out":null}
+{"k":"grown","ms":{"width":28.97,"height":3.52},"bx":{"width":29.905,"height":4.534},"out":{"width":29.905,"height":4.534,"dx":0.46750000000000114,"dy":0.5069999999999999}}
+{"k":"clip","p":{"x":8.83,"y":8.93},"d":{"x":0,"y":0},"s":{"x0":0,"y0":0,"x1":8.01,"y1":2.55},"out":null}
+{"k":"grown","ms":{"width":1.38,"height":24.71},"bx":{"width":4.076,"height":23.774},"out":{"width":4.076,"height":24.71,"dx":1.3479999999999999,"dy":0}}
+{"k":"clip","p":{"x":5.94,"y":13.02},"d":{"x":3.28,"y":0.6},"s":{"x0":0,"y0":0,"x1":0.85,"y1":5.55},"out":null}
+{"k":"grown","ms":{"width":7.88,"height":20.65},"bx":{"width":10.805,"height":19.899},"out":{"width":10.805,"height":20.65,"dx":1.4625,"dy":0}}
+{"k":"clip","p":{"x":10.15,"y":10.3},"d":{"x":3.85,"y":0},"s":{"x0":0,"y0":0,"x1":9.48,"y1":1.11},"out":null}
+{"k":"grown","ms":{"width":14.25,"height":39.22},"bx":{"width":16.287,"height":39.112},"out":{"width":16.287,"height":39.22,"dx":1.0184999999999995,"dy":0}}
+{"k":"clip","p":{"x":8.04,"y":9.43},"d":{"x":0,"y":-2.47},"s":{"x0":0,"y0":0,"x1":9.6,"y1":4.87},"out":null}
+{"k":"grown","ms":{"width":22.11,"height":10.36},"bx":null,"out":{"width":22.11,"height":10.36,"dx":0,"dy":0}}
+{"k":"clip","p":{"x":-3.32,"y":5.94},"d":{"x":-4.22,"y":6.26},"s":{"x0":0,"y0":0,"x1":7.12,"y1":2.68},"out":null}
+{"k":"grown","ms":{"width":45.03,"height":7.7},"bx":{"width":45.414,"height":9.655},"out":{"width":45.414,"height":9.655,"dx":0.19200000000000017,"dy":0.9774999999999996}}
+{"k":"clip","p":{"x":7.26,"y":3.67},"d":{"x":0,"y":3.82},"s":{"x0":0,"y0":0,"x1":1.97,"y1":6.22},"out":null}
+{"k":"grown","ms":{"width":11.45,"height":9.01},"bx":null,"out":{"width":11.45,"height":9.01,"dx":0,"dy":0}}
+{"k":"clip","p":{"x":-3.61,"y":9.58},"d":{"x":-3.06,"y":0},"s":{"x0":0,"y0":0,"x1":4.41,"y1":6.07},"out":null}
+{"k":"grown","ms":{"width":2.17,"height":43.09},"bx":{"width":2.464,"height":42.81},"out":{"width":2.464,"height":43.09,"dx":0.14700000000000002,"dy":0}}
+{"k":"clip","p":{"x":6.41,"y":9.76},"d":{"x":9.54,"y":-9.41},"s":{"x0":0,"y0":0,"x1":2.7,"y1":2.06},"out":null}
+{"k":"grown","ms":{"width":7.36,"height":10.63},"bx":{"width":6.946,"height":13.284},"out":{"width":7.36,"height":13.284,"dx":0,"dy":1.327}}
+{"k":"clip","p":{"x":10.39,"y":10.56},"d":{"x":0,"y":0},"s":{"x0":0,"y0":0,"x1":7.19,"y1":0.26},"out":null}
+{"k":"grown","ms":{"width":12.33,"height":19.24},"bx":{"width":14.574,"height":20.654},"out":{"width":14.574,"height":20.654,"dx":1.1219999999999999,"dy":0.7070000000000007}}
+{"k":"clip","p":{"x":-0.96,"y":0.79},"d":{"x":9.59,"y":0},"s":{"x0":0,"y0":0,"x1":1.02,"y1":4.76},"out":[0.10010427528675704,0.2064650677789364]}
+{"k":"grown","ms":{"width":39.55,"height":45.08},"bx":{"width":39.809,"height":44.23},"out":{"width":39.809,"height":45.08,"dx":0.12950000000000017,"dy":0}}
+{"k":"clip","p":{"x":6.93,"y":8.37},"d":{"x":0.51,"y":-5.49},"s":{"x0":0,"y0":0,"x1":0.96,"y1":8.13},"out":null}
+{"k":"grown","ms":{"width":4.53,"height":4.87},"bx":{"width":5.751,"height":5.405},"out":{"width":5.751,"height":5.405,"dx":0.6105,"dy":0.26750000000000007}}
+{"k":"clip","p":{"x":9.9,"y":2.69},"d":{"x":3.12,"y":0},"s":{"x0":0,"y0":0,"x1":0.85,"y1":8.17},"out":null}
+{"k":"grown","ms":{"width":39.67,"height":34.8},"bx":{"width":40.327,"height":37.475},"out":{"width":40.327,"height":37.475,"dx":0.32849999999999824,"dy":1.3375000000000021}}
+{"k":"clip","p":{"x":-2.93,"y":10.08},"d":{"x":-5.37,"y":0},"s":{"x0":0,"y0":0,"x1":0.76,"y1":3.62},"out":null}
+{"k":"grown","ms":{"width":36.53,"height":16.96},"bx":{"width":36.751,"height":17.393},"out":{"width":36.751,"height":17.393,"dx":0.11049999999999827,"dy":0.21649999999999991}}
+{"k":"clip","p":{"x":4.27,"y":14.48},"d":{"x":-7.34,"y":0},"s":{"x0":0,"y0":0,"x1":7.82,"y1":1.87},"out":null}
+{"k":"grown","ms":{"width":47.37,"height":5.39},"bx":{"width":46.71,"height":4.412},"out":{"width":47.37,"height":5.39,"dx":0,"dy":0}}
+{"k":"clip","p":{"x":6.01,"y":-2.39},"d":{"x":0,"y":0},"s":{"x0":0,"y0":0,"x1":8.56,"y1":8.12},"out":null}
+{"k":"grown","ms":{"width":28.09,"height":23.57},"bx":{"width":28.9,"height":25.483},"out":{"width":28.9,"height":25.483,"dx":0.40499999999999936,"dy":0.9565000000000001}}
+{"k":"clip","p":{"x":14.95,"y":3.66},"d":{"x":0,"y":-9.19},"s":{"x0":0,"y0":0,"x1":9.1,"y1":8.5},"out":null}
+{"k":"grown","ms":{"width":27.06,"height":4.18},"bx":{"width":27.186,"height":5.799},"out":{"width":27.186,"height":5.799,"dx":0.06300000000000061,"dy":0.8095000000000003}}
+{"k":"clip","p":{"x":11.08,"y":2.1},"d":{"x":0,"y":2.97},"s":{"x0":0,"y0":0,"x1":8.82,"y1":9.69},"out":null}
+{"k":"grown","ms":{"width":39.07,"height":21.08},"bx":{"width":39.356,"height":20.559},"out":{"width":39.356,"height":21.08,"dx":0.14300000000000068,"dy":0}}
+{"k":"clip","p":{"x":-0.63,"y":2.39},"d":{"x":0,"y":6.82},"s":{"x0":0,"y0":0,"x1":5.48,"y1":1.03},"out":null}
+{"k":"grown","ms":{"width":47.19,"height":20.07},"bx":{"width":50.109,"height":21.541},"out":{"width":50.109,"height":21.541,"dx":1.459500000000002,"dy":0.7355}}
+{"k":"clip","p":{"x":-2.17,"y":-4.74},"d":{"x":-3.23,"y":8.95},"s":{"x0":0,"y0":0,"x1":6.11,"y1":5.22},"out":null}
+{"k":"grown","ms":{"width":11.88,"height":41.51},"bx":null,"out":{"width":11.88,"height":41.51,"dx":0,"dy":0}}
+{"k":"clip","p":{"x":2.47,"y":9.98},"d":{"x":-7.87,"y":4.13},"s":{"x0":0,"y0":0,"x1":6.63,"y1":2.51},"out":null}
+{"k":"grown","ms":{"width":34.63,"height":7.2},"bx":{"width":35.194,"height":7.533},"out":{"width":35.194,"height":7.533,"dx":0.28200000000000003,"dy":0.1665000000000001}}
+{"k":"clip","p":{"x":4.28,"y":4.32},"d":{"x":-8.57,"y":-4.38},"s":{"x0":0,"y0":0,"x1":9.49,"y1":1.5},"out":null}
+{"k":"grown","ms":{"width":2.38,"height":11.04},"bx":{"width":4.619,"height":12.64},"out":{"width":4.619,"height":12.64,"dx":1.1195,"dy":0.8000000000000007}}
+{"k":"clip","p":{"x":1.01,"y":7.75},"d":{"x":0,"y":7.12},"s":{"x0":0,"y0":0,"x1":8.16,"y1":3.41},"out":null}
+{"k":"grown","ms":{"width":8.21,"height":5.94},"bx":{"width":10.283,"height":8.721},"out":{"width":10.283,"height":8.721,"dx":1.0364999999999993,"dy":1.3904999999999998}}
+{"k":"clip","p":{"x":2.39,"y":9.54},"d":{"x":0,"y":0},"s":{"x0":0,"y0":0,"x1":9.38,"y1":9.11},"out":null}
+{"k":"grown","ms":{"width":14.04,"height":21.06},"bx":{"width":15.717,"height":22.233},"out":{"width":15.717,"height":22.233,"dx":0.8385000000000007,"dy":0.5865000000000009}}
+{"k":"clip","p":{"x":-2.13,"y":7.9},"d":{"x":0,"y":6.5},"s":{"x0":0,"y0":0,"x1":9.91,"y1":9.97},"out":null}
+{"k":"grown","ms":{"width":39.37,"height":4.01},"bx":null,"out":{"width":39.37,"height":4.01,"dx":0,"dy":0}}
+{"k":"clip","p":{"x":-3.18,"y":9.99},"d":{"x":-0.46,"y":0},"s":{"x0":0,"y0":0,"x1":6.89,"y1":1.75},"out":null}
+{"k":"grown","ms":{"width":48.24,"height":5.79},"bx":{"width":47.531,"height":6.153},"out":{"width":48.24,"height":6.153,"dx":0,"dy":0.18149999999999977}}
+{"k":"clip","p":{"x":6.42,"y":7.97},"d":{"x":-2.64,"y":4.01},"s":{"x0":0,"y0":0,"x1":8.28,"y1":0.86},"out":null}
+{"k":"grown","ms":{"width":45.21,"height":21.83},"bx":{"width":45.111,"height":21.813},"out":{"width":45.21,"height":21.83,"dx":0,"dy":0}}
+{"k":"clip","p":{"x":10.77,"y":3.53},"d":{"x":0,"y":2.22},"s":{"x0":0,"y0":0,"x1":9.03,"y1":3.54},"out":null}
+{"k":"grown","ms":{"width":39.82,"height":9.68},"bx":{"width":41.601,"height":9.411},"out":{"width":41.601,"height":9.68,"dx":0.8904999999999994,"dy":0}}
+{"k":"clip","p":{"x":13.59,"y":5.21},"d":{"x":0,"y":7.55},"s":{"x0":0,"y0":0,"x1":7.13,"y1":3.24},"out":null}
+{"k":"grown","ms":{"width":5.3,"height":18.74},"bx":{"width":4.764,"height":18.608},"out":{"width":5.3,"height":18.74,"dx":0,"dy":0}}
+{"k":"clip","p":{"x":9.53,"y":-1.96},"d":{"x":0,"y":-5.64},"s":{"x0":0,"y0":0,"x1":4.16,"y1":9.52},"out":null}
+{"k":"grown","ms":{"width":38.07,"height":6},"bx":{"width":37.244,"height":8.878},"out":{"width":38.07,"height":8.878,"dx":0,"dy":1.439}}
+{"k":"clip","p":{"x":1.74,"y":1.82},"d":{"x":4.97,"y":0},"s":{"x0":0,"y0":0,"x1":9.17,"y1":8.8},"out":[0,1]}
+{"k":"grown","ms":{"width":5.91,"height":35.82},"bx":null,"out":{"width":5.91,"height":35.82,"dx":0,"dy":0}}
+{"k":"clip","p":{"x":6.15,"y":13.41},"d":{"x":1.93,"y":8.69},"s":{"x0":0,"y0":0,"x1":4.49,"y1":0.87},"out":null}
+{"k":"grown","ms":{"width":33.78,"height":42.84},"bx":{"width":35.825,"height":44.253},"out":{"width":35.825,"height":44.253,"dx":1.0225000000000009,"dy":0.7064999999999984}}
+{"k":"clip","p":{"x":6.7,"y":5.75},"d":{"x":4.85,"y":0},"s":{"x0":0,"y0":0,"x1":4.48,"y1":5.73},"out":null}
+{"k":"grown","ms":{"width":6.72,"height":46.3},"bx":{"width":8.523,"height":45.879},"out":{"width":8.523,"height":46.3,"dx":0.9015,"dy":0}}
+{"k":"clip","p":{"x":-2.66,"y":10.62},"d":{"x":0,"y":1.11},"s":{"x0":0,"y0":0,"x1":8.38,"y1":5.57},"out":null}
+{"k":"grown","ms":{"width":9.07,"height":9.58},"bx":null,"out":{"width":9.07,"height":9.58,"dx":0,"dy":0}}
+{"k":"clip","p":{"x":-2.71,"y":12.23},"d":{"x":1.63,"y":0},"s":{"x0":0,"y0":0,"x1":5.91,"y1":5.16},"out":null}
+{"k":"grown","ms":{"width":44.13,"height":5.67},"bx":{"width":43.284,"height":8.547},"out":{"width":44.13,"height":8.547,"dx":0,"dy":1.4385000000000003}}
+{"k":"clip","p":{"x":10.12,"y":8.8},"d":{"x":-6.08,"y":0},"s":{"x0":0,"y0":0,"x1":3.45,"y1":7.22},"out":null}
+{"k":"grown","ms":{"width":14.65,"height":45.53},"bx":{"width":16.9,"height":47.398},"out":{"width":16.9,"height":47.398,"dx":1.1249999999999991,"dy":0.934000000000001}}
+{"k":"clip","p":{"x":-3.2,"y":7.61},"d":{"x":0,"y":7.6},"s":{"x0":0,"y0":0,"x1":6.27,"y1":5.38},"out":null}
+{"k":"grown","ms":{"width":5.58,"height":45.69},"bx":{"width":8.556,"height":48.281},"out":{"width":8.556,"height":48.281,"dx":1.4879999999999995,"dy":1.2955000000000005}}
+{"k":"clip","p":{"x":10.02,"y":-0.57},"d":{"x":6.65,"y":0},"s":{"x0":0,"y0":0,"x1":7.03,"y1":9.4},"out":null}
+{"k":"grown","ms":{"width":35.12,"height":12.43},"bx":{"width":36.423,"height":13.974},"out":{"width":36.423,"height":13.974,"dx":0.6515000000000022,"dy":0.7720000000000002}}
+{"k":"clip","p":{"x":-3.45,"y":6.93},"d":{"x":-3.17,"y":-2.52},"s":{"x0":0,"y0":0,"x1":1.21,"y1":2.58},"out":null}
+{"k":"grown","ms":{"width":46.02,"height":33.14},"bx":{"width":47.819,"height":32.294},"out":{"width":47.819,"height":33.14,"dx":0.8994999999999997,"dy":0}}
+{"k":"clip","p":{"x":10.34,"y":2.8},"d":{"x":0,"y":-5.81},"s":{"x0":0,"y0":0,"x1":6.18,"y1":6.72},"out":null}
+{"k":"grown","ms":{"width":16.65,"height":34.27},"bx":null,"out":{"width":16.65,"height":34.27,"dx":0,"dy":0}}
+{"k":"clip","p":{"x":12.46,"y":-4.73},"d":{"x":0,"y":-8.6},"s":{"x0":0,"y0":0,"x1":7.38,"y1":8.25},"out":null}
+{"k":"grown","ms":{"width":11.98,"height":18.29},"bx":{"width":14.846,"height":20.245},"out":{"width":14.846,"height":20.245,"dx":1.4329999999999998,"dy":0.9775000000000009}}
+{"k":"clip","p":{"x":-2.12,"y":-4.72},"d":{"x":2.2,"y":0},"s":{"x0":0,"y0":0,"x1":9.28,"y1":0.14},"out":null}
+{"k":"grown","ms":{"width":14.82,"height":31.05},"bx":{"width":14.141,"height":33.889},"out":{"width":14.82,"height":33.889,"dx":0,"dy":1.419500000000001}}
+{"k":"clip","p":{"x":14.82,"y":4.49},"d":{"x":-3.05,"y":1.61},"s":{"x0":0,"y0":0,"x1":4.82,"y1":9},"out":null}
+{"k":"grown","ms":{"width":0,"height":25.09},"bx":{"width":0.173,"height":26.259},"out":{"width":0.173,"height":26.259,"dx":0.0865,"dy":0.5845000000000002}}
+{"k":"clip","p":{"x":3.81,"y":6.24},"d":{"x":-2.94,"y":0},"s":{"x0":0,"y0":0,"x1":1.92,"y1":3.3},"out":null}
+{"k":"grown","ms":{"width":41.99,"height":26.4},"bx":{"width":42.968,"height":26.11},"out":{"width":42.968,"height":26.4,"dx":0.48900000000000077,"dy":0}}
+{"k":"clip","p":{"x":9.12,"y":-4.92},"d":{"x":-4.49,"y":0},"s":{"x0":0,"y0":0,"x1":8.8,"y1":3.07},"out":null}
+{"k":"grown","ms":{"width":6.64,"height":26.76},"bx":{"width":9.196,"height":27.357},"out":{"width":9.196,"height":27.357,"dx":1.278,"dy":0.2984999999999989}}
+{"k":"clip","p":{"x":4.9,"y":4.54},"d":{"x":-3.95,"y":0},"s":{"x0":0,"y0":0,"x1":3.2,"y1":8.88},"out":[0.43037974683544306,1]}
+{"k":"grown","ms":{"width":8.01,"height":13.09},"bx":{"width":10.266,"height":12.171},"out":{"width":10.266,"height":13.09,"dx":1.1280000000000001,"dy":0}}
+{"k":"clip","p":{"x":7.94,"y":2.68},"d":{"x":0,"y":3.86},"s":{"x0":0,"y0":0,"x1":6.27,"y1":6.08},"out":null}
+{"k":"grown","ms":{"width":45.86,"height":28.4},"bx":{"width":45.872,"height":27.626},"out":{"width":45.872,"height":28.4,"dx":0.006000000000000227,"dy":0}}
+{"k":"clip","p":{"x":12.76,"y":10.36},"d":{"x":7.82,"y":0.38},"s":{"x0":0,"y0":0,"x1":5.49,"y1":9.43},"out":null}
+{"k":"grown","ms":{"width":38.81,"height":9.13},"bx":{"width":40.492,"height":9.637},"out":{"width":40.492,"height":9.637,"dx":0.8409999999999975,"dy":0.25349999999999984}}
+{"k":"clip","p":{"x":5.19,"y":9.83},"d":{"x":0,"y":0},"s":{"x0":0,"y0":0,"x1":1.65,"y1":2.32},"out":null}
+{"k":"grown","ms":{"width":0.94,"height":44.87},"bx":{"width":2.348,"height":47.616},"out":{"width":2.348,"height":47.616,"dx":0.704,"dy":1.373000000000001}}
+{"k":"clip","p":{"x":8.88,"y":4.25},"d":{"x":2.04,"y":0},"s":{"x0":0,"y0":0,"x1":2.28,"y1":0.27},"out":null}
+{"k":"grown","ms":{"width":1.45,"height":21.52},"bx":{"width":0.777,"height":24.472},"out":{"width":1.45,"height":24.472,"dx":0,"dy":1.4760000000000009}}
+{"k":"clip","p":{"x":-4.31,"y":12.07},"d":{"x":0,"y":0},"s":{"x0":0,"y0":0,"x1":7.74,"y1":7.91},"out":null}
+{"k":"grown","ms":{"width":24.52,"height":42},"bx":null,"out":{"width":24.52,"height":42,"dx":0,"dy":0}}
+{"k":"clip","p":{"x":2.83,"y":11.56},"d":{"x":0,"y":0},"s":{"x0":0,"y0":0,"x1":9.66,"y1":5.53},"out":null}
+{"k":"grown","ms":{"width":40.24,"height":37.71},"bx":{"width":39.474,"height":39.233},"out":{"width":40.24,"height":39.233,"dx":0,"dy":0.7614999999999981}}
+{"k":"tint","n":0,"w":16,"tint":"slot(bkgColorArray, 0, mix(background, borderColorArray0, 16%))","outline":"slot(borderColorArray, 0, nodeBorder)"}
+{"k":"tint","n":3,"w":25,"tint":"slot(bkgColorArray, 3, mix(background, borderColorArray3, 25%))","outline":"slot(borderColorArray, 3, nodeBorder)"}
+{"k":"tint","n":11,"w":7.5,"tint":"slot(bkgColorArray, 11, mix(background, borderColorArray11, 7.5%))","outline":"slot(borderColorArray, 11, nodeBorder)"}

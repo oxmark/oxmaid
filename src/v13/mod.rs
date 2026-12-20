@@ -22,13 +22,20 @@
 #[allow(dead_code, unused_imports)]
 pub(crate) mod core;
 pub(crate) mod diagrams;
+#[cfg(test)]
+pub(crate) mod kit_replay;
+#[allow(dead_code, unused_imports)]
+pub(crate) mod plugins;
 #[allow(dead_code, unused_imports)]
 pub(crate) mod shared;
 
 use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
-use self::diagrams::{info, pie};
+use self::diagrams::{
+    cynefin, gantt, gitgraph, info, ishikawa, journey, packet, pie, quadrant, radar, railroad,
+    sankey, sequence, timeline, treemap, treeview, venn, wardley, xychart,
+};
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
 /// A diagram parsed as Mermaid 13 parses it, ready to render.
@@ -48,6 +55,23 @@ pub struct Diagram {
 enum Model {
     Info(info::InfoModel),
     Pie(pie::PieModel),
+    Sequence(sequence::SequenceModel),
+    Packet(packet::PacketModel),
+    Radar(radar::RadarModel),
+    Sankey(sankey::SankeyModel),
+    Quadrant(Box<quadrant::QuadrantModel>),
+    Treemap(treemap::TreemapModel),
+    XyChart(Box<xychart::XyChartModel>),
+    Cynefin(cynefin::CynefinModel),
+    Wardley(Box<wardley::WardleyModel>),
+    Journey(journey::JourneyModel),
+    Timeline(timeline::TimelineModel),
+    Venn(venn::VennModel),
+    Gantt(Box<gantt::GanttModel>),
+    GitGraph(gitgraph::GitModel),
+    Railroad(railroad::RailroadModel),
+    Ishikawa(ishikawa::IshikawaModel),
+    TreeView(treeview::TreeViewModel),
 }
 
 impl Diagram {
@@ -60,11 +84,45 @@ impl Diagram {
         let table = match &self.model {
             Model::Info(_) => None,
             Model::Pie(_) => Some(pie::THEME),
+            Model::Sequence(_) => Some(sequence::THEME),
+            Model::Packet(_) => Some(packet::THEME),
+            Model::Radar(_) => Some(radar::THEME),
+            Model::Sankey(_) => None,
+            Model::Quadrant(_) => Some(quadrant::THEME),
+            Model::Treemap(_) => Some(treemap::THEME),
+            Model::XyChart(_) => Some(xychart::THEME),
+            Model::Cynefin(_) => Some(cynefin::THEME),
+            Model::Wardley(_) => Some(wardley::THEME),
+            Model::Journey(_) => Some(journey::THEME),
+            Model::Timeline(_) => Some(timeline::THEME),
+            Model::Venn(_) => Some(venn::THEME),
+            Model::Gantt(_) => Some(gantt::THEME),
+            Model::GitGraph(_) => Some(gitgraph::THEME),
+            Model::Railroad(_) => Some(railroad::THEME),
+            Model::Ishikawa(_) => None,
+            Model::TreeView(_) => Some(treeview::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
             Model::Info(m) => info::render(m, &ctx, &self.config),
             Model::Pie(m) => pie::render(m, &ctx),
+            Model::Sequence(m) => sequence::render(m, &ctx),
+            Model::Packet(m) => packet::render(m, &ctx),
+            Model::Radar(m) => radar::render(m, &ctx),
+            Model::Sankey(m) => sankey::render(m, &ctx),
+            Model::Quadrant(m) => quadrant::render(m, &ctx),
+            Model::Treemap(m) => treemap::render(m, &ctx),
+            Model::XyChart(m) => xychart::render(m, &ctx),
+            Model::Cynefin(m) => cynefin::render(m, &ctx),
+            Model::Wardley(m) => wardley::render(m, &ctx),
+            Model::Journey(m) => journey::render(m, &ctx),
+            Model::Timeline(m) => timeline::render(m, &ctx),
+            Model::Venn(m) => venn::render(m, &ctx),
+            Model::Gantt(m) => gantt::render(m, &ctx),
+            Model::GitGraph(m) => gitgraph::render(m, &ctx),
+            Model::Railroad(m) => railroad::render(m, &ctx),
+            Model::Ishikawa(m) => ishikawa::render(m, &ctx),
+            Model::TreeView(m) => treeview::render(m, &ctx),
         }
     }
 }
@@ -78,6 +136,23 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
     let plugin: Plugin = match kind {
         DiagramKind::Info => info::PLUGIN,
         DiagramKind::Pie => pie::PLUGIN,
+        DiagramKind::Sequence => sequence::PLUGIN,
+        DiagramKind::Packet => packet::PLUGIN,
+        DiagramKind::Radar => radar::PLUGIN,
+        DiagramKind::Sankey => sankey::PLUGIN,
+        DiagramKind::Quadrant => quadrant::PLUGIN,
+        DiagramKind::Treemap => treemap::PLUGIN,
+        DiagramKind::XYChart => xychart::PLUGIN,
+        DiagramKind::Cynefin => cynefin::PLUGIN,
+        DiagramKind::Wardley => wardley::PLUGIN,
+        DiagramKind::Journey => journey::PLUGIN,
+        DiagramKind::Timeline => timeline::PLUGIN,
+        DiagramKind::Venn => venn::PLUGIN,
+        DiagramKind::Gantt => gantt::PLUGIN,
+        DiagramKind::GitGraph => gitgraph::PLUGIN,
+        DiagramKind::Railroad => railroad::PLUGIN,
+        DiagramKind::Ishikawa => ishikawa::PLUGIN,
+        DiagramKind::TreeView => treeview::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -90,6 +165,25 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
     let config = Site::new(&plugin).resolve(&pre);
     let model = match kind {
         DiagramKind::Info => Model::Info(info::parse(src, &pre)?),
+        DiagramKind::Sequence => Model::Sequence(sequence::parse(src, &pre, &limits)?),
+        DiagramKind::Packet => Model::Packet(packet::parse(src, &pre, &config, &limits)?),
+        DiagramKind::Radar => Model::Radar(radar::parse(src, &pre, &limits)?),
+        DiagramKind::Sankey => Model::Sankey(sankey::parse(src, &pre, &limits)?),
+        DiagramKind::Quadrant => Model::Quadrant(Box::new(quadrant::parse(src, &pre, &limits)?)),
+        DiagramKind::Treemap => Model::Treemap(treemap::parse(src, &pre, &limits)?),
+        DiagramKind::XYChart => Model::XyChart(Box::new(xychart::parse(src, &pre, &limits)?)),
+        DiagramKind::Cynefin => Model::Cynefin(cynefin::parse(src, &pre, &limits)?),
+        DiagramKind::Wardley => Model::Wardley(Box::new(wardley::parse(src, &pre, &limits)?)),
+        DiagramKind::Journey => Model::Journey(journey::parse(src, &pre, &limits)?),
+        DiagramKind::Timeline => Model::Timeline(timeline::parse(src, &pre, &limits)?),
+        DiagramKind::Venn => Model::Venn(venn::parse(src, &pre, &limits)?),
+        DiagramKind::Gantt => {
+            Model::Gantt(Box::new(gantt::parse(src, &pre, &limits, options.now)?))
+        }
+        DiagramKind::GitGraph => Model::GitGraph(gitgraph::parse(src, &pre, &config, &limits)?),
+        DiagramKind::Railroad => Model::Railroad(railroad::parse(src, &pre, &limits)?),
+        DiagramKind::Ishikawa => Model::Ishikawa(ishikawa::parse(src, &pre, &limits)?),
+        DiagramKind::TreeView => Model::TreeView(treeview::parse(src, &pre, &limits)?),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {
@@ -106,6 +200,26 @@ fn detect(src: &str) -> Result<DiagramKind> {
             let first = crate::source::first_line(src).map(|l| l.text.trim());
             match first {
                 Some("json" | "json-beta") => Ok(DiagramKind::Json),
+                // `detectRadar`: bare `radar` (D946), not followed by a name character.
+                Some(l)
+                    if l.strip_prefix("radar").is_some_and(|r| {
+                        !r.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+                    }) =>
+                {
+                    Ok(DiagramKind::Radar)
+                }
+                // Mermaid 13 also detects the bare railroad headers, in any case.
+                _ if preprocess(src).is_ok_and(|pre| railroad::is_railroad_header(src, &pre)) => {
+                    Ok(DiagramKind::Railroad)
+                }
+                // Mermaid 13 detects `ishikawa` and `ishikawa-beta` before any word boundary.
+                _ if preprocess(src).is_ok_and(|pre| ishikawa::is_ishikawa_header(src, &pre)) => {
+                    Ok(DiagramKind::Ishikawa)
+                }
+                // Mermaid 13 also detects the bare `treeView` header.
+                _ if preprocess(src).is_ok_and(|pre| treeview::is_treeview_header(src, &pre)) => {
+                    Ok(DiagramKind::TreeView)
+                }
                 _ => Err(e),
             }
         }

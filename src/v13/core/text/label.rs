@@ -3,13 +3,21 @@
 //!
 //! Ported: the plain fast paths (`plainLabel`, `wrapPlain`), the general path (`inline` with
 //! the drawn tags, `<br>`, character references, emphasis, inline code and backslash escapes,
-//! `tidy`, `wrap`, `split`, `finish`), markdown lines and bullets. Not yet ported: inline boxes
-//! (extensions), `<a>` and Markdown links, `<img>` and Markdown images; their source is laid
-//! out as text.
+//! `tidy`, `wrap`, `split`, `finish`), markdown lines and bullets, inline links (`<a>` and
+//! Markdown links, `link_label.rs`) and images (`<img>` and Markdown images with
+//! `imageLabels`, else a `data:` payload drawn as `…`, `image_label.rs`) through
+//! `LabelOptions::inline`. Not ported: the inline boxes of extensions (`inline.rs`).
+
+use std::rc::Rc;
 
 use super::breaks::{break_at, is_hint, line_breaks, piece_end, pieces};
 use super::entities::entity_at;
+use super::image_label::{img_tag_at, md_image_at, ImageContext, ImgFound};
+use super::inline::InlineSpans;
+use super::link_label::{apply_anchor, read_md_link, scan_anchor_at, LineMarks, LinkContext};
 use super::measurer::{glyph_end, style, units_width, FontKey, Measurer, SMALLER};
+use crate::v13::core::svg::escape::js_max;
+use crate::v13::core::svg::fragment::{InlineBox, LabelLink};
 use crate::v13::core::svg::style::{is_js_space, js_trim};
 use crate::v13::core::svg::{Attr, Attrs};
 
@@ -27,12 +35,18 @@ pub(crate) enum Markup {
 
 /// How `layout_label` lays a label out (`LabelOptions`).
 #[derive(Debug, Clone, Copy, Default)]
-pub(crate) struct LabelOptions {
+pub(crate) struct LabelOptions<'a> {
     pub markup: Markup,
     /// Style bits every run starts from.
     pub style: u32,
     /// Keep a word wider than the line whole on a line of its own.
     pub keep_words: bool,
+    /// The render's inline spans (`ctx.inline`, [`RenderContext::inline`]): without them a
+    /// label has no links or images. Pass `ctx.inline.tags_only()` (`tagsOnly`) where the
+    /// TypeScript does.
+    ///
+    /// [`RenderContext::inline`]: crate::v13::core::pipeline::RenderContext
+    pub inline: Option<&'a InlineSpans>,
 }
 
 /// A run of text drawn in one style.
@@ -48,11 +62,53 @@ pub(crate) struct Run {
     font_size: Option<f64>,
     /// `dy`: the baseline shift from the run before.
     dy: Option<f64>,
+    /// The inline link around the run.
+    link: Option<Rc<LabelLink>>,
+    /// An inline box (`kind: 'box'`): `text` is its source and `width` its width.
+    boxed: Option<Rc<InlineBox>>,
 }
 
 impl Run {
     fn has_attrs(&self) -> bool {
         self.mono || self.font_size.is_some() || self.dy.is_some()
+    }
+
+    /// An inline box (`kind: 'box'`).
+    pub(crate) fn is_box(&self) -> bool {
+        self.boxed.is_some()
+    }
+
+    /// The inline box, for a box run.
+    pub(crate) fn inline_box(&self) -> Option<&InlineBox> {
+        self.boxed.as_deref()
+    }
+
+    /// A plain run of `text` in `style`, `width` wide (`{ text, style, width }`).
+    pub(crate) fn plain(text: String, style: u32, width: f64) -> Run {
+        Run {
+            text,
+            style,
+            width,
+            mono: false,
+            font_size: None,
+            dy: None,
+            link: None,
+            boxed: None,
+        }
+    }
+
+    /// `{ ...run, text, width }`.
+    pub(crate) fn with_text(&self, text: String, width: f64) -> Run {
+        Run {
+            text,
+            width,
+            ..self.clone()
+        }
+    }
+
+    /// The inline link around the run (`link`).
+    pub(crate) fn link(&self) -> Option<&LabelLink> {
+        self.link.as_deref()
     }
 
     /// No emphasis and no attributes: drawn as plain text (`plainSingle`).
@@ -116,6 +172,9 @@ pub(crate) struct MeasuredLabel {
     pub baseline: f64,
     /// Bullet items: the lines are drawn left-aligned.
     pub left: bool,
+    /// From the top of the label to each line's baseline, when an inline box taller than the
+    /// font grew a line (`baselines`).
+    pub baselines: Option<Vec<f64>>,
 }
 
 /// The shift of a run below the baseline, in em (D710).
@@ -138,6 +197,8 @@ fn run(text: String, st: u32, width: f64, size: f64, from: f64) -> Run {
         mono: false,
         font_size: None,
         dy: None,
+        link: None,
+        boxed: None,
     };
     if st & (style::MONO | style::SUB | style::SUP) != 0 || shift != from {
         r.mono = st & style::MONO != 0;
@@ -151,6 +212,7 @@ fn run(text: String, st: u32, width: f64, size: f64, from: f64) -> Run {
     r
 }
 
+/// `measuredBox`; `boxes`: the label has inline boxes, which may grow its lines.
 fn measured(
     lines: Vec<Vec<Run>>,
     indents: Vec<f64>,
@@ -158,6 +220,7 @@ fn measured(
     m: &Measurer,
     font: &FontKey,
     left: bool,
+    boxes: bool,
 ) -> MeasuredLabel {
     let metrics = m.metrics(font);
     let mut width = 0.0;
@@ -166,8 +229,17 @@ fn measured(
             width = w;
         }
     }
+    let grown = if boxes {
+        grown_baselines(&lines, metrics.ascent, metrics.line_height)
+    } else {
+        None
+    };
+    let (height, baselines) = match grown {
+        Some((at, h)) => (h, Some(at)),
+        None => (lines.len() as f64 * metrics.line_height, None),
+    };
     MeasuredLabel {
-        height: lines.len() as f64 * metrics.line_height,
+        height,
         lines,
         indents,
         widths,
@@ -175,7 +247,31 @@ fn measured(
         line_height: metrics.line_height,
         baseline: metrics.ascent,
         left,
+        baselines,
     }
+}
+
+/// `grownBaselines`: each line's baseline and the label's height, when a box taller than the
+/// font grows a line.
+fn grown_baselines(lines: &[Vec<Run>], ascent: f64, line_height: f64) -> Option<(Vec<f64>, f64)> {
+    let descent = line_height - ascent;
+    let mut at = Vec::with_capacity(lines.len());
+    let mut y = 0.0;
+    let mut grown = false;
+    for line in lines {
+        let mut above = ascent;
+        let mut below = descent;
+        for b in line.iter().filter_map(|r| r.boxed.as_deref()) {
+            above = js_max(above, b.baseline);
+            below = js_max(below, b.height - b.baseline);
+        }
+        if above > ascent || below > descent {
+            grown = true;
+        }
+        at.push(y + above);
+        y += above + below;
+    }
+    grown.then_some((at, y))
 }
 
 /// `RE_SLOW`: anything that needs more than measuring once.
@@ -332,14 +428,14 @@ pub(crate) fn layout_label(
     font: &FontKey,
     max_width: f64,
     m: &Measurer,
-    options: LabelOptions,
+    options: LabelOptions<'_>,
 ) -> MeasuredLabel {
     let text = js_trim(raw);
     if text.is_empty() {
-        return measured(Vec::new(), Vec::new(), Vec::new(), m, font, false);
+        return measured(Vec::new(), Vec::new(), Vec::new(), m, font, false, false);
     }
     if let Some((lines, indents, widths)) = plain_label(raw, text, font, max_width, m, options) {
-        return measured(lines, indents, widths, m, font, false);
+        return measured(lines, indents, widths, m, font, false, false);
     }
     let base = options.style;
     let mut lines = Vec::new();
@@ -347,6 +443,21 @@ pub(crate) fn layout_label(
     let mut widths = Vec::new();
     let mut tags = [0i32; 7];
     let mut left = false;
+    let metrics = m.metrics(font);
+    let mut img = options
+        .inline
+        .and_then(|i| i.image.as_ref())
+        .map(|cfg| ImageContext {
+            font_size: font.size,
+            ascent: metrics.ascent,
+            line_height: metrics.line_height,
+            cfg,
+            boxes: 0,
+        });
+    let mut link = options
+        .inline
+        .and_then(|i| i.link.as_ref())
+        .map(LinkContext::new);
     let source = if options.markup == Markup::Markdown {
         markdown_lines(raw)
     } else {
@@ -359,7 +470,12 @@ pub(crate) fn layout_label(
             .collect()
     };
     for l in source {
-        let pieces = tidy(inline(&l.source, base, &mut tags, options.markup));
+        let env = Env {
+            markup: options.markup,
+            img: img.as_mut(),
+            link: link.as_mut(),
+        };
+        let pieces = tidy(inline(&l.source, base, &mut tags, env, None));
         let indent = if l.bullet.is_some_and(|b| b > 0) {
             m.width(BULLETS[0], font, base)
         } else {
@@ -380,13 +496,7 @@ pub(crate) fn layout_label(
             options.keep_words,
         );
         if let Some(b) = l.bullet {
-            wrapped[0].insert(
-                0,
-                Piece {
-                    text: BULLETS[b].to_string(),
-                    style: base,
-                },
-            );
+            wrapped[0].insert(0, Piece::new(BULLETS[b].to_string(), base, None));
         }
         let n = wrapped.len();
         for (i, line) in wrapped.into_iter().enumerate() {
@@ -398,7 +508,8 @@ pub(crate) fn layout_label(
             widths.push(x + w);
         }
     }
-    measured(lines, indents, widths, m, font, left)
+    let boxes = img.is_some_and(|i| i.boxes > 0);
+    measured(lines, indents, widths, m, font, left, boxes)
 }
 
 type Laid = (Vec<Vec<Run>>, Vec<f64>, Vec<f64>);
@@ -410,7 +521,7 @@ fn plain_label(
     font: &FontKey,
     max: f64,
     m: &Measurer,
-    options: LabelOptions,
+    options: LabelOptions<'_>,
 ) -> Option<Laid> {
     if is_slow(text) {
         let lines = clean_plain(text, options.markup)?;
@@ -462,7 +573,7 @@ fn wrap_plain_lines(
     font: &FontKey,
     max: f64,
     m: &Measurer,
-    options: LabelOptions,
+    options: LabelOptions<'_>,
 ) -> Option<Laid> {
     let base = options.style;
     let mut out: Laid = (Vec::new(), Vec::new(), Vec::new());
@@ -492,7 +603,7 @@ fn wrap_plain(
     font: &FontKey,
     max: f64,
     m: &Measurer,
-    options: LabelOptions,
+    options: LabelOptions<'_>,
     out: &mut dyn FnMut(&str, f64),
 ) -> bool {
     let st = options.style;
@@ -569,11 +680,35 @@ fn wrap_plain(
     true
 }
 
-/// A piece of a line in one style.
+/// A piece of a line in one style, with the link around it; an inline box's piece holds its
+/// box.
 #[derive(Debug, Clone)]
 struct Piece {
     text: String,
     style: u32,
+    link: Option<Rc<LabelLink>>,
+    boxed: Option<Rc<InlineBox>>,
+}
+
+impl Piece {
+    /// `mkPiece`.
+    fn new(text: String, style: u32, link: Option<Rc<LabelLink>>) -> Piece {
+        Piece {
+            text,
+            style,
+            link,
+            boxed: None,
+        }
+    }
+}
+
+/// The same link object (`===`), or both none.
+fn same_link(a: &Option<Rc<LabelLink>>, b: &Option<Rc<LabelLink>>) -> bool {
+    match (a, b) {
+        (None, None) => true,
+        (Some(a), Some(b)) => Rc::ptr_eq(a, b),
+        _ => false,
+    }
 }
 
 const fn tag_bit(i: usize) -> u32 {
@@ -670,7 +805,10 @@ fn emphasis_at(source: &str, i: usize, ch: u8, marked: u32) -> usize {
     let can = if opening {
         let mark = if double { [ch, ch].to_vec() } else { vec![ch] };
         let mark = std::str::from_utf8(&mark).unwrap_or("*");
-        !is_js_space(next) && source.get(i + len + 1..).is_some_and(|r| r.contains(mark))
+        // `includes(mark, i + len + 1)`: past the next UTF-16 unit, which can only be all
+        // of a character that could be the mark.
+        let from = i + len + source[i + len..].chars().next().map_or(1, char::len_utf8);
+        !is_js_space(next) && source.get(from..).is_some_and(|r| r.contains(mark))
     } else {
         !is_js_space(prev)
     };
@@ -683,97 +821,257 @@ fn emphasis_at(source: &str, i: usize, ch: u8, marked: u32) -> usize {
     }
 }
 
-fn restyle(out: &mut Vec<Piece>, text: &mut String, cur: &mut u32, next: u32) {
-    if next == *cur {
-        return;
-    }
-    if !text.is_empty() {
-        out.push(Piece {
-            text: std::mem::take(text),
-            style: *cur,
-        });
-    }
-    *cur = next;
+/// `InlineEnv`: a line's markup mode and the label's image and link state.
+struct Env<'e, 'a> {
+    markup: Markup,
+    img: Option<&'e mut ImageContext<'a>>,
+    link: Option<&'e mut LinkContext<'a>>,
 }
 
-/// `inline`: one source line as styled pieces.
-fn inline(source: &str, base: u32, tags: &mut [i32; 7], markup: Markup) -> Vec<Piece> {
-    let markdown = markup == Markup::Markdown;
-    let emphasis = markdown || markup == Markup::Emphasis;
-    let mut out = Vec::new();
-    let mut text = String::new();
-    let mut marked = 0u32;
-    let style_of = |tags: &[i32; 7], marked: u32| {
-        let mut s = base | marked;
+/// The state of [`inline`] over one line.
+struct Line<'s> {
+    source: &'s str,
+    base: u32,
+    out: Vec<Piece>,
+    text: String,
+    style: u32,
+    marked: u32,
+    md_link: Option<Rc<LabelLink>>,
+}
+
+impl Line<'_> {
+    /// `curLink`.
+    fn cur_link(&self, link: Option<&LinkContext<'_>>) -> Option<Rc<LabelLink>> {
+        self.md_link
+            .clone()
+            .or_else(|| link.and_then(|l| l.link.clone()))
+    }
+
+    /// `flush`.
+    fn flush(&mut self, link: Option<&LinkContext<'_>>) {
+        if self.text.is_empty() {
+            return;
+        }
+        let l = self.cur_link(link);
+        let text = std::mem::take(&mut self.text);
+        self.out.push(Piece::new(text, self.style, l));
+    }
+
+    /// `restyle`.
+    fn restyle(&mut self, tags: &[i32; 7], link: Option<&LinkContext<'_>>) {
+        let mut next = self.base | self.marked;
         for (i, &n) in tags.iter().enumerate() {
             if n > 0 {
-                s |= tag_bit(i);
+                next |= tag_bit(i);
             }
         }
-        s
+        if next == self.style {
+            return;
+        }
+        self.flush(link);
+        self.style = next;
+    }
+
+    /// `emitImg`: where the scan resumes past an image (0: not one).
+    fn emit_img(
+        &mut self,
+        found: Option<ImgFound>,
+        cut: &mut [usize; 3],
+        link: Option<&LinkContext<'_>>,
+    ) -> usize {
+        let Some(found) = found else { return 0 };
+        if let Some(c) = found.cut {
+            if c[0] >= cut[2] {
+                *cut = c;
+            }
+        }
+        if let Some(b) = found.boxed {
+            self.flush(link);
+            let l = self.cur_link(link);
+            self.out.push(Piece {
+                text: b.text.clone(),
+                style: self.style,
+                link: l,
+                boxed: Some(Rc::new(b)),
+            });
+        } else if let Some(t) = found.text.filter(|t| !t.is_empty()) {
+            self.text.push_str(&t);
+        }
+        found.next
+    }
+}
+
+/// `inline`: one source line as styled pieces: the drawn HTML tags, inline links and images
+/// and character references; emphasis in the `emphasis` and `markdown` modes; inline code,
+/// Markdown links and images and backslash escapes in `markdown`. `md_link` is the link of the
+/// Markdown link whose text this is.
+fn inline(
+    source: &str,
+    base: u32,
+    tags: &mut [i32; 7],
+    mut env: Env<'_, '_>,
+    md_link: Option<Rc<LabelLink>>,
+) -> Vec<Piece> {
+    let markdown = env.markup == Markup::Markdown;
+    let emphasis = markdown || env.markup == Markup::Emphasis;
+    let mut st = Line {
+        source,
+        base,
+        out: Vec::new(),
+        text: String::new(),
+        style: base,
+        marked: 0,
+        md_link,
     };
-    let mut cur = style_of(tags, marked);
+    let mut marks = LineMarks::default();
+    // A `data:` payload drawn as `…`, and the end of its `<img>` tag (#9282, D934).
+    let mut cut = [0usize; 3];
+    st.restyle(tags, env.link.as_deref());
     let b = source.as_bytes();
     let mut i = 0;
     while i < b.len() {
+        if i >= cut[0] && i < cut[1] {
+            st.text.push('\u{2026}');
+            i = cut[1];
+            continue;
+        }
         let ch = b[i];
-        if ch == b'<' {
-            if let Some((close, slot, len)) = formatting_tag_at(source, i) {
-                if let Some(slot) = slot {
-                    tags[slot] = (tags[slot] + if close { -1 } else { 1 }).max(0);
+        let next = if ch == b'<' {
+            scan_angle(&mut st, &mut env, tags, &mut marks, &mut cut, i)
+        } else {
+            scan_other(
+                &mut st, &mut env, tags, &mut marks, &cut, i, ch, markdown, emphasis,
+            )
+        };
+        if next > 0 {
+            i = next;
+        } else {
+            let c = source[i..].chars().next().unwrap_or(' ');
+            st.text.push(c);
+            i += c.len_utf8();
+        }
+    }
+    st.flush(env.link.as_deref());
+    st.out
+}
+
+/// `scanTag || scanAnchorAt || emitImg(imgTagAt)` at a `<`.
+fn scan_angle(
+    st: &mut Line<'_>,
+    env: &mut Env<'_, '_>,
+    tags: &mut [i32; 7],
+    marks: &mut LineMarks,
+    cut: &mut [usize; 3],
+    i: usize,
+) -> usize {
+    let source = st.source;
+    if let Some((close, slot, len)) = formatting_tag_at(source, i) {
+        if let Some(slot) = slot {
+            tags[slot] = (tags[slot] + if close { -1 } else { 1 }).max(0);
+        }
+        st.restyle(tags, env.link.as_deref());
+        return i + len;
+    }
+    if let Some(found) = scan_anchor_at(source, i, marks, env.link.as_deref()) {
+        st.flush(env.link.as_deref());
+        if let Some(ctx) = env.link.as_deref_mut() {
+            return apply_anchor(source, i, found, ctx);
+        }
+    }
+    let found = img_tag_at(source, i, marks, env.img.as_deref_mut());
+    st.emit_img(found, cut, env.link.as_deref())
+}
+
+/// `scanBracket || scanPlain || scanMd` at any other character.
+#[allow(clippy::too_many_arguments)]
+fn scan_other(
+    st: &mut Line<'_>,
+    env: &mut Env<'_, '_>,
+    tags: &mut [i32; 7],
+    marks: &mut LineMarks,
+    cut: &[usize; 3],
+    i: usize,
+    ch: u8,
+    markdown: bool,
+    emphasis: bool,
+) -> usize {
+    let source = st.source;
+    let b = source.as_bytes();
+    // scanBracket
+    if markdown {
+        if ch == b'!' && b.get(i + 1) == Some(&b'[') {
+            let found = md_image_at(source, i, marks, env.img.as_deref_mut());
+            let mut c = *cut;
+            let next = st.emit_img(found, &mut c, env.link.as_deref());
+            if next > 0 {
+                return next;
+            }
+            st.text.push_str("![");
+            return i + 2;
+        }
+        if ch == b'[' {
+            if let Some((label, link, next)) =
+                read_md_link(source, i, marks, env.link.as_deref_mut())
+            {
+                if !(i < cut[0] && next > cut[0]) {
+                    st.flush(env.link.as_deref());
+                    let mut child_tags = *tags;
+                    let child = Env {
+                        markup: env.markup,
+                        img: env.img.as_deref_mut(),
+                        link: None,
+                    };
+                    let pieces = inline(&label, st.base | st.marked, &mut child_tags, child, link);
+                    st.out.extend(pieces);
+                    return next;
                 }
-                let next = style_of(tags, marked);
-                restyle(&mut out, &mut text, &mut cur, next);
-                i += len;
-                continue;
-            }
-        } else if ch == b'&' {
-            if let Some((v, len)) = entity_at(source, i, false) {
-                text.push_str(&v);
-                i += len;
-                continue;
-            }
-        } else if ch == b'\\' && markdown {
-            if let Some(c) = source[i + 1..].chars().next().filter(|&c| is_escapable(c)) {
-                text.push(c);
-                i += 1 + c.len_utf8();
-                continue;
-            }
-        } else if ch == b'`' && markdown {
-            if let Some(p) = source[i + 1..].find('`') {
-                if p > 0 {
-                    if !text.is_empty() {
-                        out.push(Piece {
-                            text: std::mem::take(&mut text),
-                            style: cur,
-                        });
-                    }
-                    out.push(Piece {
-                        text: source[i + 1..i + 1 + p].to_string(),
-                        style: cur | style::MONO,
-                    });
-                    i += p + 2;
-                    continue;
-                }
-            }
-        } else if emphasis && (ch == b'*' || ch == b'_') {
-            let len = emphasis_at(source, i, ch, marked);
-            if len > 0 {
-                marked ^= if len == 2 { style::BOLD } else { style::ITALIC };
-                let next = style_of(tags, marked);
-                restyle(&mut out, &mut text, &mut cur, next);
-                i += len;
-                continue;
             }
         }
-        let c = source[i..].chars().next().unwrap_or(' ');
-        text.push(c);
-        i += c.len_utf8();
     }
-    if !text.is_empty() {
-        out.push(Piece { text, style: cur });
+    // scanPlain
+    if ch == b'&' {
+        if let Some((v, len)) = entity_at(source, i, false) {
+            st.text.push_str(&v);
+            return i + len;
+        }
+        return 0;
     }
-    out
+    if ch == b'\\' && markdown {
+        if let Some(c) = source[i + 1..].chars().next().filter(|&c| is_escapable(c)) {
+            st.text.push(c);
+            return i + 1 + c.len_utf8();
+        }
+    }
+    // scanMd
+    if ch == b'`' {
+        if !markdown {
+            return 0;
+        }
+        let Some(p) = source[i + 1..].find('`') else {
+            return 0;
+        };
+        let end = i + 1 + p;
+        if p == 0 || (i < cut[0] && end > cut[0]) {
+            return 0;
+        }
+        st.flush(env.link.as_deref());
+        let l = st.cur_link(env.link.as_deref());
+        st.out.push(Piece::new(
+            source[i + 1..end].to_string(),
+            st.style | style::MONO,
+            l,
+        ));
+        return end + 1;
+    }
+    if emphasis && (ch == b'*' || ch == b'_') {
+        let len = emphasis_at(source, i, ch, st.marked);
+        if len > 0 {
+            st.marked ^= if len == 2 { style::BOLD } else { style::ITALIC };
+            st.restyle(tags, env.link.as_deref());
+            return i + len;
+        }
+    }
+    0
 }
 
 /// `RE_ESCAPABLE`: the ASCII punctuation a backslash escapes in markdown.
@@ -781,11 +1079,16 @@ fn is_escapable(c: char) -> bool {
     c.is_ascii_punctuation()
 }
 
-/// `tidy`: white space collapsed within and across pieces, the line trimmed.
+/// `tidy`: white space collapsed within and across pieces, the line trimmed; a box stays.
 fn tidy(pieces: Vec<Piece>) -> Vec<Piece> {
     let mut out: Vec<Piece> = Vec::with_capacity(pieces.len());
     let mut space = true;
     for p in pieces {
+        if p.boxed.is_some() {
+            out.push(p);
+            space = false;
+            continue;
+        }
         let mut text = collapsed(&p.text);
         if space && text.starts_with(' ') {
             text.remove(0);
@@ -794,12 +1097,9 @@ fn tidy(pieces: Vec<Piece>) -> Vec<Piece> {
             continue;
         }
         space = text.ends_with(' ');
-        out.push(Piece {
-            text,
-            style: p.style,
-        });
+        out.push(Piece::new(text, p.style, p.link));
     }
-    if let Some(last) = out.last_mut() {
+    if let Some(last) = out.last_mut().filter(|l| l.boxed.is_none()) {
         if last.text.ends_with(' ') {
             last.text.pop();
         }
@@ -845,7 +1145,17 @@ fn wrap(pieces: Vec<Piece>, font: &FontKey, m: &Measurer, max: f64, keep: bool) 
     let mut current: Vec<Piece> = Vec::new();
     let mut width = 0.0;
     for piece in pieces {
+        if let Some(b) = &piece.boxed {
+            if width > 0.0 && width + b.width > max {
+                out.push(std::mem::take(&mut current));
+                width = 0.0;
+            }
+            width += b.width;
+            current.push(piece);
+            continue;
+        }
         let st = piece.style;
+        let link = piece.link;
         let measure = |t: &str| m.width(t, font, st);
         let small = |t: &str| {
             if t.is_empty() {
@@ -883,19 +1193,13 @@ fn wrap(pieces: Vec<Piece>, font: &FontKey, m: &Measurer, max: f64, keep: bool) 
                 let mut full = Vec::new();
                 part = split(&part, st, &small, max, &mut full);
                 for chunk in full {
-                    out.push(vec![Piece {
-                        text: chunk,
-                        style: st,
-                    }]);
+                    out.push(vec![Piece::new(chunk, st, link.clone())]);
                 }
                 width += measure(&part);
             } else {
                 width += lead + core_width + trail;
             }
-            current.push(Piece {
-                text: part,
-                style: st,
-            });
+            current.push(Piece::new(part, st, link.clone()));
         }
     }
     if !current.is_empty() || out.is_empty() {
@@ -925,20 +1229,27 @@ fn shy_fits(parts: &[&str], p: usize, width: f64, max: f64, measure: &dyn Fn(&st
     width + measure(&hyphened) <= max || width + measure(&rest) <= max
 }
 
-/// `finish`: neighbours of one style merged, the ends trimmed, soft hyphens resolved, runs
-/// measured.
+/// `finish`: neighbours of one style and link merged, the ends trimmed, soft hyphens resolved,
+/// runs measured; a box is a run of its own.
 fn finish(line: Vec<Piece>, broken: bool, font: &FontKey, m: &Measurer) -> Vec<Run> {
     let mut merged: Vec<Piece> = Vec::with_capacity(line.len());
     for p in line {
         match merged.last_mut() {
-            Some(last) if last.style == p.style => last.text.push_str(&p.text),
+            Some(last)
+                if last.boxed.is_none()
+                    && p.boxed.is_none()
+                    && last.style == p.style
+                    && same_link(&last.link, &p.link) =>
+            {
+                last.text.push_str(&p.text)
+            }
             _ => merged.push(p),
         }
     }
-    if let Some(first) = merged.first_mut() {
+    if let Some(first) = merged.first_mut().filter(|p| p.boxed.is_none()) {
         first.text = first.text.trim_start_matches(is_js_space).to_string();
     }
-    if let Some(last) = merged.last_mut() {
+    if let Some(last) = merged.last_mut().filter(|p| p.boxed.is_none()) {
         last.text = last.text.trim_end_matches(is_js_space).to_string();
         if broken && last.text.ends_with('\u{ad}') {
             last.text.pop();
@@ -948,12 +1259,28 @@ fn finish(line: Vec<Piece>, broken: bool, font: &FontKey, m: &Measurer) -> Vec<R
     let mut runs = Vec::with_capacity(merged.len());
     let mut shift = 0.0;
     for p in merged {
+        if let Some(b) = p.boxed {
+            runs.push(Run {
+                text: b.text.clone(),
+                style: p.style,
+                width: b.width,
+                mono: false,
+                font_size: None,
+                dy: None,
+                link: p.link,
+                boxed: Some(b),
+            });
+            shift = 0.0;
+            continue;
+        }
         let text: String = p.text.chars().filter(|&c| c != '\u{ad}').collect();
         if text.is_empty() {
             continue;
         }
         let w = m.width(&text, font, p.style);
-        runs.push(run(text, p.style, w, font.size, shift));
+        let mut r = run(text, p.style, w, font.size, shift);
+        r.link = p.link;
+        runs.push(r);
         shift = shift_of(p.style);
     }
     runs

@@ -1,8 +1,8 @@
 //! The root `<svg>` every diagram opens, and its accessible name.
 //!
-//! Ports `openSvgRoot` and `textElement` of `shared/src/svg/document.ts` (the `auto` theme's
-//! style sheet and the reduced-motion sheet are not ported: no built-in theme needs them
-//! without `theme: auto`).
+//! Ports `openSvgRoot` and `textElement` of `shared/src/svg/document.ts`, with the
+//! reduced-motion sheet of step-animated edges (`reducedMotionStyle`, D948). The `auto` theme's
+//! style sheet is not ported (`theme: auto` renders as `default`).
 
 use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::svg::style::js_trim;
@@ -34,7 +34,27 @@ pub(crate) fn bounds_view_box(x: f64, y: f64, width: f64, height: f64) -> [f64; 
 /// `openSvgRoot`: opens the root `<svg>` (closed by the diagram's last `close`) and writes the
 /// accessible title and description.
 pub(crate) fn open_svg_root(w: &mut SvgWriter, ctx: &RenderContext<'_>, o: &RootOptions<'_>) {
+    open_svg_root_with(w, ctx, o, false);
+}
+
+/// `reducedMotionStyle(scope)`: hides the step-animation dots and highlights under
+/// `prefers-reduced-motion`.
+pub(crate) fn reduced_motion_style(scope: &str) -> String {
+    format!(
+        "@media (prefers-reduced-motion:reduce){{svg[data-p={scope}] .edge-step-dot[data-p={scope}],svg[data-p={scope}] .edge-step-highlight[data-p={scope}]{{display:none}}}}"
+    )
+}
+
+/// [`open_svg_root`] with `RootOptions.reducedMotion`: the root gets `data-p` (the style scope
+/// of the id prefix) and the scoped reduced-motion `<style>` for step-animated edges (D948).
+pub(crate) fn open_svg_root_with(
+    w: &mut SvgWriter,
+    ctx: &RenderContext<'_>,
+    o: &RootOptions<'_>,
+    reduced_motion: bool,
+) {
     let prefix = ctx.id_prefix;
+    let scope = reduced_motion.then(|| crate::v13::core::svg::style::style_scope(prefix));
     let width = o.view_box[2];
     let title = js_trim(o.title);
     let desc = js_trim(o.desc);
@@ -82,16 +102,53 @@ pub(crate) fn open_svg_root(w: &mut SvgWriter, ctx: &RenderContext<'_>, o: &Root
         ("aria-labelledby", title_id.as_deref().into()),
         ("aria-describedby", desc_id.as_deref().into()),
         ("data-mermaid-version", ctx.version.into()),
+        ("data-p", scope.as_deref().into()),
         ("style", style.into()),
     ];
     for (name, value) in o.attrs {
         crate::v13::core::svg::set_attr(&mut attrs, name, value.clone());
     }
     w.open("svg", &attrs);
+    if let Some(scope) = &scope {
+        w.style_sheet(&reduced_motion_style(scope));
+    }
     if let Some(id) = &title_id {
         w.text_element("title", Some(id), title);
     }
     if let Some(id) = &desc_id {
         w.text_element("desc", Some(id), desc);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::v13::core::config::value::Map;
+
+    #[test]
+    fn writes_the_reduced_motion_sheet_as_mermaid_13() {
+        let config = Map::new();
+        let options = crate::RenderOptions {
+            id_prefix: "d".into(),
+            ..Default::default()
+        };
+        let ctx = RenderContext::new(&config, None, &options);
+        let mut w = SvgWriter::new();
+        let o = RootOptions {
+            name: "flowchart",
+            role_description: None,
+            view_box: [0.0, 0.0, 10.0, 20.0],
+            max_width: true,
+            title: " T ",
+            desc: "",
+            attrs: &[],
+        };
+        open_svg_root_with(&mut w, &ctx, &o, true);
+        w.close();
+        // Recorded from `openSvgRoot` of Mermaid 13.0.0 with `reducedMotion: true`.
+        assert_eq!(
+            w.finish(),
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"d\" class=\"mermaid mermaid-flowchart\" viewBox=\"0 0 10 20\" width=\"100%\" role=\"img\" aria-roledescription=\"flowchart\" aria-labelledby=\"d-title\" data-mermaid-version=\"13.0.0\" data-p=\"d\" style=\"max-width:10px\"><style>@media (prefers-reduced-motion:reduce){svg[data-p=d] .edge-step-dot[data-p=d],svg[data-p=d] .edge-step-highlight[data-p=d]{display:none}}</style><title id=\"d-title\">T</title></svg>"
+        );
     }
 }

@@ -96,6 +96,8 @@ pub(crate) struct RenderContext<'a> {
     pub(crate) now: Option<i64>,
     /// `ctx.limits`.
     pub(crate) limits: Limits,
+    /// `ctx.inline`: the inline links and images labels read (`LabelOptions::inline`).
+    pub(crate) inline: crate::v13::core::text::InlineSpans,
 }
 
 impl<'a> RenderContext<'a> {
@@ -110,14 +112,35 @@ impl<'a> RenderContext<'a> {
             Some(Value::Obj(m)) => Some(m),
             _ => None,
         };
+        let mut theme = Theme::from_config(config.at("theme"), vars, table);
+        theme.set_id_prefix(&options.id_prefix);
         RenderContext {
             config,
-            theme: Theme::from_config(config.at("theme"), vars, table),
+            theme,
             measurer: Measurer::new(),
             id_prefix: &options.id_prefix,
             version: VERSION,
             now: options.now,
             limits: Limits::of(options),
+            inline: crate::v13::core::text::InlineSpans::from_config(config),
         }
+    }
+}
+
+impl RenderContext<'_> {
+    /// The render's writer, as the draw step makes it (`drawDiagram`): with the theme's gradient
+    /// and the active outline drawer (the hand-drawn plugin's, when `handDrawn` is true). Call
+    /// it once, after layout and before drawing anything: the hand-drawn plugin's `postLayout`
+    /// reads `nodeBorder` for a mindmap here. `diagram` is the plugin id (`mindmap`, …).
+    pub(crate) fn writer(&self, diagram: &str) -> crate::v13::core::svg::SvgWriter {
+        use crate::v13::core::svg::writer::{OutlineDraw, WriterOptions};
+        let outline =
+            crate::v13::plugins::hand_drawn::HandDrawn::activate(self.config, diagram, &self.theme)
+                .map(|h| std::rc::Rc::new(h) as std::rc::Rc<dyn OutlineDraw>);
+        crate::v13::core::svg::SvgWriter::with_options(WriterOptions {
+            gradient: self.theme.gradient(),
+            outline,
+            id_prefix: Some(self.id_prefix.to_string()),
+        })
     }
 }
