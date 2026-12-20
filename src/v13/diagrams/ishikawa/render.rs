@@ -6,6 +6,7 @@ use super::layout::{self, Bone, Placed, HEAD_FONT_SIZE, HEAD_WEIGHT, OUTLINE_STR
 use super::IshikawaModel;
 use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::preprocess::is_space;
+use crate::v13::core::svg::writer::{OutlineRole, OutlineTag};
 use crate::v13::core::svg::{Attr, PathBuilder, SvgWriter};
 use crate::v13::core::text::MeasuredLabel;
 use crate::v13::shared::svg::document::{bounds_view_box, open_svg_root, RootOptions};
@@ -70,7 +71,7 @@ pub(crate) fn render(model: &IshikawaModel, ctx: &RenderContext<'_>) -> String {
         fill: ctx.theme.color("mainBkg"),
         text: ctx.theme.color("textColor"),
     };
-    let mut w = SvgWriter::new();
+    let mut w = ctx.writer("ishikawa");
     let title = model
         .title
         .as_deref()
@@ -119,8 +120,9 @@ pub(crate) fn render(model: &IshikawaModel, ctx: &RenderContext<'_>) -> String {
             .quad_to(head.control.x, head.control.y, head.top.x, head.top.y)
             .close()
             .done();
-        w.leaf(
-            "path",
+        w.outline(
+            OutlineRole::Node,
+            OutlineTag::Path,
             &[
                 ("class", "ishikawa-head".into()),
                 ("d", d.into()),
@@ -156,8 +158,9 @@ pub(crate) fn render(model: &IshikawaModel, ctx: &RenderContext<'_>) -> String {
                     ],
                 );
                 let f = cause.frame;
-                w.leaf(
-                    "rect",
+                w.outline(
+                    OutlineRole::Node,
+                    OutlineTag::Rect,
                     &[
                         ("class", "ishikawa-label-box".into()),
                         ("x", f.x.into()),
@@ -233,8 +236,9 @@ fn draw_line(
     class: &str,
     id: &str,
 ) {
-    w.leaf(
-        "line",
+    w.outline(
+        OutlineRole::Edge,
+        OutlineTag::Line,
         &[
             ("class", class.into()),
             ("data-id", id.into()),
