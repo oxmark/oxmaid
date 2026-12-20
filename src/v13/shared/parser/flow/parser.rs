@@ -44,6 +44,12 @@ pub(crate) trait ParseDialect: Sized {
     }
     /// The `@{ … }` block at the cursor: its map, `None` when it is no map.
     fn shape_data(p: &mut FlowParser<'_, Self>) -> Result<Option<Map>>;
+    /// Whether `k` is one of the dialect's own statement ends (agentflow's comment token).
+    fn is_separator(_k: K) -> bool {
+        false
+    }
+    /// A node mention of `name` (agentflow counts them for its AST ids).
+    fn on_mention(_p: &mut FlowParser<'_, Self>, _name: &str) {}
 }
 
 /// The text of a `@{ … }` block (`FlowDataBlock`): the pieces joined, a line break inside a
@@ -217,11 +223,17 @@ impl<'a, D: ParseDialect> FlowParser<'a, D> {
 
     /// `separator`: a line break, `;` or the end.
     pub(crate) fn separator(&mut self) -> Result<()> {
-        if !matches!(self.kind(), K::Newline | K::Semi | K::Eof) {
+        if !self.line_end() {
             return self.fail("a line break or `;`");
         }
         self.i += 1;
         Ok(())
+    }
+
+    /// Whether the cursor is on a statement end (`LINE_END_SET`).
+    pub(crate) fn line_end(&self) -> bool {
+        let k = self.kind();
+        matches!(k, K::Newline | K::Semi | K::Eof) || D::is_separator(k)
     }
 
     fn run(&mut self, test: fn(K) -> bool) -> Result<String> {
@@ -387,6 +399,7 @@ impl<'a, D: ParseDialect> FlowParser<'a, D> {
     fn vertex(&mut self) -> Result<String> {
         let name = self.id_string()?;
         self.node_mention(&name);
+        D::on_mention(self, &name);
         let parts = self.shape()?;
         self.add_vertex(&name, parts)?;
         Ok(name)
@@ -937,7 +950,7 @@ impl<'a, D: ParseDialect> FlowParser<'a, D> {
 
     /// The header: blanks, the keyword and a direction.
     pub(crate) fn header(&mut self) -> Result<()> {
-        while matches!(self.kind(), K::Space | K::Newline) {
+        while matches!(self.kind(), K::Space | K::Newline) || D::is_separator(self.kind()) {
             self.i += 1;
         }
         if self.kind() != K::Graph {
@@ -966,7 +979,7 @@ impl<'a, D: ParseDialect> FlowParser<'a, D> {
             if self.kind() != K::Newline {
                 return self.fail("a line break");
             }
-        } else if !matches!(t, K::Semi | K::Newline) {
+        } else if !matches!(t, K::Semi | K::Newline) && !D::is_separator(t) {
             return self.fail("a line break or `;`");
         }
         self.i += 1;

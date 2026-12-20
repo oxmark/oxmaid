@@ -49,6 +49,11 @@ pub(crate) trait LexDialect: Sized {
     fn label_token(lx: &mut FlowLexer<'_, Self>, c: u32) -> Option<bool>;
     /// The end of the `<ellipseText>` run that starts before `q`.
     fn ellipse_run(lx: &mut FlowLexer<'_, Self>, q: usize) -> usize;
+    /// The last INITIAL rule: an id, or a letter outside ASCII (agentflow tries a comment
+    /// first).
+    fn word(lx: &mut FlowLexer<'_, Self>, c: u32) -> bool {
+        lx.word(c)
+    }
 }
 
 /// One lex. Offsets are into `text`, the view's text plus the appended line break.
@@ -452,7 +457,7 @@ impl<'a, D: LexDialect> FlowLexer<'a, D> {
         if r & PUNCTUATION_START != 0 && self.punctuation(c) {
             return true;
         }
-        ((c > 127 || is_space(c)) && D::blank_rule(self, c)) || self.word(c)
+        ((c > 127 || is_space(c)) && D::blank_rule(self, c)) || D::word(self, c)
     }
 
     fn keyword(&mut self, c: u32) -> bool {

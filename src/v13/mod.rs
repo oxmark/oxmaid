@@ -33,9 +33,10 @@ use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_output, check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
 use self::diagrams::{
-    architecture, block, c4, class, cynefin, er, eventmodeling, flowchart, gantt, gitgraph, info,
-    ishikawa, journey, kanban, mindmap, packet, pie, quadrant, radar, railroad, requirement,
-    sankey, sequence, state, timeline, treemap, treeview, usecase, venn, wardley, xychart,
+    agentflow, architecture, block, c4, class, cynefin, er, eventmodeling, flowchart, gantt,
+    gitgraph, info, ishikawa, journey, kanban, mindmap, packet, pie, quadrant, radar, railroad,
+    requirement, sankey, sequence, state, timeline, treemap, treeview, usecase, venn, wardley,
+    xychart,
 };
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
@@ -74,6 +75,7 @@ enum Model {
     Ishikawa(ishikawa::IshikawaModel),
     TreeView(treeview::TreeViewModel),
     Flowchart(Box<flowchart::FlowModel>),
+    Agentflow(Box<agentflow::AgentflowModel>),
     Class(Box<class::ClassModel>),
     State(Box<state::StateModel>),
     Er(er::ErModel),
@@ -124,6 +126,7 @@ impl Diagram {
             Model::Ishikawa(_) => None,
             Model::TreeView(_) => Some(treeview::THEME),
             Model::Flowchart(_) => Some(flowchart::THEME),
+            Model::Agentflow(_) => Some(agentflow::THEME),
             Model::Class(_) => Some(class::THEME),
             Model::State(_) => Some(state::THEME),
             Model::Er(_) => Some(er::THEME),
@@ -158,6 +161,7 @@ impl Diagram {
             Model::Ishikawa(m) => ishikawa::render(m, &ctx),
             Model::TreeView(m) => treeview::render(m, &ctx),
             Model::Flowchart(m) => flowchart::render(m, &ctx),
+            Model::Agentflow(m) => agentflow::render(m, &ctx),
             Model::Class(m) => class::render(m, &ctx),
             Model::State(m) => state::render(m, &ctx),
             Model::Er(m) => er::render(m, &ctx),
@@ -200,6 +204,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Ishikawa => ishikawa::PLUGIN,
         DiagramKind::TreeView => treeview::PLUGIN,
         DiagramKind::Flowchart => flowchart::PLUGIN,
+        DiagramKind::Agentflow => agentflow::PLUGIN,
         DiagramKind::Class => class::PLUGIN,
         DiagramKind::State => state::PLUGIN,
         DiagramKind::Er => er::PLUGIN,
@@ -244,6 +249,9 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::TreeView => Model::TreeView(treeview::parse(src, &pre, &limits)?),
         DiagramKind::Flowchart => {
             Model::Flowchart(Box::new(flowchart::parse(src, &pre, &config, &limits)?))
+        }
+        DiagramKind::Agentflow => {
+            Model::Agentflow(Box::new(agentflow::parse(src, &pre, &config, &limits)?))
         }
         DiagramKind::Class => Model::Class(Box::new(class::parse(src, &pre, &limits)?)),
         DiagramKind::State => Model::State(Box::new(state::parse(src, &pre, &limits)?)),

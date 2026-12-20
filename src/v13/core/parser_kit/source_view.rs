@@ -402,6 +402,42 @@ impl SourceView {
         }
     }
 
+    /// A view over holes a diagram computed itself (sorted by start, maybe overlapping) and a
+    /// mask of [`QUOTE`] bits by source offset (empty for none): agentflow's, which keeps the
+    /// comments v12 kept.
+    pub(crate) fn from_parts(src: &str, holes: Vec<Hole>, mask: Vec<u8>) -> SourceView {
+        let (text, runs) = cut(src, &holes);
+        SourceView {
+            text,
+            runs,
+            holes,
+            mask,
+            brace_newline: false,
+        }
+    }
+
+    /// The [`QUOTE`] mask of `src[from..]` (`markTagQuotes`), empty when no quote is marked.
+    pub(crate) fn tag_quote_mask(src: &str, from: usize) -> Vec<u8> {
+        let mut mask: Vec<u8> = Vec::new();
+        tag_quotes(src, from.min(src.len()), &mut |i, bit| {
+            if mask.is_empty() {
+                mask = vec![0; src.len()];
+            }
+            mask[i] |= bit;
+        });
+        mask
+    }
+
+    /// `markDroppedSemicolons` over `src` with `holes` cut out: the source offsets of the `;`s
+    /// `encodeEntities` dropped.
+    pub(crate) fn dropped_semicolons_of(src: &str, from: usize, holes: &[Hole]) -> Vec<usize> {
+        let (pre, runs) = cut(src, holes);
+        dropped_semicolons(&pre, from.min(pre.len()))
+            .into_iter()
+            .map(|d| map_source(&runs, d))
+            .collect()
+    }
+
     /// The source offset of `text[i]`.
     pub(crate) fn source(&self, i: usize) -> usize {
         map_source(&self.runs, i)
