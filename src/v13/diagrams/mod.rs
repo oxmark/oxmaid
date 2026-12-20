@@ -9,6 +9,7 @@ pub(crate) mod gitgraph;
 pub(crate) mod info;
 pub(crate) mod ishikawa;
 pub(crate) mod journey;
+pub(crate) mod mindmap;
 pub(crate) mod packet;
 pub(crate) mod pie;
 pub(crate) mod quadrant;
