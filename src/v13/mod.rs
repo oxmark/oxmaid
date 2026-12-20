@@ -28,7 +28,7 @@ pub(crate) mod shared;
 use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
-use self::diagrams::{cynefin, info, journey, pie, timeline, wardley};
+use self::diagrams::{cynefin, info, journey, pie, timeline, venn, wardley};
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
 /// A diagram parsed as Mermaid 13 parses it, ready to render.
@@ -52,6 +52,7 @@ enum Model {
     Wardley(Box<wardley::WardleyModel>),
     Journey(journey::JourneyModel),
     Timeline(timeline::TimelineModel),
+    Venn(venn::VennModel),
 }
 
 impl Diagram {
@@ -68,6 +69,7 @@ impl Diagram {
             Model::Wardley(_) => Some(wardley::THEME),
             Model::Journey(_) => Some(journey::THEME),
             Model::Timeline(_) => Some(timeline::THEME),
+            Model::Venn(_) => Some(venn::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
@@ -77,6 +79,7 @@ impl Diagram {
             Model::Wardley(m) => wardley::render(m, &ctx),
             Model::Journey(m) => journey::render(m, &ctx),
             Model::Timeline(m) => timeline::render(m, &ctx),
+            Model::Venn(m) => venn::render(m, &ctx),
         }
     }
 }
@@ -94,6 +97,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Wardley => wardley::PLUGIN,
         DiagramKind::Journey => journey::PLUGIN,
         DiagramKind::Timeline => timeline::PLUGIN,
+        DiagramKind::Venn => venn::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -110,6 +114,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Wardley => Model::Wardley(Box::new(wardley::parse(src, &pre, &limits)?)),
         DiagramKind::Journey => Model::Journey(journey::parse(src, &pre, &limits)?),
         DiagramKind::Timeline => Model::Timeline(timeline::parse(src, &pre, &limits)?),
+        DiagramKind::Venn => Model::Venn(venn::parse(src, &pre, &limits)?),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {

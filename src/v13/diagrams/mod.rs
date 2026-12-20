@@ -7,4 +7,5 @@ pub(crate) mod info;
 pub(crate) mod journey;
 pub(crate) mod pie;
 pub(crate) mod timeline;
+pub(crate) mod venn;
 pub(crate) mod wardley;
