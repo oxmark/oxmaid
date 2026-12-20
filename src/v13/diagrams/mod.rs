@@ -3,9 +3,11 @@
 pub(crate) mod chart_kit;
 pub(crate) mod charts_common;
 pub(crate) mod charts_view;
+pub(crate) mod class;
 pub(crate) mod cynefin;
 pub(crate) mod gantt;
 pub(crate) mod gitgraph;
+pub(crate) mod graph_common;
 pub(crate) mod info;
 pub(crate) mod ishikawa;
 pub(crate) mod journey;

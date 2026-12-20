@@ -5,10 +5,10 @@
 //! `classDef` style classes, in declaration order.
 
 pub(crate) mod ink;
-mod parser;
+pub(crate) mod parser;
 mod render;
 mod svg_text;
-mod tables;
+pub(crate) mod tables;
 
 pub use parser::parse;
 pub(crate) use render::render;

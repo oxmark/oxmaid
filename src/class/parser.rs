@@ -197,6 +197,27 @@ const CONDITIONS: [&[u8]; 15] = [
     ],
 ];
 
+/// Every token v12's lexer gives for `text` (a [`Prepared`] text), up to and including the end
+/// token: Mermaid 13's class lexer runs the same jison rules on the same text. `Err` holds the
+/// char index where no rule matches.
+pub(crate) fn lex_all(text: &[char]) -> std::result::Result<Vec<Token>, usize> {
+    let mut lexer = Lexer {
+        s: text,
+        pos: 0,
+        stack: vec![St::Initial],
+        done: false,
+    };
+    let mut out = Vec::with_capacity(text.len() / 4 + 8);
+    loop {
+        let t = lexer.lex()?;
+        let end = t.symbol == Some(sym::N_END);
+        out.push(t);
+        if end {
+            return Ok(out);
+        }
+    }
+}
+
 /// JavaScript's `\s`.
 fn is_space(c: char) -> bool {
     matches!(
