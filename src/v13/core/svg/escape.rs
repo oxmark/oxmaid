@@ -97,7 +97,7 @@ pub(crate) fn esc_attr(text: &str) -> String {
 
 /// `x.floor()` without the library call x86-64 makes for it (no SSE4.1 by default).
 #[inline]
-pub(crate) fn floor(x: f64) -> f64 {
+fn floor(x: f64) -> f64 {
     if x.abs() < 4_503_599_627_370_496.0 && x != 0.0 {
         let t = x as i64 as f64;
         if t > x {
@@ -143,19 +143,29 @@ pub(crate) fn num_into(out: &mut String, value: f64) {
     }
     let m = n.abs();
     if m < 1e11 {
-        let q = floor(m / 100.0);
-        let r = (m - q * 100.0) as u32;
-        if n < 0.0 {
-            out.push('-');
-        }
-        crate::ryu::push_u64(out, q as u64);
+        // `m` is an integer below 2^53: hundredths.
+        let m = m as i64 as u64;
+        let (q, r) = (m / 100, (m % 100) as u8);
+        let mut buf = [0u8; 24];
+        let mut at = buf.len();
         if r != 0 {
-            out.push('.');
-            out.push(char::from(b'0' + (r / 10) as u8));
             if r % 10 != 0 {
-                out.push(char::from(b'0' + (r % 10) as u8));
+                at -= 1;
+                buf[at] = b'0' + r % 10;
             }
+            at -= 2;
+            buf[at] = b'.';
+            buf[at + 1] = b'0' + r / 10;
         }
+        let mut digits = [0u8; 20];
+        let digits = crate::ryu::decimal_digits(q, &mut digits);
+        at -= digits.len();
+        buf[at..at + digits.len()].copy_from_slice(digits);
+        if n < 0.0 {
+            at -= 1;
+            buf[at] = b'-';
+        }
+        crate::ryu::push_ascii(out, &buf[at..]);
         return;
     }
     js_number_into(out, n / 100.0);
@@ -188,7 +198,7 @@ pub(crate) fn js_number_into(out: &mut String, value: f64) {
     let (mantissa, exponent) = crate::ryu::shortest(value);
     let mut buf = [0u8; 20];
     let digits = crate::ryu::decimal_digits(mantissa, &mut buf);
-    let push = |out: &mut String, d: &[u8]| out.extend(d.iter().map(|&b| char::from(b)));
+    let push = crate::ryu::push_ascii;
     let k = digits.len() as i32;
     // The decimal point sits after `n` digits.
     let n = k + exponent;

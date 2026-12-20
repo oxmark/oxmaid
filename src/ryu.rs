@@ -349,11 +349,20 @@ pub(crate) fn decimal_digits(n: u64, buf: &mut [u8; 20]) -> &[u8] {
     &buf[at..]
 }
 
+/// Appends ASCII bytes (pushed one by one: `push_str` would validate them as UTF-8).
+#[inline]
+pub(crate) fn push_ascii(out: &mut String, bytes: &[u8]) {
+    out.reserve(bytes.len());
+    for &b in bytes {
+        out.push(char::from(b));
+    }
+}
+
 /// Appends the decimal digits of `n` (Rust's `{}` without its formatter).
 #[inline]
 pub(crate) fn push_u64(out: &mut String, n: u64) {
     let mut buf = [0u8; 20];
-    out.extend(decimal_digits(n, &mut buf).iter().map(|&b| char::from(b)));
+    push_ascii(out, decimal_digits(n, &mut buf));
 }
 
 /// Appends `n` as Rust's `{}` spells it.
