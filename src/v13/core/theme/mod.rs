@@ -71,6 +71,8 @@ pub(crate) struct Theme {
     pub dark: bool,
     main: Resolver,
     used: RefCell<Vec<&'static str>>,
+    /// The render's id prefix, which names the gradient (`options.idPrefix`).
+    id_prefix: String,
 }
 
 /// `flatten`: the table's nested `themeVariables` section mapped onto its flat names.
@@ -155,6 +157,7 @@ impl Theme {
             dark,
             main: Resolver::new(spec, dark, table, overrides, palettes),
             used: RefCell::new(Vec::new()),
+            id_prefix: String::from("mermaid"),
         }
     }
 
@@ -181,6 +184,37 @@ impl Theme {
     pub(crate) fn color(&self, name: &str) -> String {
         debug_assert_eq!(self.def(name).kind, Kind::Color, "{name} is not a colour");
         self.reference(name)
+    }
+
+    /// Sets the render's id prefix, which names the gradient (`ThemeOptions.idPrefix`).
+    pub(crate) fn set_id_prefix(&mut self, prefix: &str) {
+        self.id_prefix = prefix.to_string();
+    }
+
+    /// `gradient()`: the render's gradient (D182) while `useGradient` is on. Its stops are the
+    /// public variables over the computed values.
+    pub(crate) fn gradient(&self) -> Option<crate::v13::core::svg::writer::SvgGradient> {
+        if self.main.get("useGradient").lit != "true" {
+            return None;
+        }
+        let stop = |name: &str| format!("var(--mermaid-{name},{})", self.main.get(name).lit);
+        Some(crate::v13::core::svg::writer::SvgGradient {
+            id: format!(
+                "{}-gradient",
+                crate::v13::core::svg::style::style_scope(&self.id_prefix)
+            ),
+            start: stop("gradientStart"),
+            stop: stop("gradientStop"),
+        })
+    }
+
+    /// `outline(name)`: the paint for an outline, the gradient while `useGradient` is on,
+    /// else [`color`](Self::color).
+    pub(crate) fn outline(&self, name: &str) -> String {
+        match self.gradient() {
+            Some(g) => format!("url(#{})", g.id),
+            None => self.color(name),
+        }
     }
 
     /// A length variable for an attribute: `var(--_x)`.
