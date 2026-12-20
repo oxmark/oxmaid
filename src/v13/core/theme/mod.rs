@@ -15,6 +15,7 @@ pub(crate) mod resolver;
 pub(crate) mod spec;
 
 use std::cell::RefCell;
+use std::rc::Rc;
 
 pub(crate) use color::Rgba;
 use resolver::{check_value, palette_source, Defs, Resolver};
@@ -63,13 +64,39 @@ pub(crate) fn resolve_theme_name(
     )
 }
 
+/// The resolver of a built-in theme without author overrides, for one diagram table. Its
+/// resolutions depend only on static data, so the renders of one thread share it, memo
+/// included.
+fn cached(spec: &'static ThemeSpec, table: Option<&'static DiagramTable>) -> Rc<Resolver> {
+    type Key = (*const ThemeSpec, *const DiagramTable);
+    thread_local! {
+        static CACHE: RefCell<Vec<(Key, Rc<Resolver>)>> = const { RefCell::new(Vec::new()) };
+    }
+    let key: Key = (spec, table.map_or(std::ptr::null(), |t| t as *const _));
+    CACHE.with(|c| {
+        if let Some((_, r)) = c.borrow().iter().find(|(k, _)| *k == key) {
+            return r.clone();
+        }
+        let r = Rc::new(Resolver::new(
+            spec,
+            spec.dark,
+            table,
+            Vec::new(),
+            palette_source(spec, None, false, &[]),
+        ));
+        c.borrow_mut().push((key, r.clone()));
+        r
+    })
+}
+
 /// One render's theme. It records which variables were used, in order.
 #[derive(Debug)]
 pub(crate) struct Theme {
     pub name: &'static str,
     /// The theme is dark, or the author set `darkMode`.
     pub dark: bool,
-    main: Resolver,
+    /// Shared by the renders of one built-in theme without `themeVariables` (see [`cached`]).
+    main: Rc<Resolver>,
     used: RefCell<Vec<&'static str>>,
     /// The render's id prefix, which names the gradient (`options.idPrefix`).
     id_prefix: String,
@@ -117,6 +144,9 @@ impl Theme {
         theme_variables: Option<&Map>,
         table: Option<&'static DiagramTable>,
     ) -> Self {
+        if theme_variables.is_none_or(Map::is_empty) {
+            return Self::from_resolver(spec, spec.dark, cached(spec, table));
+        }
         let tv = flatten(theme_variables, table);
         let defs = Defs { table };
         let mut overrides = Vec::new();
@@ -152,10 +182,15 @@ impl Theme {
             })
             .unwrap_or_default();
         let palettes = palette_source(spec, tv.as_ref(), author_dark, &table_palettes);
+        let main = Rc::new(Resolver::new(spec, dark, table, overrides, palettes));
+        Self::from_resolver(spec, dark, main)
+    }
+
+    fn from_resolver(spec: &'static ThemeSpec, dark: bool, main: Rc<Resolver>) -> Self {
         Self {
             name: spec.name,
             dark,
-            main: Resolver::new(spec, dark, table, overrides, palettes),
+            main,
             used: RefCell::new(Vec::new()),
             id_prefix: String::from("mermaid"),
         }
