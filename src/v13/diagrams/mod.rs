@@ -20,6 +20,7 @@ pub(crate) mod sequence;
 pub(crate) mod timeline;
 pub(crate) mod treemap;
 pub(crate) mod treeview;
+pub(crate) mod usecase;
 pub(crate) mod venn;
 pub(crate) mod wardley;
 pub(crate) mod xychart;
