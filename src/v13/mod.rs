@@ -28,7 +28,7 @@ pub(crate) mod shared;
 use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
-use self::diagrams::{gitgraph, info, pie};
+use self::diagrams::{gitgraph, info, pie, railroad};
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
 /// A diagram parsed as Mermaid 13 parses it, ready to render.
@@ -49,6 +49,7 @@ enum Model {
     Info(info::InfoModel),
     Pie(pie::PieModel),
     GitGraph(gitgraph::GitModel),
+    Railroad(railroad::RailroadModel),
 }
 
 impl Diagram {
@@ -62,12 +63,14 @@ impl Diagram {
             Model::Info(_) => None,
             Model::Pie(_) => Some(pie::THEME),
             Model::GitGraph(_) => Some(gitgraph::THEME),
+            Model::Railroad(_) => Some(railroad::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
             Model::Info(m) => info::render(m, &ctx, &self.config),
             Model::Pie(m) => pie::render(m, &ctx),
             Model::GitGraph(m) => gitgraph::render(m, &ctx),
+            Model::Railroad(m) => railroad::render(m, &ctx),
         }
     }
 }
@@ -82,6 +85,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Info => info::PLUGIN,
         DiagramKind::Pie => pie::PLUGIN,
         DiagramKind::GitGraph => gitgraph::PLUGIN,
+        DiagramKind::Railroad => railroad::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -95,6 +99,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
     let model = match kind {
         DiagramKind::Info => Model::Info(info::parse(src, &pre)?),
         DiagramKind::GitGraph => Model::GitGraph(gitgraph::parse(src, &pre, &config, &limits)?),
+        DiagramKind::Railroad => Model::Railroad(railroad::parse(src, &pre, &limits)?),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {
@@ -111,6 +116,10 @@ fn detect(src: &str) -> Result<DiagramKind> {
             let first = crate::source::first_line(src).map(|l| l.text.trim());
             match first {
                 Some("json" | "json-beta") => Ok(DiagramKind::Json),
+                // Mermaid 13 also detects the bare railroad headers, in any case.
+                _ if preprocess(src).is_ok_and(|pre| railroad::is_railroad_header(src, &pre)) => {
+                    Ok(DiagramKind::Railroad)
+                }
                 _ => Err(e),
             }
         }

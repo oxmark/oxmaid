@@ -1,18 +1,18 @@
 >>> ---\ndescription: >-\n  ABNF syntax (railroad-abnf-beta) covering `/` alternation and `*(...)`\n  repetition, in a URI-scheme-like grammar.\n---\nrailroad-abnf-beta\nscheme = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ) ;\ndigit = "0" / "1" / "2" / "3" ;\n
-5cac09d18f1fa1a0	10105	gap
+5cac09d18f1fa1a0	10105	ok
 >>> ---\ndescription: >-\n  EBNF syntax using ISO 14977 repetition-grouping notation (`{ ... }`) for\n  zero-or-more, in an identifier/letter/digit grammar.\n---\nrailroad-ebnf-beta\nidentifier = letter , { letter | digit | "_" } ;\nletter = "a" | "b" | "c" ;\ndigit = "0" | "1" | "2" ;\n
-e26f414fe61c88cf	10648	gap
+e26f414fe61c88cf	10648	ok
 >>> ---\ndescription: >-\n  EBNF syntax (railroad-ebnf-beta) covering repetition (`*`), grouping, and\n  alternation (`|`) in an expression/term/number/digit grammar.\n---\nrailroad-ebnf-beta\nexpression = term ( "+" term | "-" term )* ;\nterm = number | "(" expression ")" ;\nnumber = digit+ ;\ndigit = "0" | "1" | "2" ;\n
-315cfe1c528c4613	13123	gap
+315cfe1c528c4613	13123	ok
 >>> ---\ndescription: A single railroad rule (IR syntax) with one terminal — the minimal smoke test.\n---\nrailroad-beta\ndigit = terminal("0") ;\n
-02363ef2f2c6c987	2351	gap
+02363ef2f2c6c987	2351	ok
 >>> ---\ndescription: >-\n  IR syntax rendered under the "dark" theme, verifying railroad diagram colours\n  adapt correctly.\nconfig:\n  theme: dark\n---\nrailroad-beta\nvalue = choice(nonterminal("string"), nonterminal("number"), nonterminal("object"), nonterminal("array"), terminal("true"), terminal("false"), terminal("null")) ;\nnumber = oneOrMore(nonterminal("digit")) ;\ndigit = choice(terminal("0"), terminal("1"), terminal("2"), terminal("3")) ;\n
-056f3108a332cac2	11084	gap
+056f3108a332cac2	11084	ok
 >>> ---\ndescription: >-\n  IR syntax with 7 interdependent rules (a full JSON grammar:\n  json/element/object/array/member/number/digit) rendered together in one\n  diagram.\n---\nrailroad-beta\njson = nonterminal("element") ;\nelement = choice(nonterminal("object"), nonterminal("array"), nonterminal("string"), nonterminal("number"), terminal("true"), terminal("false"), terminal("null")) ;\nobject = sequence(terminal("{"), optional(sequence(nonterminal("member"), zeroOrMore(sequence(terminal(","), nonterminal("member"))))), terminal("}")) ;\narray = sequence(terminal("["), optional(sequence(nonterminal("element"), zeroOrMore(sequence(terminal(","), nonterminal("element"))))), terminal("]")) ;\nmember = sequence(nonterminal("string"), terminal(":"), nonterminal("element")) ;\nnumber = oneOrMore(nonterminal("digit")) ;\ndigit = choice(terminal("0"), terminal("1"), terminal("2"), terminal("3"), terminal("4"), terminal("5"), terminal("6"), terminal("7"), terminal("8"), terminal("9")) ;\n
-1a1f49e0add09823	26834	gap
+1a1f49e0add09823	26834	ok
 >>> ---\ndescription: >-\n  IR syntax covering optional(), oneOrMore(), and zeroOrMore() together in a\n  signed-number-list grammar.\n---\nrailroad-beta\nsign = choice(terminal("+"), terminal("-")) ;\nnumber = sequence(optional(nonterminal("sign")), oneOrMore(nonterminal("digit"))) ;\nlist = sequence(terminal("["), optional(sequence(nonterminal("number"), zeroOrMore(sequence(terminal(","), nonterminal("number"))))), terminal("]")) ;\ndigit = choice(terminal("0"), terminal("1"), terminal("2"), terminal("3")) ;\n
-d77cd778cbc555a3	13642	gap
+d77cd778cbc555a3	13642	ok
 >>> ---\ndescription: >-\n  IR syntax covering sequence(), choice(), and zeroOrMore() combined: a simple\n  left-recursive-looking expression/term/number/digit grammar.\n---\nrailroad-beta\nexpression = sequence(\n    nonterminal("term"),\n    zeroOrMore(choice(\n        sequence(terminal("+"), nonterminal("term")),\n        sequence(terminal("-"), nonterminal("term"))\n    ))\n) ;\nterm = choice(nonterminal("number"), sequence(terminal("("), nonterminal("expression"), terminal(")"))) ;\nnumber = oneOrMore(nonterminal("digit")) ;\ndigit = choice(terminal("0"), terminal("1"), terminal("2")) ;\n
-006b58f4d2ca5628	13119	gap
+006b58f4d2ca5628	13119	ok
 >>> ---\ndescription: >-\n  PEG syntax (railroad-peg-beta) covering ordered choice (`/`), the `<-`\n  rule-definition arrow, and the `+` one-or-more suffix, in an\n  arithmetic-expression grammar.\n---\nrailroad-peg-beta\nExpression <- Term (("+" / "-") Term)* ;\nTerm <- Factor (("*" / "/") Factor)* ;\nFactor <- Number / "(" Expression ")" ;\nNumber <- Digit+ ;\nDigit <- "0" / "1" / "2" / "3" ;\n
-9f5723e6a64e2006	17053	gap
+9f5723e6a64e2006	17053	ok
