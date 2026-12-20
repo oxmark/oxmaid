@@ -347,10 +347,7 @@ fn venn_styles(model: &VennModel) -> Vec<TargetStyle> {
     out
 }
 
-fn style_of(
-    styles: &[TargetStyle],
-    key: &[String],
-) -> Option<Vec<(String, String)>> {
+fn style_of(styles: &[TargetStyle], key: &[String]) -> Option<Vec<(String, String)>> {
     styles
         .iter()
         .find(|(k, _)| k.as_slice() == key)
