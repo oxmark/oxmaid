@@ -32,7 +32,7 @@ pub(crate) mod shared;
 use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
-use self::diagrams::{info, pie, sequence};
+use self::diagrams::{info, packet, pie, quadrant, radar, sankey, sequence, treemap, xychart};
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
 /// A diagram parsed as Mermaid 13 parses it, ready to render.
@@ -53,6 +53,12 @@ enum Model {
     Info(info::InfoModel),
     Pie(pie::PieModel),
     Sequence(sequence::SequenceModel),
+    Packet(packet::PacketModel),
+    Radar(radar::RadarModel),
+    Sankey(sankey::SankeyModel),
+    Quadrant(Box<quadrant::QuadrantModel>),
+    Treemap(treemap::TreemapModel),
+    XyChart(Box<xychart::XyChartModel>),
 }
 
 impl Diagram {
@@ -66,12 +72,24 @@ impl Diagram {
             Model::Info(_) => None,
             Model::Pie(_) => Some(pie::THEME),
             Model::Sequence(_) => Some(sequence::THEME),
+            Model::Packet(_) => Some(packet::THEME),
+            Model::Radar(_) => Some(radar::THEME),
+            Model::Sankey(_) => None,
+            Model::Quadrant(_) => Some(quadrant::THEME),
+            Model::Treemap(_) => Some(treemap::THEME),
+            Model::XyChart(_) => Some(xychart::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
             Model::Info(m) => info::render(m, &ctx, &self.config),
             Model::Pie(m) => pie::render(m, &ctx),
             Model::Sequence(m) => sequence::render(m, &ctx),
+            Model::Packet(m) => packet::render(m, &ctx),
+            Model::Radar(m) => radar::render(m, &ctx),
+            Model::Sankey(m) => sankey::render(m, &ctx),
+            Model::Quadrant(m) => quadrant::render(m, &ctx),
+            Model::Treemap(m) => treemap::render(m, &ctx),
+            Model::XyChart(m) => xychart::render(m, &ctx),
         }
     }
 }
@@ -86,6 +104,12 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Info => info::PLUGIN,
         DiagramKind::Pie => pie::PLUGIN,
         DiagramKind::Sequence => sequence::PLUGIN,
+        DiagramKind::Packet => packet::PLUGIN,
+        DiagramKind::Radar => radar::PLUGIN,
+        DiagramKind::Sankey => sankey::PLUGIN,
+        DiagramKind::Quadrant => quadrant::PLUGIN,
+        DiagramKind::Treemap => treemap::PLUGIN,
+        DiagramKind::XYChart => xychart::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -99,6 +123,12 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
     let model = match kind {
         DiagramKind::Info => Model::Info(info::parse(src, &pre)?),
         DiagramKind::Sequence => Model::Sequence(sequence::parse(src, &pre, &limits)?),
+        DiagramKind::Packet => Model::Packet(packet::parse(src, &pre, &config, &limits)?),
+        DiagramKind::Radar => Model::Radar(radar::parse(src, &pre, &limits)?),
+        DiagramKind::Sankey => Model::Sankey(sankey::parse(src, &pre, &limits)?),
+        DiagramKind::Quadrant => Model::Quadrant(Box::new(quadrant::parse(src, &pre, &limits)?)),
+        DiagramKind::Treemap => Model::Treemap(treemap::parse(src, &pre, &limits)?),
+        DiagramKind::XYChart => Model::XyChart(Box::new(xychart::parse(src, &pre, &limits)?)),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {
@@ -115,6 +145,14 @@ fn detect(src: &str) -> Result<DiagramKind> {
             let first = crate::source::first_line(src).map(|l| l.text.trim());
             match first {
                 Some("json" | "json-beta") => Ok(DiagramKind::Json),
+                // `detectRadar`: bare `radar` (D946), not followed by a name character.
+                Some(l)
+                    if l.strip_prefix("radar").is_some_and(|r| {
+                        !r.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+                    }) =>
+                {
+                    Ok(DiagramKind::Radar)
+                }
                 _ => Err(e),
             }
         }
