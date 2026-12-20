@@ -270,6 +270,8 @@ properties! {
     PortAlignmentNorth: Option<PortAlignment> = None, "org.eclipse.elk.portAlignment.north";
     /// `LayeredOptions.PORT_ALIGNMENT_SOUTH`.
     PortAlignmentSouth: Option<PortAlignment> = None, "org.eclipse.elk.portAlignment.south";
+    /// `CoreOptions.SPACING_INDIVIDUAL` (not generated: no JSON form in the step oracle).
+    SpacingIndividual: Option<IndividualSpacings> = None, "org.eclipse.elk.spacing.individual";
     /// `LayeredOptions.PORT_ALIGNMENT_WEST`.
     PortAlignmentWest: Option<PortAlignment> = None, "org.eclipse.elk.portAlignment.west";
     /// `LayeredOptions.PORT_ALIGNMENT_EAST`.
@@ -488,7 +490,6 @@ properties! {
 // - InternalProperties.BREAKING_POINT_INFO (breakingPoint.info): BreakingPointInserter$BPInfo = null
 // - InternalProperties.SPLINE_ROUTE_START (splines.route.start): List<alg.layered.p5SplineSegment> = null
 // - InternalProperties.SELF_LOOP_HOLDER (selfLoopHolder): SelfLoopHolder = null
-// - LayeredOptions.SPACING_INDIVIDUAL (org.eclipse.elk.spacing.individual): IndividualSpacings = null
 // - CoreOptions.RESOLVED_ALGORITHM (org.eclipse.elk.resolvedAlgorithm): LayoutAlgorithmData = null
 // - CoreOptions.LABEL_MANAGER (org.eclipse.elk.labelManager): ILabelManager = null
 // - CoreOptions.BOX_PACKING_MODE (org.eclipse.elk.box.packingMode): BoxLayoutProvider$PackingMode = SIMPLE
