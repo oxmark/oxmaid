@@ -17,6 +17,18 @@
 //! A diagram type that is not ported yet is rejected with
 //! [`ErrorKind::UnsupportedDiagram`].
 
+// The core and shared toolkits are ported whole: parts no ported diagram uses yet wait for
+// the diagram ports that need them.
+#[allow(dead_code, unused_imports)]
+pub(crate) mod core;
+pub(crate) mod diagrams;
+#[allow(dead_code, unused_imports)]
+pub(crate) mod shared;
+
+use self::core::config::{Map, Plugin, Site};
+use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
+use self::core::preprocess::preprocess;
+use self::diagrams::{info, pie};
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
 /// A diagram parsed as Mermaid 13 parses it, ready to render.
@@ -27,12 +39,16 @@ use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 #[derive(Debug, Clone, PartialEq)]
 pub struct Diagram {
     kind: DiagramKind,
+    config: Map,
     model: Model,
 }
 
 /// The parsed model of each ported diagram type.
 #[derive(Debug, Clone, PartialEq)]
-enum Model {}
+enum Model {
+    Info(info::InfoModel),
+    Pie(pie::PieModel),
+}
 
 impl Diagram {
     /// The diagram type.
@@ -40,20 +56,47 @@ impl Diagram {
         self.kind
     }
 
-    pub(crate) fn to_svg(&self, _options: &RenderOptions) -> String {
-        match self.model {}
+    pub(crate) fn to_svg(&self, options: &RenderOptions) -> String {
+        let table = match &self.model {
+            Model::Info(_) => None,
+            Model::Pie(_) => Some(pie::THEME),
+        };
+        let ctx = RenderContext::new(&self.config, table, options);
+        match &self.model {
+            Model::Info(m) => info::render(m, &ctx, &self.config),
+            Model::Pie(m) => pie::render(m, &ctx),
+        }
     }
 }
 
 /// Parses `src` as Mermaid 13 does.
-pub(crate) fn parse(src: &str, _options: &RenderOptions) -> Result<Diagram> {
+pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
+    let limits = Limits::of(options);
+    check_source(src, &limits)?;
+    let pre = preprocess(src).map_err(|e| syntax_error(src, e.at, e.message))?;
     let kind = detect(src)?;
-    Err(Error::new(
-        ErrorKind::UnsupportedDiagram,
-        0,
-        0,
-        format!("{kind:?} diagrams are not ported to Mermaid 13 yet"),
-    ))
+    let plugin: Plugin = match kind {
+        DiagramKind::Info => info::PLUGIN,
+        DiagramKind::Pie => pie::PLUGIN,
+        _ => {
+            return Err(Error::new(
+                ErrorKind::UnsupportedDiagram,
+                0,
+                0,
+                format!("{kind:?} diagrams are not ported to Mermaid 13 yet"),
+            ))
+        }
+    };
+    let config = Site::new(&plugin).resolve(&pre);
+    let model = match kind {
+        DiagramKind::Info => Model::Info(info::parse(src, &pre)?),
+        _ => Model::Pie(pie::parse(src, &pre, &limits)?),
+    };
+    Ok(Diagram {
+        kind,
+        config,
+        model,
+    })
 }
 
 /// Mermaid 13's diagram detection: Mermaid 12's, plus the JSON diagram.

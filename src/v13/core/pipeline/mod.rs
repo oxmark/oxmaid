@@ -1,0 +1,123 @@
+//! What every stage of one render reads, and the render's errors and limits.
+//!
+//! Ports `core/src/pipeline/types.ts` (`RenderContext`), `core/src/limits/index.ts`
+//! (`DEFAULT_LIMITS`, `checkSource`, `checkLimit`) and the error mapping of
+//! `core/src/pipeline/errors.ts`, for oxmaid's synchronous, single-diagram pipeline:
+//!
+//! 1. [`check_source`] (the source limit, before the text is read);
+//! 2. `preprocess` (front matter, directives) and detection;
+//! 3. [`crate::v13::core::config::Site::resolve`] for the plugin's section;
+//! 4. the diagram's parser, whose model the [`crate::v13::Diagram`] keeps;
+//! 5. at render time, [`RenderContext::new`], then the diagram's layout and render.
+
+use crate::v13::core::config::{ConfigExt, Map, Value};
+use crate::v13::core::text::Measurer;
+use crate::v13::core::theme::{DiagramTable, Theme};
+use crate::{Error, ErrorKind, RenderOptions};
+
+/// `VERSION` of `mermaid-base`, written as `data-mermaid-version`.
+pub(crate) const VERSION: &str = "13.0.0";
+
+/// `Limits` of `core/src/limits`.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Limits {
+    pub(crate) max_source_length: usize,
+    pub(crate) max_edges: usize,
+    pub(crate) max_nodes: usize,
+    pub(crate) max_depth: usize,
+    pub(crate) max_output_length: usize,
+    pub(crate) max_layout_work: usize,
+}
+
+impl Limits {
+    /// `DEFAULT_LIMITS` with oxmaid's `max_text_size` and `max_edges` options.
+    pub(crate) fn of(options: &RenderOptions) -> Limits {
+        Limits {
+            max_source_length: options.max_text_size,
+            max_edges: options.max_edges,
+            max_nodes: 10_000,
+            max_depth: 100,
+            max_output_length: 4_000_000,
+            max_layout_work: 1_500_000,
+        }
+    }
+}
+
+/// `checkSource`: the source limit, in UTF-16 code units, on the whole text.
+pub(crate) fn check_source(src: &str, limits: &Limits) -> crate::Result<()> {
+    let max = limits.max_source_length;
+    if src.len() <= max {
+        return Ok(());
+    }
+    let len = src.encode_utf16().count();
+    if len > max {
+        return Err(limit_error(format!(
+            "The diagram text is {len} characters long, over the limit of {max}. The limit is set by the page or app that renders the diagram (maxTextSize)."
+        )));
+    }
+    Ok(())
+}
+
+/// A `LimitError` (`LIMIT`, and the parse diagnostics `*_LIMIT`).
+pub(crate) fn limit_error(message: impl Into<String>) -> Error {
+    Error::new(ErrorKind::LimitExceeded, 0, 0, message.into())
+}
+
+/// A `MermaidError('SYNTAX')` at byte offset `at` of `src` (1-based line and column, columns
+/// in characters).
+pub(crate) fn syntax_error(src: &str, at: usize, message: impl Into<String>) -> Error {
+    let at = at.min(src.len());
+    let at = (0..=at)
+        .rev()
+        .find(|&i| src.is_char_boundary(i))
+        .unwrap_or(0);
+    let before = &src[..at];
+    let line = before.matches('\n').count() + 1;
+    let start = before.rfind('\n').map_or(0, |i| i + 1);
+    let column = before[start..].chars().count() + 1;
+    Error::new(ErrorKind::Syntax, line, column, message.into())
+}
+
+/// Everything a diagram's layout and render read (`RenderContext`).
+///
+/// Built once per render by [`RenderContext::new`]; diagram code takes it by reference.
+pub(crate) struct RenderContext<'a> {
+    /// The resolved config (`ctx.config`).
+    pub(crate) config: &'a Map,
+    /// The theme, with the diagram's table (`ctx.theme`).
+    pub(crate) theme: Theme,
+    /// The text measurer (`ctx.measurer`).
+    pub(crate) measurer: Measurer,
+    /// The id prefix (`ctx.idPrefix`), also the root `<svg>`'s id (`ctx.rootId`).
+    pub(crate) id_prefix: &'a str,
+    /// `ctx.version`.
+    pub(crate) version: &'static str,
+    /// `ctx.now`, in milliseconds since the epoch.
+    pub(crate) now: Option<i64>,
+    /// `ctx.limits`.
+    pub(crate) limits: Limits,
+}
+
+impl<'a> RenderContext<'a> {
+    /// The context of a render: the theme `config.theme` names (unknown names give the
+    /// default), with `config.themeVariables` and the diagram's theme table.
+    pub(crate) fn new(
+        config: &'a Map,
+        table: Option<&'static DiagramTable>,
+        options: &'a RenderOptions,
+    ) -> RenderContext<'a> {
+        let vars = match config.at("themeVariables") {
+            Some(Value::Obj(m)) => Some(m),
+            _ => None,
+        };
+        RenderContext {
+            config,
+            theme: Theme::from_config(config.at("theme"), vars, table),
+            measurer: Measurer::new(),
+            id_prefix: &options.id_prefix,
+            version: VERSION,
+            now: options.now,
+            limits: Limits::of(options),
+        }
+    }
+}
