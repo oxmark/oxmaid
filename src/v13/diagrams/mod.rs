@@ -1,6 +1,7 @@
 //! The ports of the `@mermaid-js/diagram-*` packages, one module per type.
 
 pub(crate) mod block;
+pub(crate) mod c4;
 pub(crate) mod chart_kit;
 pub(crate) mod charts_common;
 pub(crate) mod charts_view;

@@ -33,8 +33,9 @@ use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
 use self::diagrams::{
-    block, cynefin, gantt, gitgraph, info, ishikawa, journey, kanban, packet, pie, quadrant, radar,
-    railroad, sankey, sequence, timeline, treemap, treeview, usecase, venn, wardley, xychart,
+    block, c4, cynefin, gantt, gitgraph, info, ishikawa, journey, kanban, packet, pie, quadrant,
+    radar, railroad, sankey, sequence, timeline, treemap, treeview, usecase, venn, wardley,
+    xychart,
 };
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
@@ -75,6 +76,7 @@ enum Model {
     Kanban(kanban::KanbanModel),
     UseCase(Box<usecase::UsecaseModel>),
     Block(Box<block::BlockModel>),
+    C4(Box<c4::C4Model>),
 }
 
 impl Diagram {
@@ -107,6 +109,7 @@ impl Diagram {
             Model::Kanban(_) => Some(kanban::THEME),
             Model::UseCase(_) => Some(usecase::THEME),
             Model::Block(_) => Some(block::THEME),
+            Model::C4(_) => Some(c4::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
@@ -132,6 +135,7 @@ impl Diagram {
             Model::Kanban(m) => kanban::render(m, &ctx),
             Model::UseCase(m) => usecase::render(m, &ctx),
             Model::Block(m) => block::render(m, &ctx),
+            Model::C4(m) => c4::render(m, &ctx),
         }
     }
 }
@@ -165,6 +169,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Kanban => kanban::PLUGIN,
         DiagramKind::UseCase => usecase::PLUGIN,
         DiagramKind::Block => block::PLUGIN,
+        DiagramKind::C4 => c4::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -199,6 +204,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Kanban => Model::Kanban(kanban::parse(src, &pre, &limits)?),
         DiagramKind::UseCase => Model::UseCase(Box::new(usecase::parse(src, &pre, &limits)?)),
         DiagramKind::Block => Model::Block(Box::new(block::parse(src, &pre, &limits)?)),
+        DiagramKind::C4 => Model::C4(Box::new(c4::parse(src, &pre, &limits)?)),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {
