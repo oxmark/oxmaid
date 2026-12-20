@@ -263,7 +263,7 @@ pub(crate) struct Structure {
 pub(crate) fn structure(model: &EventModel) -> Structure {
     let frames = &model.frames;
     // Lanes by key (`band` or `band namespace`), in first-use order.
-    let mut keys: Vec<(Band, Option<String>)> = Vec::new();
+    let mut keys: HashMap<(Band, Option<String>), usize> = HashMap::new();
     let mut lanes: Vec<Lane> = Vec::new();
     let mut next: HashMap<Band, usize> = HashMap::new();
     let mut first_data: HashMap<&str, &str> = HashMap::new();
@@ -277,8 +277,8 @@ pub(crate) fn structure(model: &EventModel) -> Structure {
         let parts: Vec<&str> = f.name.split('.').collect();
         let namespace = (parts.len() == 2).then(|| parts[0].to_string());
         let key = (band, namespace.clone());
-        let lane = match keys.iter().position(|k| *k == key) {
-            Some(i) => i,
+        let lane = match keys.get(&key) {
+            Some(&i) => i,
             None => {
                 let (first, label, prefix) = band.info();
                 let lane = match &namespace {
@@ -295,8 +295,8 @@ pub(crate) fn structure(model: &EventModel) -> Structure {
                         }
                     }
                 };
-                keys.push(key);
                 lanes.push(lane);
+                keys.insert(key, lanes.len() - 1);
                 lanes.len() - 1
             }
         };
