@@ -28,7 +28,7 @@ pub(crate) mod shared;
 use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
-use self::diagrams::{cynefin, info, pie};
+use self::diagrams::{cynefin, info, pie, wardley};
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
 /// A diagram parsed as Mermaid 13 parses it, ready to render.
@@ -49,6 +49,7 @@ enum Model {
     Info(info::InfoModel),
     Pie(pie::PieModel),
     Cynefin(cynefin::CynefinModel),
+    Wardley(Box<wardley::WardleyModel>),
 }
 
 impl Diagram {
@@ -62,12 +63,14 @@ impl Diagram {
             Model::Info(_) => None,
             Model::Pie(_) => Some(pie::THEME),
             Model::Cynefin(_) => Some(cynefin::THEME),
+            Model::Wardley(_) => Some(wardley::THEME),
         };
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
             Model::Info(m) => info::render(m, &ctx, &self.config),
             Model::Pie(m) => pie::render(m, &ctx),
             Model::Cynefin(m) => cynefin::render(m, &ctx),
+            Model::Wardley(m) => wardley::render(m, &ctx),
         }
     }
 }
@@ -82,6 +85,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Info => info::PLUGIN,
         DiagramKind::Pie => pie::PLUGIN,
         DiagramKind::Cynefin => cynefin::PLUGIN,
+        DiagramKind::Wardley => wardley::PLUGIN,
         _ => {
             return Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
@@ -95,6 +99,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
     let model = match kind {
         DiagramKind::Info => Model::Info(info::parse(src, &pre)?),
         DiagramKind::Cynefin => Model::Cynefin(cynefin::parse(src, &pre, &limits)?),
+        DiagramKind::Wardley => Model::Wardley(Box::new(wardley::parse(src, &pre, &limits)?)),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
     Ok(Diagram {

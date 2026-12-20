@@ -12,6 +12,7 @@ use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::text::{
     label_source, layout_label, style, FontKey, LabelOptions, MeasuredLabel,
 };
+use crate::v13::diagrams::charts_common::{js_max, js_min, to_int32, truthy};
 use crate::v13::shared::layout::{PlacedLabel, Rect, RectUnion};
 
 /// `QUADRANTS`, in drawing order.
@@ -206,25 +207,6 @@ fn options(ctx: &RenderContext<'_>) -> Options {
     }
 }
 
-/// JavaScript's `Boolean(v)`.
-fn truthy(v: &Value) -> bool {
-    match v {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Num(n) => *n != 0.0 && !n.is_nan(),
-        Value::Str(s) => !s.is_empty(),
-        _ => true,
-    }
-}
-
-/// JavaScript `ToInt32`.
-fn to_int32(v: f64) -> i32 {
-    if !v.is_finite() {
-        return 0;
-    }
-    v.trunc().rem_euclid(4_294_967_296.0) as u32 as i32
-}
-
 /// `seededRandom` (mulberry32).
 fn seeded_random(seed: f64) -> f64 {
     let mut t = to_int32(seed + f64::from(0x6d2b_79f5_u32)) as u32;
@@ -346,22 +328,6 @@ fn map_y(c: &Curve, f: impl Fn(f64) -> f64) -> Curve {
             .iter()
             .map(|s| [at(s[0]), at(s[1]), at(s[2])])
             .collect(),
-    }
-}
-
-fn js_min(a: f64, b: f64) -> f64 {
-    if a.is_nan() || b.is_nan() {
-        f64::NAN
-    } else {
-        a.min(b)
-    }
-}
-
-fn js_max(a: f64, b: f64) -> f64 {
-    if a.is_nan() || b.is_nan() {
-        f64::NAN
-    } else {
-        a.max(b)
     }
 }
 
