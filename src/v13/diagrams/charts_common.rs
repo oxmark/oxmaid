@@ -132,58 +132,6 @@ pub(crate) fn esc_reserved(name: &str) -> String {
     out
 }
 
-/// JavaScript's `\s` at byte `i` (a character boundary) of `text`.
-pub(crate) fn space_at(text: &str, i: usize) -> bool {
-    text[i..]
-        .chars()
-        .next()
-        .is_some_and(crate::v13::core::svg::style::is_js_space)
-}
-
-/// The text a state lexer (`StateLexer` with `lexerText`) reads, as bytes at the source's
-/// offsets: the directives after `from` blanked, `\r` read as `\n`, the `#` and `;` of each
-/// `#name;` entity hidden (v12's placeholders), and a line break appended.
-pub(crate) fn lexer_bytes(
-    src: &str,
-    from: usize,
-    pre: &crate::v13::core::preprocess::Preprocessed,
-    entities: bool,
-) -> String {
-    let mut b = src.as_bytes().to_vec();
-    for d in &pre.directives {
-        if d.range.start >= from {
-            for x in &mut b[d.range.start..d.range.end.min(src.len())] {
-                *x = b' ';
-            }
-        }
-    }
-    for x in &mut b {
-        if *x == b'\r' {
-            *x = b'\n';
-        }
-    }
-    if entities {
-        let mut i = from;
-        while i < b.len() {
-            if b[i] == b'#' {
-                let mut j = i + 1;
-                while j < b.len() && (b[j].is_ascii_alphanumeric() || b[j] == b'_') {
-                    j += 1;
-                }
-                if j > i + 1 && j < b.len() && b[j] == b';' {
-                    b[i] = 1;
-                    b[j] = 2;
-                    i = j + 1;
-                    continue;
-                }
-            }
-            i += 1;
-        }
-    }
-    b.push(b'\n');
-    String::from_utf8(b).unwrap_or_default()
-}
-
 /// `fontSizePx` of `core/text/font-size.ts`: a checked `font-size` in px, units and keywords
 /// resolved against `base`.
 pub(crate) fn font_size_px(value: Option<&Value>, base: f64) -> Option<f64> {
