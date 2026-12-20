@@ -15,7 +15,9 @@
 pub(crate) mod generated;
 pub(crate) mod value;
 
-use std::sync::OnceLock;
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::{Arc, OnceLock};
 
 use crate::v13::core::preprocess::{DirectiveKind, Preprocessed};
 pub(crate) use value::{Map, Value};
@@ -158,8 +160,8 @@ impl Site {
         site
     }
 
-    /// `resolveText`: front matter `config`, then the directives, over the site.
-    pub(crate) fn resolve(&self, pre: &Preprocessed) -> Map {
+    /// The config the diagram text sets: front matter `config`, then the directives, checked.
+    fn text(&self, pre: &Preprocessed) -> Map {
         let mut text = Map::new();
         let front = pre.front_matter.as_ref().and_then(|f| f.config.as_ref());
         let mut sources: Vec<Map> = Vec::new();
@@ -234,15 +236,60 @@ impl Site {
                 text.insert("themeVariables", Value::Obj(vars));
             }
         }
-        let mut config = self.layered(&text);
+        text
+    }
+
+    /// `resolveText`: the config the diagram text sets over the site.
+    fn resolve_text(&self, text: &Map) -> Map {
+        let mut config = self.layered(text);
         // Which `lineHops` keys the author set, for `hopStyle` (D537), which reads the author's
         // layers.
-        if let Some(set) = crate::v13::core::layout::hops::style::authored_line_hops(&text) {
+        if let Some(set) = crate::v13::core::layout::hops::style::authored_line_hops(text) {
             config.insert(
                 crate::v13::core::layout::hops::style::AUTHORED_LINE_HOPS,
                 set,
             );
         }
+        config
+    }
+
+    /// The resolved config of a plugin (with `chain`'s section and layout, see [`Site::chained`])
+    /// for `pre`. The site and the config of a text that sets none are the same for every
+    /// source of a type, so each thread keeps them.
+    pub(crate) fn resolve_for(
+        plugin: &Plugin,
+        chain: Option<(&'static str, &'static str)>,
+        pre: &Preprocessed,
+    ) -> Arc<Map> {
+        type Entry = (&'static str, Option<&'static str>, Rc<Site>, Option<Arc<Map>>);
+        thread_local! {
+            static SITES: RefCell<Vec<Entry>> = const { RefCell::new(Vec::new()) };
+        }
+        let first = chain.map(|(first, _)| first);
+        let (i, site) = SITES.with(|c| {
+            let mut c = c.borrow_mut();
+            if let Some(i) = c
+                .iter()
+                .position(|(s, f, _, _)| *s == plugin.section && *f == first)
+            {
+                return (i, c[i].2.clone());
+            }
+            let site = Rc::new(match chain {
+                Some((first, layout)) => Site::chained(plugin, first, layout),
+                None => Site::new(plugin),
+            });
+            c.push((plugin.section, first, site.clone(), None));
+            (c.len() - 1, site)
+        });
+        let text = site.text(pre);
+        if !text.is_empty() {
+            return Arc::new(site.resolve_text(&text));
+        }
+        if let Some(hit) = SITES.with(|c| c.borrow()[i].3.clone()) {
+            return hit;
+        }
+        let config = Arc::new(site.resolve_text(&text));
+        SITES.with(|c| c.borrow_mut()[i].3 = Some(config.clone()));
         config
     }
 
