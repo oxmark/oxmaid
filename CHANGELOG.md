@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.7.0](https://github.com/oxmark/oxmaid/compare/v0.6.2...v0.7.0) (2026-12-22)
+
+
+### Features
+
+* add a Mermaid 13 render target and its conformance oracle ([#103](https://github.com/oxmark/oxmaid/issues/103)) ([1e36d2a](https://github.com/oxmark/oxmaid/commit/1e36d2a55f5cb7767287f239399f638eabe59e5c))
+* put the Mermaid 13 renderer behind a default Cargo feature ([#110](https://github.com/oxmark/oxmaid/issues/110)) ([55c9cd7](https://github.com/oxmark/oxmaid/commit/55c9cd76ed8b3248fc1e4769aba1a7a531a890d0))
+* **v13:** port flowchart, class, state, ER and the other graph diagrams ([#106](https://github.com/oxmark/oxmaid/issues/106)) ([cf357b6](https://github.com/oxmark/oxmaid/commit/cf357b68240224572cd366fcfbb3041e1863b24a))
+* **v13:** port the ELK, tidy-tree, grid and swimlane layouts, agentflow and JSON ([#107](https://github.com/oxmark/oxmaid/issues/107)) ([974bcc4](https://github.com/oxmark/oxmaid/commit/974bcc4fc83664490976943e5c7e152d67e25cca))
+* **v13:** port the graph kit and 17 more Mermaid 13 diagram types ([#105](https://github.com/oxmark/oxmaid/issues/105)) ([eb72a6f](https://github.com/oxmark/oxmaid/commit/eb72a6f7201bc9fcff74bc1f4dfaf886068a8026))
+* **v13:** port the Mermaid 13 core, layout engines, info and pie ([#104](https://github.com/oxmark/oxmaid/issues/104)) ([ceb6ba6](https://github.com/oxmark/oxmaid/commit/ceb6ba6f79d184dde7cea47c64b132abc2a59604))
+
+
+### Performance Improvements
+
+* **styles:** reuse compiled stylesheets when they name the diagram id ([#101](https://github.com/oxmark/oxmaid/issues/101)) ([14783ca](https://github.com/oxmark/oxmaid/commit/14783ca52e38f71ab72326c79e3aedd3378b4b42))
+* **v13:** speed up the Mermaid 13 renderer ([#108](https://github.com/oxmark/oxmaid/issues/108)) ([3344904](https://github.com/oxmark/oxmaid/commit/33449046bc0a7e3dc5f50ece67a72a28273c4c15))
+
 ## [0.6.2](https://github.com/oxmark/oxmaid/compare/v0.6.1...v0.6.2) (2026-12-16)
 
 
