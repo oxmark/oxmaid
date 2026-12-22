@@ -8,13 +8,16 @@
 //! layouts and text measurement can differ from Mermaid's browser output.
 //!
 //! [`RenderOptions::mermaid13`] selects Mermaid 13.0.0's output instead
-//! ([`MermaidVersion::V13`]), for the diagram types ported so far.
+//! ([`MermaidVersion::V13`]), for the diagram types ported so far. It needs the
+//! `mermaid13` Cargo feature, on by default.
 //!
 //! ```
 //! let svg = oxmaid::render("flowchart LR\n  A[Start] --> B{Ok?}\n  B -->|yes| C[End]").unwrap();
 //! assert!(svg.starts_with("<svg"));
 //! ```
 #![forbid(unsafe_code)]
+// Some shared helpers serve the Mermaid 13 renderer only.
+#![cfg_attr(not(feature = "mermaid13"), allow(dead_code, unused_imports))]
 
 pub mod agentflow;
 pub mod architecture;
@@ -77,6 +80,7 @@ pub mod timeline;
 pub mod tree_view;
 pub mod treemap;
 pub mod usecase;
+#[cfg(feature = "mermaid13")]
 pub mod v13;
 pub mod venn;
 pub mod wardley;
@@ -167,6 +171,7 @@ pub enum Diagram {
     Info(info::Info),
     Pie(pie::Pie),
     /// A diagram parsed for [`MermaidVersion::V13`] by [`parse_with`].
+    #[cfg(feature = "mermaid13")]
     Mermaid13(v13::Diagram),
 }
 
@@ -206,6 +211,7 @@ impl Diagram {
             Diagram::Packet(_) => DiagramKind::Packet,
             Diagram::Info(_) => DiagramKind::Info,
             Diagram::Pie(_) => DiagramKind::Pie,
+            #[cfg(feature = "mermaid13")]
             Diagram::Mermaid13(d) => d.kind(),
         }
     }
@@ -259,6 +265,7 @@ impl Diagram {
     /// [`render_with`] renders through it.
     pub fn try_to_svg(&self, options: &RenderOptions) -> Result<String> {
         match self {
+            #[cfg(feature = "mermaid13")]
             Diagram::Mermaid13(d) => d.render(options),
             _ => Ok(self.to_svg(options)),
         }
@@ -276,6 +283,7 @@ impl Diagram {
     /// [`RenderOptions::mermaid_version`] says.
     pub fn to_svg(&self, options: &RenderOptions) -> String {
         match self {
+            #[cfg(feature = "mermaid13")]
             Diagram::Mermaid13(d) => d.to_svg(options),
             Diagram::Flowchart(f) => flowchart::render(f, options),
             Diagram::Sequence(d) => sequence::render(d, options),
@@ -494,6 +502,7 @@ pub fn render_with(src: &str, options: &RenderOptions) -> Result<String> {
 /// Under [`MermaidVersion::V13`] it parses the source as Mermaid 13 does and
 /// returns [`Diagram::Mermaid13`].
 pub fn parse_with(src: &str, options: &RenderOptions) -> Result<Diagram> {
+    #[cfg(feature = "mermaid13")]
     if options.mermaid_version == MermaidVersion::V13 {
         return v13::parse(src, options).map(Diagram::Mermaid13);
     }

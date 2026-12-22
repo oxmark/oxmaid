@@ -42,7 +42,8 @@ pub enum MermaidVersion {
     /// Mermaid 12.4.1.
     #[default]
     V12,
-    /// Mermaid 13.0.0.
+    /// Mermaid 13.0.0. Needs the `mermaid13` Cargo feature (on by default).
+    #[cfg(feature = "mermaid13")]
     V13,
 }
 
@@ -114,6 +115,7 @@ impl Default for RenderOptions {
 impl RenderOptions {
     /// Mermaid 13's defaults: [`MermaidVersion::V13`], and 5,000 edges at
     /// most (Mermaid 13's `maxEdges`).
+    #[cfg(feature = "mermaid13")]
     pub fn mermaid13() -> Self {
         Self {
             max_edges: 5_000,

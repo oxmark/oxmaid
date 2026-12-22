@@ -17,6 +17,7 @@
 //! - `OXMAID_SVG_RESTATUS=1` rewrites the statuses from the current output;
 //! - `OXMAID_SVG13_TYPES=flowchart,state` checks only those fixture files;
 //! - `OXMAID_CONFORMANCE_OUT=dir` writes oxmaid's SVGs to `dir/<type>-<n>.svg`.
+#![cfg(feature = "mermaid13")]
 
 use std::path::{Path, PathBuf};
 

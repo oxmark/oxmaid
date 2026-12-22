@@ -1,5 +1,6 @@
 //! Hostile sequence diagrams under Mermaid 13: each must end quickly with an SVG or an error,
 //! never a panic, a stack overflow or a runaway.
+#![cfg(feature = "mermaid13")]
 
 use std::time::{Duration, Instant};
 

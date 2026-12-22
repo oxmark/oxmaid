@@ -18,10 +18,19 @@ exclude = ["/fuzz", "/.github"]
 js-sys = { version = "0.3", optional = true }
 
 [features]
+default = ["mermaid13"]
+# The Mermaid 13 renderer (`RenderOptions::mermaid13`), next to the Mermaid 12
+# one. It adds several megabytes to a binary: turn default features off where
+# only Mermaid 12 is rendered and size matters.
+mermaid13 = []
 # On wasm32-unknown-unknown, which has no clock, read the time from the
 # JavaScript `Date` (Gantt charts use today's date). Without it, today is
 # the Unix epoch there.
 js-date = ["dep:js-sys"]
+
+[[example]]
+name = "corpus"
+required-features = ["mermaid13"]
 
 [[bench]]
 name = "performance"
