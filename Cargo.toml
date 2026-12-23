@@ -10,7 +10,7 @@ homepage = "https://oxmark.cigalis.fr/rust/oxmaid"
 documentation = "https://docs.rs/oxmaid"
 keywords = ["mermaid", "diagram", "flowchart", "sequence", "svg"]
 categories = ["visualization", "parser-implementations"]
-exclude = ["/fuzz", "/.github"]
+exclude = ["/.agents", "/fuzz", "/.github"]
 
 [dependencies]
 
