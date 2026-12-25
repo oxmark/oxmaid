@@ -28,6 +28,25 @@ pub struct Region {
     pub label: Option<String>,
 }
 
+/// How many pairs of sets the layout fits for these regions, which
+/// [`crate::RenderOptions::max_edges`] limits: the pairs its sets form or the
+/// pairs its unions list, whichever is larger. A region written again is also
+/// fitted against each of its repeats.
+pub(crate) fn fitted_pairs<'a>(regions: impl Iterator<Item = &'a [String]>) -> usize {
+    let pairs = |n: usize| n * n.saturating_sub(1) / 2;
+    let (mut sets, mut in_unions, mut repeats) = (0, 0, 0);
+    let mut seen = std::collections::HashSet::new();
+    for region in regions {
+        if region.len() == 1 {
+            sets += 1;
+        } else {
+            in_unions += pairs(region.len());
+            repeats += usize::from(!seen.insert(region));
+        }
+    }
+    pairs(sets).max(in_unions) + pairs(repeats + 1)
+}
+
 /// Additional text in a Venn region.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TextNode {

@@ -849,6 +849,15 @@ pub(crate) fn parse(src: &str, pre: &Preprocessed, limits: &Limits) -> Result<Ve
     };
     p.document()?;
     let mut model = p.model;
+    // Mermaid only counts the regions, but fitting them grows with the fifth
+    // power of the sets: each pair weighs like ten edges (32 sets by default).
+    let pairs = crate::venn::fitted_pairs(model.subsets.iter().map(|s| s.sets.as_slice()));
+    let max = limits.max_edges / 10;
+    if pairs > max {
+        return Err(limit_error(format!(
+            "This venn diagram fits {pairs} pairs of sets, over the limit of {max} (a tenth of maxEdges)"
+        )));
+    }
     let in_text = p.title.as_deref().map(title_text).unwrap_or_default();
     if !in_text.is_empty() {
         model.title_markdown = p

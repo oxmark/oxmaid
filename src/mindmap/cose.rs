@@ -592,6 +592,8 @@ impl Layout {
             self.update_grid(range);
         }
         let mut processed = vec![false; self.nodes.len()];
+        // The last node whose surroundings each node was added to.
+        let mut added_to = vec![usize::MAX; self.nodes.len()];
         for a in 0..self.nodes.len() {
             if refresh {
                 let mut surrounding: Vec<usize> = Vec::new();
@@ -607,7 +609,7 @@ impl Layout {
                             continue;
                         }
                         for &b in &col[j as usize] {
-                            if b == a || processed[b] || surrounding.contains(&b) {
+                            if b == a || processed[b] || added_to[b] == a {
                                 continue;
                             }
                             let rb = self.nodes[b].rect;
@@ -615,6 +617,7 @@ impl Layout {
                             let dy = (ra.cy() - rb.cy()).abs() - ((ra.h / 2.0) + (rb.h / 2.0));
                             if dx <= range && dy <= range {
                                 surrounding.push(b);
+                                added_to[b] = a;
                             }
                         }
                     }

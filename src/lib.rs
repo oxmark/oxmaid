@@ -227,13 +227,17 @@ impl Diagram {
             Diagram::Requirement(d) => d.relationships.len(),
             Diagram::UseCase(d) => d.relationships.len(),
             Diagram::Block(d) => d.edges.len(),
-            Diagram::Architecture(d) => d.edges.len(),
+            // Architecture's layout also pushes its unlinked nodes apart.
+            Diagram::Architecture(d) => {
+                let nodes = d.groups.len() + d.services.len() + d.junctions.len();
+                d.edges.len().max(nodes)
+            }
+            // Each node but the root hangs from a link.
+            Diagram::Mindmap(d) => d.nodes.len().saturating_sub(1),
+            Diagram::Sankey(d) => d.links.len(),
             Diagram::C4(d) => d.relationships.len(),
             // Venn's layout fits every pair of sets, like an edge each.
-            Diagram::Venn(d) => {
-                let sets = d.regions.iter().filter(|r| r.sets.len() == 1).count();
-                sets * sets.saturating_sub(1) / 2
-            }
+            Diagram::Venn(d) => venn::fitted_pairs(d.regions.iter().map(|r| r.sets.as_slice())),
             _ => 0,
         }
     }

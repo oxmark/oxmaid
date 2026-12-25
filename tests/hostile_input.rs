@@ -108,6 +108,65 @@ fn venn_set_pairs_count_as_edges() {
     assert_eq!(err.kind(), ErrorKind::LimitExceeded);
 }
 
+#[test]
+fn repeated_venn_regions_count_with_each_repeat() {
+    // 31 unions list 31 pairs and their 30 repeats make 465; 32 make 528.
+    let repeats = |n: usize| format!("venn-beta\nset A\nset B\n{}", "union A,B\n".repeat(n));
+    oxmaid::render(&repeats(31)).unwrap();
+    let err = oxmaid::render(&repeats(32)).unwrap_err();
+    assert_eq!(err.kind(), ErrorKind::LimitExceeded);
+    // Every overlap of five sets is far below the limit.
+    let mut src = String::from("venn-beta\nset A\nset B\nset C\nset D\nset E\n");
+    for mask in 1u32..32 {
+        let sets: Vec<&str> = ["A", "B", "C", "D", "E"]
+            .into_iter()
+            .enumerate()
+            .filter_map(|(i, set)| (mask >> i & 1 == 1).then_some(set))
+            .collect();
+        if sets.len() > 1 {
+            src.push_str(&format!("union {}\n", sets.join(",")));
+        }
+    }
+    oxmaid::parse_with(&src, &Default::default()).unwrap();
+}
+
+#[cfg(feature = "mermaid13")]
+#[test]
+fn mermaid_13_venn_pairs_weigh_ten_edges() {
+    let options = oxmaid::RenderOptions::mermaid13();
+    oxmaid::parse_with(&venn(32), &options).unwrap();
+    for src in [venn(33), format!("venn-beta\n{}", "set A\n".repeat(500))] {
+        let err = oxmaid::render_with(&src, &options).unwrap_err();
+        assert_eq!(err.kind(), ErrorKind::LimitExceeded);
+    }
+}
+
+#[test]
+fn nodes_and_flows_without_edges_count_against_the_limit() {
+    let lines = |head: &str, line: &dyn Fn(usize) -> String, n: usize| {
+        let mut src = String::from(head);
+        for i in 0..n {
+            src.push_str(&line(i));
+        }
+        src
+    };
+    let mindmap = |n| lines("mindmap\n root\n", &|i| format!("  n{i}\n"), n);
+    let sankey = |n| lines("sankey-beta\n", &|_| "a,b,4\n".into(), n);
+    let architecture = |n| {
+        let service = |i| format!("service s{i}(server)[S]\n");
+        lines("architecture-beta\n", &service, n)
+    };
+    for (accepted, refused) in [
+        (mindmap(500), mindmap(501)),
+        (sankey(500), sankey(501)),
+        (architecture(500), architecture(501)),
+    ] {
+        oxmaid::parse_with(&accepted, &Default::default()).unwrap();
+        let err = oxmaid::render(&refused).unwrap_err();
+        assert_eq!(err.kind(), ErrorKind::LimitExceeded);
+    }
+}
+
 fn blocks(depth: usize) -> String {
     let body = nested(|i| format!("block:b{i}\n"), "leaf\n", "end\n", depth);
     format!("block\n{body}")
