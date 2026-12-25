@@ -494,14 +494,49 @@ fn line_height() -> f64 {
     font_size() * 1.5
 }
 
+/// Every Liberation Mono glyph advances 1229/2048 em.
+fn monospace_width(chars: usize, size: f64) -> f64 {
+    chars as f64 * 1229.0 / 2048.0 * size
+}
+
 /// Advance width of `text` in the chart's font: Liberation Mono when the
 /// theme's `fontFamily` starts with a monospace family, else Arial.
 fn arial_width(text: &str, size: f64, style: FontStyle) -> f64 {
     if FONT.with(|f| f.get().monospace) {
-        // Every Liberation Mono glyph advances 1229/2048 em.
-        text.chars().count() as f64 * 1229.0 / 2048.0 * size
+        monospace_width(text.chars().count(), size)
     } else {
         crate::text::arial_width(text, size, style)
+    }
+}
+
+/// A text node measured as it grows: [`Self::width`] is the [`arial_width`]
+/// of the pieces pushed so far, without measuring them again.
+struct TextRun {
+    arial: crate::text::ArialRun,
+    /// The number of characters, in a monospace font.
+    chars: Option<usize>,
+}
+
+impl TextRun {
+    fn new(style: FontStyle) -> Self {
+        Self {
+            arial: crate::text::ArialRun::new(style),
+            chars: FONT.with(|f| f.get().monospace).then_some(0),
+        }
+    }
+
+    fn push(&mut self, piece: &str) {
+        match &mut self.chars {
+            Some(n) => *n += piece.chars().count(),
+            None => self.arial.push(piece),
+        }
+    }
+
+    fn width(&self) -> f64 {
+        match self.chars {
+            Some(n) => monospace_width(n, font_size()),
+            None => self.arial.width(font_size()),
+        }
     }
 }
 
@@ -698,14 +733,15 @@ fn break_pieces(line: &[(String, FontStyle)]) -> Vec<Piece> {
         if t.is_empty() {
             continue;
         }
-        let adv = |end: usize| arial_width(&t[..end], font_size(), *s);
-        let (mut start, mut end) = (0.0, 0usize);
+        // Each piece ends at the advance of the whole node up to it.
+        let mut node = TextRun::new(*s);
+        let mut start = 0.0;
         for (piece, broke) in split_breaks(t) {
-            end += piece.len();
+            node.push(piece);
             if !broke {
                 continue;
             }
-            let stop = adv(end);
+            let stop = node.width();
             let width = layout_units(stop) - layout_units(start);
             let p = match open.take() {
                 Some(p) => Piece {
@@ -726,27 +762,25 @@ fn break_pieces(line: &[(String, FontStyle)]) -> Vec<Piece> {
             pieces.push(p);
             start = stop;
         }
-        if end > 0 {
-            let stop = adv(end);
-            if layout_units(stop) > layout_units(start) {
-                let width = layout_units(stop) - layout_units(start);
-                open = Some(match open.take() {
-                    Some(p) => Piece {
-                        width: p.width + width,
-                        run,
-                        lead: p.width,
-                        start,
-                        end: stop,
-                    },
-                    None => Piece {
-                        width,
-                        run,
-                        lead: 0.0,
-                        start,
-                        end: stop,
-                    },
-                });
-            }
+        let stop = node.width();
+        if layout_units(stop) > layout_units(start) {
+            let width = layout_units(stop) - layout_units(start);
+            open = Some(match open.take() {
+                Some(p) => Piece {
+                    width: p.width + width,
+                    run,
+                    lead: p.width,
+                    start,
+                    end: stop,
+                },
+                None => Piece {
+                    width,
+                    run,
+                    lead: 0.0,
+                    start,
+                    end: stop,
+                },
+            });
         }
         run += 1;
     }

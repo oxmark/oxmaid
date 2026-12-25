@@ -7,7 +7,7 @@ use crate::config::Value;
 use crate::doc;
 use crate::dom::{js_num, normalize_color, Dom};
 use crate::styles::{fill_with, stylesheet, user_styles, StyleOptions};
-use crate::text::{arial_bbox_metrics, arial_bbox_width, arial_width, FontStyle};
+use crate::text::{arial_bbox_metrics, arial_bbox_width, arial_width, ArialRun, FontStyle};
 use crate::theme::{Theme, V};
 use crate::RenderOptions;
 use std::collections::HashMap;
@@ -223,6 +223,52 @@ fn text_length(text: &str, size: f64, bold: bool) -> f64 {
     };
     let collapsed = text.split_whitespace().collect::<Vec<_>>().join(" ");
     arial_width(&collapsed, size, style)
+}
+
+/// The longest start of `text` that fits in `available` with `...` after it,
+/// or `...` alone, or nothing. `text` itself does not fit.
+///
+/// Mermaid removes one UTF-16 unit at a time and measures again. This measures
+/// every start in one pass over the text.
+fn shorten(text: &str, available: f64) -> Option<String> {
+    // Widths as `text_length` measures them: outer white space dropped, inner
+    // white space collapsed.
+    let mut run = ArialRun::new(FontStyle::Bold);
+    let (mut started, mut space) = (false, false);
+    let fits = |run: &ArialRun, space: bool, tail: &str| {
+        let mut run = run.clone();
+        if space {
+            run.push(" ");
+        }
+        run.push(tail);
+        run.width(12.0) <= available
+    };
+    let mut best = fits(&run, false, "...").then(|| "...".to_string());
+    let mut cut = None;
+    for (i, c) in text.char_indices() {
+        // Half a surrogate pair, which JavaScript can keep, measures (and
+        // here is written) as U+FFFD.
+        if c.len_utf16() == 2 && fits(&run, space, "\u{FFFD}...") {
+            cut = Some((i, "\u{FFFD}..."));
+        }
+        if c.is_whitespace() {
+            space = started;
+        } else {
+            if space {
+                run.push(" ");
+            }
+            run.push(c.encode_utf8(&mut [0; 4]));
+            (started, space) = (true, false);
+        }
+        let end = i + c.len_utf8();
+        if end < text.len() && fits(&run, space, "...") {
+            cut = Some((end, "..."));
+        }
+    }
+    if let Some((end, tail)) = cut {
+        best = Some(format!("{}{tail}", &text[..end]));
+    }
+    best
 }
 
 /// JavaScript's `parseInt(s, 10)` / `parseFloat(s)` of a CSS length.
@@ -486,22 +532,7 @@ pub fn render(chart: &Treemap, options: &RenderOptions) -> String {
         let length = |s: &str| text_length(s, 12.0, true);
         let mut shown = original.to_string();
         if length(original) > available {
-            let units: Vec<u16> = original.encode_utf16().collect();
-            let mut len = units.len();
-            while len > 0 {
-                len -= 1;
-                if len == 0 {
-                    shown = "...".into();
-                    if length(&shown) > available {
-                        shown.clear();
-                    }
-                    break;
-                }
-                shown = String::from_utf16_lossy(&units[..len]) + "...";
-                if length(&shown) <= available {
-                    break;
-                }
-            }
+            shown = shorten(original, available).unwrap_or_default();
         }
         let w = arial_bbox_width(&shown, 12.0);
         if !shown.is_empty() {
@@ -1010,5 +1041,38 @@ fn decimal_notation(coefficient: &str, exponent: i32) -> String {
             digits.push_str(&"0".repeat(point - digits.len()));
         }
         digits
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shorten_keeps_what_removing_one_unit_at_a_time_keeps() {
+        let slow = |text: &str, available: f64| {
+            let units: Vec<u16> = text.encode_utf16().collect();
+            (0..units.len()).rev().find_map(|len| {
+                let shown = String::from_utf16_lossy(&units[..len]) + "...";
+                (text_length(&shown, 12.0, true) <= available).then_some(shown)
+            })
+        };
+        for text in [
+            "AVAVA To Wa. Yes, LT",
+            "  leading  and   inner \t spaces  ",
+            "emoji 😀😀 and 漢字 𠮷野家",
+            "...",
+            "é",
+            "   ",
+        ] {
+            for available in 0..160 {
+                let available = f64::from(available);
+                assert_eq!(
+                    shorten(text, available),
+                    slow(text, available),
+                    "{text:?} in {available}"
+                );
+            }
+        }
     }
 }
