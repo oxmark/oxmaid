@@ -147,3 +147,57 @@ fn font_settings_cannot_load_external_resources() {
     let svg = oxmaid::render(src).unwrap();
     assert!(!svg.contains("example.com"));
 }
+
+/// Renders on a thread with the 2 MB stack that Rust gives its threads.
+fn render_on_a_thread(src: String) -> Result<String, oxmaid::Error> {
+    std::thread::spawn(move || oxmaid::render(&src))
+        .join()
+        .unwrap()
+}
+
+#[test]
+fn deeply_nested_configuration_does_not_overflow_the_stack() {
+    // A stack overflow aborts the process: no caller can catch it.
+    let deep = |open: &str, close: &str, n: usize| open.repeat(n) + "1" + &close.repeat(n);
+    let body = "flowchart LR\nA --> B\n";
+    let cases = [
+        format!("%%{{init: {}}}%%\n{body}", deep("{\"a\":", "}", 60_000)),
+        format!("%%{{init: {}}}%%\n{body}", deep("{\"a\":[", "]}", 60_000)),
+        format!("---\nconfig: {}\n---\n{body}", deep("[", "]", 60_000)),
+        format!(
+            "---\nconfig:\n  a: {}\n---\n{body}",
+            deep("{a: ", "}", 60_000)
+        ),
+        format!("---\n{}a: 1\n---\n{body}", "- ".repeat(20_000)),
+        format!(
+            "---\n{}---\n{body}",
+            (0..2_000)
+                .map(|i| " ".repeat(i) + "a:\n")
+                .collect::<String>()
+        ),
+        format!(
+            "%%{{init: {{\"themeCSS\": \"{}\"}}}}%%\n{body}",
+            deep("a{", "}", 60_000)
+        ),
+        format!(
+            "%%{{init: {{\"themeCSS\": \"a{{b:{}}}\"}}}}%%\n{body}",
+            deep("(", ")", 60_000)
+        ),
+        format!("flowchart LR\nA@{{ a: {} }}\n", deep("[", "]", 20_000)),
+        format!("flowchart LR\nA@{{ a: {} }}\n", deep("{a: ", "}", 8_000)),
+        format!(
+            "sequenceDiagram\nlinks A: {{\"a\": {}}}\n",
+            deep("[", "]", 20_000)
+        ),
+    ];
+    for src in cases {
+        let _ = render_on_a_thread(src);
+    }
+}
+
+#[test]
+fn nested_configuration_still_applies() {
+    let src = "---\nconfig:\n  themeVariables:\n    primaryColor: \"#123456\"\n---\nclassDiagram\nclass A\n";
+    let with = oxmaid::render(src).unwrap();
+    assert_ne!(with, oxmaid::render("classDiagram\nclass A\n").unwrap());
+}

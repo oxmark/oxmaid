@@ -32,6 +32,8 @@ struct Stylis {
     chars: Vec<char>,
     position: usize,
     character: u32,
+    /// Blocks and parentheses open, at most [`MAX_DEPTH`].
+    depth: usize,
     nodes: Vec<Node>,
     lists: Vec<Vec<usize>>,
     points: Vec<i64>,
@@ -169,10 +171,13 @@ impl Stylis {
     }
 
     fn delimiter(&mut self, t: u32) -> usize {
+        if !self.enter() {
+            return self.position;
+        }
         while self.next() != 0 {
             let c = self.character;
             if c == t {
-                return self.position;
+                break;
             }
             match c {
                 34 | 39 => {
@@ -191,7 +196,19 @@ impl Stylis {
                 _ => {}
             }
         }
+        self.depth -= 1;
         self.position
+    }
+
+    /// Opens a nested block. Past [`MAX_DEPTH`] it refuses and skips the rest
+    /// of the stylesheet: the parser recurses, and `themeCSS` is diagram text.
+    fn enter(&mut self) -> bool {
+        if self.depth == MAX_DEPTH {
+            self.position = self.chars.len();
+            return false;
+        }
+        self.depth += 1;
+        true
     }
 
     fn commenter(&mut self, t: u32, index: usize) -> String {
@@ -300,6 +317,9 @@ impl Stylis {
         pseudo: i64,
         declarations: usize,
     ) {
+        if !self.enter() {
+            return;
+        }
         let mut index = 0usize;
         let mut offset: i64 = 0;
         let mut length = pseudo;
@@ -514,6 +534,7 @@ impl Stylis {
                 _ => {}
             }
         }
+        self.depth -= 1;
     }
 
     fn stringify(&mut self, list: usize, namespace: &str) -> String {
@@ -657,6 +678,9 @@ pub(crate) fn compile(namespace: &str, css: &str) -> String {
 
 /// The id stylesheets are compiled under before the real id is put in.
 const PLACEHOLDER: &str = "#stylesheet-placeholder-7f3a";
+/// The deepest nesting of blocks and parentheses compiled.
+const MAX_DEPTH: usize = 128;
+
 /// The most stylesheets kept compiled.
 const CACHE_ENTRIES: usize = 64;
 
@@ -666,6 +690,7 @@ fn compile_uncached(namespace: &str, css: &str) -> String {
         chars: src.chars().collect(),
         position: 0,
         character: 0,
+        depth: 0,
         nodes: Vec::new(),
         lists: Vec::new(),
         points: vec![0],
