@@ -30,6 +30,12 @@ struct Container {
 
 /// Parses Agentflow, using the shared Flowchart grammar for graph statements.
 pub fn parse(src: &str) -> Result<Agentflow> {
+    parse_limited(src, usize::MAX)
+}
+
+/// [`parse`], failing as soon as the source asks for more than `max_edges`
+/// edges.
+pub(crate) fn parse_limited(src: &str, max_edges: usize) -> Result<Agentflow> {
     let source = source::split(src);
     let mut adapter = Adapter::default();
     let mut prefix = "agentflowGlobal".to_string();
@@ -85,7 +91,7 @@ pub fn parse(src: &str) -> Result<Agentflow> {
         ));
     }
     let adapted = adapter.statements.join("\n");
-    let mut graph = flowchart::parse_agentflow(&adapted)?;
+    let mut graph = flowchart::parse_agentflow(&adapted, max_edges)?;
     graph.config = DiagramConfig::from_source(
         source.front_matter.as_deref(),
         &source.directives,
@@ -392,7 +398,7 @@ impl Adapter {
                 shadow.push('\n');
             }
         }
-        let graph = flowchart::parse_agentflow(&shadow)?;
+        let graph = flowchart::parse_agentflow(&shadow, usize::MAX)?;
         let is_global_parent = |i: usize| graph.subgraphs[i].id.starts_with(&self.prefix);
         let is_global_member = |p: Option<usize>| p.is_some_and(is_global_parent);
         Ok(graph

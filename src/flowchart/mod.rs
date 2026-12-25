@@ -20,7 +20,7 @@ mod swimlane_legacy;
 
 pub(crate) use parser::format_url;
 pub use parser::parse;
-pub(crate) use parser::parse_agentflow;
+pub(crate) use parser::{parse_agentflow, parse_limited};
 
 /// Renders with the `neo` look (Mermaid 12's default), or the old look when
 /// the diagram sets `look: classic`.
