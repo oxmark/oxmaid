@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/oxmark/oxmaid/compare/v0.7.0...v0.7.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* harden rendering against hostile diagrams ([#112](https://github.com/oxmark/oxmaid/issues/112)) ([793c5e8](https://github.com/oxmark/oxmaid/commit/793c5e8cf6e40e6f405677601151089a54f8d204))
+
 ## [0.7.0](https://github.com/oxmark/oxmaid/compare/v0.6.2...v0.7.0) (2026-12-22)
 
 
