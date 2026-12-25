@@ -37,27 +37,6 @@ const TIGHT_NODE: f64 = 0.5;
 const TIGHT_RANK: f64 = 0.75;
 const TIGHT_PAD: f64 = 0.6;
 
-/// v12's defaults (R-LAYOUT-6): node, rank, edge spacing, diagram padding.
-pub(crate) const V12_SPACING: (f64, f64, f64, f64) = (50.0, 50.0, 20.0, 8.0);
-
-/// The `LayoutGraph` spacing fields for a diagram's resolved config
-/// (`nodeSpacing`, `rankSpacing`, `diagramPadding`), with v12 defaults
-/// (`layoutSettings`).
-pub(crate) fn layout_settings(
-    node_spacing: Option<f64>,
-    rank_spacing: Option<f64>,
-    diagram_padding: Option<f64>,
-) -> (super::types::LayoutSpacing, f64) {
-    (
-        super::types::LayoutSpacing {
-            node: node_spacing.unwrap_or(V12_SPACING.0),
-            rank: rank_spacing.unwrap_or(V12_SPACING.1),
-            edge: V12_SPACING.2,
-        },
-        diagram_padding.unwrap_or(V12_SPACING.3),
-    )
-}
-
 /// The `layered` engine.
 pub(crate) fn layered(graph: &LayoutGraph) -> Result<LayoutModel, LayoutError> {
     check(graph)?;

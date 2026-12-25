@@ -10,8 +10,6 @@
 use crate::v13::core::config::value::{Map, Value};
 use crate::v13::core::svg::url::SecurityLevel;
 
-/// `PLACEHOLDER`: the first of the non-characters inline boxes stand for in a label's source.
-pub(crate) const PLACEHOLDER: u32 = 0xfdd0;
 /// `MAX_BOXES`: inline boxes per label.
 pub(crate) const MAX_BOXES: usize = 32;
 

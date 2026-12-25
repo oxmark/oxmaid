@@ -207,21 +207,6 @@ fn put(list: &mut Vec<(&'static str, String)>, name: &'static str, value: String
 }
 
 impl CheckedStyle {
-    /// Whether no declaration was kept.
-    pub(crate) fn is_empty(&self) -> bool {
-        self.shape.is_empty() && self.text.is_empty()
-    }
-
-    /// The shape declarations as writer attributes.
-    pub(crate) fn shape_attrs(&self) -> Attrs<'_> {
-        self.shape.iter().map(|(n, v)| (*n, Attr::Str(v))).collect()
-    }
-
-    /// The text declarations as writer attributes.
-    pub(crate) fn text_attrs(&self) -> Attrs<'_> {
-        self.text.iter().map(|(n, v)| (*n, Attr::Str(v))).collect()
-    }
-
     /// A shape declaration's value.
     pub(crate) fn shape_get(&self, name: &str) -> Option<&str> {
         self.shape

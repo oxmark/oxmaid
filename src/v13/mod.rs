@@ -17,17 +17,12 @@
 //! A diagram type that is not ported yet is rejected with
 //! [`ErrorKind::UnsupportedDiagram`].
 
-// The core and shared toolkits are ported whole: parts no ported diagram uses yet wait for
-// the diagram ports that need them.
-#[allow(dead_code, unused_imports)]
 pub(crate) mod core;
 pub(crate) mod diagrams;
 #[cfg(test)]
 pub(crate) mod kit_replay;
 pub(crate) mod layout;
-#[allow(dead_code, unused_imports)]
 pub(crate) mod plugins;
-#[allow(dead_code, unused_imports)]
 pub(crate) mod shared;
 
 use self::core::config::{Map, Plugin, Site};

@@ -87,15 +87,6 @@ pub(crate) fn emphasis_bits(s: &CheckedStyle) -> u32 {
         })
 }
 
-/// `addsEmphasis`: whether `label` has bold or italic text beyond what `s` asks for.
-pub(crate) fn adds_emphasis(label: &MeasuredLabel, s: &CheckedStyle) -> bool {
-    let mask = (style::BOLD | style::ITALIC) & !emphasis_bits(s);
-    label
-        .lines
-        .iter()
-        .any(|line| line.iter().any(|run| run.style & mask != 0))
-}
-
 /// `textStyle`: the font and `Style` bits a label is measured with under a checked style.
 pub(crate) fn text_style(s: &CheckedStyle, font: &FontKey) -> (FontKey, u32) {
     let size = s

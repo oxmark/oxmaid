@@ -1,4 +1,3 @@
-#![allow(dead_code, unused_imports)]
 //! A port of dagre's layered layout (dagre-d3-es 7.0.14, the version that
 //! Mermaid 12.3 bundles) and of the graphlib `Graph` it runs on.
 //!
@@ -16,10 +15,6 @@ mod rank;
 
 #[cfg(test)]
 mod tests;
-
-pub(crate) use graph::{EdgeObj, Graph};
-pub(crate) use jsmap::{Id, JsMap};
-pub(crate) use layout::{layout, EdgeAttrs, EdgeResult, GraphAttrs, InputEdge, InputNode, Point};
 
 /// `Math.max(a, b)`.
 pub(crate) fn jmax(a: f64, b: f64) -> f64 {

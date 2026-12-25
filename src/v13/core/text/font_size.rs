@@ -81,11 +81,6 @@ pub(crate) fn font_size_px(value: &str, base: f64) -> Option<f64> {
     relative(unit).map(|k| n * k * base)
 }
 
-/// `fontSizePx(value, base)` of a number value.
-pub(crate) fn font_size_px_num(value: f64, base: f64) -> Option<f64> {
-    font_size_px(&crate::v13::core::svg::js_number(value), base)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

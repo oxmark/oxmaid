@@ -82,6 +82,7 @@ pub(crate) fn esc_attr_into(out: &mut String, text: &str) {
 }
 
 /// `esc()` as a new string.
+#[cfg(test)]
 pub(crate) fn esc(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     esc_into(&mut out, text);

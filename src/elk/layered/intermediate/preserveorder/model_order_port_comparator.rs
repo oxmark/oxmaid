@@ -253,11 +253,6 @@ impl ModelOrderPortComparator {
         };
         self.order.update(bigger, smaller);
     }
-
-    /// `clearTransitiveOrdering`.
-    pub fn clear_transitive_ordering(&mut self) {
-        self.order.clear();
-    }
 }
 
 /// `checkReferenceLayer`.

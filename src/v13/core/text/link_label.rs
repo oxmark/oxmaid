@@ -134,8 +134,6 @@ fn skip_space(s: &str, mut i: usize) -> usize {
 pub(crate) struct AttrMatch<'s> {
     pub name: &'s str,
     pub value: Option<&'s str>,
-    /// Where the match starts.
-    pub start: usize,
     /// Where the value starts (past its opening quote).
     pub value_at: usize,
 }
@@ -190,7 +188,6 @@ pub(crate) fn attr_matches(body: &str) -> Vec<AttrMatch<'_>> {
         out.push(AttrMatch {
             name,
             value,
-            start,
             value_at,
         });
         i = end;

@@ -47,8 +47,6 @@ pub(crate) fn create_edge_label_nodes(data: &mut Data) {
         };
         add_nodes.push(Node {
             id: id.clone(),
-            edge_start: Some(edge.start.clone()),
-            edge_end: Some(edge.end.clone()),
             shape: Some("labelRect".into()),
             width: Some(label.width),
             height: Some(label.height),

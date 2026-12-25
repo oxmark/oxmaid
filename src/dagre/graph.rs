@@ -15,15 +15,7 @@ pub(crate) struct EdgeObj {
     pub name: Option<Id>,
 }
 
-impl EdgeObj {
-    pub fn new(v: &Id, w: &Id, name: Option<&Id>) -> Self {
-        EdgeObj {
-            v: v.clone(),
-            w: w.clone(),
-            name: name.cloned(),
-        }
-    }
-}
+impl EdgeObj {}
 
 fn edge_id(directed: bool, v: &str, w: &str, name: Option<&str>) -> String {
     let (v, w) = if !directed && v > w { (w, v) } else { (v, w) };
@@ -97,28 +89,12 @@ impl<N, E> Graph<N, E> {
         }
     }
 
-    pub fn is_directed(&self) -> bool {
-        self.directed
-    }
-
     pub fn is_multigraph(&self) -> bool {
         self.multigraph
     }
 
-    pub fn is_compound(&self) -> bool {
-        self.compound
-    }
-
-    pub fn set_default_node(&mut self, f: fn(&Id) -> N) {
-        self.default_node = f;
-    }
-
     pub fn node_count(&self) -> usize {
         self.nodes.len()
-    }
-
-    pub fn edge_count(&self) -> usize {
-        self.edge_objs.len()
     }
 
     pub fn nodes(&self) -> Vec<Id> {
@@ -134,14 +110,6 @@ impl<N, E> Graph<N, E> {
             .keys()
             .into_iter()
             .filter(|v| self.in_.get(v).is_none_or(JsMap::is_empty))
-            .collect()
-    }
-
-    pub fn sinks(&self) -> Vec<Id> {
-        self.nodes
-            .keys()
-            .into_iter()
-            .filter(|v| self.out.get(v).is_none_or(JsMap::is_empty))
             .collect()
     }
 

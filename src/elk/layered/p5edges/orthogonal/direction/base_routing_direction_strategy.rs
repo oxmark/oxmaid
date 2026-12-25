@@ -71,11 +71,6 @@ impl BaseRoutingDirectionStrategy {
         self.created_junction_points.clear();
     }
 
-    /// `getPortPositionOnHyperNode(port)`.
-    pub fn get_port_position_on_hyper_node(&self, a: &Arena, port: PortId) -> f64 {
-        get_port_position_on_hyper_node(self.direction, a, port)
-    }
-
     /// `getSourcePortSide()`.
     pub fn get_source_port_side(&self) -> PortSide {
         get_source_port_side(self.direction)

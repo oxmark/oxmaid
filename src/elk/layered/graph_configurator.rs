@@ -12,7 +12,9 @@ use super::util;
 use crate::elk::random::JavaRandom;
 
 /// `IntermediateProcessorStrategy`, in ordinal order (the order in which
-/// processors of one slot run).
+/// processors of one slot run). It keeps the ones the port never adds, for
+/// their ordinals.
+#[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum IntermediateProcessorStrategy {
     DirectionPreprocessor,
@@ -90,6 +92,7 @@ pub(crate) enum LayoutProcessor {
 
 impl LayoutProcessor {
     /// The Java simple class name, as the step oracle writes it.
+    #[cfg(test)]
     pub(crate) fn java_name(self) -> String {
         match self {
             LayoutProcessor::Run(Processor::GraphTransformer(Mode::ToInternalLtr)) => {

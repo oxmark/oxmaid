@@ -168,10 +168,12 @@ impl Props {
     }
 
     /// The stored keys and values.
+    #[cfg(test)]
     pub fn entries(&self) -> impl Iterator<Item = (Key, &dyn PropValue)> {
         self.entries.iter().map(|(k, v)| (*k, v.as_ref()))
     }
 
+    #[cfg(test)]
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
     }
@@ -193,7 +195,9 @@ impl super::state::JsonValue for IndividualSpacings {
     }
 }
 
-/// Where an LGraph element comes from (`InternalProperties.ORIGIN`).
+/// Where an LGraph element comes from (`InternalProperties.ORIGIN`). The step
+/// oracle has some origins that the port never sets.
+#[cfg_attr(not(test), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Origin {
     ElkNode(u32),
@@ -244,7 +248,6 @@ macro_rules! properties {
         ];
     };
 }
-#[allow(unused_imports)]
 pub(crate) use properties;
 
 /// The id-to-key table of every declared property block (step oracle).
@@ -260,6 +263,8 @@ pub(crate) fn key_by_id(id: &str) -> Option<Key> {
 pub(crate) use keys::*;
 
 /// The properties of `InternalProperties`, `LayeredOptions` and `CoreOptions`.
+// The step oracle reads every key by its id, the port only some of them.
+#[allow(dead_code)]
 pub(crate) mod keys {
     use super::*;
     include!("props_list.rs");

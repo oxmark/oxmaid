@@ -7,32 +7,23 @@ use super::preserveorder::model_order_port_comparator::ModelOrderPortComparator;
 use crate::elk::layered::graph::{Arena, GraphId, NodeId, PortId};
 use crate::elk::layered::options::{NodeType, PortConstraints};
 use crate::elk::layered::props::{
-    ConsiderModelOrderGroupModelOrderCmGroupOrderStrategy, ConsiderModelOrderLongEdgeStrategy,
-    ConsiderModelOrderPortModelOrder, ConsiderModelOrderStrategy, LongEdgeTarget,
-    LongEdgeTargetNode, ModelOrder, PortConstraintsProp, Reversed, TargetNodeModelOrder,
+    ConsiderModelOrderLongEdgeStrategy, ConsiderModelOrderPortModelOrder,
+    ConsiderModelOrderStrategy, LongEdgeTarget, LongEdgeTargetNode, ModelOrder,
+    PortConstraintsProp, Reversed, TargetNodeModelOrder,
 };
 
 /// `SortByInputModelProcessor.process`.
 pub(crate) fn process(a: &mut Arena, g: GraphId) {
     let strategy = a[g].props.get::<ConsiderModelOrderStrategy>();
     let long_edge = a[g].props.get::<ConsiderModelOrderLongEdgeStrategy>();
-    let group = a[g]
-        .props
-        .get::<ConsiderModelOrderGroupModelOrderCmGroupOrderStrategy>();
     let port_mo = a[g].props.get::<ConsiderModelOrderPortModelOrder>();
     let layers = a[g].layers.clone();
     for (layer_index, &layer) in layers.iter().enumerate() {
         a[layer].id = layer_index as i32;
         let previous_index = if layer_index == 0 { 0 } else { layer_index - 1 };
         let previous_layer = a[layers[previous_index]].nodes.clone();
-        let mut cmp = ModelOrderNodeComparator::new(
-            g,
-            previous_layer.clone(),
-            strategy,
-            long_edge,
-            group,
-            true,
-        );
+        let mut cmp =
+            ModelOrderNodeComparator::new(g, previous_layer.clone(), strategy, long_edge, true);
         let mut nodes = std::mem::take(&mut a[layer].nodes);
         insertion_sort(a, &mut nodes, &mut cmp);
         a[layer].nodes = nodes;
@@ -52,8 +43,7 @@ pub(crate) fn process(a: &mut Arena, g: GraphId) {
                 a[n].ports = ports;
             }
         }
-        let mut cmp =
-            ModelOrderNodeComparator::new(g, previous_layer, strategy, long_edge, group, false);
+        let mut cmp = ModelOrderNodeComparator::new(g, previous_layer, strategy, long_edge, false);
         let mut nodes = std::mem::take(&mut a[layer].nodes);
         insertion_sort(a, &mut nodes, &mut cmp);
         a[layer].nodes = nodes;
@@ -126,24 +116,6 @@ pub(crate) fn insertion_sort(a: &Arena, layer: &mut [NodeId], cmp: &mut ModelOrd
             j -= 1;
         }
         layer[j] = temp;
-    }
-    cmp.clear_transitive_ordering();
-}
-
-/// `insertionSortPort(ports, comparator)`.
-pub(crate) fn insertion_sort_port(
-    a: &Arena,
-    ports: &mut [PortId],
-    cmp: &mut ModelOrderPortComparator,
-) {
-    for i in 1..ports.len() {
-        let temp = ports[i];
-        let mut j = i;
-        while j > 0 && cmp.compare(a, ports[j - 1], temp) > 0 {
-            ports[j] = ports[j - 1];
-            j -= 1;
-        }
-        ports[j] = temp;
     }
     cmp.clear_transitive_ordering();
 }

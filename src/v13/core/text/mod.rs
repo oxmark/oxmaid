@@ -19,5 +19,5 @@ pub(crate) mod source;
 pub(crate) use entities::decode_entities;
 pub(crate) use inline::InlineSpans;
 pub(crate) use label::{layout_label, LabelOptions, Markup, MeasuredLabel, Run};
-pub(crate) use measurer::{style, FontKey, Measurer, VerticalMetrics, DEFAULT_FONT_FAMILY};
+pub(crate) use measurer::{style, FontKey, Measurer};
 pub(crate) use source::{label_source, LabelSource};

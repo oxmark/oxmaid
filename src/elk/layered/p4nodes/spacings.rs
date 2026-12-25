@@ -120,11 +120,6 @@ impl Spacings {
         self.node_type_spacing_options_horizontal[j][i] = Some(horz);
     }
 
-    /// `getHorizontalSpacing(LNode, LNode)`.
-    pub fn get_horizontal_spacing(&self, a: &Arena, n1: NodeId, n2: NodeId) -> f64 {
-        Self::get_local_spacing(a, n1, n2, &self.node_type_spacing_options_horizontal)
-    }
-
     /// `getVerticalSpacing(LNode, LNode)`.
     pub fn get_vertical_spacing(&self, a: &Arena, n1: NodeId, n2: NodeId) -> f64 {
         Self::get_local_spacing(a, n1, n2, &self.node_type_spacing_options_vertical)

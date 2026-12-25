@@ -75,7 +75,11 @@ pub(crate) struct LabelCell {
     // `Cell`.
     pub padding: Spacing,
     pub cell_rectangle: ElkRectangle,
+    // Only the step oracle reads it.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub contributes_to_minimum_width: bool,
+    // Only the step oracle reads it.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub contributes_to_minimum_height: bool,
 }
 
@@ -124,11 +128,6 @@ impl LabelCell {
                 m.x += self.gap;
             }
         }
-    }
-
-    /// `hasLabels()`.
-    pub fn has_labels(&self) -> bool {
-        !self.labels.is_empty()
     }
 
     /// `applyLabelLayout()`.

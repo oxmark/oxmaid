@@ -135,13 +135,6 @@ impl<V> JsMap<V> {
             .chain(self.slots.iter().flatten().map(|(k, v)| (k, v)))
     }
 
-    pub fn iter_mut(&mut self) -> impl Iterator<Item = (&Id, &mut V)> {
-        self.ints
-            .values_mut()
-            .map(|(k, v)| (&*k, v))
-            .chain(self.slots.iter_mut().flatten().map(|(k, v)| (&*k, v)))
-    }
-
     pub fn keys(&self) -> Vec<Id> {
         self.iter().map(|(k, _)| k.clone()).collect()
     }

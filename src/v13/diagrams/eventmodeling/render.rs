@@ -9,7 +9,7 @@ use crate::v13::core::layout::types::{EdgeCurve, RoutePoint};
 use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::svg::path::PathBuilder;
 use crate::v13::core::svg::writer::{Attr, OutlineRole, OutlineTag, SvgWriter};
-use crate::v13::shared::config::readers::{use_max_width, UseMaxWidthPolicy};
+use crate::v13::shared::config::readers::use_max_width;
 use crate::v13::shared::layout::PlacedLabel;
 use crate::v13::shared::svg::document::{bounds_view_box, open_svg_root, RootOptions};
 use crate::v13::shared::svg::route::{resolve_curve, route_path, DEFAULT_CURVE};
@@ -113,11 +113,7 @@ pub(crate) fn render(model: &EventModel, ctx: &RenderContext<'_>) -> String {
             name: "eventmodeling",
             role_description: None,
             view_box: bounds_view_box(b.x, b.y, b.width, b.height),
-            max_width: use_max_width(
-                ctx.config.at("eventmodeling.useMaxWidth"),
-                UseMaxWidthPolicy::Boolean,
-                true,
-            ),
+            max_width: use_max_width(ctx.config.at("eventmodeling.useMaxWidth"), true),
             title: &model.acc_title,
             desc: &model.acc_descr,
             attrs: &[("font-family", Attr::Str(&font))],

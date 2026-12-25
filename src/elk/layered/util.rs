@@ -84,28 +84,6 @@ pub(crate) fn resize_node(
     a[node].props.set::<NodeSizeConstraints>(EnumSet::none());
 }
 
-/// `LGraphUtil.offsetGraph`.
-pub(crate) fn offset_graph(a: &mut Arena, g: GraphId, dx: f64, dy: f64) {
-    let off = KVector::new(dx, dy);
-    for n in a[g].layerless.clone() {
-        a[n].pos += off;
-        for p in a[n].ports.clone() {
-            for e in a[p].outgoing.clone() {
-                for b in a[e].bends.iter_mut() {
-                    *b += off;
-                }
-                if let Some(jp) = a[e].props.get_ref::<JunctionPoints>().cloned().flatten() {
-                    let moved: Vec<KVector> = jp.iter().map(|v| *v + off).collect();
-                    a[e].props.set::<JunctionPoints>(Some(moved));
-                }
-                for l in a[e].labels.clone() {
-                    a[l].pos += off;
-                }
-            }
-        }
-    }
-}
-
 /// `LGraphUtil.placeNodesHorizontally`.
 pub(crate) fn place_nodes_horizontally(a: &mut Arena, layer: LayerId, xoffset: f64) {
     let (mut max_left, mut max_right) = (0.0f64, 0.0f64);
@@ -176,63 +154,6 @@ pub(crate) fn find_max_non_dummy_node_width(
         }
     }
     max
-}
-
-/// `LGraphUtil.computeGraphProperties`.
-pub(crate) fn compute_graph_properties(a: &mut Arena, g: GraphId) {
-    let mut props = EnumSet::<GraphProperties>::none();
-    let direction = get_direction(a, g);
-    for n in a[g].layerless.clone() {
-        if a[n].props.get::<CommentBox>() {
-            props.insert(GraphProperties::Comments);
-        } else if a[n].props.get::<Hypernode>() {
-            props.insert(GraphProperties::Hypernodes);
-            props.insert(GraphProperties::Hyperedges);
-        } else if a[n].ty == NodeType::ExternalPort {
-            props.insert(GraphProperties::ExternalPorts);
-        }
-        let pc = a[n].props.get::<PortConstraintsProp>();
-        if pc == PortConstraints::Undefined {
-            a[n].props.set::<PortConstraintsProp>(PortConstraints::Free);
-        } else if pc != PortConstraints::Free {
-            props.insert(GraphProperties::NonFreePorts);
-        }
-        for &p in &a[n].ports {
-            if a[p].incoming.len() + a[p].outgoing.len() > 1 {
-                props.insert(GraphProperties::Hyperedges);
-            }
-            let side = a[p].side;
-            match direction {
-                Direction::Up | Direction::Down => {
-                    if side == PortSide::East || side == PortSide::West {
-                        props.insert(GraphProperties::NorthSouthPorts);
-                    }
-                }
-                _ => {
-                    if side == PortSide::North || side == PortSide::South {
-                        props.insert(GraphProperties::NorthSouthPorts);
-                    }
-                }
-            }
-            for &e in &a[p].outgoing {
-                if a.target_node(e) == n {
-                    props.insert(GraphProperties::SelfLoops);
-                }
-                for &l in &a[e].labels {
-                    match a[l].props.get::<EdgeLabelsPlacement>() {
-                        EdgeLabelPlacement::Center => {
-                            props.insert(GraphProperties::CenterLabels);
-                        }
-                        EdgeLabelPlacement::Head | EdgeLabelPlacement::Tail => {
-                            props.insert(GraphProperties::EndLabels);
-                        }
-                    }
-                }
-            }
-        }
-    }
-    // Java clears and refills the stored set in place.
-    a[g].props.set::<GraphPropertiesProp>(props);
 }
 
 /// `LGraphUtil.createPort`.

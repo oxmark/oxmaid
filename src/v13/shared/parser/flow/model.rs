@@ -219,10 +219,6 @@ impl<V> Vertices<V> {
         self.list.len()
     }
 
-    pub(crate) fn is_empty(&self) -> bool {
-        self.list.is_empty()
-    }
-
     pub(crate) fn insert(&mut self, id: &str, v: V) -> &mut V {
         let k = self.list.len();
         self.list.push(v);

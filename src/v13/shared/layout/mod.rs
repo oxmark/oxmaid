@@ -26,16 +26,6 @@ impl Rect {
             height,
         }
     }
-
-    /// `centreX`.
-    pub(crate) fn centre_x(&self) -> f64 {
-        self.x + self.width / 2.0
-    }
-
-    /// `centreY`.
-    pub(crate) fn centre_y(&self) -> f64 {
-        self.y + self.height / 2.0
-    }
 }
 
 /// `PlacedLabel`: a measured label and the box it is drawn in.

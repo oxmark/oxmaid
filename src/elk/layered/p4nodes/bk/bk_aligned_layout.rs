@@ -121,12 +121,6 @@ impl BKAlignedLayout {
         self.y[i].expect("unplaced block")
     }
 
-    /// The root of `n`'s block.
-    #[inline]
-    pub fn root_of(&self, a: &Arena, n: NodeId) -> NodeId {
-        self.root[id(a, n)]
-    }
-
     /// `layoutSize()`.
     pub fn layout_size(&self, a: &Arena) -> f64 {
         let mut min = f64::INFINITY;

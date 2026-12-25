@@ -171,10 +171,6 @@ impl CrossingIndex {
         }
         count
     }
-
-    pub fn count_one(&self, s: &Seg) -> i64 {
-        self.count(std::iter::once(s))
-    }
 }
 
 /// `countSegmentCrossings`.

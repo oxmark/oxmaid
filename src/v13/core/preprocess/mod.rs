@@ -44,7 +44,6 @@ pub enum DirectiveKind {
 #[derive(Debug, Clone)]
 pub struct Directive {
     pub kind: DirectiveKind,
-    pub name: String,
     /// From `%%{` to the end of `}%%`.
     pub range: Range<usize>,
     /// The argument: a JSON value, or a string for a bare word; `None` when absent or invalid.
@@ -424,7 +423,6 @@ fn read_directive(src: &str, open: usize, close: Option<usize>) -> Option<Direct
     };
     let mut d = Directive {
         kind,
-        name,
         range: open..end,
         args: None,
     };

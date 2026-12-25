@@ -7,7 +7,7 @@
 use super::model::{destruct_link, AgentflowModel, Builder};
 use crate::v13::core::config::value::{Map, Value};
 use crate::v13::core::parser_kit::chars::{is_blank, is_space, space_len};
-use crate::v13::core::parser_kit::source_view::{Hole, HoleKind, SourceView, SourceViewOptions};
+use crate::v13::core::parser_kit::source_view::{Hole, SourceView, SourceViewOptions};
 use crate::v13::core::pipeline::{limit_error, syntax_error, Limits};
 use crate::v13::core::preprocess::Preprocessed;
 use crate::v13::core::svg::style::js_trim;
@@ -115,7 +115,6 @@ fn with_drops(src: &str, from: usize, holes: Vec<Hole>, mask: Vec<u8>, trim: boo
                 _ => blanks.push(Hole {
                     start: s,
                     end: s + 1,
-                    kind: HoleKind::Drop,
                 }),
             }
         }
@@ -145,18 +144,13 @@ pub(crate) fn source_view(
     let mut holes: Vec<Hole> = directives
         .iter()
         .filter(|d| d.0 >= from)
-        .map(|&(start, end)| Hole {
-            start,
-            end,
-            kind: HoleKind::Directive,
-        })
+        .map(|&(start, end)| Hole { start, end })
         .collect();
     if src[from..].contains(';') {
         for d in SourceView::dropped_semicolons_of(src, from, &holes) {
             holes.push(Hole {
                 start: d,
                 end: d + 1,
-                kind: HoleKind::Drop,
             });
         }
         holes.sort_by_key(|h| h.start);

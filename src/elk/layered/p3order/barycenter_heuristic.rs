@@ -15,7 +15,6 @@ use crate::elk::random::JavaRandom;
 /// `BarycenterState`.
 #[derive(Clone, Debug)]
 pub(crate) struct BarycenterState {
-    pub node: NodeId,
     pub summed_weight: f64,
     pub degree: i32,
     pub barycenter: Option<f64>,
@@ -23,9 +22,8 @@ pub(crate) struct BarycenterState {
 }
 
 impl BarycenterState {
-    pub fn new(node: NodeId) -> Self {
+    pub fn new() -> Self {
         BarycenterState {
-            node,
             summed_weight: 0.0,
             degree: 0,
             barycenter: None,

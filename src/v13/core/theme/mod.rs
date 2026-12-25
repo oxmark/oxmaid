@@ -92,7 +92,6 @@ fn cached(spec: &'static ThemeSpec, table: Option<&'static DiagramTable>) -> Rc<
 /// One render's theme. It records which variables were used, in order.
 #[derive(Debug)]
 pub(crate) struct Theme {
-    pub name: &'static str,
     /// The theme is dark, or the author set `darkMode`.
     pub dark: bool,
     /// Shared by the renders of one built-in theme without `themeVariables` (see [`cached`]).
@@ -145,7 +144,7 @@ impl Theme {
         table: Option<&'static DiagramTable>,
     ) -> Self {
         if theme_variables.is_none_or(Map::is_empty) {
-            return Self::from_resolver(spec, spec.dark, cached(spec, table));
+            return Self::from_resolver(spec.dark, cached(spec, table));
         }
         let tv = flatten(theme_variables, table);
         let defs = Defs { table };
@@ -183,12 +182,11 @@ impl Theme {
             .unwrap_or_default();
         let palettes = palette_source(spec, tv.as_ref(), author_dark, &table_palettes);
         let main = Rc::new(Resolver::new(spec, dark, table, overrides, palettes));
-        Self::from_resolver(spec, dark, main)
+        Self::from_resolver(dark, main)
     }
 
-    fn from_resolver(spec: &'static ThemeSpec, dark: bool, main: Rc<Resolver>) -> Self {
+    fn from_resolver(dark: bool, main: Rc<Resolver>) -> Self {
         Self {
-            name: spec.name,
             dark,
             main,
             used: RefCell::new(Vec::new()),
@@ -294,16 +292,6 @@ impl Theme {
     /// The variable's colour channels, when they can be computed.
     pub(crate) fn rgba(&self, name: &str) -> Option<Rgba> {
         self.main.get(name).rgba
-    }
-
-    /// `authorColor`: the author's colour behind a variable, if it uses one (D931).
-    pub(crate) fn author_color(&self, name: &str) -> Option<String> {
-        let r = self.main.get(name);
-        match &r.authored {
-            resolver::Authored::Css(s) => Some(s.clone()),
-            resolver::Authored::Yes => Some(r.lit.clone()),
-            resolver::Authored::No => None,
-        }
     }
 
     /// A palette as literal colours (D151, D152, D545).

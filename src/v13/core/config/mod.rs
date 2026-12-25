@@ -11,7 +11,7 @@
 //! Warnings are not reported.
 
 #[rustfmt::skip]
-#[allow(clippy::all)]
+#[allow(clippy::all, dead_code)]
 pub(crate) mod generated;
 pub(crate) mod value;
 
@@ -22,14 +22,13 @@ use std::sync::{Arc, OnceLock};
 use crate::v13::core::preprocess::{DirectiveKind, Preprocessed};
 pub(crate) use value::{Map, Value};
 
-/// One schema key (`keys.ts`): a known leaf, an object whose own keys are free, a removed or
-/// moved key, or the tree of a known object's keys (sorted by key).
+/// One schema key (`keys.ts`): a known leaf, an object whose own keys are free, a removed
+/// key, or the tree of a known object's keys (sorted by key).
 #[derive(Debug)]
 pub(crate) enum KeyTree {
     Leaf,
     Open,
     Removed,
-    Moved,
     Obj(&'static [(&'static str, KeyTree)]),
 }
 
@@ -408,7 +407,6 @@ fn walk_object(value: &Map, node: &KeyTree, path: &str) -> Map {
 fn walk_entry(out: &mut Map, key: &str, at: &str, child: &Value, node: Option<&KeyTree>) {
     match node {
         None | Some(KeyTree::Removed) => {}
-        Some(KeyTree::Moved) => out.insert(key, child.clone()),
         Some(node) => {
             if let Some(kept) = walk_value(child, node, at, key) {
                 let kept = if kept.is_null() {

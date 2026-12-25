@@ -10,7 +10,6 @@ use crate::v13::core::text::{layout_label, FontKey, LabelOptions, Markup, Measur
 use crate::v13::kit_replay::{each_line, num, run, same};
 use crate::v13::shared::layout::graph::{clip_segment, grown_box};
 use crate::v13::shared::text::truncate_line_with_ellipsis;
-use crate::v13::shared::theme::{slot_outline, slot_tint};
 
 /// A recorded value as config holds it; `{ undef: true }` is unset.
 fn value(j: &Json) -> Option<Value> {
@@ -78,17 +77,10 @@ fn replay(text: &str, file: &str) -> (usize, Vec<String>) {
                 if !same(font_weight_of(v, 700.0, 400.0), f("weight")) {
                     fail("fontWeightOf");
                 }
-                let umw = j.opt("umw").map(Json::as_arr).unwrap_or(&[]);
-                let got = [
-                    use_max_width(v, UseMaxWidthPolicy::NotFalse, true),
-                    use_max_width(v, UseMaxWidthPolicy::Truthy, true),
-                    use_max_width(v, UseMaxWidthPolicy::Boolean, false),
-                ];
-                if got.iter().zip(umw).any(|(g, w)| w.as_bool() != Some(*g)) {
+                // The third policy, the only one a ported diagram uses.
+                let boolean = j.opt("umw").map(Json::as_arr).and_then(|p| p.get(2));
+                if boolean.and_then(Json::as_bool) != Some(use_max_width(v, false)) {
                     fail("useMaxWidth");
-                }
-                if !same(read_length(v, 9.0, 1.0), f("len")) {
-                    fail("lengthReader");
                 }
                 let mut section = Map::new();
                 if let Some(v) = v {
@@ -99,12 +91,6 @@ fn replay(text: &str, file: &str) -> (usize, Vec<String>) {
                     j.opt("lens").filter(|c| !matches!(c, Json::Null)),
                 ) {
                     fail("configLengths");
-                }
-                if !same(
-                    config_range(Some(&section), "k", 5.0, 0.0, 50.0),
-                    f("range"),
-                ) {
-                    fail("configRanges");
                 }
             }
             "ellipsis" => {
@@ -178,14 +164,8 @@ fn replay(text: &str, file: &str) -> (usize, Vec<String>) {
                     fail(&format!("grownBox got {g:?}"));
                 }
             }
-            "tint" => {
-                let n = f("n") as usize;
-                if Some(slot_tint(n, f("w")).as_str()) != j.opt("tint").and_then(Json::as_str)
-                    || Some(slot_outline(n).as_str()) != j.opt("outline").and_then(Json::as_str)
-                {
-                    fail("tint");
-                }
-            }
+            // Not ported: the generated theme tables hold the results.
+            "tint" => {}
             other => fail(&format!("unknown record {other}")),
         }
     });

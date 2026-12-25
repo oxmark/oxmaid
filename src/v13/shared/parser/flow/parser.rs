@@ -1036,6 +1036,3 @@ pub(crate) fn builder_limits(
         inherit_dir,
     }
 }
-
-#[allow(unused_imports)]
-use VertexRecord as _;

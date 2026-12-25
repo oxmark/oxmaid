@@ -20,6 +20,7 @@ pub(crate) enum Dir {
 
 impl Dir {
     /// The direction as Mermaid writes it.
+    #[cfg(test)]
     pub fn as_str(self) -> &'static str {
         match self {
             Dir::TB => "TB",
@@ -65,6 +66,7 @@ impl Side {
         }
     }
 
+    #[cfg(test)]
     pub fn parse(s: &str) -> Option<Side> {
         Some(match s {
             "top" => Side::Top,
@@ -191,11 +193,7 @@ impl<T> Default for Ends<T> {
     }
 }
 
-impl<T> Ends<T> {
-    pub fn is_empty(&self) -> bool {
-        self.source.is_none() && self.target.is_none()
-    }
-}
+impl<T> Ends<T> {}
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct LayoutEdge {
@@ -233,17 +231,6 @@ pub(crate) enum TitlePosition {
 }
 
 impl TitlePosition {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            TitlePosition::TopLeft => "top-left",
-            TitlePosition::TopCenter => "top-center",
-            TitlePosition::TopRight => "top-right",
-            TitlePosition::BottomLeft => "bottom-left",
-            TitlePosition::BottomCenter => "bottom-center",
-            TitlePosition::BottomRight => "bottom-right",
-        }
-    }
-
     pub fn parse(s: &str) -> Option<TitlePosition> {
         Some(match s {
             "top-left" => TitlePosition::TopLeft,
@@ -323,6 +310,7 @@ pub(crate) enum EdgeRouting {
 }
 
 impl EdgeRouting {
+    #[cfg(test)]
     pub fn parse(s: &str) -> Option<EdgeRouting> {
         Some(match s {
             "curved" => EdgeRouting::Curved,
@@ -387,6 +375,7 @@ pub(crate) enum EdgeCurve {
 
 impl EdgeCurve {
     /// The TypeScript spelling.
+    #[cfg(test)]
     pub fn as_str(self) -> &'static str {
         match self {
             EdgeCurve::Curved => "curved",

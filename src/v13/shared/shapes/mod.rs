@@ -14,6 +14,7 @@ pub(crate) mod tests;
 pub(crate) use kit::{theme_pads, Pads, Shape, ShapeSize};
 
 /// Every shape by its TypeScript export name (`basic.ts`, `extended.ts`).
+#[cfg(test)]
 pub(crate) static ALL: &[(&str, &kit::Shape)] = &[
     ("rect", &basic::RECT),
     ("rounded", &basic::ROUNDED),
@@ -75,6 +76,7 @@ pub(crate) static ALL: &[(&str, &kit::Shape)] = &[
 ];
 
 /// A shape by its TypeScript export name.
+#[cfg(test)]
 pub(crate) fn by_name(name: &str) -> Option<&'static kit::Shape> {
     ALL.iter().find(|(n, _)| *n == name).map(|(_, s)| *s)
 }

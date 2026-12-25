@@ -100,18 +100,6 @@ impl Attr<'_> {
             _ => None,
         }
     }
-
-    /// The value with a `'static` lifetime (an owned copy of a borrowed string).
-    pub(crate) fn to_static(&self) -> Attr<'static> {
-        match self {
-            Attr::Num(n) => Attr::Num(*n),
-            Attr::Str(s) => Attr::Owned((*s).to_string()),
-            Attr::Owned(s) => Attr::Owned(s.clone()),
-            Attr::List(l) => Attr::List(l.clone()),
-            Attr::Points(l) => Attr::Points(l.clone()),
-            Attr::None => Attr::None,
-        }
-    }
 }
 
 /// The value of `name` in `attrs`, when it is set (`attrs[name]`).
@@ -182,16 +170,6 @@ pub(crate) struct SvgGradient {
     pub stop: String,
 }
 
-/// A user-space linear gradient (`LinearGradient`, D391).
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct LinearGradient<'a> {
-    pub x1: f64,
-    pub x2: f64,
-    pub y: Option<f64>,
-    pub from: &'a str,
-    pub to: &'a str,
-}
-
 /// `WriterOptions`.
 #[derive(Debug, Default)]
 pub(crate) struct WriterOptions {
@@ -199,18 +177,8 @@ pub(crate) struct WriterOptions {
     pub gradient: Option<SvgGradient>,
     /// The active outline drawer.
     pub outline: Option<std::rc::Rc<dyn OutlineDraw>>,
-    /// The render's id prefix, which scopes user-space gradient ids (`mermaid` when absent).
-    pub id_prefix: Option<String>,
     /// The render's line hops (`lineHops`, the draw step's `hopWriter`), when it draws any.
     pub hops: Option<crate::v13::core::layout::hops::HopStyle>,
-}
-
-/// The render's user-space gradients (`UserGradients`).
-#[derive(Debug, Default)]
-struct UserGradients {
-    ids: Vec<(String, String)>,
-    taken: Vec<String>,
-    markup: String,
 }
 
 const BLANK_REL: &str = "noopener noreferrer";
@@ -228,8 +196,6 @@ pub(crate) struct SvgWriter {
     gradient_ref: Option<String>,
     referred: bool,
     drawer: Option<std::rc::Rc<dyn OutlineDraw>>,
-    id_prefix: Option<String>,
-    user: Option<UserGradients>,
     /// The hop step's notes (`hopWriter`), when the render draws line hops.
     hops: Option<Box<crate::v13::core::layout::hops::writer::HopNotes>>,
     /// While an outline drawer writes: the hop step sees only the calls made on it, not the
@@ -266,17 +232,11 @@ impl SvgWriter {
             gradient: options.gradient,
             gradient_ref,
             drawer: options.outline,
-            id_prefix: options.id_prefix,
             hops: options
                 .hops
                 .map(|s| Box::new(crate::v13::core::layout::hops::writer::HopNotes::new(s))),
             ..Self::new()
         }
-    }
-
-    /// Whether an outline drawer is active (an extension may draw outlines another way).
-    pub(crate) fn has_outline_drawer(&self) -> bool {
-        self.drawer.is_some()
     }
 
     /// `outline()`: a shape outline, exactly `leaf(tag, attrs)` unless an extension's drawer
@@ -319,45 +279,6 @@ impl SvgWriter {
             return None;
         }
         self.hops.as_deref_mut()
-    }
-
-    /// `linearGradient()`: a user-space gradient's paint, `url(#<scope>-g-<hash>)`, its element
-    /// written into the root's `<defs>` once.
-    pub(crate) fn linear_gradient(&mut self, g: &LinearGradient<'_>) -> String {
-        let scope = super::style::style_scope(self.id_prefix.as_deref().unwrap_or("mermaid"));
-        let user = self.user.get_or_insert_with(UserGradients::default);
-        let mut ends = String::new();
-        let y = super::escape::num(g.y.unwrap_or(0.0));
-        ends.push_str(" x1=\"");
-        num_into(&mut ends, g.x1);
-        ends.push_str("\" y1=\"");
-        ends.push_str(&y);
-        ends.push_str("\" x2=\"");
-        num_into(&mut ends, g.x2);
-        ends.push_str("\" y2=\"");
-        ends.push_str(&y);
-        ends.push('"');
-        let key = format!("{ends}{} {}", g.from, g.to);
-        let id = if let Some((_, id)) = user.ids.iter().find(|(k, _)| *k == key) {
-            id.clone()
-        } else {
-            let mut k = key.clone();
-            let mut id = format!("{scope}-g-{}", super::style::hash36(&k));
-            while user.taken.contains(&id) {
-                k.push(' ');
-                id = format!("{scope}-g-{}", super::style::hash36(&k));
-            }
-            user.ids.push((key, id.clone()));
-            user.taken.push(id.clone());
-            user.markup.push_str("<linearGradient id=\"");
-            user.markup.push_str(&id);
-            user.markup.push_str("\" gradientUnits=\"userSpaceOnUse\"");
-            user.markup.push_str(&ends);
-            user.markup.push('>');
-            stops_and_end(&mut user.markup, g.from, g.to);
-            id
-        };
-        format!("url(#{id})")
     }
 
     /// Whether an `<a>` is open (`stack.includes('a')`).
@@ -770,9 +691,8 @@ impl SvgWriter {
         }
     }
 
-    /// The document. Every element must be closed. The gradients' `<defs>` are the root's
-    /// first child (`withDefs`): the render's gradient when an element refers to it, then the
-    /// user-space ones.
+    /// The document. Every element must be closed. The gradient's `<defs>` are the root's
+    /// first child (`withDefs`), when an element refers to it.
     pub(crate) fn finish(mut self) -> String {
         match self.hops.take() {
             Some(h) => h.done(self.finish_defs()),
@@ -791,34 +711,24 @@ impl SvgWriter {
         } else {
             None
         };
-        if g.is_none() && self.user.is_none() {
+        let Some(g) = g else {
             return self.out;
-        }
+        };
         let Some(end) = self.out.find('>') else {
             return self.out;
         };
         let mut defs = String::from("<defs>");
-        if let Some(g) = g {
-            defs.push_str("<linearGradient id=\"");
-            esc_attr_into(&mut defs, &g.id);
-            defs.push_str(
-                "\" gradientUnits=\"objectBoundingBox\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">",
-            );
-            stops_and_end(&mut defs, &g.start, &g.stop);
-        }
-        if let Some(u) = &self.user {
-            defs.push_str(&u.markup);
-        }
+        defs.push_str("<linearGradient id=\"");
+        esc_attr_into(&mut defs, &g.id);
+        defs.push_str(
+            "\" gradientUnits=\"objectBoundingBox\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">",
+        );
+        stops_and_end(&mut defs, &g.start, &g.stop);
         defs.push_str("</defs>");
         let mut out = String::with_capacity(self.out.len() + defs.len());
         out.push_str(&self.out[..=end]);
         out.push_str(&defs);
         out.push_str(&self.out[end + 1..]);
         out
-    }
-
-    /// Whether `attrs` sets `name` (to anything but [`Attr::None`]).
-    pub(crate) fn has(attrs: &[(&str, Attr<'_>)], name: &str) -> bool {
-        has_attr(attrs, name)
     }
 }

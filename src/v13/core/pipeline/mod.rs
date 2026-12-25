@@ -109,8 +109,6 @@ pub(crate) struct RenderContext<'a> {
     pub(crate) id_prefix: &'a str,
     /// `ctx.version`.
     pub(crate) version: &'static str,
-    /// `ctx.now`, in milliseconds since the epoch.
-    pub(crate) now: Option<i64>,
     /// `ctx.limits`.
     pub(crate) limits: Limits,
     /// `ctx.inline`: the inline links and images labels read (`LabelOptions::inline`).
@@ -137,7 +135,6 @@ impl<'a> RenderContext<'a> {
             measurer: Measurer::new(),
             id_prefix: &options.id_prefix,
             version: VERSION,
-            now: options.now,
             limits: Limits::of(options),
             inline: crate::v13::core::text::InlineSpans::from_config(config),
         }
@@ -158,7 +155,6 @@ impl RenderContext<'_> {
         crate::v13::core::svg::SvgWriter::with_options(WriterOptions {
             gradient: self.theme.gradient(),
             outline,
-            id_prefix: Some(self.id_prefix.to_string()),
             hops: crate::v13::core::layout::hops::style::line_hops(self.config, diagram),
         })
     }

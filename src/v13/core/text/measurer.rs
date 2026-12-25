@@ -40,6 +40,7 @@ pub(crate) struct VerticalMetrics {
 }
 
 /// The default font stack (`DEFAULT_FONT_FAMILY`).
+#[cfg(test)]
 pub(crate) const DEFAULT_FONT_FAMILY: &str =
     "Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif";
 

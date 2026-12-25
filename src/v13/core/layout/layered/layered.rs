@@ -160,8 +160,6 @@ pub(crate) fn ledge(tail: usize, head: usize, minlen: f64, label_w: f64, label_h
 }
 
 const MAX_SWEEPS: usize = 24;
-/// Up to this many ends in a gap, `crossed` counts pair by pair.
-pub(crate) const FEW_ENDS: usize = 16;
 const MAX_DUMMIES: i64 = 20000;
 const MIN_SLOPE: f64 = 0.125;
 const MAX_GAP: f64 = 3.0;

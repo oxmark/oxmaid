@@ -99,19 +99,3 @@ pub(crate) fn point_at(e: &ArcEllipse, t: f64) -> (f64, f64) {
         e.cy + e.rx * e.sin * ct + e.ry * e.cos * st,
     )
 }
-
-/// `sampleArc`: the arc in `steps` line end points, without the start, ending on its end.
-pub(crate) fn sample_arc(fx: f64, fy: f64, a: &ArcSegment, steps: usize) -> Vec<(f64, f64)> {
-    if fx == a.x && fy == a.y {
-        return Vec::new();
-    }
-    let e = ellipse_of(fx, fy, a);
-    let mut pts = Vec::with_capacity(steps);
-    if let Some(e) = &e {
-        for k in 1..steps {
-            pts.push(point_at(e, e.t1 + (e.dt * k as f64) / steps as f64));
-        }
-    }
-    pts.push((a.x, a.y));
-    pts
-}

@@ -5,7 +5,6 @@
 
 use super::arrowheads::{arrowheads, marker, marker_reach, marker_trim, LineEnd, MarkerPaint};
 use super::graph::text_style;
-use super::icons::normalize_icon_name;
 use super::node_paint::node_paint;
 use super::route::{curve_kind, curve_routing, route_path};
 use super::unknown_icon::unknown_icon;
@@ -253,17 +252,8 @@ fn replay(text: &str, file: &str) -> (usize, Vec<String>) {
                     );
                 }
             }
-            "icon" => {
-                let got = normalize_icon_name(s(j, "v"));
-                let want = j.opt("name").and_then(Json::as_str).map(str::to_string);
-                if got != want {
-                    fail(
-                        &format!("icon {:?}", s(j, "v")),
-                        format!("{got:?}"),
-                        format!("{want:?}"),
-                    );
-                }
-            }
+            // Not ported: Mermaid 13 only names icons in its warnings.
+            "icon" => {}
             "paint" => {
                 let plain = j.opt("plain").and_then(Json::as_bool).unwrap_or(false);
                 let grad = j.opt("grad").and_then(Json::as_bool).unwrap_or(false);

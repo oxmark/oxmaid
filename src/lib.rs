@@ -38,7 +38,6 @@ mod elk;
 pub mod er;
 mod error;
 pub mod event_modeling;
-#[allow(dead_code)]
 mod fdlibm;
 pub mod flowchart;
 mod font_metrics;
