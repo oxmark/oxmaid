@@ -223,10 +223,14 @@ fn import(j: &JGraph) -> Result<Import, String> {
 }
 
 /// `layoutSync`: lays `j` out and writes the layout into it, in root coordinates.
-pub(crate) fn layout_sync(j: &mut JGraph) -> Result<(), String> {
+/// `false`, with `j` untouched, where Mermaid's ELK throws on an edge it cannot route.
+pub(crate) fn layout_sync(j: &mut JGraph) -> Result<bool, String> {
     let mut im = import(j)?;
     recursive_graph_layout_engine::layout(&mut im.graph);
     let g = &im.graph;
+    if g.unroutable {
+        return Ok(false);
+    }
     // `recordGlobalCoords`: a shape's position plus its parent's, in pre-order.
     let mut global = vec![(0.0, 0.0); g.nodes.len()];
     for (i, n) in g.nodes.iter().enumerate() {
@@ -270,5 +274,5 @@ pub(crate) fn layout_sync(j: &mut JGraph) -> Result<(), String> {
             jl.laid = Some((label.x + dx, label.y + dy, label.width, label.height));
         }
     }
-    Ok(())
+    Ok(true)
 }

@@ -338,7 +338,9 @@ impl<'a> ElkGraphImporter<'a> {
                 {
                     parent_lgraph = self.a[*pn].nested.expect("nested graph");
                 }
-                let ledge = self.transform_edge(e, parent_elk_graph, parent_lgraph);
+                let Some(ledge) = self.transform_edge(e, parent_elk_graph, parent_lgraph) else {
+                    continue;
+                };
                 let origin = self.find_coordinate_system_origin(e, elkgraph, lgraph);
                 self.a[ledge].props.set::<CoordinateSystemOrigin>(origin);
             }
@@ -834,8 +836,16 @@ impl<'a> ElkGraphImporter<'a> {
         lport
     }
 
-    /// `transformEdge(elkedge, elkparent, lgraph)`.
-    fn transform_edge(&mut self, e: ElkIndex, elkparent: ElkIndex, lgraph: GraphId) -> EdgeId {
+    /// `transformEdge(elkedge, elkparent, lgraph)`. `None` for an edge with
+    /// an end in another layout run, such as a node linked to the container
+    /// that holds it: ELK throws an `UnsupportedGraphException` there, the
+    /// port leaves the edge without a route.
+    fn transform_edge(
+        &mut self,
+        e: ElkIndex,
+        elkparent: ElkIndex,
+        lgraph: GraphId,
+    ) -> Option<EdgeId> {
         check_edge_validity(self.elk, e);
         let source_shape = self.elk.edges[e as usize].sources[0];
         let target_shape = self.elk.edges[e as usize].targets[0];
@@ -871,10 +881,8 @@ impl<'a> ElkGraphImporter<'a> {
             }
         }
         let (Some(source_lnode), Some(target_lnode)) = (source_lnode, target_lnode) else {
-            panic!(
-                "UnsupportedGraphException: the source or the target of edge {} could not be found",
-                self.elk.edges[e as usize].id
-            );
+            self.elk.unroutable = true;
+            return None;
         };
         let ledge = self.a.new_edge();
         let props = self.elk.edges[e as usize].props.clone();
@@ -976,7 +984,7 @@ impl<'a> ElkGraphImporter<'a> {
         let _ = (cms, nps);
         // Bend points are only imported for interactive crossing minimization or
         // node placement, neither of which this port provides.
-        ledge
+        Some(ledge)
     }
 
     /// `transformLabel(elklabel)`.

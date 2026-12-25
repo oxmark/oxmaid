@@ -1709,7 +1709,7 @@ fn supported(built: &Built<'_>) -> bool {
 fn run(built: &mut Built<'_>) -> Result<bool, LayoutError> {
     let j = &mut built.j;
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| graph::layout_sync(j))) {
-        Ok(r) => r.map(|()| true).map_err(LayoutError::new),
+        Ok(r) => r.map_err(LayoutError::new),
         Err(_) => Ok(false),
     }
 }

@@ -201,3 +201,61 @@ fn nested_configuration_still_applies() {
     let with = oxmaid::render(src).unwrap();
     assert_ne!(with, oxmaid::render("classDiagram\nclass A\n").unwrap());
 }
+
+fn with_elk(setting: &str, body: &str) -> String {
+    format!("---\nconfig:\n  layout: elk\n  elk:\n    {setting}\n---\n{body}\n")
+}
+
+#[test]
+fn elk_strategies_that_are_not_ported_render_with_the_default_ones() {
+    let settings = [
+        "cycleBreakingStrategy: GREEDY",
+        "cycleBreakingStrategy: INTERACTIVE",
+        "cycleBreakingStrategy: MODEL_ORDER",
+        "cycleBreakingStrategy: GREEDY_MODEL_ORDER",
+        "cycleBreakingStrategy: typo",
+        "nodePlacementStrategy: SIMPLE",
+        "nodePlacementStrategy: NETWORK_SIMPLEX",
+        "nodePlacementStrategy: LINEAR_SEGMENTS",
+        "nodePlacementStrategy: INTERACTIVE",
+        "layeringStrategy: LONGEST_PATH",
+        "layeringStrategy: COFFMAN_GRAHAM",
+        "considerModelOrder: PREFER_EDGES",
+        "forceNodeModelOrder: true",
+        "mergeEdges: true",
+        "preset: legacy",
+        "preset: modelOrder",
+        "preset: depthFirst",
+    ];
+    let bodies = [
+        "flowchart LR\nA --> B --> C --> A",
+        "flowchart LR\nsubgraph s\ndirection TB\nA --> B --> A\nend\nB --> C --> A",
+        "stateDiagram-v2\nA --> B\nB --> A",
+        "erDiagram\nA ||--|| B : x\nB ||--|| A : y",
+        "classDiagram\nA --> B\nB --> A",
+        "agentflow\nA --> B --> A",
+    ];
+    for body in bodies {
+        for setting in settings {
+            let src = with_elk(setting, body);
+            assert!(oxmaid::render(&src).is_ok(), "{src}");
+        }
+    }
+}
+
+#[test]
+fn a_link_to_the_container_of_its_node_renders() {
+    // ELK cannot route these links.
+    for src in [
+        "flowchart LR\nsubgraph Outer\ndirection TB\nsubgraph Inner\nA --> Inner\nend\nend\n",
+        "stateDiagram-v2\nstate Order {\nstate Payment {\nPayment --> Ship\n}\nstate Ship {\na --> b\n}\n}\n",
+    ] {
+        assert!(oxmaid::render(src).unwrap().contains("marker-end"), "{src}");
+    }
+}
+
+#[test]
+fn er_subgraphs_with_the_same_name_render() {
+    let src = "erDiagram\nsubgraph orders\nA\nend\nsubgraph orders\nB\nend\n";
+    assert!(oxmaid::render(src).is_ok());
+}

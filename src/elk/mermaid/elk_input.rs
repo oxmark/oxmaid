@@ -11,7 +11,13 @@ use super::geometry::P;
 use super::render::{ElkLayoutState, ElkSection, ElkShapeResult};
 use super::LayoutOptions;
 use crate::elk::graph::{Connectable, ElkEdge, ElkGraph, ElkIndex, ElkLabel, ElkNode};
-use crate::elk::layered::props::Props;
+use crate::elk::layered::options::{
+    CycleBreakingStrategy, LayeringStrategy, NodePlacementStrategy,
+};
+use crate::elk::layered::props::{
+    CrossingMinimizationForceNodeModelOrder, CycleBreakingStrategyProp, LayeringStrategyProp,
+    MergeEdges, NodePlacementStrategyProp, Props,
+};
 use crate::elk::layered::recursive_graph_layout_engine;
 use std::collections::HashMap;
 
@@ -206,11 +212,39 @@ fn check_algorithms(state: &ElkLayoutState) -> Result<(), String> {
     Ok(())
 }
 
+/// Replaces the ELK Layered strategies the port lacks with the ones it has
+/// (those of Mermaid's default preset), which the engine would panic on. The
+/// `elk` configuration can name any of them.
+fn use_ported_strategies(graph: &mut ElkGraph) {
+    for node in &mut graph.nodes {
+        if node.children.is_empty() {
+            continue;
+        }
+        let props = &mut node.props;
+        if props.get::<CycleBreakingStrategyProp>() != CycleBreakingStrategy::DepthFirst {
+            props.set::<CycleBreakingStrategyProp>(CycleBreakingStrategy::DepthFirst);
+        }
+        if props.get::<LayeringStrategyProp>() != LayeringStrategy::NetworkSimplex {
+            props.set::<LayeringStrategyProp>(LayeringStrategy::NetworkSimplex);
+        }
+        if props.get::<NodePlacementStrategyProp>() != NodePlacementStrategy::BrandesKoepf {
+            props.set::<NodePlacementStrategyProp>(NodePlacementStrategy::BrandesKoepf);
+        }
+        if props.get::<CrossingMinimizationForceNodeModelOrder>() {
+            props.set::<CrossingMinimizationForceNodeModelOrder>(false);
+        }
+        if props.get::<MergeEdges>() {
+            props.set::<MergeEdges>(false);
+        }
+    }
+}
+
 /// `elk.layout(graph)`: lays the graph out with ELK Layered and stores the
 /// result (node boxes, node labels, edge sections and labels) on `state`.
 pub(crate) fn run_elk(state: &mut ElkLayoutState) -> Result<(), String> {
     check_algorithms(state)?;
     let mut im = import(state)?;
+    use_ported_strategies(&mut im.graph);
     recursive_graph_layout_engine::layout(&mut im.graph);
     read_back(state, &im);
     Ok(())
