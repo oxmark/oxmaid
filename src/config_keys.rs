@@ -739,3 +739,88 @@ pub(crate) static CONFIG_KEYS: &[&str] = &[
     "yAxisTickColor",
     "yAxisTitleColor",
 ];
+
+#[cfg(test)]
+mod tests {
+    /// One small source per diagram type.
+    const SOURCES: &[(&str, &str)] = &[
+        ("flowchart", "flowchart LR\nsubgraph s\nA-->|x|B\nend"),
+        ("swimlane", "swimlane-beta\nsubgraph s\nA-->B\nend"),
+        ("agentflow", "agentflow\nA-->B"),
+        ("sequence", "sequenceDiagram\nA->>B: x\nNote over A: y"),
+        ("zenuml", "zenuml\nA->B.m()"),
+        ("class", "classDiagram\nclass A {\n+x\n}\nA-->B : y"),
+        ("state", "stateDiagram-v2\nA-->B : x\nnote right of A: y"),
+        ("er", "erDiagram\nsubgraph s\nA\nend\nA ||--|| B : x"),
+        (
+            "requirement",
+            "requirementDiagram\nelement a {\ntype: x\n}\nelement b {\ntype: x\n}\na - traces -> b",
+        ),
+        ("usecase", "usecase-beta\nactor A\nA --> B"),
+        ("block", "block\na b\na-->b"),
+        (
+            "architecture",
+            "architecture-beta\nservice a(server)[A]\nservice b(server)[B]\na:R -- L:b",
+        ),
+        (
+            "c4",
+            "C4Context\nPerson(a, \"A\")\nPerson(b, \"B\")\nRel(a, b, \"x\")",
+        ),
+        ("mindmap", "mindmap\n r\n  a"),
+        ("kanban", "kanban\n c\n  t[x]"),
+        ("gitGraph", "gitGraph\ncommit\nbranch b\ncommit"),
+        (
+            "gantt",
+            "gantt\ndateFormat YYYY-MM-DD\nx :a, 2024-01-01, 1d",
+        ),
+        ("timeline", "timeline\n2024 : x"),
+        ("journey", "journey\nsection s\nx: 3: A"),
+        ("pie", "pie\n\"a\" : 1"),
+        ("sankey", "sankey\na,b,1"),
+        ("treemap", "treemap\n\"a\"\n  \"b\": 1"),
+        ("treeView", "treeView-beta\n\"a\""),
+        ("xyChart", "xychart\nx-axis [a, b]\nline [1, 2]"),
+        ("radar", "radar-beta\naxis a,b,c\ncurve c{1,2,3}"),
+        ("quadrantChart", "quadrantChart\nP: [0.3, 0.6]"),
+        ("packet", "packet\n0-7: \"x\""),
+        ("venn", "venn-beta\nset A\nset B\nunion A,B"),
+        ("wardley-beta", "wardley-beta\ncomponent c [0.5, 0.5]"),
+        ("cynefin", "cynefin-beta\ncomplex\n \"x\""),
+        ("ishikawa", "ishikawa-beta\n p\n  c"),
+        ("eventmodeling", "eventmodeling\ntf 01 cmd A"),
+        ("info", "info"),
+    ];
+
+    /// No configuration value reaches the SVG unescaped, whatever its key.
+    #[test]
+    fn config_values_cannot_inject_markup() {
+        let payload = r#"'"><script>alert(1)</script>'"#;
+        let entries = |indent: &str, skip: &[&str]| -> String {
+            super::CONFIG_KEYS
+                .iter()
+                .filter(|k| !k.starts_with('$') && !skip.contains(k))
+                .map(|k| format!("{indent}{k}: {payload}\n"))
+                .collect()
+        };
+        // `look`, `layout` and `theme` choose the code that runs: poison
+        // them on their own too.
+        let selectors = ["look", "layout", "theme"];
+        for (section, body) in SOURCES {
+            crate::render(body).unwrap_or_else(|e| panic!("{section}: {e}"));
+            let mut configs = vec![
+                entries("  ", &[]),
+                entries("  ", &selectors),
+                format!("  {section}:\n{}", entries("    ", &selectors)),
+                format!("  themeVariables:\n{}", entries("    ", &[])),
+                format!("  look: handDrawn\n{}", entries("  ", &selectors)),
+            ];
+            configs.extend(selectors.iter().map(|k| format!("  {k}: {payload}\n")));
+            for config in configs {
+                let src = format!("---\nconfig:\n{config}---\n{body}\n");
+                if let Ok(svg) = crate::render(&src) {
+                    assert!(!svg.contains("<script"), "{section}:\n{config:.200}");
+                }
+            }
+        }
+    }
+}
