@@ -465,7 +465,7 @@ impl SvgWriter {
             return;
         }
         let in_anchor = self.in_anchor();
-        let left_edge = left.then(|| cx - label.width / 2.0);
+        let left_edge = left.then_some(cx - label.width / 2.0);
         let indent = |i: usize| label.indents.get(i).copied().unwrap_or(0.0);
         let anchor = if left_edge.is_some() {
             "start"

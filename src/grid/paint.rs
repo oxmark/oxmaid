@@ -591,7 +591,7 @@ pub(crate) fn path_bounds(d: &str) -> Option<(f64, f64, f64, f64)> {
                     let extremum = |a: f64, b: f64, e: f64| {
                         let den = a - 2.0 * b + e;
                         (den.abs() > 1e-12)
-                            .then(|| (a - b) / den)
+                            .then_some((a - b) / den)
                             .filter(|t| *t > 0.0 && *t < 1.0)
                     };
                     for t in [extremum(p0.0, c.0, p2.0), extremum(p0.1, c.1, p2.1)]

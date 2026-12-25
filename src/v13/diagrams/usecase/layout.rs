@@ -750,7 +750,7 @@ pub(crate) fn layout(model: &UsecaseModel, ctx: &RenderContext<'_>) -> Prepared 
                 ),
                 span: v
                     .is_oval()
-                    .then(|| if across { v.height } else { v.width } / 2.0),
+                    .then_some(if across { v.height } else { v.width } / 2.0),
                 ..Default::default()
             })
             .collect(),

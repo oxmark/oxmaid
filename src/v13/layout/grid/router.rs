@@ -100,7 +100,7 @@ fn centre(r: &Rect) -> (f64, f64) {
 fn shared(a0: f64, a1: f64, b0: f64, b1: f64) -> Option<f64> {
     let lo = js_max(a0, b0);
     let hi = js_min(a1, b1);
-    (lo < hi).then(|| (lo + hi) / 2.0)
+    (lo < hi).then_some((lo + hi) / 2.0)
 }
 
 /// `plansOf`: each edge's plan, parallel and reverse edges given lanes `SLOT` apart.

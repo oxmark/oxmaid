@@ -175,7 +175,7 @@ fn contacts_of(
         add(
             &mut contacts,
             Key::Label(i),
-            usize::from(theirs.as_ref().is_some_and(&meets)),
+            usize::from(theirs.as_ref().is_some_and(meets)),
         );
         add(
             &mut contacts,
