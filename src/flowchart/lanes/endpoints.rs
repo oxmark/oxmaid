@@ -20,7 +20,7 @@ enum Side {
 pub(super) fn node_rect(n: &LNode) -> Option<Bounds> {
     let (cx, cy) = (n.x.unwrap_or(0.0), n.y.unwrap_or(0.0));
     let (w, h) = (n.width.unwrap_or(0.0), n.height.unwrap_or(0.0));
-    (w > 0.0 && h > 0.0).then(|| Bounds {
+    (w > 0.0 && h > 0.0).then_some(Bounds {
         left: cx - w / 2.0,
         right: cx + w / 2.0,
         top: cy - h / 2.0,

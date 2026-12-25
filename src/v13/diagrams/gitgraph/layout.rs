@@ -783,7 +783,7 @@ fn commit_label(
             height,
         };
         let text = t.at_baseline(at.x - w / 2.0, at.y + CL_BASELINE);
-        let transform = env.rotate_commit_label.then(|| Transform {
+        let transform = env.rotate_commit_label.then_some(Transform {
             dx: CL_SHIFT_X - ((w + CL_SHIFT_X_PAD) / CL_SHIFT_UNIT) * CL_SHIFT_X_RATE,
             dy: CL_SHIFT_Y + (w / CL_SHIFT_UNIT) * CL_SHIFT_Y_RATE,
             angle: CL_ANGLE,

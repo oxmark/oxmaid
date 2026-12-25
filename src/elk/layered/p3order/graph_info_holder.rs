@@ -102,7 +102,6 @@ pub(crate) struct GraphInfoHolder {
     pub cross_minimizer: CrossMinimizer,
     pub port_distributor: PortDistributor,
     pub crossings_counter: AllCrossingsCounter,
-    n_ports: i32,
 }
 
 impl GraphInfoHolder {
@@ -228,7 +227,6 @@ impl GraphInfoHolder {
             cross_minimizer,
             port_distributor,
             crossings_counter,
-            n_ports,
         }
     }
 

@@ -66,8 +66,4 @@ impl BinaryIndexedTree {
         self.nums_per_index = vec![0; self.max_num];
         self.size = 0;
     }
-
-    pub fn is_empty(&self) -> bool {
-        self.size == 0
-    }
 }

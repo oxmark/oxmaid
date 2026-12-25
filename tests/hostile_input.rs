@@ -108,6 +108,65 @@ fn venn_set_pairs_count_as_edges() {
     assert_eq!(err.kind(), ErrorKind::LimitExceeded);
 }
 
+#[test]
+fn repeated_venn_regions_count_with_each_repeat() {
+    // 31 unions list 31 pairs and their 30 repeats make 465; 32 make 528.
+    let repeats = |n: usize| format!("venn-beta\nset A\nset B\n{}", "union A,B\n".repeat(n));
+    oxmaid::render(&repeats(31)).unwrap();
+    let err = oxmaid::render(&repeats(32)).unwrap_err();
+    assert_eq!(err.kind(), ErrorKind::LimitExceeded);
+    // Every overlap of five sets is far below the limit.
+    let mut src = String::from("venn-beta\nset A\nset B\nset C\nset D\nset E\n");
+    for mask in 1u32..32 {
+        let sets: Vec<&str> = ["A", "B", "C", "D", "E"]
+            .into_iter()
+            .enumerate()
+            .filter_map(|(i, set)| (mask >> i & 1 == 1).then_some(set))
+            .collect();
+        if sets.len() > 1 {
+            src.push_str(&format!("union {}\n", sets.join(",")));
+        }
+    }
+    oxmaid::parse_with(&src, &Default::default()).unwrap();
+}
+
+#[cfg(feature = "mermaid13")]
+#[test]
+fn mermaid_13_venn_pairs_weigh_ten_edges() {
+    let options = oxmaid::RenderOptions::mermaid13();
+    oxmaid::parse_with(&venn(32), &options).unwrap();
+    for src in [venn(33), format!("venn-beta\n{}", "set A\n".repeat(500))] {
+        let err = oxmaid::render_with(&src, &options).unwrap_err();
+        assert_eq!(err.kind(), ErrorKind::LimitExceeded);
+    }
+}
+
+#[test]
+fn nodes_and_flows_without_edges_count_against_the_limit() {
+    let lines = |head: &str, line: &dyn Fn(usize) -> String, n: usize| {
+        let mut src = String::from(head);
+        for i in 0..n {
+            src.push_str(&line(i));
+        }
+        src
+    };
+    let mindmap = |n| lines("mindmap\n root\n", &|i| format!("  n{i}\n"), n);
+    let sankey = |n| lines("sankey-beta\n", &|_| "a,b,4\n".into(), n);
+    let architecture = |n| {
+        let service = |i| format!("service s{i}(server)[S]\n");
+        lines("architecture-beta\n", &service, n)
+    };
+    for (accepted, refused) in [
+        (mindmap(500), mindmap(501)),
+        (sankey(500), sankey(501)),
+        (architecture(500), architecture(501)),
+    ] {
+        oxmaid::parse_with(&accepted, &Default::default()).unwrap();
+        let err = oxmaid::render(&refused).unwrap_err();
+        assert_eq!(err.kind(), ErrorKind::LimitExceeded);
+    }
+}
+
 fn blocks(depth: usize) -> String {
     let body = nested(|i| format!("block:b{i}\n"), "leaf\n", "end\n", depth);
     format!("block\n{body}")
@@ -146,4 +205,116 @@ fn font_settings_cannot_load_external_resources() {
     let src = "---\nconfig:\n  fontFamily: \"x; background: url(https://example.com/t)\"\n  themeCSS: \"@import 'https://example.com/a.css';\"\n---\nflowchart LR\nA --> B\n";
     let svg = oxmaid::render(src).unwrap();
     assert!(!svg.contains("example.com"));
+}
+
+/// Renders on a thread with the 2 MB stack that Rust gives its threads.
+fn render_on_a_thread(src: String) -> Result<String, oxmaid::Error> {
+    std::thread::spawn(move || oxmaid::render(&src))
+        .join()
+        .unwrap()
+}
+
+#[test]
+fn deeply_nested_configuration_does_not_overflow_the_stack() {
+    // A stack overflow aborts the process: no caller can catch it.
+    let deep = |open: &str, close: &str, n: usize| open.repeat(n) + "1" + &close.repeat(n);
+    let body = "flowchart LR\nA --> B\n";
+    let cases = [
+        format!("%%{{init: {}}}%%\n{body}", deep("{\"a\":", "}", 60_000)),
+        format!("%%{{init: {}}}%%\n{body}", deep("{\"a\":[", "]}", 60_000)),
+        format!("---\nconfig: {}\n---\n{body}", deep("[", "]", 60_000)),
+        format!(
+            "---\nconfig:\n  a: {}\n---\n{body}",
+            deep("{a: ", "}", 60_000)
+        ),
+        format!("---\n{}a: 1\n---\n{body}", "- ".repeat(20_000)),
+        format!(
+            "---\n{}---\n{body}",
+            (0..2_000)
+                .map(|i| " ".repeat(i) + "a:\n")
+                .collect::<String>()
+        ),
+        format!(
+            "%%{{init: {{\"themeCSS\": \"{}\"}}}}%%\n{body}",
+            deep("a{", "}", 60_000)
+        ),
+        format!(
+            "%%{{init: {{\"themeCSS\": \"a{{b:{}}}\"}}}}%%\n{body}",
+            deep("(", ")", 60_000)
+        ),
+        format!("flowchart LR\nA@{{ a: {} }}\n", deep("[", "]", 20_000)),
+        format!("flowchart LR\nA@{{ a: {} }}\n", deep("{a: ", "}", 8_000)),
+        format!(
+            "sequenceDiagram\nlinks A: {{\"a\": {}}}\n",
+            deep("[", "]", 20_000)
+        ),
+    ];
+    for src in cases {
+        let _ = render_on_a_thread(src);
+    }
+}
+
+#[test]
+fn nested_configuration_still_applies() {
+    let src = "---\nconfig:\n  themeVariables:\n    primaryColor: \"#123456\"\n---\nclassDiagram\nclass A\n";
+    let with = oxmaid::render(src).unwrap();
+    assert_ne!(with, oxmaid::render("classDiagram\nclass A\n").unwrap());
+}
+
+fn with_elk(setting: &str, body: &str) -> String {
+    format!("---\nconfig:\n  layout: elk\n  elk:\n    {setting}\n---\n{body}\n")
+}
+
+#[test]
+fn elk_strategies_that_are_not_ported_render_with_the_default_ones() {
+    let settings = [
+        "cycleBreakingStrategy: GREEDY",
+        "cycleBreakingStrategy: INTERACTIVE",
+        "cycleBreakingStrategy: MODEL_ORDER",
+        "cycleBreakingStrategy: GREEDY_MODEL_ORDER",
+        "cycleBreakingStrategy: typo",
+        "nodePlacementStrategy: SIMPLE",
+        "nodePlacementStrategy: NETWORK_SIMPLEX",
+        "nodePlacementStrategy: LINEAR_SEGMENTS",
+        "nodePlacementStrategy: INTERACTIVE",
+        "layeringStrategy: LONGEST_PATH",
+        "layeringStrategy: COFFMAN_GRAHAM",
+        "considerModelOrder: PREFER_EDGES",
+        "forceNodeModelOrder: true",
+        "mergeEdges: true",
+        "preset: legacy",
+        "preset: modelOrder",
+        "preset: depthFirst",
+    ];
+    let bodies = [
+        "flowchart LR\nA --> B --> C --> A",
+        "flowchart LR\nsubgraph s\ndirection TB\nA --> B --> A\nend\nB --> C --> A",
+        "stateDiagram-v2\nA --> B\nB --> A",
+        "erDiagram\nA ||--|| B : x\nB ||--|| A : y",
+        "classDiagram\nA --> B\nB --> A",
+        "agentflow\nA --> B --> A",
+    ];
+    for body in bodies {
+        for setting in settings {
+            let src = with_elk(setting, body);
+            assert!(oxmaid::render(&src).is_ok(), "{src}");
+        }
+    }
+}
+
+#[test]
+fn a_link_to_the_container_of_its_node_renders() {
+    // ELK cannot route these links.
+    for src in [
+        "flowchart LR\nsubgraph Outer\ndirection TB\nsubgraph Inner\nA --> Inner\nend\nend\n",
+        "stateDiagram-v2\nstate Order {\nstate Payment {\nPayment --> Ship\n}\nstate Ship {\na --> b\n}\n}\n",
+    ] {
+        assert!(oxmaid::render(src).unwrap().contains("marker-end"), "{src}");
+    }
+}
+
+#[test]
+fn er_subgraphs_with_the_same_name_render() {
+    let src = "erDiagram\nsubgraph orders\nA\nend\nsubgraph orders\nB\nend\n";
+    assert!(oxmaid::render(src).is_ok());
 }

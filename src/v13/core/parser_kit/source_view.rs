@@ -18,19 +18,11 @@ pub(crate) const QUOTE: u8 = 1;
 /// Mask bit: a `;` that v12's `encodeEntities` dropped.
 pub(crate) const DROP: u8 = 2;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum HoleKind {
-    Comment,
-    Directive,
-    Drop,
-}
-
 /// A removed span of the source.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Hole {
     pub start: usize,
     pub end: usize,
-    pub kind: HoleKind,
 }
 
 /// `SourceViewOptions`.
@@ -156,11 +148,7 @@ fn holes(src: &str, from: usize, directives: &[(usize, usize)]) -> Vec<Hole> {
         }
         if let Some(t) = third {
             let e = skip_crlf(b, outside(t, false), false);
-            out.push(Hole {
-                start: ls,
-                end: e,
-                kind: HoleKind::Comment,
-            });
+            out.push(Hole { start: ls, end: e });
             ls = e;
             continue;
         }
@@ -193,11 +181,7 @@ fn holes(src: &str, from: usize, directives: &[(usize, usize)]) -> Vec<Hole> {
                 k += 1;
             }
         }
-        all.push(Hole {
-            start,
-            end,
-            kind: HoleKind::Directive,
-        });
+        all.push(Hole { start, end });
     }
     all.extend_from_slice(&out[k..]);
     all
@@ -383,7 +367,6 @@ impl SourceView {
                     extra.push(Hole {
                         start: i,
                         end: i + 1,
-                        kind: HoleKind::Drop,
                     });
                 }
             }

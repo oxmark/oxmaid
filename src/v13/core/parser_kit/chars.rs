@@ -49,17 +49,6 @@ pub(crate) fn space_len(b: &[u8], i: usize) -> usize {
     }
 }
 
-/// The end of the run of `\s` from `q`.
-pub(crate) fn spaces_end(b: &[u8], mut q: usize) -> usize {
-    loop {
-        let l = space_len(b, q);
-        if l == 0 {
-            return q;
-        }
-        q += l;
-    }
-}
-
 /// Space or tab.
 pub(crate) fn is_blank(c: u32) -> bool {
     c == 32 || c == 9

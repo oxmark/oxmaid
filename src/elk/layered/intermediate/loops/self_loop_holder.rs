@@ -86,11 +86,6 @@ impl SelfLoopHolder {
         }
     }
 
-    /// The index of the self loop port of `p`, if any (`getSLPortMap().get`).
-    pub fn sl_port_of(&self, p: PortId) -> Option<usize> {
-        self.sl_ports.iter().position(|x| x.l_port == p)
-    }
-
     fn initialize_hyper_loop(&mut self, a: &mut Arena, start: usize) {
         let loop_idx = self.sl_hyper_loops.len();
         self.sl_hyper_loops.push(SelfHyperLoop::default());

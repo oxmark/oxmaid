@@ -133,11 +133,7 @@ impl DiagramConfig {
             directives
         };
         for d in directives {
-            let mut p = JsonParser {
-                s: format!("{{{d}}}").chars().collect(),
-                i: 0,
-                yaml: false,
-            };
+            let mut p = JsonParser::new(format!("{{{d}}}").chars(), false);
             if let Some(Value::Map(m)) = p.object() {
                 for (k, v) in m {
                     if k == "init" || k == "initialize" {
@@ -450,7 +446,7 @@ fn strip_comment(line: &str) -> &str {
 pub(crate) fn parse_yaml(src: &str) -> Value {
     let lines: Vec<_> = src.split_inclusive('\n').collect();
     let mut i = 0;
-    yaml_block(&lines, &mut i, 0)
+    yaml_block(&lines, &mut i, 0, 0)
 }
 
 fn yaml_indent(line: &str) -> usize {
@@ -462,7 +458,11 @@ fn yaml_entry(line: &str) -> Option<(usize, &str)> {
     (!text.is_empty()).then(|| (yaml_indent(line), text))
 }
 
-fn yaml_block(lines: &[&str], i: &mut usize, indent: usize) -> Value {
+fn yaml_block(lines: &[&str], i: &mut usize, indent: usize, depth: usize) -> Value {
+    if depth == MAX_DEPTH {
+        // Too deep: the lines are left to the enclosing block.
+        return Value::Null;
+    }
     let mut map = BTreeMap::new();
     let mut list = Vec::new();
     while let Some(line) = lines.get(*i) {
@@ -492,7 +492,7 @@ fn yaml_block(lines: &[&str], i: &mut usize, indent: usize) -> Value {
                     *i += 1;
                 }
                 let mut j = 0;
-                yaml_block(&sub, &mut j, inner)
+                yaml_block(&sub, &mut j, inner, depth + 1)
             } else {
                 scalar(item)
             });
@@ -511,7 +511,7 @@ fn yaml_block(lines: &[&str], i: &mut usize, indent: usize) -> Value {
                 *i += 1;
             }
             match lines.get(*i).and_then(|line| yaml_entry(line)) {
-                Some((next, _)) if next > ind => yaml_block(lines, i, next),
+                Some((next, _)) if next > ind => yaml_block(lines, i, next, depth + 1),
                 _ => Value::Null,
             }
         } else if rest.starts_with(['{', '[']) {
@@ -532,11 +532,7 @@ fn yaml_block(lines: &[&str], i: &mut usize, indent: usize) -> Value {
 
 /// A YAML flow mapping or sequence (`{ row: 1 }`, `[a, { b: 2 }]`).
 fn yaml_flow(text: &str) -> Value {
-    let mut p = JsonParser {
-        s: text.chars().collect(),
-        i: 0,
-        yaml: true,
-    };
+    let mut p = JsonParser::new(text.chars(), true);
     p.value().unwrap_or(Value::Null)
 }
 
@@ -620,6 +616,11 @@ fn is_yaml_block_scalar(header: &str) -> bool {
     )
 }
 
+/// The deepest nesting read from front matter, directives and shape data. No
+/// Mermaid setting comes near it, and the readers recurse: without a cap,
+/// diagram text could overflow the stack, which aborts the process.
+const MAX_DEPTH: usize = 64;
+
 /// A tolerant JSON / JSON5 reader: single or double quotes, bare keys.
 struct JsonParser {
     s: Vec<char>,
@@ -627,9 +628,20 @@ struct JsonParser {
     /// YAML flow rules: a bare key only ends at a `:` followed by a space or
     /// a flow indicator, so `{shape:circle}` is one key with no value.
     yaml: bool,
+    /// Lists and mappings open at `i`, at most [`MAX_DEPTH`].
+    depth: usize,
 }
 
 impl JsonParser {
+    fn new(s: impl Iterator<Item = char>, yaml: bool) -> Self {
+        Self {
+            s: s.collect(),
+            i: 0,
+            yaml,
+            depth: 0,
+        }
+    }
+
     fn ws(&mut self) {
         while self
             .s
@@ -640,7 +652,17 @@ impl JsonParser {
         }
     }
 
+    /// The value at `i`; `None` where it does not parse or nests too deep.
     fn value(&mut self) -> Option<Value> {
+        self.depth += 1;
+        let value = (self.depth <= MAX_DEPTH)
+            .then(|| self.value_unchecked())
+            .flatten();
+        self.depth -= 1;
+        value
+    }
+
+    fn value_unchecked(&mut self) -> Option<Value> {
         self.ws();
         match *self.s.get(self.i)? {
             '{' => self.object(),
@@ -755,11 +777,7 @@ pub(crate) fn parse_shape_data(body: &str) -> Value {
     if body.contains('\n') {
         parse_yaml(body)
     } else {
-        let mut p = JsonParser {
-            s: format!("{{{body}}}").chars().collect(),
-            i: 0,
-            yaml: true,
-        };
+        let mut p = JsonParser::new(format!("{{{body}}}").chars(), true);
         p.object().unwrap_or(Value::Map(BTreeMap::new()))
     }
 }
@@ -770,7 +788,7 @@ pub(crate) fn parse_shape_data(body: &str) -> Value {
 pub(crate) fn parse_json_object(src: &str) -> Option<Vec<(String, Value)>> {
     let s: Vec<char> = src.chars().collect();
     let mut i = 0;
-    let v = strict_json(&s, &mut i, true)?;
+    let v = strict_json(&s, &mut i, 0)?;
     json_ws(&s, &mut i);
     if i != s.len() {
         return None;
@@ -861,7 +879,10 @@ fn is_array_index(k: &str) -> bool {
         && k.parse::<u32>().is_ok_and(|n| n < u32::MAX)
 }
 
-fn strict_json(s: &[char], i: &mut usize, top: bool) -> Option<JsonValue> {
+fn strict_json(s: &[char], i: &mut usize, depth: usize) -> Option<JsonValue> {
+    if depth > MAX_DEPTH {
+        return None;
+    }
     json_ws(s, i);
     let c = *s.get(*i)?;
     Some(match c {
@@ -880,7 +901,7 @@ fn strict_json(s: &[char], i: &mut usize, top: bool) -> Option<JsonValue> {
                         return None;
                     }
                     *i += 1;
-                    let v = strict_json(s, i, false)?.into_value();
+                    let v = strict_json(s, i, depth + 1)?.into_value();
                     match entries.iter_mut().find(|(ek, _)| *ek == k) {
                         Some(slot) => slot.1 = v,
                         None => entries.push((k, v)),
@@ -900,7 +921,7 @@ fn strict_json(s: &[char], i: &mut usize, top: bool) -> Option<JsonValue> {
                 entries.into_iter().partition(|(k, _)| is_array_index(k));
             idx.sort_by_key(|(k, _)| k.parse::<u32>().unwrap_or(0));
             idx.extend(rest);
-            if top {
+            if depth == 0 {
                 return Some(JsonValue::Object(idx));
             }
             JsonValue::Plain(Value::Map(idx.into_iter().collect()))
@@ -913,7 +934,7 @@ fn strict_json(s: &[char], i: &mut usize, top: bool) -> Option<JsonValue> {
                 *i += 1;
             } else {
                 loop {
-                    items.push(strict_json(s, i, false)?.into_value());
+                    items.push(strict_json(s, i, depth + 1)?.into_value());
                     json_ws(s, i);
                     match s.get(*i)? {
                         ',' => *i += 1,
@@ -1026,11 +1047,7 @@ mod tests {
 
     #[test]
     fn arrays_stop_at_an_unexpected_object_delimiter() {
-        let mut broken = JsonParser {
-            s: "{items: [1}".chars().collect(),
-            i: 0,
-            yaml: true,
-        };
+        let mut broken = JsonParser::new("{items: [1}".chars(), true);
         assert!(broken.object().is_none());
 
         let doc = parse_yaml("config: {items: [1, 2]}");

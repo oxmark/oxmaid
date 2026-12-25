@@ -71,6 +71,8 @@ pub(crate) struct LGraph {
 /// `Layer`.
 #[derive(Clone, Debug)]
 pub(crate) struct Layer {
+    // Only the step oracle reads it.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub props: Props,
     pub id: i32,
     pub graph: GraphId,
@@ -109,6 +111,8 @@ pub(crate) struct LPort {
     pub side: PortSide,
     pub anchor: KVector,
     pub explicit_anchor: bool,
+    // Only the step oracle reads it.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub margin: Spacing,
     pub labels: Vec<LabelId>,
     pub incoming: Vec<EdgeId>,
@@ -122,7 +126,6 @@ pub(crate) struct LPort {
 #[derive(Clone, Debug, Default)]
 pub(crate) struct LEdge {
     pub props: Props,
-    pub id: i32,
     pub bends: KVectorChain,
     pub source: Option<PortId>,
     pub target: Option<PortId>,
@@ -133,7 +136,8 @@ pub(crate) struct LEdge {
 #[derive(Clone, Debug, Default)]
 pub(crate) struct LLabel {
     pub props: Props,
-    pub id: i32,
+    // Only the step oracle reads it.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub text: String,
     pub pos: KVector,
     pub size: KVector,
@@ -277,16 +281,6 @@ impl Arena {
 
     // ----- Layer -----------------------------------------------------------
 
-    /// `Layer.getIndex()`.
-    pub fn layer_index(&self, l: LayerId) -> i32 {
-        let g = self[l].graph;
-        self[g]
-            .layers
-            .iter()
-            .position(|&x| x == l)
-            .map_or(-1, |i| i as i32)
-    }
-
     // ----- LNode -----------------------------------------------------------
 
     /// `LNode.getGraph()`.
@@ -404,18 +398,6 @@ impl Arena {
         }
         idx[current as usize] = Some((first, i));
         self[n].port_side_indices = Some(idx);
-    }
-
-    /// `LNode.getPortSideView(side)`: the ports of `side`, assuming the port
-    /// list is sorted by side. Returns the index range into `ports`.
-    pub fn port_side_view(&mut self, n: NodeId, side: PortSide) -> std::ops::Range<usize> {
-        if !self[n].port_sides_cached {
-            self.find_port_indices(n);
-        }
-        match self[n].port_side_indices.and_then(|idx| idx[side as usize]) {
-            Some((a, b)) => a..b,
-            None => 0..0,
-        }
     }
 
     /// `LNode.getIncomingEdges()`.
@@ -541,16 +523,6 @@ impl Arena {
         v
     }
 
-    /// `LPort.getIndex()`: the position in the owner's port list.
-    pub fn port_index(&self, p: PortId) -> i32 {
-        let n = self.port_node(p);
-        self[n]
-            .ports
-            .iter()
-            .position(|&x| x == p)
-            .map_or(-1, |i| i as i32)
-    }
-
     // ----- LEdge -----------------------------------------------------------
 
     /// The source port (panics for an unconnected edge).
@@ -627,17 +599,6 @@ impl Arena {
             self.source(e)
         } else {
             panic!("'port' must be either the source port or target port of the edge.")
-        }
-    }
-
-    /// `LEdge.getOther(node)`.
-    pub fn other_node(&self, e: EdgeId, n: NodeId) -> NodeId {
-        if n == self.source_node(e) {
-            self.target_node(e)
-        } else if n == self.target_node(e) {
-            self.source_node(e)
-        } else {
-            panic!("'node' must either be the source node or target node of the edge.")
         }
     }
 }

@@ -52,15 +52,6 @@ pub(crate) fn all_outgoing_edges(g: &ElkGraph, n: ElkIndex) -> Vec<ElkIndex> {
     v
 }
 
-/// `ElkGraphUtil.allIncomingEdges(node)`.
-pub(crate) fn all_incoming_edges(g: &ElkGraph, n: ElkIndex) -> Vec<ElkIndex> {
-    let mut v = incoming_edges(g, Connectable::Node(n));
-    for &p in &g.nodes[n as usize].ports {
-        v.extend(incoming_edges(g, Connectable::Port(p)));
-    }
-    v
-}
-
 /// `ElkGraphUtil.allIncidentEdges(port)`: incoming, then outgoing.
 pub(crate) fn all_incident_edges_of_port(g: &ElkGraph, p: ElkIndex) -> Vec<ElkIndex> {
     let mut v = incoming_edges(g, Connectable::Port(p));

@@ -9,8 +9,8 @@
 //! parser skips it. Every scan is linear in the text it consumes, with the TypeScript's memos.
 
 use super::kinds::{
-    state as S, Tail, ELLIPSE_STOP, K, KEYWORD_START, LINK_ID_STOP, NODE, PUNCTUATION_START,
-    SHAPE_DATA_STOP, TEXT_STOP, TRAP_STOP,
+    state as S, Tail, K, KEYWORD_START, LINK_ID_STOP, NODE, PUNCTUATION_START, SHAPE_DATA_STOP,
+    TEXT_STOP, TRAP_STOP,
 };
 use crate::v13::core::parser_kit::chars::{
     cp_at, has_class, is_blank, is_digit, is_line_end, is_space, is_unicode_letter, is_word,
@@ -1122,7 +1122,4 @@ impl<'a, D: LexDialect> FlowLexer<'a, D> {
     pub(crate) fn class(&self, c: u32, flags: u8) -> bool {
         has_class(D::chars(), c, flags)
     }
-
-    /// `ELLIPSE_STOP` for dialects' ellipse runs.
-    pub(crate) const ELLIPSE_STOP: u8 = ELLIPSE_STOP;
 }

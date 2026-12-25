@@ -17,8 +17,6 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::graph::*;
 use super::options::{EnumSet, JavaEnum, NodeType, PortSide};
-#[allow(unused_imports)]
-use super::props::KeyInfo;
 use super::props::{key_by_id, Key, Origin, Props};
 use crate::elk::json::Json;
 use crate::elk::math::{KVector, Spacing};

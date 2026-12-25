@@ -36,7 +36,6 @@ macro_rules! java_enum {
         }
     };
 }
-#[allow(unused_imports)]
 pub(crate) use java_enum;
 
 /// `java.util.EnumSet`: iterates in ordinal order.
@@ -85,10 +84,6 @@ impl<T: JavaEnum> EnumSet<T> {
             s.insert(v);
         }
         s
-    }
-    /// `EnumSet.allOf`.
-    pub fn all() -> Self {
-        Self::of(T::VALUES)
     }
     pub fn bits(self) -> u64 {
         self.bits
@@ -139,16 +134,6 @@ impl Direction {
     pub fn is_vertical(self) -> bool {
         matches!(self, Direction::Up | Direction::Down)
     }
-    /// `Direction.opposite()`.
-    pub fn opposite(self) -> Direction {
-        match self {
-            Direction::Left => Direction::Right,
-            Direction::Right => Direction::Left,
-            Direction::Up => Direction::Down,
-            Direction::Down => Direction::Up,
-            Direction::Undefined => Direction::Undefined,
-        }
-    }
 }
 
 java_enum!(
@@ -186,14 +171,6 @@ impl PortSide {
             PortSide::West => PortSide::South,
             PortSide::Undefined => PortSide::Undefined,
         }
-    }
-    /// `PortSide.areAdjacent`-style helper: north or south.
-    pub fn is_vertical(self) -> bool {
-        matches!(self, PortSide::North | PortSide::South)
-    }
-    /// East or west.
-    pub fn is_horizontal(self) -> bool {
-        matches!(self, PortSide::East | PortSide::West)
     }
 }
 

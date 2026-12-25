@@ -372,23 +372,6 @@ pub(crate) fn collect_node_rect_entries(nodes: &[Node]) -> (Vec<RectEntry>, Vec<
     (real, labels)
 }
 
-/// `collectLayoutNodeRects`.
-pub(crate) fn collect_layout_node_rects(nodes: &[Node], include_labels: bool) -> Vec<RectEntry> {
-    nodes
-        .iter()
-        .filter(|n| !n.is_group && (include_labels || !n.is_edge_label))
-        .map(|n| RectEntry {
-            id: n.id.clone(),
-            rect: rect_from_center(
-                n.x.unwrap_or(0.0),
-                n.y.unwrap_or(0.0),
-                n.width.unwrap_or(0.0),
-                n.height.unwrap_or(0.0),
-            ),
-        })
-        .collect()
-}
-
 /// `getNodePairGeometry`: (source, target, collinear x, collinear y).
 pub(crate) fn node_pair<'a>(
     edge: &Edge,

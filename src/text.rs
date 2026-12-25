@@ -70,35 +70,62 @@ pub enum FontStyle {
 /// Mermaid's `"Recursive Variable",arial,sans-serif`): glyph advances plus
 /// kerning, unrounded.
 pub fn arial_width(line: &str, font_size: f64, style: FontStyle) -> f64 {
-    use crate::font_metrics as m;
-    let (adv, kern): (&[u16], &[(u8, u8, i16)]) = match style {
-        FontStyle::Regular => (&m::REGULAR_ADVANCE, &m::REGULAR_KERN),
-        FontStyle::Bold => (&m::BOLD_ADVANCE, &m::BOLD_KERN),
-        FontStyle::Italic => (&m::ITALIC_ADVANCE, &m::ITALIC_KERN),
-        FontStyle::BoldItalic => (
-            &crate::font_metrics_extra::BOLD_ITALIC_ADVANCE,
-            &crate::font_metrics_extra::BOLD_ITALIC_KERN,
-        ),
-    };
-    let mut units = 0.0;
-    let mut prev: Option<char> = None;
-    let mut fallback = Fallback::default();
-    for c in line.chars() {
-        let code = c as u32;
-        units += match code.checked_sub(m::FIRST).and_then(|i| adv.get(i as usize)) {
-            Some(&a) => f64::from(a),
-            None => fallback.glyph(code, Face::Sans(style)).0,
+    let mut run = ArialRun::new(style);
+    run.push(line);
+    run.width(font_size)
+}
+
+/// A line measured as it grows: after each [`Self::push`], [`Self::width`]
+/// is the [`arial_width`] of all the text pushed so far.
+#[derive(Clone)]
+pub(crate) struct ArialRun {
+    style: FontStyle,
+    units: f64,
+    prev: Option<char>,
+    fallback: Fallback,
+}
+
+impl ArialRun {
+    pub(crate) fn new(style: FontStyle) -> Self {
+        Self {
+            style,
+            units: 0.0,
+            prev: None,
+            fallback: Fallback::default(),
+        }
+    }
+
+    pub(crate) fn push(&mut self, text: &str) {
+        use crate::font_metrics as m;
+        let (adv, kern): (&[u16], &[(u8, u8, i16)]) = match self.style {
+            FontStyle::Regular => (&m::REGULAR_ADVANCE, &m::REGULAR_KERN),
+            FontStyle::Bold => (&m::BOLD_ADVANCE, &m::BOLD_KERN),
+            FontStyle::Italic => (&m::ITALIC_ADVANCE, &m::ITALIC_KERN),
+            FontStyle::BoldItalic => (
+                &crate::font_metrics_extra::BOLD_ITALIC_ADVANCE,
+                &crate::font_metrics_extra::BOLD_ITALIC_KERN,
+            ),
         };
-        if let Some(p) = prev {
-            if let (Ok(a), Ok(b)) = (u8::try_from(p as u32), u8::try_from(code)) {
-                if let Ok(i) = kern.binary_search_by(|k| (k.0, k.1).cmp(&(a, b))) {
-                    units += f64::from(kern[i].2);
+        for c in text.chars() {
+            let code = c as u32;
+            self.units += match code.checked_sub(m::FIRST).and_then(|i| adv.get(i as usize)) {
+                Some(&a) => f64::from(a),
+                None => self.fallback.glyph(code, Face::Sans(self.style)).0,
+            };
+            if let Some(p) = self.prev {
+                if let (Ok(a), Ok(b)) = (u8::try_from(p as u32), u8::try_from(code)) {
+                    if let Ok(i) = kern.binary_search_by(|k| (k.0, k.1).cmp(&(a, b))) {
+                        self.units += f64::from(kern[i].2);
+                    }
                 }
             }
+            self.prev = Some(c);
         }
-        prev = Some(c);
     }
-    units / 2048.0 * font_size
+
+    pub(crate) fn width(&self, font_size: f64) -> f64 {
+        self.units / 2048.0 * font_size
+    }
 }
 
 /// Advance, in 2048 em units, of a character beyond the Arial tables, as

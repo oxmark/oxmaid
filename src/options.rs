@@ -81,10 +81,12 @@ pub struct RenderOptions {
     /// Mermaid checks it for flowcharts and agentflows only. Oxmaid also
     /// applies it to the relations of class, state, ER, requirement, use
     /// case, block, architecture and C4 diagrams, whose layout cost grows the
-    /// same way. It counts each pair of sets of a Venn diagram (32 sets at
-    /// most by default), as its layout costs more. Swimlane flowcharts accept
-    /// 500 links like Mermaid, but their router grows with the cube of the
-    /// links: 500 dense links take several seconds.
+    /// same way, and counts as edges the nodes of mindmaps and architecture
+    /// diagrams, the links of Sankey diagrams and the pairs of sets of Venn
+    /// diagrams: 32 sets at most by default, in Mermaid 13 too, where a pair
+    /// weighs like ten edges. Swimlane flowcharts accept 500 links like
+    /// Mermaid, but their router grows with the cube of the links: 500 dense
+    /// links take most of a minute.
     pub max_edges: usize,
     /// The Mermaid release to reproduce.
     pub mermaid_version: MermaidVersion,

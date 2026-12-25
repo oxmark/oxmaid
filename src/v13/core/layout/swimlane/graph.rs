@@ -129,14 +129,6 @@ impl Graph {
         matches!(self.node_by_id.get(id), Some(GNode::Data(i)) if data.nodes[*i].is_group)
     }
 
-    pub fn is_dummy(&self, data: &Data, id: &str) -> bool {
-        match self.node_by_id.get(id) {
-            Some(GNode::Dummy) => true,
-            Some(GNode::Data(i)) => data.nodes[*i].is_dummy,
-            None => false,
-        }
-    }
-
     /// The data node behind `id`, if any.
     pub fn data_node<'a>(&self, data: &'a Data, id: &str) -> Option<&'a super::Node> {
         match self.node_by_id.get(id) {
@@ -151,16 +143,6 @@ impl Graph {
             HashMap::with_capacity_and_hasher(self.nodes.len(), Default::default());
         for (i, e) in self.edges.iter().enumerate() {
             m.entry(e.dst.clone()).or_default().push(i);
-        }
-        m
-    }
-
-    /// The edges out of each node (`outgoing`), in edge order.
-    pub fn outgoing_index(&self) -> HashMap<Id, Vec<usize>> {
-        let mut m: HashMap<Id, Vec<usize>> =
-            HashMap::with_capacity_and_hasher(self.nodes.len(), Default::default());
-        for (i, e) in self.edges.iter().enumerate() {
-            m.entry(e.src.clone()).or_default().push(i);
         }
         m
     }

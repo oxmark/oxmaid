@@ -31,12 +31,6 @@ fn cut_spikes(given: &[Pt]) -> Option<Vec<Pt>> {
     }
 }
 
-/// `withoutSpikes`.
-pub(crate) fn without_spikes(route: &[Pt]) -> Vec<Pt> {
-    let given = dedupe(route, EPS);
-    cut_spikes(&given).unwrap_or(given)
-}
-
 /// `collapseRouteSpikes`.
 pub(crate) fn collapse_route_spikes(edges: &mut [Edge]) -> bool {
     let mut changed = false;

@@ -6,9 +6,7 @@ use super::cm_group_model_order_calculator::calculate_model_order_or_group_model
 use super::model_order_port_comparator::ModelOrderPortComparator;
 use super::TransitiveOrder;
 use crate::elk::layered::graph::{Arena, GraphId, NodeId, PortId};
-use crate::elk::layered::options::{
-    GroupOrderStrategy, LongEdgeOrderingStrategy, NodeType, OrderingStrategy,
-};
+use crate::elk::layered::options::{LongEdgeOrderingStrategy, NodeType, OrderingStrategy};
 use crate::elk::layered::props::{MaxModelOrderNodes, ModelOrder};
 
 /// `ModelOrderNodeComparator`.
@@ -16,7 +14,6 @@ pub(crate) struct ModelOrderNodeComparator {
     previous_layer: Vec<NodeId>,
     graph: GraphId,
     ordering_strategy: OrderingStrategy,
-    group_order_strategy: GroupOrderStrategy,
     order: TransitiveOrder<NodeId>,
     long_edge_node_order: LongEdgeOrderingStrategy,
     before_ports: bool,
@@ -33,20 +30,19 @@ fn return_value(s: LongEdgeOrderingStrategy) -> i32 {
 
 impl ModelOrderNodeComparator {
     /// `new ModelOrderNodeComparator(graph, previousLayer, orderingStrategy,
-    /// longEdgeOrderingStrategy, groupOrderStrategy, beforePorts)`.
+    /// longEdgeOrderingStrategy, groupOrderStrategy, beforePorts)`; the port has no use for the
+    /// group order strategy.
     pub fn new(
         graph: GraphId,
         previous_layer: Vec<NodeId>,
         ordering_strategy: OrderingStrategy,
         long_edge_ordering_strategy: LongEdgeOrderingStrategy,
-        group_order_strategy: GroupOrderStrategy,
         before_ports: bool,
     ) -> Self {
         ModelOrderNodeComparator {
             previous_layer,
             graph,
             ordering_strategy,
-            group_order_strategy,
             order: TransitiveOrder::new(),
             long_edge_node_order: long_edge_ordering_strategy,
             before_ports,
@@ -330,10 +326,5 @@ impl ModelOrderNodeComparator {
     /// `clearTransitiveOrdering`.
     pub fn clear_transitive_ordering(&mut self) {
         self.order.clear();
-    }
-
-    /// The group order strategy given at construction.
-    pub fn group_order_strategy(&self) -> GroupOrderStrategy {
-        self.group_order_strategy
     }
 }

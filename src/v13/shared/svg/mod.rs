@@ -4,7 +4,6 @@
 pub(crate) mod arrowheads;
 pub(crate) mod document;
 pub(crate) mod graph;
-pub(crate) mod icons;
 pub(crate) mod node_paint;
 pub(crate) mod route;
 pub(crate) mod unknown_icon;

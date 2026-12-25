@@ -54,6 +54,7 @@ pub(crate) enum Processor {
 impl Processor {
     /// The processor with this Java simple class name; `GraphTransformer`
     /// takes its mode in parentheses, as the step oracle writes it.
+    #[cfg(test)]
     pub fn from_name(name: &str) -> Option<Processor> {
         Some(match name {
             "GraphTransformer(TO_INTERNAL_LTR)" => {

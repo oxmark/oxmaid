@@ -1,7 +1,7 @@
 //! `ElkGraphLayoutTransferrer`: writes the layout of a layered graph back
 //! into the [`ElkGraph`] it was imported from.
 
-use crate::elk::graph::{ElkGraph, ElkIndex};
+use crate::elk::graph::ElkGraph;
 use crate::elk::layered::graph::*;
 use crate::elk::layered::options::*;
 use crate::elk::layered::props::*;
@@ -310,12 +310,4 @@ fn apply_parent_node_layout(elk: &mut ElkGraph, a: &mut Arena, lgraph: GraphId) 
     elk.nodes[elknode as usize]
         .props
         .set::<NodeSizeConstraints>(constraints);
-}
-
-/// Which ElkGraph node a layered graph was imported from.
-pub(crate) fn graph_origin(a: &Arena, g: GraphId) -> Option<ElkIndex> {
-    match a[g].props.get::<OriginProp>() {
-        Some(Origin::ElkNode(n)) => Some(n),
-        _ => None,
-    }
 }

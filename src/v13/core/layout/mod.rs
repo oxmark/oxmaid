@@ -5,8 +5,6 @@
 //! See `README.md` in this folder for the engine API and which diagram types
 //! call which engine.
 
-#![allow(dead_code)] // The diagram ports that call these engines land separately.
-
 pub(crate) mod box_exit;
 pub(crate) mod check;
 pub(crate) mod compass;

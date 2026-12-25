@@ -353,5 +353,3 @@ pub(crate) fn grow_group_to_box(data: &mut Data, group: usize, b: Rect, margin: 
         }
     }
 }
-
-pub(crate) const LANE_FIT_MARGIN: f64 = MARGIN;

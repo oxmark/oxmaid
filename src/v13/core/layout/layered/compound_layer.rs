@@ -3,7 +3,7 @@
 //! orders the levels together, and the cache of levels laid out.
 
 use super::compound::{
-    is_vertical, opposite, start_side, CEdge, CNode, Compound, EndRoom, Far, Laid, LaidRef, Level,
+    is_vertical, opposite, start_side, CNode, Compound, EndRoom, Far, Laid, LaidRef, Level,
     PortEdge, LEFT, TOP,
 };
 use super::compound_own::endpoint_below;
@@ -398,7 +398,3 @@ pub(crate) fn laid_of<'a>(c: &'a Compound, id: i32, r: &'a LaidRef) -> &'a Laid 
         LaidRef::Cached(i) => &c.laid[&id][*i],
     }
 }
-
-/// Unused here; keeps `CEdge` in this module's vocabulary for readers.
-#[allow(dead_code)]
-fn _edge(_: &CEdge) {}

@@ -1071,12 +1071,10 @@ fn allocate_endpoint_slots(
         sorted.sort_by(|a, b| compare_endpoint_demands(ctx, s, plans, a, b, *side));
         let len = sorted.len();
         for (index, d) in sorted.iter().enumerate() {
-            let coordinate = lookup(&preferred, d).unwrap_or_else(|| {
-                if len == 1 {
-                    (low + high) / 2.0
-                } else {
-                    low + (index as f64 * (high - low)) / (len as f64 - 1.0)
-                }
+            let coordinate = lookup(&preferred, d).unwrap_or(if len == 1 {
+                (low + high) / 2.0
+            } else {
+                low + (index as f64 * (high - low)) / (len as f64 - 1.0)
             });
             assignments.insert((d.plan, d.role), (*side, coordinate));
         }

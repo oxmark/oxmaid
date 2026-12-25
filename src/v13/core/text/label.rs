@@ -10,7 +10,7 @@
 
 use std::rc::Rc;
 
-use super::breaks::{break_at, is_hint, line_breaks, piece_end, pieces};
+use super::breaks::{break_at, line_breaks, piece_end, pieces};
 use super::entities::entity_at;
 use super::image_label::{img_tag_at, md_image_at, ImageContext, ImgFound};
 use super::inline::InlineSpans;
@@ -1284,11 +1284,6 @@ fn finish(line: Vec<Piece>, broken: bool, font: &FontKey, m: &Measurer) -> Vec<R
         shift = shift_of(p.style);
     }
     runs
-}
-
-/// Whether `c` is a break hint (zero-width space or soft hyphen).
-pub(crate) fn is_break_hint(c: char) -> bool {
-    is_hint(c)
 }
 
 #[cfg(test)]

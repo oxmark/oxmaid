@@ -1069,7 +1069,7 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
             let _ = write!(out, r#" data-color-id="color-{}""#, i % color_slots);
         }
         if mode != BoxMode::Background {
-            let _ = write!(out, r#" data-look="{look}""#);
+            let _ = write!(out, r#" data-look="{}""#, esc(look));
         }
         let _ = write!(
             out,
@@ -1297,7 +1297,7 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
         let classes = group.classes.join(" ");
         let _ = write!(
             body,
-            r#"<g class="{}" id="{}-{}" data-look="{look}">"#,
+            r#"<g class="{}" id="{}-{}" data-look="{}">"#,
             esc(&if classes.is_empty() {
                 "cluster".to_string()
             } else {
@@ -1305,6 +1305,7 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
             }),
             esc(id),
             esc(&group.id),
+            esc(look),
         );
         match frame {
             Some((svg, _)) => body.push_str(svg),
@@ -1359,7 +1360,7 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
         let edge_id = &data.edges[i].id;
         let _ = write!(
             body,
-            r#"<path d="{d}" {}id="{}-{}" class="edge-thickness-normal edge-pattern-{}{} relationshipLine" style="{}" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="{look}""#,
+            r#"<path d="{d}" {}id="{}-{}" class="edge-thickness-normal edge-pattern-{}{} relationshipLine" style="{}" data-edge="true" data-et="edge" data-id="{}" data-points="{}" data-look="{}""#,
             if hand_drawn {
                 r##"stroke="#000" stroke-width="1" fill="none" "##
             } else {
@@ -1377,7 +1378,8 @@ pub fn render(chart: &Er, options: &RenderOptions) -> String {
                     None => points_json(points),
                 }
                 .as_bytes()
-            )
+            ),
+            esc(look)
         );
         for (kind, side, attr) in [
             (edge.from_cardinality, "Start", "start"),

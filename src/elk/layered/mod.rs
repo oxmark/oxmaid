@@ -6,7 +6,7 @@
 //! Processors are checked one by one against the step oracle (see
 //! [`state`] and `tests.rs`).
 
-#![allow(dead_code, clippy::enum_variant_names)]
+#![allow(clippy::enum_variant_names)]
 
 pub(crate) mod compound;
 pub(crate) mod graph;

@@ -10,7 +10,7 @@ pub(crate) mod style;
 pub(crate) mod url;
 pub(crate) mod writer;
 
-pub(crate) use escape::{esc, esc_attr, js_number, num, to_fixed};
+pub(crate) use escape::{js_number, num, to_fixed};
 pub(crate) use path::{rotate, scale, translate, PathBuilder};
 pub(crate) use writer::{set_attr, Attr, Attrs, SvgWriter};
 

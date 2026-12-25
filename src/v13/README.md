@@ -168,11 +168,10 @@ replay big ones too, e.g. `/mnt/project-files/oxmaid/v13-kit/`).
   `group_padding`, `labelled_edge`, `grown_box`, `clip_segment`; `pin::layout_node` (pins and
   grid `@{ row, column, … }`), `with_config_pins`, `with_placement_keys`;
   `symbol_end::ends_on_symbols`; `RectUnion`, `union_rects`, `points_box`.
-- **Config** (`shared/config`): `readers::{config_number, config_range, config_length,
-  read_length, font_weight_of, use_max_width, numeric_value, js_to_number}`,
+- **Config** (`shared/config`): `readers::{config_number, config_length, font_weight_of, use_max_width, numeric_value, js_to_number}`,
   `GroupTitles::new(config, "flowchart", bottom, own).read(own_value)` + `title_group`,
-  `authored_colours`. `shared::theme::{slot_tint, slot_outline}` for theme tables.
-- **Icons**: `svg::icons::normalize_icon_name`; no icon pack is registered (the oracle has
+  `authored_colours`.
+- **Icons**: no icon pack is registered (the oracle has
   none), so `ctx.icon` gives no glyph (`null` in the TS): each diagram draws its own fallback
   (architecture and treeView v12's `?` square, `svg::unknown_icon::unknown_icon(w, size)`;
   mindmap the name as written; flowchart its `ICON_UNAVAILABLE` fallback), and `fa:fa-…` in a

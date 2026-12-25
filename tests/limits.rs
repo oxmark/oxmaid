@@ -44,6 +44,31 @@ fn class_relations_count_as_edges() {
 }
 
 #[test]
+fn node_groups_stop_at_the_limit() {
+    // 3,000 × 3,000 links in 48 KB: they must not be built before the check.
+    let group = |c: char| {
+        let ids: Vec<String> = (0..3_000).map(|i| format!("{c}{i}")).collect();
+        ids.join(" & ")
+    };
+    let link = format!("{} --> {}", group('a'), group('b'));
+    for src in [
+        format!("flowchart TD\n  {link}\n"),
+        format!("agentflow-beta\n  {link}\n"),
+    ] {
+        let err = oxmaid::render(&src).unwrap_err();
+        assert_eq!(err.kind(), ErrorKind::LimitExceeded);
+        assert!(err.message().contains("9000000 edges found"), "{err}");
+    }
+    // Groups below the limit still link every pair.
+    let diagram = oxmaid::parse_with(
+        "flowchart TD\n a & b --> c & d\n",
+        &RenderOptions::default(),
+    )
+    .unwrap();
+    assert_eq!(diagram.edge_count(), 4);
+}
+
+#[test]
 fn text_over_max_size_fails() {
     let src = format!("flowchart TD\n  A[{}] --> B\n", "x".repeat(50_000));
     let err = oxmaid::render(&src).unwrap_err();

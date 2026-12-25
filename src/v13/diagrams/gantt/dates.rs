@@ -4,8 +4,6 @@
 //! oracle runs with `TZ=UTC`), so every local getter and setter of [`JsDate`] is its UTC one
 //! and every time zone offset is 0.
 
-use std::fmt::Write;
-
 pub(crate) const MONTHS: [&str; 12] = [
     "January",
     "February",
@@ -258,11 +256,6 @@ impl JsDate {
             make_time(h, m, s, ms),
         ));
     }
-}
-
-#[allow(dead_code)]
-pub(crate) fn is_valid(d: JsDate) -> bool {
-    d.valid()
 }
 
 /// `String(n)` of a whole number.
@@ -1303,8 +1296,9 @@ fn legacy_parse(s: &str) -> Option<f64> {
 }
 
 /// `Date.prototype.toString`-free debugging aid: the ISO text of a time value.
-#[allow(dead_code)]
+#[cfg(test)]
 pub(crate) fn iso_string(t: f64) -> String {
+    use std::fmt::Write;
     let d = JsDate(t);
     let mut s = iso_date(d);
     let _ = write!(

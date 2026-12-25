@@ -66,6 +66,8 @@ pub(crate) struct ElkEdgeSection {
 /// `ElkEdge`.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct ElkEdge {
+    // Only tests read it.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub id: String,
     /// The node that contains the edge.
     pub container: Option<ElkIndex>,
@@ -94,6 +96,8 @@ pub(crate) struct ElkGraph {
     pub ports: Vec<ElkPort>,
     pub edges: Vec<ElkEdge>,
     pub labels: Vec<ElkLabel>,
+    /// ELK Layered left an edge without a route, where ELK itself throws.
+    pub unroutable: bool,
 }
 
 impl ElkGraph {

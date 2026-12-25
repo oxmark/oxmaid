@@ -84,11 +84,6 @@ pub(crate) fn write_fragment_inner(
     drop || nested
 }
 
-/// `writeFragment`: replays `node` into `w`.
-pub(crate) fn write_fragment(w: &mut SvgWriter, node: &Fragment) {
-    write_fragment_inner(w, node, false, false);
-}
-
 /// `LabelLink`: a checked hyperlink on a label span or inline box.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct LabelLink {

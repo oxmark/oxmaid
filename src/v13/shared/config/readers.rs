@@ -86,26 +86,6 @@ pub(crate) fn config_number(value: Option<&Value>, min: f64, max: f64, blank: bo
     (n.is_finite() && n >= min).then(|| js_min(n, max))
 }
 
-/// `configRanges(name, code, section)(key, fallback, { min, max })`: a number key of the
-/// section, finite and in range, else `fallback`.
-pub(crate) fn config_range(
-    section: Option<&Map>,
-    key: &str,
-    fallback: f64,
-    min: f64,
-    max: f64,
-) -> f64 {
-    let Some(v) = section.and_then(|s| s.get(key)) else {
-        return fallback;
-    };
-    let n = raw_config_number(Some(v), false);
-    if n.is_finite() && n >= min && n <= max {
-        n
-    } else {
-        fallback
-    }
-}
-
 /// `fontWeightOf`: `bold` and `bolder` are `bold`, no positive number `normal`.
 pub(crate) fn font_weight_of(value: Option<&Value>, bold: f64, normal: f64) -> f64 {
     if let Some(Value::Str(s)) = value {
@@ -121,38 +101,10 @@ pub(crate) fn font_weight_of(value: Option<&Value>, bold: f64, normal: f64) -> f
     }
 }
 
-/// `UseMaxWidthPolicy`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum UseMaxWidthPolicy {
-    /// Scales unless it is `false`.
-    NotFalse,
-    /// Scales when unset or truthy (v12's `configureSvgSize`).
-    Truthy,
-    /// A boolean, else `fallback`.
-    Boolean,
-}
-
-/// `useMaxWidth`.
-pub(crate) fn use_max_width(
-    value: Option<&Value>,
-    policy: UseMaxWidthPolicy,
-    fallback: bool,
-) -> bool {
-    match policy {
-        UseMaxWidthPolicy::NotFalse => value != Some(&Value::Bool(false)),
-        UseMaxWidthPolicy::Truthy => value.is_none_or(Value::truthy),
-        UseMaxWidthPolicy::Boolean => match value {
-            Some(Value::Bool(b)) => *b,
-            _ => fallback,
-        },
-    }
-}
-
-/// `lengthReader(code)(value, fallback, path, min)`: a finite number at least `min`, nothing
-/// else (not even a numeric string), else `fallback`.
-pub(crate) fn read_length(value: Option<&Value>, fallback: f64, min: f64) -> f64 {
+/// `useMaxWidth` with the `boolean` policy: a boolean, else `fallback`.
+pub(crate) fn use_max_width(value: Option<&Value>, fallback: bool) -> bool {
     match value {
-        Some(Value::Num(n)) if n.is_finite() && *n >= min => *n,
+        Some(Value::Bool(b)) => *b,
         _ => fallback,
     }
 }

@@ -366,11 +366,6 @@ impl<'a> Tokens<'a> {
             format!("{base}@{n}")
         }
     }
-
-    /// How often `base` was mentioned.
-    pub(crate) fn mentions(&self, base: &str) -> u32 {
-        self.mentions.get(base).copied().unwrap_or(0)
-    }
 }
 
 /// The values of the `title`, `accTitle` and `accDescr` statements (`TextValues`): the last

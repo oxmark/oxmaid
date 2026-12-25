@@ -62,10 +62,6 @@ impl Map {
         self.0.iter_mut().map(|(k, v)| (k.as_str(), v))
     }
 
-    pub fn keys(&self) -> impl Iterator<Item = &str> {
-        self.0.iter().map(|(k, _)| k.as_str())
-    }
-
     pub fn len(&self) -> usize {
         self.0.len()
     }
@@ -97,6 +93,7 @@ impl Value {
     }
 
     /// The value at a dotted path of object keys (`pie.textPosition`).
+    #[cfg(test)]
     pub fn path(&self, path: &str) -> Option<&Value> {
         path.split('.').try_fold(self, |v, k| v.get(k))
     }

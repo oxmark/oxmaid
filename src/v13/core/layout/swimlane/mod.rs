@@ -176,9 +176,6 @@ pub(crate) struct Node {
     pub title_size: Option<Size>,
     pub is_edge_label: bool,
     pub is_dummy: bool,
-    /// An edge-label node's edge ends.
-    pub edge_start: Option<String>,
-    pub edge_end: Option<String>,
     /// Layer and place in it, written back after ordering.
     pub layer: Option<f64>,
     pub order: Option<f64>,
@@ -268,24 +265,6 @@ pub(crate) struct Data {
     /// `config.flowchart.rankSpacing`.
     pub rank_spacing: f64,
     pub tuning: Tuning,
-}
-
-/// `new Map(nodes.map((n) => [n.id, n]))`: each id to the index of its last node.
-pub(crate) fn index_nodes(nodes: &[Node]) -> HashMap<&str, usize> {
-    let mut map = HashMap::with_capacity_and_hasher(nodes.len(), Default::default());
-    for (i, n) in nodes.iter().enumerate() {
-        map.insert(n.id.as_str(), i);
-    }
-    map
-}
-
-/// Owned-key variant of [`index_nodes`], for passes that mutate the nodes.
-pub(crate) fn index_nodes_owned(nodes: &[Node]) -> HashMap<String, usize> {
-    let mut map = HashMap::with_capacity_and_hasher(nodes.len(), Default::default());
-    for (i, n) in nodes.iter().enumerate() {
-        map.insert(n.id.clone(), i);
-    }
-    map
 }
 
 /// The indices of `new Map(nodes.map(...)).values()`, in iteration order: each id at its

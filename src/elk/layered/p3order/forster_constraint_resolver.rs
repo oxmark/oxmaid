@@ -116,9 +116,9 @@ impl ForsterConstraintResolver {
         if full_init {
             let states = &mut self.barycenter_states[li];
             if states.len() <= ni {
-                states.resize(ni + 1, BarycenterState::new(node));
+                states.resize(ni + 1, BarycenterState::new());
             }
-            states[ni] = BarycenterState::new(node);
+            states[ni] = BarycenterState::new();
             if let Some(unit) = a[node].props.get::<InLayerLayoutUnit>() {
                 match self.layout_units.iter_mut().find(|(k, _)| *k == unit) {
                     Some((_, v)) => {

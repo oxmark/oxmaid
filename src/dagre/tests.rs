@@ -8,7 +8,9 @@
 //! the calls recorded from Mermaid renders. Run with
 //! `DAGRE_CASES=... cargo test --release --lib dagre::tests -- --nocapture`.
 
-use super::*;
+use super::graph::{EdgeObj, Graph};
+use super::jsmap::Id;
+use super::layout::{layout, EdgeAttrs, EdgeResult, GraphAttrs, InputEdge, InputNode};
 use crate::elk::json::Json;
 
 /// A laid out node: center and size.

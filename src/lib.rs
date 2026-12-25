@@ -38,7 +38,6 @@ mod elk;
 pub mod er;
 mod error;
 pub mod event_modeling;
-#[allow(dead_code)]
 mod fdlibm;
 pub mod flowchart;
 mod font_metrics;
@@ -227,13 +226,17 @@ impl Diagram {
             Diagram::Requirement(d) => d.relationships.len(),
             Diagram::UseCase(d) => d.relationships.len(),
             Diagram::Block(d) => d.edges.len(),
-            Diagram::Architecture(d) => d.edges.len(),
+            // Architecture's layout also pushes its unlinked nodes apart.
+            Diagram::Architecture(d) => {
+                let nodes = d.groups.len() + d.services.len() + d.junctions.len();
+                d.edges.len().max(nodes)
+            }
+            // Each node but the root hangs from a link.
+            Diagram::Mindmap(d) => d.nodes.len().saturating_sub(1),
+            Diagram::Sankey(d) => d.links.len(),
             Diagram::C4(d) => d.relationships.len(),
             // Venn's layout fits every pair of sets, like an edge each.
-            Diagram::Venn(d) => {
-                let sets = d.regions.iter().filter(|r| r.sets.len() == 1).count();
-                sets * sets.saturating_sub(1) / 2
-            }
+            Diagram::Venn(d) => venn::fitted_pairs(d.regions.iter().map(|r| r.sets.as_slice())),
             _ => 0,
         }
     }
@@ -241,19 +244,7 @@ impl Diagram {
     /// Checks [`RenderOptions::max_edges`]. [`render_with`] calls it; call it
     /// before [`Self::to_svg`] when rendering a parsed untrusted diagram.
     pub fn check_limits(&self, options: &RenderOptions) -> Result<()> {
-        let edges = self.edge_count();
-        if edges > options.max_edges {
-            return Err(Error::new(
-                ErrorKind::LimitExceeded,
-                0,
-                0,
-                format!(
-                    "Edge limit exceeded. {edges} edges found, but the limit is {}.",
-                    options.max_edges
-                ),
-            ));
-        }
-        Ok(())
+        check_edges(self.edge_count(), options.max_edges)
     }
 
     /// Renders the diagram to SVG, like [`Self::to_svg`], with Mermaid 13's
@@ -320,6 +311,18 @@ impl Diagram {
             Diagram::Pie(d) => pie::render(d, options),
         }
     }
+}
+
+pub(crate) fn check_edges(edges: usize, max: usize) -> Result<()> {
+    if edges > max {
+        return Err(Error::new(
+            ErrorKind::LimitExceeded,
+            0,
+            0,
+            format!("Edge limit exceeded. {edges} edges found, but the limit is {max}."),
+        ));
+    }
+    Ok(())
 }
 
 /// Detects the diagram type from its header.
@@ -433,14 +436,20 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
 
 /// Parses a Mermaid source, without the size limits of [`parse_with`].
 pub fn parse(src: &str) -> Result<Diagram> {
+    parse_limited(src, usize::MAX)
+}
+
+/// [`parse`], refusing more than `max_edges` edges while it reads where a
+/// short source can ask for a huge graph. The caller still checks the total.
+fn parse_limited(src: &str, max_edges: usize) -> Result<Diagram> {
     match detect(src)? {
-        DiagramKind::Flowchart => flowchart::parse(src).map(Diagram::Flowchart),
+        DiagramKind::Flowchart => flowchart::parse_limited(src, max_edges).map(Diagram::Flowchart),
         DiagramKind::Sequence => sequence::parse(src).map(Diagram::Sequence),
         DiagramKind::ZenUml => zenuml::parse(src).map(Diagram::ZenUml),
         DiagramKind::Class => class::parse(src).map(Diagram::Class),
         DiagramKind::Wardley => wardley::parse(src).map(Diagram::Wardley),
         DiagramKind::Mindmap => mindmap::parse(src).map(Diagram::Mindmap),
-        DiagramKind::Agentflow => agentflow::parse(src).map(Diagram::Agentflow),
+        DiagramKind::Agentflow => agentflow::parse_limited(src, max_edges).map(Diagram::Agentflow),
         DiagramKind::EventModeling => event_modeling::parse(src).map(Diagram::EventModeling),
         DiagramKind::Block => block::parse(src).map(Diagram::Block),
         DiagramKind::Railroad => railroad::parse(src).map(Diagram::Railroad),
@@ -507,7 +516,7 @@ pub fn parse_with(src: &str, options: &RenderOptions) -> Result<Diagram> {
         return v13::parse(src, options).map(Diagram::Mermaid13);
     }
     check_text_size(src, options.max_text_size)?;
-    let diagram = parse(src)?;
+    let diagram = parse_limited(src, options.max_edges)?;
     diagram.check_limits(options)?;
     Ok(diagram)
 }

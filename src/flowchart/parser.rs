@@ -22,14 +22,21 @@ const MAX_LINK_LENGTH: usize = 10;
 
 /// Parses a flowchart source (front matter and header included).
 pub fn parse(src: &str) -> Result<Flowchart> {
-    parse_graph(src, false)
+    parse_limited(src, usize::MAX)
 }
 
-pub(crate) fn parse_agentflow(src: &str) -> Result<Flowchart> {
-    parse_graph(src, true)
+/// [`parse`], failing as soon as the source asks for more than `max_edges`
+/// edges: `a & b --> c & d` builds the product of its two groups, so a short
+/// source can ask for millions.
+pub(crate) fn parse_limited(src: &str, max_edges: usize) -> Result<Flowchart> {
+    parse_graph(src, false, max_edges)
 }
 
-fn parse_graph(src: &str, agentflow: bool) -> Result<Flowchart> {
+pub(crate) fn parse_agentflow(src: &str, max_edges: usize) -> Result<Flowchart> {
+    parse_graph(src, true, max_edges)
+}
+
+fn parse_graph(src: &str, agentflow: bool, max_edges: usize) -> Result<Flowchart> {
     let source = source::split(src);
     let swimlane = source.lines.first().is_some_and(|line| {
         line.text
@@ -37,7 +44,10 @@ fn parse_graph(src: &str, agentflow: bool) -> Result<Flowchart> {
             .next()
             == Some("swimlane-beta")
     });
-    let mut p = Parser::default();
+    let mut p = Parser {
+        max_edges,
+        ..Parser::default()
+    };
     p.chart.config = DiagramConfig::from_source(
         source.front_matter.as_deref(),
         &source.directives,
@@ -707,6 +717,7 @@ struct SubgraphDef {
 #[derive(Default)]
 struct Parser {
     chart: Flowchart,
+    max_edges: usize,
     index: HashMap<String, usize>,
     edge_indices: HashMap<String, usize>,
     edge_counts: HashMap<(usize, usize), usize>,
@@ -1205,7 +1216,7 @@ impl Parser {
             }
             let link = self.link(cur)?;
             let right = self.node_group(cur)?;
-            self.add_links(&left, &right, &link);
+            self.add_links(&left, &right, &link)?;
             if in_subgraph {
                 groups.push(left);
             }
@@ -1222,7 +1233,12 @@ impl Parser {
         left: &[(String, Option<usize>)],
         right: &[(String, Option<usize>)],
         link: &Link,
-    ) {
+    ) -> Result<()> {
+        // An entry without an index names an edge, which takes no link.
+        let nodes =
+            |group: &[(String, Option<usize>)]| group.iter().filter(|g| g.1.is_some()).count();
+        let wanted = self.chart.edges.len() + nodes(left) * nodes(right);
+        crate::check_edges(wanted, self.max_edges)?;
         let last_start = left.last().map(|l| &l.0);
         let first_end = right.first().map(|r| &r.0);
         for (start_id, from) in left {
@@ -1277,6 +1293,7 @@ impl Parser {
                 });
             }
         }
+        Ok(())
     }
 
     /// Nodes separated by `&`. Each entry is (id, node index); the index is

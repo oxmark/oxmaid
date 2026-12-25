@@ -59,12 +59,8 @@ pub(crate) mod subgraph_feedback_edges;
 pub(crate) mod tests;
 
 pub(crate) use geometry::P;
-#[allow(unused_imports)]
 pub(crate) use intersect::{Bounds, Outline};
-#[allow(unused_imports)]
-pub(crate) use render::{
-    build_elk_graph_from_layout_data, layout, prepare_layout, run_elk_layout_core, ElkLayoutState,
-};
+pub(crate) use render::{layout, prepare_layout};
 
 /// A layout option value, as Mermaid writes it into `layoutOptions`.
 #[derive(Clone, Debug, PartialEq)]

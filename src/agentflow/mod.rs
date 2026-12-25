@@ -9,6 +9,7 @@ mod parser;
 mod render;
 
 pub use parser::parse;
+pub(crate) use parser::parse_limited;
 pub(crate) use render::render;
 
 /// Agentflow uses a flowchart graph with domain-specific kinds and metadata.

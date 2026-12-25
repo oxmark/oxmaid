@@ -101,9 +101,4 @@ impl NeighborhoodInformation {
         }
         all
     }
-
-    /// `nodeIndex[n.id]`.
-    pub fn node_index_of(&self, a: &Arena, n: NodeId) -> usize {
-        self.node_index[a[n].id as usize]
-    }
 }
