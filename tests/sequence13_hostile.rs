@@ -139,3 +139,20 @@ fn odd_statements_end_with_an_svg_or_an_error() {
         let _ = oxmaid::render_with(src, &options());
     }
 }
+
+#[test]
+fn participant_names_can_hold_any_character() {
+    for name in ["Zoé", "Éric", "李雷", "😀", "a\u{200d}b", "é\u{a0}"] {
+        for keyword in ["participant", "actor"] {
+            let src = format!("sequenceDiagram\n{keyword} {name}\n{name}->>Bob: hé\n");
+            let svg = oxmaid::render_with(&src, &options()).unwrap();
+            assert!(svg.contains(name.trim_end()), "{keyword} {name}");
+        }
+    }
+    let svg = oxmaid::render_with(
+        "sequenceDiagram\nparticipant Zoé as Zoé B.\ncreate actor Éric\nZoé->>Éric: x\n",
+        &options(),
+    )
+    .unwrap();
+    assert!(svg.contains("Zoé B."));
+}

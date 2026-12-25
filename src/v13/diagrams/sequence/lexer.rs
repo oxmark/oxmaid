@@ -654,7 +654,11 @@ impl Lexer<'_> {
             return true;
         }
         let mut e = p;
-        while e < self.n && !is_id_stop(self.text[e]) && self.space(e) == 0 {
+        // `space` reads whole characters: step over continuation bytes.
+        while e < self.n
+            && !is_id_stop(self.text[e])
+            && (self.text[e] & 0xC0 == 0x80 || self.space(e) == 0)
+        {
             e += 1;
         }
         if e > p {
