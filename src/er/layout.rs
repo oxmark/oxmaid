@@ -186,7 +186,7 @@ thread_local! {
 /// `ER_ORACLE=/path/layouts.jsonl cargo test --lib er::layout -- --nocapture`
 /// compares the `LayoutData` built for each ER case of the SVG fixture with
 /// the one Mermaid recorded, before and after its ELK layout.
-#[cfg(test)]
+#[cfg(all(test, feature = "mermaid12"))]
 mod tests {
     use crate::elk::json::Json;
 
@@ -239,7 +239,7 @@ mod tests {
             .unwrap_or(208);
         let options = crate::RenderOptions {
             id_prefix: "d".into(),
-            ..crate::RenderOptions::default()
+            ..crate::RenderOptions::mermaid12()
         };
         let (mut same_before, mut same_after, mut total) = (0, 0, 0);
         for line in std::fs::read_to_string(path).unwrap().lines() {

@@ -31,6 +31,13 @@ pub(crate) fn layout_name<'a>(config: &'a Map, aliases: &[(&str, &'a str)]) -> &
         .map_or(name, |(_, to)| to)
 }
 
+/// Whether `config.layout` names an engine whose time grows much faster than the edges (ELK,
+/// `swimlane`): [`crate::v13::parse`] then accepts fewer of them.
+pub(crate) fn is_costly(config: &Map) -> bool {
+    let name = layout_name(config, &[]);
+    name == "swimlane" || elk::ElkAlgorithm::of_layout(name).is_some()
+}
+
 /// `ctx.layout(graph)` when `config.layout` names a layout plugin this crate ports (the nine
 /// ELK names, `grid`, `tidy-tree`) or core's `swimlane`: the plugin's engine through `layoutTitles`. `None` for any other
 /// name (an unknown `elk.<x>` among them: `LAYOUT_UNKNOWN`), which the diagram lays out with

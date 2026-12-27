@@ -1,4 +1,9 @@
-use oxmaid::{detect, parse, render, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
+use oxmaid::{detect, parse, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use support::render;
 
 const SCHEDULE: &str = r#"---
 config:
@@ -198,7 +203,7 @@ gantt
  click b href "javascript:alert(1)""#;
     let opts = RenderOptions {
         id_prefix: "g\" <id>".into(),
-        ..RenderOptions::default()
+        ..RenderOptions::mermaid12()
     };
     let svg = render_with(source, &opts).unwrap();
     assert!(svg.contains("chart-title-g&quot; &lt;id&gt;"));

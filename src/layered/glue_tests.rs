@@ -252,7 +252,7 @@ fn layered_glue_matches_mermaid() {
     let mut summary: std::collections::BTreeMap<String, [usize; 3]> = Default::default();
     let options = crate::RenderOptions {
         id_prefix: "d".into(),
-        ..crate::RenderOptions::default()
+        ..crate::RenderOptions::mermaid12()
     };
     for key in keys {
         if filter

@@ -1,4 +1,9 @@
-use oxmaid::{detect, parse, render, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
+use oxmaid::{detect, parse, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use support::render;
 
 #[test]
 fn pie_parses_pinned_mermaid_syntax() {
@@ -134,7 +139,7 @@ accDescr: A & B
 "<script> & #quot;": 1"#;
     let options = RenderOptions {
         id_prefix: "pie\" <id>".to_owned(),
-        ..RenderOptions::default()
+        ..RenderOptions::mermaid12()
     };
     let svg = render_with(source, &options).unwrap();
     assert!(svg.contains(r#"id="pie&quot; &lt;id&gt;""#));

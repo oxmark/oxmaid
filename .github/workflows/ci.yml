@@ -28,6 +28,9 @@ jobs:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo test
+      # What the PHP and JavaScript bindings build.
+      - if: runner.os == 'Linux'
+        run: cargo test --no-default-features
 
   msrv:
     runs-on: ubuntu-latest

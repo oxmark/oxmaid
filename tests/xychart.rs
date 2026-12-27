@@ -1,5 +1,10 @@
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
 use oxmaid::xychart::{Domain, Orientation, PlotKind, Position};
-use oxmaid::{detect, parse, render, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use oxmaid::{detect, parse, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use support::render;
 
 #[test]
 fn parses_chart_alias_axes_named_plots_and_labels() {
@@ -181,7 +186,7 @@ x-axis ["X #lt;tag#gt;", "Y"]
 line [1 "<script>removed()</script> tag", 2]"#;
     let opts = RenderOptions {
         id_prefix: "a\" <b>".into(),
-        ..RenderOptions::default()
+        ..RenderOptions::mermaid12()
     };
     let svg = render_with(src, &opts).unwrap();
     assert!(svg.contains("chart-title-a&quot; &lt;b&gt;"));

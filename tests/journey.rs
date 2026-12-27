@@ -1,4 +1,9 @@
-use oxmaid::{detect, parse, render, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
+use oxmaid::{detect, parse, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use support::render;
 
 #[test]
 fn journey_parses_sections_actors_scores_and_accessible_metadata() {
@@ -133,7 +138,7 @@ fn journey_handles_empty_and_invalid_input_and_escapes_labels() {
         "journey %% comment\naccTitle: Work & Home\nTask<svg onload=alert(1)>: unscored: Me & You",
         &RenderOptions {
             id_prefix: "journey\"safe".into(),
-            ..RenderOptions::default()
+            ..RenderOptions::mermaid12()
         },
     )
     .unwrap();

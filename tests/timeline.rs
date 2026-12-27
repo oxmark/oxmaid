@@ -1,5 +1,10 @@
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
 use oxmaid::timeline::Direction;
-use oxmaid::{detect, parse, render, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use oxmaid::{detect, parse, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use support::render;
 
 #[test]
 fn parses_sections_periods_and_event_continuations_in_order() {
@@ -88,7 +93,7 @@ fn escapes_labels_like_mermaid() {
         "timeline\naccTitle: A & B\naccDescr {\n First line\n Second line\n}\nA : <x onload=x> & <br> #quot;",
         &RenderOptions {
             id_prefix: "tl\"one".into(),
-            ..RenderOptions::default()
+            ..RenderOptions::mermaid12()
         },
     )
     .unwrap();

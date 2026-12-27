@@ -1,5 +1,10 @@
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
 use oxmaid::wardley::{Flow, ForceKind, NodeKind, Strategy};
-use oxmaid::{detect, parse, render, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use oxmaid::{detect, parse, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use support::render;
 
 const MAP: &str = r#"wardley-beta
 title Tea service
@@ -60,7 +65,7 @@ fn wardley_projects_stages_nodes_and_flow_links() {
         MAP,
         &RenderOptions {
             id_prefix: "tea".into(),
-            ..RenderOptions::default()
+            ..RenderOptions::mermaid12()
         },
     )
     .unwrap();

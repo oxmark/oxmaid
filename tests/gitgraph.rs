@@ -1,5 +1,10 @@
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
 use oxmaid::gitgraph::{CommitType, Direction};
-use oxmaid::{detect, parse, render, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use oxmaid::{detect, parse, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use support::render;
 
 #[test]
 fn gitgraph_evaluates_branch_heads_merges_and_cherry_picks() {
@@ -90,7 +95,7 @@ commit id:"c"
     assert_eq!(chart.direction, Direction::TopBottom);
     assert_eq!(chart.branches[0].name, "trunk");
     assert_eq!(chart.branches[0].order, 3.0);
-    let svg = Diagram::GitGraph(chart).to_svg(&RenderOptions::default());
+    let svg = Diagram::GitGraph(chart).to_svg(&RenderOptions::mermaid12());
     assert!(svg.contains(r#"<circle cx="0" cy="90" r="10" class="commit b commit0">"#));
     assert!(svg.contains("feature-ready"));
     assert!(!svg.contains("branchLabel"));
@@ -151,7 +156,7 @@ accDescr {
         source,
         &RenderOptions {
             id_prefix: "git\"safe".into(),
-            ..RenderOptions::default()
+            ..RenderOptions::mermaid12()
         },
     )
     .unwrap();

@@ -1,4 +1,9 @@
-use oxmaid::{detect, parse, render, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
+use oxmaid::{detect, parse, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use support::render;
 
 #[test]
 fn parses_packet_aliases_and_mixed_field_syntax() {
@@ -109,7 +114,7 @@ accDescr {
 0: "<svg onload=alert(1)> & #quot;""#,
         &RenderOptions {
             id_prefix: "p\"acket".into(),
-            ..RenderOptions::default()
+            ..RenderOptions::mermaid12()
         },
     )
     .unwrap();
@@ -125,7 +130,7 @@ accDescr {
     assert!(!svg.contains("example.test"));
 
     // Mermaid drops `blockFillColor`, which is not one of its config keys.
-    let svg = oxmaid::render(
+    let svg = support::render(
         "%%{init: {theme: 'dark', themeVariables: {packet: {labelColor: 'red', blockFillColor: 'url(x)'}}}}%%\npacket\n0: \"A\"",
     )
     .unwrap();

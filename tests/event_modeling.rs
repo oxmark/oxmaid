@@ -1,5 +1,10 @@
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
 use oxmaid::event_modeling::{DataFormat, EntityType, FrameKind};
-use oxmaid::{detect, parse, render, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use oxmaid::{detect, parse, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use support::render;
 
 #[test]
 fn event_modeling_parses_frames_blocks_notes_and_scenarios() {
@@ -88,7 +93,7 @@ fn event_modeling_applies_theme_config_and_escapes_payloads() {
          data Later `text` {\n\
          Name & Value\n\
          }",
-        &RenderOptions { id_prefix: "checkout".into(), ..RenderOptions::default() },
+        &RenderOptions { id_prefix: "checkout".into(), ..RenderOptions::mermaid12() },
     ).unwrap();
     assert!(svg.contains(r#"viewBox="-6 -6"#));
     assert!(!svg.contains(r#"width="100%" style="max-width"#));

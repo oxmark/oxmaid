@@ -1,5 +1,10 @@
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
 use oxmaid::cynefin::Domain;
-use oxmaid::{detect, parse, render, Diagram, DiagramKind, ErrorKind};
+use oxmaid::{detect, parse, Diagram, DiagramKind, ErrorKind};
+use support::render;
 
 #[test]
 fn parses_domain_blocks_and_labeled_transitions() {

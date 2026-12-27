@@ -1,10 +1,12 @@
+#![cfg(feature = "mermaid12")]
+
 use oxmaid::{detect, parse, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
 
 #[test]
 fn renders_the_mermaid_version() {
     let options = RenderOptions {
         id_prefix: "info & version".into(),
-        ..RenderOptions::default()
+        ..RenderOptions::mermaid12()
     };
     for source in [
         "info",

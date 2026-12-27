@@ -7,6 +7,7 @@
 //! subgraph, accessibility field and class definition, or `error`.
 //!
 //! Set `OXMAID_CONFORMANCE_OUT=path` to write oxmaid's own dump for diffing.
+#![cfg(feature = "mermaid12")]
 
 use oxmaid::flowchart::{Arrow, Direction, Flowchart, LabelType, NodeShape, Stroke};
 use oxmaid::Diagram;

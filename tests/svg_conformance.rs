@@ -14,6 +14,7 @@
 //! `OXMAID_SVG_RESTATUS=1` to rewrite the statuses from the current output,
 //! and with `OXMAID_CONFORMANCE_OUT=dir` to write oxmaid's SVGs to
 //! `dir/<type>-<n>.svg` for diffing.
+#![cfg(feature = "mermaid12")]
 
 use std::path::{Path, PathBuf};
 
@@ -50,7 +51,7 @@ fn svgs_match_mermaid() {
     let restatus = std::env::var_os("OXMAID_SVG_RESTATUS").is_some();
     let options = RenderOptions {
         id_prefix: "d".into(),
-        ..RenderOptions::default()
+        ..RenderOptions::mermaid12()
     };
     let mut files: Vec<_> = std::fs::read_dir(&dir)
         .unwrap()
@@ -160,7 +161,7 @@ fn seeded_svgs_match_mermaid() {
     let restatus = std::env::var_os("OXMAID_SVG_RESTATUS").is_some();
     let options = RenderOptions {
         id_prefix: "d".into(),
-        ..RenderOptions::default()
+        ..RenderOptions::mermaid12()
     };
     let mut files: Vec<_> = std::fs::read_dir(&dir)
         .unwrap()

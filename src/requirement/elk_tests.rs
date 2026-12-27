@@ -134,7 +134,7 @@ fn mermaid_layout_data() {
     let filter = std::env::var("ELK_CASE").ok().filter(|s| !s.is_empty());
     let options = crate::RenderOptions {
         id_prefix: "d".into(),
-        ..crate::RenderOptions::default()
+        ..crate::RenderOptions::mermaid12()
     };
     let text = std::fs::read_to_string(path).unwrap();
     let (mut total, mut before_ok, mut after_ok) = (0, 0, 0);

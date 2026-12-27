@@ -41,6 +41,13 @@ impl Limits {
             max_layout_work: 1_500_000,
         }
     }
+
+    /// The edges accepted where laying one out costs far more than in the layered layout: 500,
+    /// Mermaid 12's limit, and a tenth of `max_edges` past 5,000. Mermaid 13 has no such limit
+    /// and runs for minutes.
+    pub(crate) fn costly_edges(&self) -> usize {
+        self.max_edges.min((self.max_edges / 10).max(500))
+    }
 }
 
 /// `checkSource`: the source limit, in UTF-16 code units, on the whole text.

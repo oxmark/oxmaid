@@ -9,7 +9,7 @@
 
 pub(crate) mod compound;
 pub(crate) mod engine;
-#[cfg(test)]
+#[cfg(all(test, feature = "mermaid12"))]
 mod glue_tests;
 pub(crate) mod mermaid;
 pub(crate) mod route_path;

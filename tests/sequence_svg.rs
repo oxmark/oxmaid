@@ -8,6 +8,7 @@
 //!
 //! Set `OXMAID_CONFORMANCE_OUT=dir` to write oxmaid's SVG of each case to
 //! `dir/<n>.svg` for diffing against the oracle's output.
+#![cfg(feature = "mermaid12")]
 
 use oxmaid::RenderOptions;
 
@@ -58,7 +59,7 @@ A->>B: Hello
 B->>C: Bye"#;
     let svg = oxmaid::parse(src)
         .unwrap()
-        .to_svg(&RenderOptions::default());
+        .to_svg(&RenderOptions::mermaid12());
     assert!(svg.contains(r#"xlink:href="https://example.test/guide?a=1&amp;b=2""#));
     assert!(svg.contains(r#"xlink:href="mailto:hello@example.test""#));
     assert!(svg.contains(r#"xlink:href="https://example.test/icon.png""#));
@@ -72,7 +73,7 @@ fn sequence_svg_matches_mermaid() {
     let out_dir = std::env::var_os("OXMAID_CONFORMANCE_OUT").map(std::path::PathBuf::from);
     let options = RenderOptions {
         id_prefix: "d".into(),
-        ..RenderOptions::default()
+        ..RenderOptions::mermaid12()
     };
     let mut lines = fixture.lines();
     let (mut total, mut failures) = (0, Vec::new());
@@ -117,7 +118,7 @@ fn sequence_font_styles_require_valid_values() {
         );
         oxmaid::parse(&src)
             .unwrap()
-            .to_svg(&RenderOptions::default())
+            .to_svg(&RenderOptions::mermaid12())
     };
     let valid = render("18px", "600", "\"Open Sans\", Arial");
     assert!(valid.contains("font-size: 18px;"));

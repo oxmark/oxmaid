@@ -4,7 +4,7 @@ version = "0.7.1"
 edition = "2021"
 rust-version = "1.82"
 license = "Apache-2.0"
-description = "A dependency-free Rust renderer for Mermaid 12.4 diagrams."
+description = "A dependency-free Rust renderer for Mermaid 13 diagrams."
 repository = "https://github.com/oxmark/oxmaid"
 homepage = "https://oxmark.cigalis.fr/rust/oxmaid"
 documentation = "https://docs.rs/oxmaid"
@@ -18,11 +18,12 @@ exclude = ["/.agents", "/fuzz", "/.github"]
 js-sys = { version = "0.3", optional = true }
 
 [features]
-default = ["mermaid13"]
-# The Mermaid 13 renderer (`RenderOptions::mermaid13`), next to the Mermaid 12
-# one. It adds several megabytes to a binary: turn default features off where
-# only Mermaid 12 is rendered and size matters.
-mermaid13 = []
+default = ["mermaid12"]
+# The Mermaid 12 renderer (`RenderOptions::mermaid12`) and typed models
+# (`parse`), next to the Mermaid 13 renderer. It adds several megabytes to a
+# binary: turn default features off where only `render` is needed and size
+# matters.
+mermaid12 = []
 # On wasm32-unknown-unknown, which has no clock, read the time from the
 # JavaScript `Date` (Gantt charts use today's date). Without it, today is
 # the Unix epoch there.
@@ -30,7 +31,11 @@ js-date = ["dep:js-sys"]
 
 [[example]]
 name = "corpus"
-required-features = ["mermaid13"]
+required-features = ["mermaid12"]
+
+[[example]]
+name = "timing"
+required-features = ["mermaid12"]
 
 [[bench]]
 name = "performance"

@@ -1,7 +1,12 @@
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
 use oxmaid::agentflow::{Agentflow, EdgeKind, NodeKind};
 use oxmaid::config::Value;
 use oxmaid::flowchart::{Direction, EdgeEnd, NodeShape};
-use oxmaid::{detect, parse, render, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use oxmaid::{detect, parse, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use support::render;
 
 fn model(source: &str) -> Agentflow {
     let Diagram::Agentflow(agent) = parse(source).unwrap() else {
@@ -360,7 +365,7 @@ agentflow-beta LR
     ];
     let options = RenderOptions {
         id_prefix: "d".into(),
-        ..RenderOptions::default()
+        ..RenderOptions::mermaid12()
     };
     for (n, (source, hash, len)) in cases.into_iter().enumerate() {
         let svg = render_with(source, &options).unwrap();

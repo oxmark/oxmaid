@@ -1,6 +1,11 @@
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
 use oxmaid::flowchart::Direction;
 use oxmaid::requirement::{RelationshipType, RequirementType, Risk, Verification};
-use oxmaid::{detect, parse, render, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use oxmaid::{detect, parse, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use support::render;
 
 #[test]
 fn parses_requirement_and_element_fields_and_first_occurrences() {
@@ -144,7 +149,7 @@ Unit - satisfies -> "Entry & exit""#;
         source,
         &RenderOptions {
             id_prefix: "sys\"ml".into(),
-            ..RenderOptions::default()
+            ..RenderOptions::mermaid12()
         },
     )
     .unwrap();

@@ -1073,9 +1073,7 @@ mod tests {
     #[test]
     fn yaml_block_scalars_keep_content_and_line_breaks() {
         let source = "---\ntitle: |- # header comment\n  Team #1 dashboard\n\n  Update\n---\nflowchart LR\nA --> B";
-        let crate::Diagram::Flowchart(chart) = crate::parse(source).unwrap() else {
-            panic!("expected flowchart");
-        };
+        let chart = crate::flowchart::parse(source).unwrap();
         assert_eq!(chart.title.as_deref(), Some("Team #1 dashboard\n\nUpdate"));
 
         let doc = parse_yaml("fold: >-\n  first\n  second\n\n  third\n    indented\n\n  fourth\nclip: |\n  # literal\n\nkeep: |2+\n  four\n\nnext: value # comment\n");
@@ -1088,9 +1086,7 @@ mod tests {
             assert_eq!(doc.get(key).and_then(Value::as_str), Some(value), "{key}");
         }
         let retained = "---\ntitle: |+\n  last line\n\n---\nflowchart LR\nA --> B";
-        let crate::Diagram::Flowchart(chart) = crate::parse(retained).unwrap() else {
-            panic!("expected flowchart");
-        };
+        let chart = crate::flowchart::parse(retained).unwrap();
         assert_eq!(chart.title.as_deref(), Some("last line\n\n"));
     }
 

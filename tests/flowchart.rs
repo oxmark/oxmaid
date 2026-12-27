@@ -1,3 +1,7 @@
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
 use oxmaid::flowchart::{Arrow, Direction, EdgeEnd, NodeShape, Stroke};
 use oxmaid::{Diagram, ErrorKind};
 
@@ -120,7 +124,7 @@ fn edge_ids_are_unique_across_pairs_and_explicit_ids() {
     );
     assert!(f.edges[0].animate);
     assert_eq!(f.edges[2].animation.as_deref(), Some("fast"));
-    let svg = oxmaid::render(src).unwrap();
+    let svg = support::render(src).unwrap();
     for id in ids {
         assert_eq!(svg.matches(&format!(r#"data-id="{id}""#)).count(), 1);
     }
@@ -165,7 +169,7 @@ fn links_to_subgraphs() {
     assert_eq!(f.edges[0].from, EdgeEnd::Subgraph(0));
     assert_eq!(f.edges[0].to, EdgeEnd::Subgraph(1));
     assert_eq!(f.edges[1].from, EdgeEnd::Node(f.node_index("b1").unwrap()));
-    assert!(oxmaid::render("flowchart TB\nsubgraph one\n a1\nend\nsubgraph two\n b1\nend\none --> two\nsubgraph empty\nend\nempty --> a1").is_ok());
+    assert!(support::render("flowchart TB\nsubgraph one\n a1\nend\nsubgraph two\n b1\nend\none --> two\nsubgraph empty\nend\nempty --> a1").is_ok());
 }
 
 #[test]
@@ -188,7 +192,7 @@ fn errors_have_positions() {
 #[test]
 fn renders_svg() {
     for dir in ["TD", "BT", "LR", "RL"] {
-        let svg = oxmaid::render(&format!(
+        let svg = support::render(&format!(
             "flowchart {dir}\nA[Start] -->|go| B{{Ok?}}\nB --> A\nB --> B\nC"
         ))
         .unwrap();
@@ -204,7 +208,7 @@ fn renders_svg() {
 #[test]
 fn renders_classic_look() {
     for dir in ["TD", "BT", "LR", "RL"] {
-        let svg = oxmaid::render(&format!(
+        let svg = support::render(&format!(
             "---\nconfig:\n  look: classic\n---\nflowchart {dir}\nA[Start] -->|go| B{{Ok?}}\nB --> A\nB --> B\nC"
         ))
         .unwrap();
@@ -217,7 +221,7 @@ fn renders_classic_look() {
 
 #[test]
 fn classic_renders_click_links_and_accessibility_metadata() {
-    let svg = oxmaid::render(concat!(
+    let svg = support::render(concat!(
         "---\nconfig:\n  look: classic\n---\n",
         "flowchart TD\n",
         "accTitle: Diagram & links\n",
@@ -240,7 +244,7 @@ fn classic_renders_click_links_and_accessibility_metadata() {
 #[test]
 fn classic_draws_parent_subgraphs_behind_and_around_children() {
     for dir in ["TD", "BT", "LR", "RL"] {
-        let svg = oxmaid::render(&format!(
+        let svg = support::render(&format!(
             "---\nconfig:\n  look: classic\n---\nflowchart {dir}\n\
              subgraph outer\nsubgraph middle\nsubgraph inner\nA\nend\nend\nend"
         ))
@@ -277,7 +281,7 @@ fn classic_draws_parent_subgraphs_behind_and_around_children() {
 #[test]
 fn neo_layout_keeps_chains_straight() {
     // Brandes-Köpf placement lines a simple chain up on one column.
-    let svg = oxmaid::render("flowchart TD\nA --> B --> C --> D").unwrap();
+    let svg = support::render("flowchart TD\nA --> B --> C --> D").unwrap();
     let xs: Vec<&str> = svg
         .split(r#"class="node default""#)
         .skip(1)
@@ -289,7 +293,7 @@ fn neo_layout_keeps_chains_straight() {
 
 #[test]
 fn neo_writes_edge_styles_in_precedence_order_like_mermaid() {
-    let svg = oxmaid::render(concat!(
+    let svg = support::render(concat!(
         "flowchart TD\nA --> B\n",
         "linkStyle default stroke:#f00,opacity:0.5\n",
         "linkStyle 0 stroke:#00f,stroke-width:3px\n",
@@ -317,7 +321,7 @@ fn neo_writes_edge_styles_in_precedence_order_like_mermaid() {
 #[test]
 fn escapes_text_and_drops_unsafe_styles() {
     let svg =
-        oxmaid::render("graph TD\nA[\"<script>&\"]\nstyle A fill:url(javascript:x),stroke:#f00")
+        support::render("graph TD\nA[\"<script>&\"]\nstyle A fill:url(javascript:x),stroke:#f00")
             .unwrap();
     assert!(svg.contains("&lt;script&gt;&amp;"));
     assert!(!svg.contains("javascript"));
@@ -330,7 +334,7 @@ fn sample_diagrams_render() {
     for entry in std::fs::read_dir(dir).unwrap() {
         let path = entry.unwrap().path();
         let src = std::fs::read_to_string(&path).unwrap();
-        oxmaid::render(&src).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        support::render(&src).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     }
 }
 
@@ -344,6 +348,6 @@ fn link_on_a_continuation_line() {
 
 #[test]
 fn quotes_stay_raw_in_html_labels() {
-    let svg = oxmaid::render("flowchart TB\n  a[\"it's #quot;x#quot;\"]").unwrap();
+    let svg = support::render("flowchart TB\n  a[\"it's #quot;x#quot;\"]").unwrap();
     assert!(svg.contains("<p>it's \"x\"</p>"), "{svg}");
 }

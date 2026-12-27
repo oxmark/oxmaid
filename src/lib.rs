@@ -3,21 +3,22 @@
 //! A Rust port of [Mermaid](https://mermaid.js.org): text to SVG diagrams,
 //! without a browser or JavaScript.
 //!
-//! Oxmaid targets Mermaid 12.4.1. [`detect`] recognizes diagram headers,
-//! [`parse`] exposes typed models, and [`render`] produces SVG. Native
-//! layouts and text measurement can differ from Mermaid's browser output.
+//! [`render`] draws a diagram like Mermaid 13.0.0, in its `default` theme: the
+//! Neo look for every diagram type. A `theme` in the diagram's configuration
+//! picks another one. ZenUML diagrams, whose Mermaid 13 renderer is not ported
+//! yet, are drawn as before.
 //!
-//! [`RenderOptions::mermaid13`] selects Mermaid 13.0.0's output instead
-//! ([`MermaidVersion::V13`]), for the diagram types ported so far. It needs the
-//! `mermaid13` Cargo feature, on by default.
+//! The `mermaid12` Cargo feature, on by default, adds the Mermaid 12.4.1
+//! renderer (`RenderOptions::mermaid12`) and `parse`, which exposes Mermaid
+//! 12's typed models. [`detect`] recognizes diagram headers.
 //!
 //! ```
 //! let svg = oxmaid::render("flowchart LR\n  A[Start] --> B{Ok?}\n  B -->|yes| C[End]").unwrap();
 //! assert!(svg.starts_with("<svg"));
 //! ```
 #![forbid(unsafe_code)]
-// Some shared helpers serve the Mermaid 13 renderer only.
-#![cfg_attr(not(feature = "mermaid13"), allow(dead_code, unused_imports))]
+// The Mermaid 13 and ZenUML renderers use only part of the Mermaid 12 modules.
+#![cfg_attr(not(feature = "mermaid12"), allow(dead_code, unused_imports))]
 
 pub mod agentflow;
 pub mod architecture;
@@ -79,7 +80,6 @@ pub mod timeline;
 pub mod tree_view;
 pub mod treemap;
 pub mod usecase;
-#[cfg(feature = "mermaid13")]
 pub mod v13;
 pub mod venn;
 pub mod wardley;
@@ -132,110 +132,125 @@ pub enum DiagramKind {
     Json,
 }
 
-/// A parsed diagram.
-#[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
-pub enum Diagram {
-    Flowchart(flowchart::Flowchart),
-    Sequence(sequence::SequenceDiagram),
-    ZenUml(zenuml::ZenUml),
-    Class(class::ClassDiagram),
-    Wardley(wardley::Wardley),
-    Mindmap(mindmap::Mindmap),
-    Agentflow(agentflow::Agentflow),
-    EventModeling(event_modeling::EventModeling),
-    Block(block::Block),
-    Railroad(railroad::Railroad),
-    GitGraph(gitgraph::GitGraph),
-    UseCase(usecase::UseCase),
-    Cynefin(cynefin::Cynefin),
-    Architecture(architecture::Architecture),
-    Ishikawa(ishikawa::Ishikawa),
-    C4(c4::C4),
-    Treemap(treemap::Treemap),
-    Requirement(requirement::Requirement),
-    State(state::State),
-    Er(er::Er),
-    TreeView(tree_view::TreeView),
-    Sankey(sankey::Sankey),
-    Gantt(gantt::Gantt),
-    Venn(venn::Venn),
-    Timeline(timeline::Timeline),
-    Journey(journey::Journey),
-    Kanban(kanban::Kanban),
-    XYChart(xychart::XYChart),
-    Radar(radar::Radar),
-    Quadrant(quadrant_chart::Quadrant),
-    Packet(packet::Packet),
-    Info(info::Info),
-    Pie(pie::Pie),
-    /// A diagram parsed for [`MermaidVersion::V13`] by [`parse_with`].
-    #[cfg(feature = "mermaid13")]
-    Mermaid13(v13::Diagram),
+/// Defines [`Diagram`] from the Mermaid 12 model and renderer of each type.
+macro_rules! diagram {
+    ($($kind:ident($model:ty) => $render:path,)*) => {
+        /// A parsed diagram.
+        #[derive(Debug, Clone, PartialEq)]
+        #[non_exhaustive]
+        pub enum Diagram {
+            $($kind($model),)*
+            /// A diagram parsed for [`MermaidVersion::V13`] by [`parse_with`].
+            Mermaid13(v13::Diagram),
+        }
+
+        impl Diagram {
+            pub fn kind(&self) -> DiagramKind {
+                match self {
+                    $(Diagram::$kind(_) => DiagramKind::$kind,)*
+                    Diagram::Mermaid13(d) => d.kind(),
+                }
+            }
+
+            /// Renders the diagram to SVG.
+            ///
+            /// It does not check [`RenderOptions::max_edges`]: see
+            /// [`Self::check_limits`]. Nor does it check Mermaid 13's output
+            /// limit: see [`Self::try_to_svg`].
+            ///
+            /// The diagram decides the Mermaid release, whatever
+            /// [`RenderOptions::mermaid_version`] says: one parsed by `parse`
+            /// renders like Mermaid 12, one parsed by [`parse_with`] under
+            /// [`MermaidVersion::V13`] like Mermaid 13.
+            pub fn to_svg(&self, options: &RenderOptions) -> String {
+                match self {
+                    $(Diagram::$kind(d) => $render(d, options),)*
+                    Diagram::Mermaid13(d) => d.to_svg(options),
+                }
+            }
+        }
+    };
+}
+
+#[cfg(feature = "mermaid12")]
+diagram! {
+    Flowchart(flowchart::Flowchart) => flowchart::render,
+    Sequence(sequence::SequenceDiagram) => sequence::render,
+    ZenUml(zenuml::ZenUml) => zenuml::render,
+    Class(class::ClassDiagram) => class::render,
+    Wardley(wardley::Wardley) => wardley::render,
+    Mindmap(mindmap::Mindmap) => mindmap::render,
+    Agentflow(agentflow::Agentflow) => agentflow::render,
+    EventModeling(event_modeling::EventModeling) => event_modeling::render,
+    Block(block::Block) => block::render,
+    Railroad(railroad::Railroad) => railroad::render,
+    GitGraph(gitgraph::GitGraph) => gitgraph::render,
+    UseCase(usecase::UseCase) => usecase::render,
+    Cynefin(cynefin::Cynefin) => cynefin::render,
+    Architecture(architecture::Architecture) => architecture::render,
+    Ishikawa(ishikawa::Ishikawa) => ishikawa::render,
+    C4(c4::C4) => c4::render,
+    Treemap(treemap::Treemap) => treemap::render,
+    Requirement(requirement::Requirement) => requirement::render,
+    State(state::State) => state::render,
+    Er(er::Er) => er::render,
+    TreeView(tree_view::TreeView) => tree_view::render,
+    Sankey(sankey::Sankey) => sankey::render,
+    Gantt(gantt::Gantt) => gantt::render,
+    Venn(venn::Venn) => venn::render,
+    Timeline(timeline::Timeline) => timeline::render,
+    Journey(journey::Journey) => journey::render,
+    Kanban(kanban::Kanban) => kanban::render,
+    XYChart(xychart::XYChart) => xychart::render,
+    Radar(radar::Radar) => radar::render,
+    Quadrant(quadrant_chart::Quadrant) => quadrant_chart::render,
+    Packet(packet::Packet) => packet::render,
+    Info(info::Info) => info::render,
+    Pie(pie::Pie) => pie::render,
+}
+
+// ZenUML has no Mermaid 13 renderer yet: it is always there.
+#[cfg(not(feature = "mermaid12"))]
+diagram! {
+    ZenUml(zenuml::ZenUml) => zenuml::render,
 }
 
 impl Diagram {
-    pub fn kind(&self) -> DiagramKind {
-        match self {
-            Diagram::Flowchart(_) => DiagramKind::Flowchart,
-            Diagram::Sequence(_) => DiagramKind::Sequence,
-            Diagram::ZenUml(_) => DiagramKind::ZenUml,
-            Diagram::Class(_) => DiagramKind::Class,
-            Diagram::Wardley(_) => DiagramKind::Wardley,
-            Diagram::Mindmap(_) => DiagramKind::Mindmap,
-            Diagram::Agentflow(_) => DiagramKind::Agentflow,
-            Diagram::EventModeling(_) => DiagramKind::EventModeling,
-            Diagram::Block(_) => DiagramKind::Block,
-            Diagram::Railroad(_) => DiagramKind::Railroad,
-            Diagram::GitGraph(_) => DiagramKind::GitGraph,
-            Diagram::UseCase(_) => DiagramKind::UseCase,
-            Diagram::Cynefin(_) => DiagramKind::Cynefin,
-            Diagram::Architecture(_) => DiagramKind::Architecture,
-            Diagram::Ishikawa(_) => DiagramKind::Ishikawa,
-            Diagram::C4(_) => DiagramKind::C4,
-            Diagram::Treemap(_) => DiagramKind::Treemap,
-            Diagram::Requirement(_) => DiagramKind::Requirement,
-            Diagram::State(_) => DiagramKind::State,
-            Diagram::Er(_) => DiagramKind::Er,
-            Diagram::TreeView(_) => DiagramKind::TreeView,
-            Diagram::Sankey(_) => DiagramKind::Sankey,
-            Diagram::Gantt(_) => DiagramKind::Gantt,
-            Diagram::Venn(_) => DiagramKind::Venn,
-            Diagram::Timeline(_) => DiagramKind::Timeline,
-            Diagram::Journey(_) => DiagramKind::Journey,
-            Diagram::Kanban(_) => DiagramKind::Kanban,
-            Diagram::XYChart(_) => DiagramKind::XYChart,
-            Diagram::Radar(_) => DiagramKind::Radar,
-            Diagram::Quadrant(_) => DiagramKind::Quadrant,
-            Diagram::Packet(_) => DiagramKind::Packet,
-            Diagram::Info(_) => DiagramKind::Info,
-            Diagram::Pie(_) => DiagramKind::Pie,
-            #[cfg(feature = "mermaid13")]
-            Diagram::Mermaid13(d) => d.kind(),
-        }
-    }
-
-    /// The number of edges [`RenderOptions::max_edges`] counts.
+    /// The number of edges [`RenderOptions::max_edges`] counts in a Mermaid 12
+    /// diagram. [`parse_with`] counts those of a [`Diagram::Mermaid13`].
     pub fn edge_count(&self) -> usize {
         match self {
+            #[cfg(feature = "mermaid12")]
             Diagram::Flowchart(d) => d.edges.len(),
+            #[cfg(feature = "mermaid12")]
             Diagram::Agentflow(d) => d.graph.edges.len(),
+            #[cfg(feature = "mermaid12")]
             Diagram::Class(d) => d.relations.len(),
+            #[cfg(feature = "mermaid12")]
             Diagram::State(d) => d.transitions.len(),
+            #[cfg(feature = "mermaid12")]
             Diagram::Er(d) => d.relationships.len(),
+            #[cfg(feature = "mermaid12")]
             Diagram::Requirement(d) => d.relationships.len(),
+            #[cfg(feature = "mermaid12")]
             Diagram::UseCase(d) => d.relationships.len(),
+            #[cfg(feature = "mermaid12")]
             Diagram::Block(d) => d.edges.len(),
             // Architecture's layout also pushes its unlinked nodes apart.
+            #[cfg(feature = "mermaid12")]
             Diagram::Architecture(d) => {
                 let nodes = d.groups.len() + d.services.len() + d.junctions.len();
                 d.edges.len().max(nodes)
             }
             // Each node but the root hangs from a link.
+            #[cfg(feature = "mermaid12")]
             Diagram::Mindmap(d) => d.nodes.len().saturating_sub(1),
+            #[cfg(feature = "mermaid12")]
             Diagram::Sankey(d) => d.links.len(),
+            #[cfg(feature = "mermaid12")]
             Diagram::C4(d) => d.relationships.len(),
             // Venn's layout fits every pair of sets, like an edge each.
+            #[cfg(feature = "mermaid12")]
             Diagram::Venn(d) => venn::fitted_pairs(d.regions.iter().map(|r| r.sets.as_slice())),
             _ => 0,
         }
@@ -256,59 +271,8 @@ impl Diagram {
     /// [`render_with`] renders through it.
     pub fn try_to_svg(&self, options: &RenderOptions) -> Result<String> {
         match self {
-            #[cfg(feature = "mermaid13")]
             Diagram::Mermaid13(d) => d.render(options),
             _ => Ok(self.to_svg(options)),
-        }
-    }
-
-    /// Renders the diagram to SVG.
-    ///
-    /// It does not check [`RenderOptions::max_edges`]: see
-    /// [`Self::check_limits`]. Nor does it check Mermaid 13's output limit:
-    /// see [`Self::try_to_svg`].
-    ///
-    /// The diagram decides the Mermaid release: one parsed by [`parse`] renders
-    /// like Mermaid 12, one parsed by [`parse_with`] under
-    /// [`MermaidVersion::V13`] like Mermaid 13, whatever
-    /// [`RenderOptions::mermaid_version`] says.
-    pub fn to_svg(&self, options: &RenderOptions) -> String {
-        match self {
-            #[cfg(feature = "mermaid13")]
-            Diagram::Mermaid13(d) => d.to_svg(options),
-            Diagram::Flowchart(f) => flowchart::render(f, options),
-            Diagram::Sequence(d) => sequence::render(d, options),
-            Diagram::ZenUml(d) => zenuml::render(d, options),
-            Diagram::Class(d) => class::render(d, options),
-            Diagram::Wardley(d) => wardley::render(d, options),
-            Diagram::Mindmap(d) => mindmap::render(d, options),
-            Diagram::Agentflow(d) => agentflow::render(d, options),
-            Diagram::EventModeling(d) => event_modeling::render(d, options),
-            Diagram::Block(d) => block::render(d, options),
-            Diagram::Railroad(d) => railroad::render(d, options),
-            Diagram::GitGraph(d) => gitgraph::render(d, options),
-            Diagram::UseCase(d) => usecase::render(d, options),
-            Diagram::Cynefin(d) => cynefin::render(d, options),
-            Diagram::Architecture(d) => architecture::render(d, options),
-            Diagram::Ishikawa(d) => ishikawa::render(d, options),
-            Diagram::C4(d) => c4::render(d, options),
-            Diagram::Treemap(d) => treemap::render(d, options),
-            Diagram::Requirement(d) => requirement::render(d, options),
-            Diagram::State(d) => state::render(d, options),
-            Diagram::Er(d) => er::render(d, options),
-            Diagram::TreeView(d) => tree_view::render(d, options),
-            Diagram::Sankey(d) => sankey::render(d, options),
-            Diagram::Gantt(d) => gantt::render(d, options),
-            Diagram::Venn(d) => venn::render(d, options),
-            Diagram::Timeline(d) => timeline::render(d, options),
-            Diagram::Journey(d) => journey::render(d, options),
-            Diagram::Kanban(d) => kanban::render(d, options),
-            Diagram::XYChart(d) => xychart::render(d, options),
-            Diagram::Radar(d) => radar::render(d, options),
-            Diagram::Quadrant(d) => quadrant_chart::render(d, options),
-            Diagram::Packet(d) => packet::render(d, options),
-            Diagram::Info(d) => info::render(d, options),
-            Diagram::Pie(d) => pie::render(d, options),
         }
     }
 }
@@ -434,13 +398,16 @@ pub fn detect(src: &str) -> Result<DiagramKind> {
     }
 }
 
-/// Parses a Mermaid source, without the size limits of [`parse_with`].
+/// Parses a Mermaid source into Mermaid 12's typed model, without the size
+/// limits of [`parse_with`]. [`Diagram::to_svg`] draws it like Mermaid 12.
+#[cfg(feature = "mermaid12")]
 pub fn parse(src: &str) -> Result<Diagram> {
     parse_limited(src, usize::MAX)
 }
 
 /// [`parse`], refusing more than `max_edges` edges while it reads where a
 /// short source can ask for a huge graph. The caller still checks the total.
+#[cfg(feature = "mermaid12")]
 fn parse_limited(src: &str, max_edges: usize) -> Result<Diagram> {
     match detect(src)? {
         DiagramKind::Flowchart => flowchart::parse_limited(src, max_edges).map(Diagram::Flowchart),
@@ -481,7 +448,7 @@ fn parse_limited(src: &str, max_edges: usize) -> Result<Diagram> {
             ErrorKind::UnknownDiagram,
             0,
             0,
-            "the JSON diagram needs Mermaid 13 (RenderOptions::mermaid13)",
+            "the JSON diagram needs Mermaid 13",
         )),
     }
 }
@@ -506,19 +473,26 @@ pub fn render_with(src: &str, options: &RenderOptions) -> Result<String> {
 /// Parses a Mermaid source and checks it against
 /// [`RenderOptions::max_text_size`] and [`RenderOptions::max_edges`]: the
 /// [`Diagram`] it returns is safe to pass to [`Diagram::to_svg`] with the
-/// same options. Use it instead of [`parse`] for untrusted sources.
+/// same options.
 ///
-/// Under [`MermaidVersion::V13`] it parses the source as Mermaid 13 does and
-/// returns [`Diagram::Mermaid13`].
+/// Under [`MermaidVersion::V13`], the default, it parses the source as Mermaid
+/// 13 does and returns [`Diagram::Mermaid13`], or [`Diagram::ZenUml`] for a
+/// ZenUML diagram, which has no Mermaid 13 renderer yet.
 pub fn parse_with(src: &str, options: &RenderOptions) -> Result<Diagram> {
-    #[cfg(feature = "mermaid13")]
-    if options.mermaid_version == MermaidVersion::V13 {
-        return v13::parse(src, options).map(Diagram::Mermaid13);
+    match options.mermaid_version {
+        MermaidVersion::V13 if matches!(detect(src), Ok(DiagramKind::ZenUml)) => {
+            check_text_size(src, options.max_text_size)?;
+            zenuml::parse(src).map(Diagram::ZenUml)
+        }
+        MermaidVersion::V13 => v13::parse(src, options).map(Diagram::Mermaid13),
+        #[cfg(feature = "mermaid12")]
+        MermaidVersion::V12 => {
+            check_text_size(src, options.max_text_size)?;
+            let diagram = parse_limited(src, options.max_edges)?;
+            diagram.check_limits(options)?;
+            Ok(diagram)
+        }
     }
-    check_text_size(src, options.max_text_size)?;
-    let diagram = parse_limited(src, options.max_edges)?;
-    diagram.check_limits(options)?;
-    Ok(diagram)
 }
 
 /// Mermaid's `maxTextSize` check, on the source without front matter,

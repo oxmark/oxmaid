@@ -1,3 +1,7 @@
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
 use oxmaid::RenderOptions;
 
 #[test]
@@ -13,7 +17,7 @@ fn render_options_apply_to_classic_flowcharts() {
             node_fill: "#123456".into(),
             ..oxmaid::Theme::default()
         },
-        ..RenderOptions::default()
+        ..RenderOptions::mermaid12()
     };
     let svg = oxmaid::render_with(src, &options).unwrap();
     assert!(svg.contains(r#"<g font-family="serif" font-size="28">"#));
@@ -46,7 +50,7 @@ fn render_options_apply_to_classic_flowcharts() {
 fn all_renderers_use_the_configured_prefix_on_the_root() {
     let options = RenderOptions {
         id_prefix: "diagram-42".into(),
-        ..RenderOptions::default()
+        ..RenderOptions::mermaid12()
     };
     for src in [
         "flowchart TB\nA --> B",
@@ -75,7 +79,7 @@ fn style_text_is_escaped() {
         let src = format!(
             "%%{{init: {{\"themeCSS\": \".a{{fill:red}} </style><script>alert(1)</script>\", \"fontFamily\": \"</style><script>\"}}}}%%\n{header}\n{body}\n"
         );
-        let svg = oxmaid::render(&src).unwrap();
+        let svg = support::render(&src).unwrap();
         assert!(!svg.contains("<script"), "{header}: {svg}");
         assert_eq!(svg.matches("</style>").count(), 1, "{header}");
     }
