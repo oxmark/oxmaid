@@ -9,9 +9,10 @@ use super::generated::state_config_defaults;
 use super::{StateKind, StateModel, StateNode};
 use crate::v13::core::config::{ConfigExt, Map, Value};
 use crate::v13::core::layout::types::{
-    Dir, EdgeCurve, LayoutGraph, LayoutGroup, LayoutModel, LayoutModelGroup, Point, Sides4, Size,
+    Dir, EdgeCurve, EdgeRouting, LayoutGraph, LayoutGroup, LayoutModel, LayoutModelGroup, Point,
+    Sides4, Size,
 };
-use crate::v13::core::layout::units::{PX_BUILDER, PX_ENGINE};
+use crate::v13::core::layout::units::PX_BUILDER;
 use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::svg::declarations::CheckedStyle;
 use crate::v13::core::svg::escape::{js_max, js_min};
@@ -26,14 +27,33 @@ use crate::v13::shared::shapes::kit::{ellipse_polygon, rounded_polygon, TIP_STEP
 use crate::v13::shared::svg::graph::text_style;
 use crate::v13::shared::svg::route::{curve_routing, resolve_curve};
 
-/// `StateMetrics` (px): a state's label padding, the gap under a described state's title, a
-/// start or end dot, the choice diamond, a fork or join bar, a note's padding.
+/// `StateMetrics`: a state's label padding, the gap under a described state's title, a start or
+/// end dot and a note's padding, in px or in cells.
+struct Metrics {
+    state_pad: (f64, f64),
+    desc_gap: f64,
+    pseudo: f64,
+    note_pad: (f64, f64),
+}
+
 pub(crate) const STATE_PAD: (f64, f64) = (8.0, 8.0);
 pub(crate) const DESC_GAP: f64 = 8.0;
-const PSEUDO: f64 = 14.0;
+static PX: Metrics = Metrics {
+    state_pad: STATE_PAD,
+    desc_gap: DESC_GAP,
+    pseudo: 14.0,
+    note_pad: (15.0, 15.0),
+};
+/// A pseudo-state is a 3 × 3 text box, so its edge ends get a cell off its corners.
+static CELL: Metrics = Metrics {
+    state_pad: (1.0, 0.0),
+    desc_gap: 1.0,
+    pseudo: 3.0,
+    note_pad: (1.0, 0.0),
+};
+/// The choice diamond and a fork or join bar, which text output draws as labelled boxes.
 const CHOICE: f64 = 28.0;
 const BAR: (f64, f64) = (70.0, 10.0);
-const NOTE_PAD: (f64, f64) = (15.0, 15.0);
 
 /// `StateShape`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -106,6 +126,8 @@ pub(crate) struct StateLayout {
     pub(crate) regions: Vec<(String, Vec<String>)>,
     pub(crate) dividers: Vec<Divider>,
     pub(crate) curve: EdgeCurve,
+    /// The graph the engine laid out.
+    pub(crate) graph: LayoutGraph,
 }
 
 impl StateLayout {
@@ -140,6 +162,8 @@ fn description(s: &StateNode, i: usize) -> Text<'_> {
 
 struct Measure<'a, 'c> {
     ctx: &'a RenderContext<'c>,
+    sm: &'static Metrics,
+    cells: bool,
     font: FontKey,
     always: bool,
     wrap: f64,
@@ -165,15 +189,21 @@ impl Measure<'_, '_> {
             LabelOptions {
                 markup: source.markup,
                 style: bits,
-                keep_words: true,
+                keep_words: !self.cells,
                 inline: Some(&self.ctx.inline),
             },
         )
     }
 }
 
-/// `boxOf`: the label and its padding.
-fn box_of(label: &MeasuredLabel, pad: (f64, f64), min_width: f64) -> (f64, f64) {
+/// `boxOf`: the label and its padding (in cells, a border cell on each side too).
+fn box_of(label: &MeasuredLabel, pad: (f64, f64), min_width: f64, cells: bool) -> (f64, f64) {
+    if cells {
+        return (
+            label.width + 2.0 * (pad.0 + 1.0),
+            label.lines.len() as f64 + 2.0 * (pad.1 + 1.0),
+        );
+    }
     (
         js_max(label.width, min_width) + 2.0 * pad.0,
         label.height + 2.0 * pad.1,
@@ -273,20 +303,23 @@ impl Scopes {
 
 /// `layoutState`: measures the model, lays it out, seats the titles and stretches the regions.
 pub(crate) fn layout_state(model: &StateModel, ctx: &RenderContext<'_>) -> StateLayout {
-    let b = &PX_BUILDER;
+    let units = ctx.units;
+    let b = &units.builder;
     let cfg = section(ctx);
     let length = |key: &str| config_length(cfg, key, default_of(key));
     let titles = GroupTitles::new(ctx.config, "state", false, false);
     let m = Measure {
         ctx,
+        sm: if units.cells { &CELL } else { &PX },
+        cells: units.cells,
         font: FontKey {
             family: ctx.theme.value("fontFamily"),
             size: ctx.theme.number("fontSize"),
             weight: 400.0,
         },
         always: ctx.config.flag("markdownAlwaysOn") == Some(true),
-        wrap: length("wrappingWidth").unwrap_or(120.0),
-        min_width: length("minNodeWidth").unwrap_or(120.0),
+        wrap: units.x_from_px(length("wrappingWidth").unwrap_or(120.0), 0.0),
+        min_width: units.x_from_px(length("minNodeWidth").unwrap_or(120.0), 0.0),
     };
     let mut styles = StyleCache::new(
         model
@@ -390,7 +423,7 @@ pub(crate) fn layout_state(model: &StateModel, ctx: &RenderContext<'_>) -> State
         let note = &model.notes[*k];
         let parent = sc.parent_of(&note.ast);
         let label = m.label(plain(&note.text), &empty_style, b.wrap_width);
-        let (w, h) = box_of(&label, NOTE_PAD, 0.0);
+        let (w, h) = box_of(&label, m.sm.note_pad, 0.0, m.cells);
         nodes.push(NodeView {
             id: note.ast.clone(),
             ast: note.ast.clone(),
@@ -435,7 +468,7 @@ pub(crate) fn layout_state(model: &StateModel, ctx: &RenderContext<'_>) -> State
     };
 
     // `layoutGraph`.
-    let spacing = graph_spacing(b, length, 0.0);
+    let (spacing, turned_spacing) = graph_spacing(units, model.direction, length, 0.0);
     let mut mixed: HashSet<&str> = HashSet::new();
     let parents = nodes.iter().map(|n| n.parent.as_deref()).chain(
         groups
@@ -481,7 +514,12 @@ pub(crate) fn layout_state(model: &StateModel, ctx: &RenderContext<'_>) -> State
             let split =
                 !g.region && !sc.regions(&g.id).is_empty() && !mixed.contains(g.id.as_str());
             let half = b.title_pad / 2.0;
-            let strip = half + half / 2.0 + if split { 0.0 } else { b.group_pad };
+            // In cells the title is on the border row and no strip is drawn.
+            let strip = if units.cells {
+                b.title_pad
+            } else {
+                half + half / 2.0 + if split { 0.0 } else { b.group_pad }
+            };
             let top = if g.label.height > 0.0 {
                 strip
             } else {
@@ -516,7 +554,7 @@ pub(crate) fn layout_state(model: &StateModel, ctx: &RenderContext<'_>) -> State
                     width: g.label.width,
                     height: g.label.height,
                 },
-                titles.read(None),
+                if units.cells { None } else { titles.read(None) },
             );
             group
         })
@@ -543,61 +581,68 @@ pub(crate) fn layout_state(model: &StateModel, ctx: &RenderContext<'_>) -> State
         groups: graph_groups,
         edges: graph_edges,
         spacing,
+        turned_spacing,
         diagram_padding: Some(b.diagram_padding),
-        routing: Some(curve_routing(curve)),
+        routing: Some(if units.cells {
+            EdgeRouting::Stepped
+        } else {
+            curve_routing(curve)
+        }),
         head_room: Some(b.head_room),
-        metrics: Some(PX_ENGINE),
+        metrics: Some(units.engine),
+        grid: units.grid,
         ..Default::default()
     };
     with_config_pins(&mut graph, ctx.config, |id| vec![id.to_string()]);
 
-    let mut laid =
-        crate::v13::layout::plugin_layout(ctx.config, &graph).unwrap_or_else(|| layout(&graph));
-    // `endsOnPseudoStates`.
-    let choice_radius = ctx.theme.number("stateChoiceRadius");
-    let view_of: HashMap<&str, &NodeView> = nodes.iter().map(|n| (n.id.as_str(), n)).collect();
-    let end_of: HashMap<&str, (&str, &str)> = edges
-        .iter()
-        .map(|e| (e.id.as_str(), (e.source.as_str(), e.target.as_str())))
-        .collect();
-    ends_on_symbols(
-        &mut laid,
-        |id| end_of.get(id).map(|(s, t)| (s.to_string(), t.to_string())),
-        |id, b| {
-            let v = view_of.get(id)?;
-            let frame = grown_box(
-                Size {
-                    width: v.w,
-                    height: v.h,
-                },
-                Some(Size {
-                    width: b.width,
-                    height: b.height,
-                }),
-            );
-            let rounded = v.shape == Shape::Choice && choice_radius > 0.0;
-            if frame.dx == 0.0 && frame.dy == 0.0 && !rounded {
-                return None;
-            }
-            match v.shape {
-                Shape::Start | Shape::End => {
-                    Some(vec![ellipse_polygon(0.0, 0.0, v.w / 2.0, v.w / 2.0, 64)])
+    let mut laid = crate::v13::layout::plugin_layout(ctx, &graph).unwrap_or_else(|| layout(&graph));
+    if !units.cells {
+        // `endsOnPseudoStates`.
+        let choice_radius = ctx.theme.number("stateChoiceRadius");
+        let view_of: HashMap<&str, &NodeView> = nodes.iter().map(|n| (n.id.as_str(), n)).collect();
+        let end_of: HashMap<&str, (&str, &str)> = edges
+            .iter()
+            .map(|e| (e.id.as_str(), (e.source.as_str(), e.target.as_str())))
+            .collect();
+        ends_on_symbols(
+            &mut laid,
+            |id| end_of.get(id).map(|(s, t)| (s.to_string(), t.to_string())),
+            |id, b| {
+                let v = view_of.get(id)?;
+                let frame = grown_box(
+                    Size {
+                        width: v.w,
+                        height: v.h,
+                    },
+                    Some(Size {
+                        width: b.width,
+                        height: b.height,
+                    }),
+                );
+                let rounded = v.shape == Shape::Choice && choice_radius > 0.0;
+                if frame.dx == 0.0 && frame.dy == 0.0 && !rounded {
+                    return None;
                 }
-                Shape::Choice => {
-                    let s = v.w / 2.0;
-                    let sharp = vec![0.0, -s, s, 0.0, 0.0, s, -s, 0.0];
-                    Some(vec![if choice_radius > 0.0 {
-                        rounded_polygon(&sharp, choice_radius, TIP_STEPS)
-                    } else {
-                        sharp
-                    }])
+                match v.shape {
+                    Shape::Start | Shape::End => {
+                        Some(vec![ellipse_polygon(0.0, 0.0, v.w / 2.0, v.w / 2.0, 64)])
+                    }
+                    Shape::Choice => {
+                        let s = v.w / 2.0;
+                        let sharp = vec![0.0, -s, s, 0.0, 0.0, s, -s, 0.0];
+                        Some(vec![if choice_radius > 0.0 {
+                            rounded_polygon(&sharp, choice_radius, TIP_STEPS)
+                        } else {
+                            sharp
+                        }])
+                    }
+                    Shape::Fork | Shape::Join => Some(rect_polygon(v.w, v.h)),
+                    _ => None,
                 }
-                Shape::Fork | Shape::Join => Some(rect_polygon(v.w, v.h)),
-                _ => None,
-            }
-        },
-    );
-    seat_titles(&graph, &mut laid);
+            },
+        );
+        seat_titles(&graph, &mut laid);
+    }
     let dividers = stretch_regions(&graph, &groups, &sc.regions_of, &mut laid);
     StateLayout {
         model: laid,
@@ -607,6 +652,7 @@ pub(crate) fn layout_state(model: &StateModel, ctx: &RenderContext<'_>) -> State
         regions: sc.regions_of,
         dividers,
         curve,
+        graph,
     }
 }
 
@@ -692,9 +738,22 @@ fn measure_state(
         view.w = w;
         view.h = h;
     };
+    let labelled = match s.kind {
+        StateKind::Choice => Some(("choice", Shape::Choice)),
+        StateKind::Fork => Some(("fork", Shape::Fork)),
+        StateKind::Join => Some(("join", Shape::Join)),
+        _ => None,
+    };
+    if let Some((kind, shape)) = labelled.filter(|_| m.cells) {
+        view.shape = shape;
+        view.label = m.label(plain(&format!("{kind} {}", s.id)), &view.style, m.wrap);
+        (view.w, view.h) = box_of(&view.label, m.sm.state_pad, 0.0, true);
+        return view;
+    }
+    let dot = m.sm.pseudo;
     match s.kind {
-        StateKind::Start => symbol(Shape::Start, PSEUDO, PSEUDO, &mut view),
-        StateKind::End => symbol(Shape::End, PSEUDO, PSEUDO, &mut view),
+        StateKind::Start => symbol(Shape::Start, dot, dot, &mut view),
+        StateKind::End => symbol(Shape::End, dot, dot, &mut view),
         StateKind::Choice => symbol(Shape::Choice, CHOICE, CHOICE, &mut view),
         StateKind::Fork | StateKind::Join => {
             let (w, h) = if sideways(flow) {
@@ -725,9 +784,15 @@ fn measure_state(
                 } else {
                     &rows
                 };
-                let (w, _) = box_of(wide, STATE_PAD, m.min_width);
+                let (w, _) = box_of(wide, m.sm.state_pad, m.min_width, m.cells);
                 view.shape = Shape::Described;
-                view.h = label.height + rows.height + DESC_GAP + 2.0 * STATE_PAD.1;
+                view.h = if m.cells {
+                    (label.lines.len() + rows.lines.len()) as f64
+                        + m.sm.desc_gap
+                        + 2.0 * (m.sm.state_pad.1 + 1.0)
+                } else {
+                    label.height + rows.height + m.sm.desc_gap + 2.0 * m.sm.state_pad.1
+                };
                 view.w = w;
                 view.label = label;
                 view.rows = Some(rows);
@@ -739,7 +804,7 @@ fn measure_state(
                     plain(&s.id)
                 };
                 let label = m.label(text, &view.style, m.wrap);
-                let (w, h) = box_of(&label, STATE_PAD, least);
+                let (w, h) = box_of(&label, m.sm.state_pad, least, m.cells);
                 view.label = label;
                 view.w = w;
                 view.h = h;

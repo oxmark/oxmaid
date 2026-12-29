@@ -28,13 +28,14 @@ pub(crate) mod shared;
 use self::core::config::{Map, Plugin, Site};
 use self::core::pipeline::{check_output, check_source, syntax_error, Limits, RenderContext};
 use self::core::preprocess::preprocess;
+use self::core::theme::DiagramTable;
 use self::diagrams::{
     agentflow, architecture, block, c4, class, cynefin, er, eventmodeling, flowchart, gantt,
     gitgraph, info, ishikawa, journey, json, kanban, mindmap, packet, pie, quadrant, radar,
     railroad, requirement, sankey, sequence, state, timeline, treemap, treeview, usecase, venn,
     wardley, xychart,
 };
-use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
+use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result, TextOptions};
 
 /// A diagram parsed as Mermaid 13 parses it, ready to render.
 ///
@@ -45,6 +46,8 @@ use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 pub struct Diagram {
     kind: DiagramKind,
     config: std::sync::Arc<Map>,
+    /// The front matter's title, which text output prints over the drawing.
+    title: Option<String>,
     model: Model,
 }
 
@@ -92,17 +95,9 @@ impl Diagram {
         self.kind
     }
 
-    /// The SVG, then `checkOutput`: [`to_svg`](Self::to_svg) with Mermaid 13's last render
-    /// step, a `LIMIT` error for an SVG over `maxOutputLength` (4,000,000 characters).
-    pub(crate) fn render(&self, options: &RenderOptions) -> Result<String> {
-        let svg = self.to_svg(options);
-        check_output(&svg, &Limits::of(options))?;
-        Ok(svg)
-    }
-
-    /// The SVG, whatever its length: the output limit is [`render`](Self::render)'s.
-    pub(crate) fn to_svg(&self, options: &RenderOptions) -> String {
-        let table = match &self.model {
+    /// The diagram type's theme table.
+    fn theme_table(&self) -> Option<&'static DiagramTable> {
+        match &self.model {
             Model::Info(_) => None,
             Model::Pie(_) => Some(pie::THEME),
             Model::Sequence(_) => Some(sequence::THEME),
@@ -136,7 +131,68 @@ impl Diagram {
             Model::Mindmap(_) => Some(mindmap::THEME),
             Model::Architecture(_) => Some(architecture::THEME),
             Model::EventModeling(_) => Some(eventmodeling::THEME),
+        }
+    }
+
+    /// The text output (`drawAscii`): the diagram laid out in character cells, drawn by its
+    /// type's `ascii` hook, then `checkOutput`.
+    pub(crate) fn render_text(
+        &self,
+        text: &TextOptions,
+        options: &RenderOptions,
+    ) -> Result<String> {
+        let title = self.title.as_deref();
+        let ctx = RenderContext::for_text(&self.config, self.theme_table(), options, text, title);
+        let out = match &self.model {
+            Model::Info(m) => info::ascii(m, &ctx)?,
+            Model::Pie(m) => pie::ascii(m, &ctx)?,
+            Model::Packet(m) => packet::ascii(m, &ctx)?,
+            Model::Radar(m) => radar::ascii(m, &ctx)?,
+            Model::Flowchart(m) => flowchart::ascii(m, &ctx)?,
+            Model::Agentflow(m) => agentflow::ascii(m, &ctx)?,
+            Model::State(m) => state::ascii(m, &ctx)?,
+            Model::Class(m) => class::ascii(m, &ctx)?,
+            Model::Er(m) => er::ascii(m, &ctx)?,
+            Model::Requirement(m) => requirement::ascii(m, &ctx)?,
+            Model::UseCase(m) => usecase::ascii(m, &ctx)?,
+            Model::Mindmap(m) => mindmap::ascii(m, &ctx)?,
+            Model::Ishikawa(m) => ishikawa::ascii(m, &ctx)?,
+            Model::TreeView(m) => treeview::ascii(m, &ctx)?,
+            Model::Journey(m) => journey::ascii(m, &ctx)?,
+            Model::Timeline(m) => timeline::ascii(m, &ctx)?,
+            Model::Cynefin(m) => cynefin::ascii(m, &ctx)?,
+            Model::Venn(m) => venn::ascii(m, &ctx)?,
+            Model::Quadrant(m) => quadrant::ascii(m, &ctx)?,
+            Model::Sankey(m) => sankey::ascii(m, &ctx)?,
+            Model::GitGraph(m) => gitgraph::ascii(m, &ctx)?,
+            Model::XyChart(m) => xychart::ascii(m, &ctx)?,
+            Model::Wardley(m) => wardley::ascii(m, &ctx)?,
+            Model::Gantt(m) => gantt::ascii(m, &ctx)?,
+            Model::Railroad(m) => railroad::ascii(m, &ctx)?,
+            Model::EventModeling(m) => eventmodeling::ascii(m, &ctx)?,
+            Model::Kanban(m) => kanban::ascii(m, &ctx)?,
+            Model::Treemap(m) => treemap::ascii(m, &ctx)?,
+            Model::Json(m) => json::ascii(m, &ctx)?,
+            Model::Sequence(m) => sequence::ascii(m, &ctx)?,
+            Model::Block(m) => block::ascii(m, &ctx)?,
+            Model::Architecture(m) => architecture::ascii(m, &ctx)?,
+            Model::C4(m) => c4::ascii(m, &ctx)?,
         };
+        check_output(&out, "text", &Limits::of(options))?;
+        Ok(out)
+    }
+
+    /// The SVG, then `checkOutput`: [`to_svg`](Self::to_svg) with Mermaid 13's last render
+    /// step, a `LIMIT` error for an SVG over `maxOutputLength` (4,000,000 characters).
+    pub(crate) fn render(&self, options: &RenderOptions) -> Result<String> {
+        let svg = self.to_svg(options);
+        check_output(&svg, "SVG", &Limits::of(options))?;
+        Ok(svg)
+    }
+
+    /// The SVG, whatever its length: the output limit is [`render`](Self::render)'s.
+    pub(crate) fn to_svg(&self, options: &RenderOptions) -> String {
+        let table = self.theme_table();
         let ctx = RenderContext::new(&self.config, table, options);
         match &self.model {
             Model::Info(m) => info::render(m, &ctx, &self.config),
@@ -288,6 +344,7 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
     Ok(Diagram {
         kind,
         config,
+        title: pre.front_matter.and_then(|f| f.title),
         model,
     })
 }

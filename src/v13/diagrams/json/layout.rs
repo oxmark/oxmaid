@@ -1,7 +1,7 @@
-//! The JSON diagram's layout in px: `packages/diagram-json/src/layout/` (`boxes.ts`,
+//! The JSON diagram's layout, in px or cells: `packages/diagram-json/src/layout/` (`boxes.ts`,
 //! `layout.ts`, `metrics.ts`, `wrap.ts`, `align.ts`). The boxes of rows are measured, joined by
 //! edges that leave from their rows' ports, laid out with `layered` and aligned rank by rank.
-//! YAML aliases (`alias-route.ts`, `alias-ports.ts`) and the cell metrics are not ported.
+//! YAML aliases (`alias-route.ts`, `alias-ports.ts`) are not ported.
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -13,6 +13,7 @@ use crate::v13::core::layout::types::{
     Dir, EdgePort, EdgeRouting, Ends, Heads, LayoutEdge, LayoutGraph, LayoutModel, LayoutModelNode,
     LayoutNode, LayoutSpacing, PortSide, RoutePoint, Side,
 };
+use crate::v13::core::layout::units::UnitProfile;
 use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::svg::declarations::CheckedStyle;
 use crate::v13::core::svg::style::check_color;
@@ -41,6 +42,62 @@ pub(super) mod m {
     /// `fold.after`: an 8 px gap, the three dots and their two gaps (`fold.before` is 0).
     pub const FOLD_AFTER: f64 = 8.0 + 3.0 * 4.0 + 2.0 * 3.0;
     pub const DIAGRAM_PADDING: f64 = 8.0;
+}
+
+/// `JsonBoxMetrics`: the lengths a box is measured with.
+struct BoxMetrics {
+    pad_x: f64,
+    row_pad_y: f64,
+    header_pad_y: f64,
+    column_gap: f64,
+    /// A colour value's square and its gap.
+    swatch: f64,
+    swatch_gap: f64,
+    fold_before: f64,
+    fold_after: f64,
+    spacing: (f64, f64, f64),
+    diagram_padding: f64,
+    /// The border's thickness inside the box, and the header's rule.
+    frame: f64,
+    header_rule: f64,
+}
+
+/// `JSON_METRICS`.
+const PX: BoxMetrics = BoxMetrics {
+    pad_x: m::PAD_X,
+    row_pad_y: m::ROW_PAD_Y,
+    header_pad_y: m::HEADER_PAD_Y,
+    column_gap: m::COLUMN_GAP,
+    swatch: m::SWATCH,
+    swatch_gap: m::SWATCH_GAP,
+    fold_before: 0.0,
+    fold_after: m::FOLD_AFTER,
+    spacing: (24.0, 80.0, 20.0),
+    diagram_padding: m::DIAGRAM_PADDING,
+    frame: 0.0,
+    header_rule: 0.0,
+};
+
+/// `FOLD_MARKER`: what text draws before a folded value.
+pub(super) const FOLD_MARKER: &str = "+ ";
+
+/// `cellMetrics`.
+fn cell_metrics(units: &UnitProfile) -> BoxMetrics {
+    let b = &units.builder;
+    BoxMetrics {
+        pad_x: b.node_pad.0,
+        row_pad_y: 0.0,
+        header_pad_y: 0.0,
+        column_gap: 2.0,
+        swatch: 0.0,
+        swatch_gap: 0.0,
+        fold_before: FOLD_MARKER.len() as f64,
+        fold_after: 0.0,
+        spacing: b.spacing,
+        diagram_padding: b.diagram_padding,
+        frame: 1.0,
+        header_rule: 1.0,
+    }
 }
 
 /// `RowKind` (no YAML alias).
@@ -481,10 +538,12 @@ struct Measure<'a, 'm> {
     max_value_width: f64,
     style_of: StyleOf<'m>,
     boxed: HashSet<&'m str>,
+    metrics: BoxMetrics,
 }
 
 fn measure_box<'m>(bx: JsonBox<'m>, base: &FontKey, m: &Measure<'_, 'm>) -> BoxView<'m> {
     let ms = m.ms;
+    let mt = &m.metrics;
     let style = m.style_of.bx(bx.ast);
     let (font, bits) = match &style {
         Some(s) => text_style(s, base),
@@ -498,12 +557,17 @@ fn measure_box<'m>(bx: JsonBox<'m>, base: &FontKey, m: &Measure<'_, 'm>) -> BoxV
         line(h, &f, ms, bits & style::ITALIC)
     });
     let stub = bx.stub && header.is_some();
-    let header_height = header
-        .as_ref()
-        .map_or(0.0, |h| h.height + 2.0 * m::HEADER_PAD_Y);
+    let header_height = header.as_ref().map_or(0.0, |h| {
+        let rule = if stub { 0.0 } else { mt.header_rule };
+        mt.frame + h.height + 2.0 * mt.header_pad_y + rule
+    });
     let mut key_width: f64 = 0.0;
     let mut value_width: f64 = 0.0;
-    let mut y = if header.is_some() { header_height } else { 0.0 };
+    let mut y = if header.is_some() {
+        header_height
+    } else {
+        mt.frame
+    };
     let JsonBox {
         path,
         ast,
@@ -539,18 +603,22 @@ fn measure_box<'m>(bx: JsonBox<'m>, base: &FontKey, m: &Measure<'_, 'm>) -> BoxV
         let swatch = (row.kind == RowKind::String && is_hex(&row.text))
             .then(|| check_color(&row.text).map(str::to_string))
             .flatten();
-        let fold_after = if row.folded { m::FOLD_AFTER } else { 0.0 };
+        let (fold_before, fold_after) = if row.folded {
+            (mt.fold_before, mt.fold_after)
+        } else {
+            (0.0, 0.0)
+        };
         let offset = if swatch.is_some() {
-            m::SWATCH + m::SWATCH_GAP
+            mt.swatch + mt.swatch_gap
         } else {
             0.0
-        };
+        } + fold_before;
         let height = key
             .as_ref()
             .map_or(0.0, |k| k.height)
             .max(value.height)
-            .max(if swatch.is_some() { m::SWATCH } else { 0.0 })
-            + 2.0 * m::ROW_PAD_Y;
+            .max(if swatch.is_some() { mt.swatch } else { 0.0 })
+            + 2.0 * mt.row_pad_y;
         key_width = key_width.max(key.as_ref().map_or(0.0, |k| k.width));
         value_width = value_width.max(offset + value.width + fold_after);
         rows.push(RowView {
@@ -566,17 +634,22 @@ fn measure_box<'m>(bx: JsonBox<'m>, base: &FontKey, m: &Measure<'_, 'm>) -> BoxV
         y += height;
     }
     let keyed = rows.iter().any(|r| r.key.is_some());
-    let key_x = m::PAD_X;
+    let key_x = mt.frame + mt.pad_x;
     let value_x = key_x
         + if keyed {
-            key_width + m::COLUMN_GAP
+            key_width + mt.column_gap
         } else {
             0.0
         };
-    let head = header
-        .as_ref()
-        .map_or(0.0, |h| h.width + if stub { m::FOLD_AFTER } else { 0.0 });
-    let width = (value_x + value_width).max(key_x + head) + m::PAD_X;
+    let head = header.as_ref().map_or(0.0, |h| {
+        h.width
+            + if stub {
+                mt.fold_before + mt.fold_after
+            } else {
+                0.0
+            }
+    });
+    let width = (value_x + value_width).max(key_x + head) + mt.pad_x + mt.frame;
     BoxView {
         bx: JsonBox {
             path,
@@ -592,7 +665,7 @@ fn measure_box<'m>(bx: JsonBox<'m>, base: &FontKey, m: &Measure<'_, 'm>) -> BoxV
         value_x,
         rows,
         width,
-        height: y,
+        height: y + mt.frame,
         style,
     }
 }
@@ -689,7 +762,12 @@ pub(super) fn lay_out<'m>(model: &'m JsonModel, ctx: &RenderContext<'_>) -> Laid
         size: theme.number("fontSize"),
         weight: 400.0,
     };
-    let max_value_width = json_number(ctx.config, "maxValueWidth").unwrap_or(300.0);
+    let max_value_width =
+        json_number(ctx.config, "maxValueWidth").unwrap_or(300.0) / ctx.units.px_per_unit.0;
+    let units = ctx.units;
+    let metrics = if units.cells { cell_metrics(units) } else { PX };
+    let (node, rank, edge) = metrics.spacing;
+    let diagram_padding = metrics.diagram_padding;
     let views = json_boxes(model, json_number(ctx.config, "collapseDepth"));
     let boxed: HashSet<&str> = views.iter().map(|b| b.ast).collect();
     let style_of = StyleOf {
@@ -707,6 +785,7 @@ pub(super) fn lay_out<'m>(model: &'m JsonModel, ctx: &RenderContext<'_>) -> Laid
         max_value_width,
         style_of,
         boxed,
+        metrics,
     };
     let boxes: Vec<BoxView<'m>> = views
         .into_iter()
@@ -724,17 +803,14 @@ pub(super) fn lay_out<'m>(model: &'m JsonModel, ctx: &RenderContext<'_>) -> Laid
             })
             .collect(),
         edges: edges_of(&boxes, model.direction),
-        spacing: LayoutSpacing {
-            node: 24.0,
-            rank: 80.0,
-            edge: 20.0,
-        },
-        diagram_padding: Some(m::DIAGRAM_PADDING),
+        spacing: LayoutSpacing { node, rank, edge },
+        diagram_padding: Some(diagram_padding),
         routing: Some(EdgeRouting::Stepped),
+        grid: units.grid,
+        metrics: units.cells.then_some(units.engine),
         ..Default::default()
     };
-    let laid =
-        crate::v13::layout::plugin_layout(ctx.config, &graph).unwrap_or_else(|| layout(&graph));
+    let laid = crate::v13::layout::plugin_layout(ctx, &graph).unwrap_or_else(|| layout(&graph));
     let layout = align_ranks(laid, &graph.edges);
     Laid { boxes, layout }
 }

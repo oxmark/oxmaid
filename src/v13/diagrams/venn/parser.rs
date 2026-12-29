@@ -616,6 +616,7 @@ impl Parser<'_> {
             ast,
             sets,
             size: tail.size.unwrap_or(10.0 / (written as f64).powi(2)),
+            default_size: tail.size.is_none(),
             label: tail.label,
             markdown: drawn,
         });

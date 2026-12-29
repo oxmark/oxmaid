@@ -1,0 +1,210 @@
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>>   info  
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> \n\ninfo\n\n
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info showInfo
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info  showInfo  
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\n\n\nshowInfo\n
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info%%c
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info %%c\nshowInfo %%d
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info%c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> infox
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> information
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info.
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info:
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> INFO
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> Info
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> info showinfo
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info ShowInfo
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info showInfox
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info showInfo showInfo
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info\nshowInfo\nshowInfo
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info info
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info\ninfo
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info unsupported
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info 12
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info "x"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info\n  showInfo\n  title t
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info showInfo title t
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info title Version
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\ntitle Version
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\ntitle   a   b   %% c
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\ntitle
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\ntitle%%x
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\ntitle \n
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\ntitlex
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info\ntitle one\ntitle two
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\ntitle a\nshowInfo
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info\naccTitle: Version\naccDescr: The build
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\n  accTitle:\n  accDescr:
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\naccTitle x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info\naccTitle : a %% b
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\naccDescr: a %% b
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\naccDescr {\n  line one\n\n  line two\n}
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info accDescr{x}
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\naccDescr\n\n{\nx\n}
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\naccDescr { never closed
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info\naccDescr {a} title x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info\naccDescr {a}\ttitle x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info\naccDescription: x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info\naccTitle: x\naccTitle: \n
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\naccDescr: a\naccDescr {b}
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\naccDescr {b}\naccDescr: a
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\ntitle a\n\n\naccTitle: b\n\naccDescr: c\n\n
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info title x accTitle: y
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\ntitle a #quot;b#quot; #9829;
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\ntitle style a:#f00;
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\naccTitle: classDef x:#f00; y;
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\naccDescr {  a     b  }
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\naccDescr {a    \n   b   c  \n\n}
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\naccDescr {}
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\ntitle <b class="x">bold</b>
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> ---\ntitle: Front\n---\ninfo
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> ---\ntitle: Front\n---\ninfo\ntitle In text
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> ---\ntitle: Front\n---\ninfo\ntitle
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\ntitle a\nunsupported\naccTitle: b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info\ntitle a\n"x"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info\n@\ntitle a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info\n😀
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info\ntitle 😀
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info %% trailing\ntitle a %% c
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info %%{init: {}}%%\ntitle a
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info %%{ x }%%y
+!SYNTAX !SYNTAX !SYNTAX	gap
+>>> info\n---\nbody: yaml\n---\ntitle a
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\n---\n---\n
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\n---  \nx\n---x\n---\n
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\n---\nnever closed
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info ---\n---
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\n---\n---\ntitle a\n---\n---\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> %% c\ninfo
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> %%{init: {"theme": "dark"}}%%\ninfo
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\n%% c\nshowInfo\n%% d\ntitle t
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\nshowInfo\ntitle a
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\nshowInfo\n\ntitle a\n
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\t\n\t\n
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\n\t\n  \ntitle a
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info showInfo
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info showInfo title a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info\ntitle a b
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\naccTitle: a b
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\naccDescr { a b }
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>>  info 
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> info %% c showInfo
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\n%%{ never closed\ntitle a
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\n%%{init: {\nshowInfo
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> \n    info
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\n    
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> \n    info\n    
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info showInfo\n    
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> \n    info showInfo
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\n    showInfo
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> info\n    showInfo\n    
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> \n    info\n    showInfo\n    
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> \n    info\n    showInfo
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+>>> \n    info showInfo\n    
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok

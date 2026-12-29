@@ -3,14 +3,10 @@
 
 use std::collections::HashMap;
 
-use super::geometry::{bar_x, Geometry, MessageX};
+use super::geometry::{bar_x, Geometry, MessageX, NoteX};
 use super::{
-    align_x, column_span, glyph_lifeline, half, ActivationLayout, Bounds, Env, FragmentLayout,
-    MessageLayout, NoteLayout, Placed, Rect, RectLayout, SectionLayout, ACTIVATION_LEAD,
-    ACTIVATION_MIN, ACTIVATION_RISE, ACTIVATION_SHORT_LEAD, ACTIVATION_SHORT_TAIL, CREATE_GAP,
-    DATABASE_TEXT_MARGINS, LIFELINE_HALF, MESSAGE_LEAD, MESSAGE_RISE, NUMBER_LABEL_GAP,
-    NUMBER_RADIUS, SELF_LOOP_ADVANCE, SELF_LOOP_DROP, SELF_LOOP_REACH, SELF_LOOP_RESERVE,
-    SELF_LOOP_RISE, SELF_LOOP_SQUARE_DROP, SYMBOL_WIDTH,
+    align_x, column_span, glyph_lifeline, ActivationLayout, Bounds, Env, FragmentLayout, Frame,
+    MessageLayout, Metrics, NoteLayout, Placed, Rect, RectLayout, SectionLayout,
 };
 use crate::v13::core::text::MeasuredLabel;
 use crate::v13::diagrams::sequence::{
@@ -25,10 +21,42 @@ pub(crate) fn lifeline_offset(env: &Env<'_>, c: usize) -> f64 {
         return h;
     }
     let kind = env.kind(c);
+    if m.cells {
+        return h;
+    }
     if kind == ParticipantKind::Database {
-        return h + DATABASE_TEXT_MARGINS * m.box_text_margin.y;
+        return h + m.fixed.database_text_margins * m.box_text_margin.y;
     }
     h.max(glyph_lifeline(kind))
+}
+
+/// `clearOf`: the x nearest to `x` where a label `w` wide touches none of the `borders`, in
+/// `span` when it can, and none of the `keep` lifelines at least.
+fn clear_of(borders: &[f64], x: f64, w: f64, span: (f64, f64), keep: &[f64]) -> f64 {
+    let free = |list: &[f64], at: f64| list.iter().all(|&c| c < at - 1.0 || c > at + w);
+    if borders.is_empty() || (free(keep, x) && free(borders, x)) {
+        return x;
+    }
+    let blocked = || borders.iter().chain(keep).copied();
+    let lo = blocked().fold(f64::INFINITY, f64::min);
+    let hi = blocked().fold(f64::NEG_INFINITY, f64::max);
+    let reach = (span.1 - x)
+        .max(x - span.0)
+        .max(x - (lo - w - 1.0))
+        .max(hi + 2.0 - x);
+    for (inside, all) in [(true, true), (false, true), (true, false)] {
+        let mut d = 1.0;
+        while d <= reach {
+            for at in [x - d, x + d] {
+                let within = at >= span.0 && at + w <= span.1;
+                if (!inside || within) && free(keep, at) && (!all || free(borders, at)) {
+                    return at;
+                }
+            }
+            d += 1.0;
+        }
+    }
+    x
 }
 
 struct OpenBar<'a> {
@@ -46,6 +74,8 @@ struct OpenBar<'a> {
 pub(crate) struct Rows<'e, 'a> {
     env: &'e mut Env<'a>,
     geometry: Geometry,
+    /// The box borders labels stay clear of; none in px.
+    borders: &'e [f64],
     b: &'e mut Bounds,
     pub messages: Vec<MessageLayout<'a>>,
     pub notes: Vec<NoteLayout<'a>>,
@@ -60,7 +90,12 @@ pub(crate) struct Rows<'e, 'a> {
 }
 
 impl<'e, 'a> Rows<'e, 'a> {
-    pub(crate) fn new(env: &'e mut Env<'a>, geometry: Geometry, b: &'e mut Bounds) -> Self {
+    pub(crate) fn new(
+        env: &'e mut Env<'a>,
+        geometry: Geometry,
+        b: &'e mut Bounds,
+        borders: &'e [f64],
+    ) -> Self {
         let mut created = HashMap::new();
         let mut destroyed = HashMap::new();
         let model = env.model;
@@ -77,6 +112,7 @@ impl<'e, 'a> Rows<'e, 'a> {
             destroyed,
             env,
             geometry,
+            borders,
             b,
             messages: Vec::new(),
             notes: Vec::new(),
@@ -130,7 +166,7 @@ impl<'e, 'a> Rows<'e, 'a> {
             participant: actor,
             startx: x,
             stopx: x + self.env.m.activation_width,
-            y: self.b.y + ACTIVATION_LEAD,
+            y: self.b.y + self.env.m.fixed.activation_lead,
             depth,
             ast,
             message,
@@ -144,11 +180,12 @@ impl<'e, 'a> Rows<'e, 'a> {
         let Some(i) = self.open.iter().rposition(|a| a.actor == c) else {
             return;
         };
+        let m = self.env.m.clone();
         let mut a = self.open.remove(i);
         let mut end = self.b.y;
-        if a.y + ACTIVATION_MIN > end {
-            a.y = end - ACTIVATION_SHORT_LEAD;
-            end += ACTIVATION_SHORT_TAIL;
+        if a.y + m.fixed.activation_min > end {
+            a.y = end - m.fixed.activation_short_lead;
+            end += m.fixed.activation_short_tail;
         }
         let mut at = self.bar_starts.len();
         while at > 0 && self.bar_starts[at - 1] > a.seq {
@@ -170,7 +207,8 @@ impl<'e, 'a> Rows<'e, 'a> {
                 depth: a.depth,
             },
         );
-        self.b.insert(a.startx, end - ACTIVATION_RISE, a.stopx, end);
+        self.b
+            .insert(a.startx, end - m.fixed.activation_rise, a.stopx, end);
     }
 
     /// v12's room between a message's text rows and its line.
@@ -186,11 +224,14 @@ impl<'e, 'a> Rows<'e, 'a> {
         let m = &self.env.m;
         if self.env.right_angles {
             (
-                g.startx + half(m.width).max(half(g.label.width)),
-                line_y + SELF_LOOP_SQUARE_DROP,
+                g.startx + m.half(m.width).max(m.half(g.label.width)),
+                line_y + m.fixed.self_loop_square_drop,
             )
         } else {
-            (g.startx + SELF_LOOP_REACH, line_y + SELF_LOOP_DROP)
+            (
+                g.startx + m.fixed.self_loop_reach,
+                line_y + m.fixed.self_loop_drop,
+            )
         }
     }
 
@@ -203,31 +244,32 @@ impl<'e, 'a> Rows<'e, 'a> {
         } else {
             g.label.line_height
         };
-        let above = first + text_h + self.line_gap(self_msg);
+        let lead = m.fixed.message_lead_lines * first;
+        let above = lead + text_h + self.line_gap(self_msg);
         if above < reserve {
             self.b.bump(reserve - above);
         }
         let starty = self.b.y;
-        self.b.bump(MESSAGE_LEAD);
-        self.b.bump(first);
-        let mut total = text_h - MESSAGE_LEAD;
+        self.b.bump(m.fixed.message_lead);
+        self.b.bump(lead);
+        let mut total = text_h - m.fixed.message_lead;
         let line_y;
         if self_msg {
             if !self.env.right_angles {
                 total += m.box_margin.y;
             }
             line_y = self.b.y + total;
-            total += SELF_LOOP_ADVANCE;
-            let dx = half(g.label.width).max(half(m.width));
-            let top = self.b.y - SELF_LOOP_RISE + total;
+            total += m.fixed.self_loop_advance;
+            let dx = m.half(g.label.width).max(m.half(m.width));
+            let top = self.b.y - m.fixed.self_loop_rise + total;
             let right = (g.stopx + dx).max(self.self_loop(g, line_y).0);
-            let bottom = self.b.y + SELF_LOOP_RESERVE + total;
+            let bottom = self.b.y + m.fixed.self_loop_reserve + total;
             self.b.insert(g.startx - dx, top, right, bottom);
         } else {
             total += m.box_margin.y;
             line_y = self.b.y + total;
             self.b
-                .insert(g.startx, line_y - MESSAGE_RISE, g.stopx, line_y);
+                .insert(g.startx, line_y - m.fixed.message_rise, g.stopx, line_y);
         }
         self.b.bump(total);
         let y = self.b.y;
@@ -236,20 +278,31 @@ impl<'e, 'a> Rows<'e, 'a> {
     }
 
     /// The top of a message label (#1237, D723).
-    fn message_label_y(&self, label: &MeasuredLabel, self_msg: bool, line_y: f64) -> f64 {
+    fn message_label_y(
+        &self,
+        label: &MeasuredLabel,
+        self_msg: bool,
+        starty: f64,
+        line_y: f64,
+    ) -> f64 {
         let m = &self.env.m;
+        if m.cells {
+            return starty + m.fixed.message_lead;
+        }
         let n = label.lines.len() as f64;
         let last = (n - 1.0) * label.line_height + label.baseline;
         let rise = self.env.fonts.message.size + self.line_gap(self_msg)
-            - MESSAGE_LEAD
-            - half(m.wrap_padding);
+            - m.fixed.message_lead
+            - m.half(m.wrap_padding);
         (line_y - rise - last).min(line_y - label.height)
     }
 
     /// A message label's x at `messageAlign`.
     fn label_x(&self, g: &MessageX, lo: f64, hi: f64) -> f64 {
         let w = g.label.width;
+        let m = &self.env.m;
         let x = align_x(
+            m,
             self.env.seq_value("messageAlign"),
             lo,
             hi,
@@ -260,20 +313,41 @@ impl<'e, 'a> Rows<'e, 'a> {
             return x;
         }
         if w > hi - lo {
-            lo + half(hi - lo - w)
+            lo + m.half(hi - lo - w)
         } else {
             x.max(lo).min(hi - w)
         }
     }
 
     /// The label's y, moved up clear of the sequence number circle on its line.
-    fn clear_of_number(label: &MeasuredLabel, x: f64, y: f64, cx: f64, line_y: f64) -> f64 {
-        let r = NUMBER_RADIUS + NUMBER_LABEL_GAP;
+    fn clear_of_number(
+        m: &Metrics,
+        label: &MeasuredLabel,
+        x: f64,
+        y: f64,
+        cx: f64,
+        line_y: f64,
+    ) -> f64 {
+        let r = m.fixed.number_radius + m.fixed.number_label_gap;
         let dx = (x - cx).max(cx - (x + label.width)).max(0.0);
         if dx >= r {
             return y;
         }
         y.min(line_y - (r * r - dx * dx).sqrt() - label.height)
+    }
+
+    /// `lifelinesOf`: the lifelines a message's label stays between, in cells.
+    fn lifelines_of(&self, from: Option<usize>, to: Option<usize>) -> Vec<f64> {
+        let (Some(from), Some(to), true) = (from, to, !self.borders.is_empty()) else {
+            return Vec::new();
+        };
+        let (a, b) = (self.env.center(from), self.env.center(to));
+        let (lo, hi) = (a.min(b), a.max(b));
+        (0..self.env.columns.len())
+            .filter(|&c| self.env.columns[c].visible)
+            .map(|c| self.env.center(c))
+            .filter(|&x| x <= lo || x >= hi)
+            .collect()
     }
 
     /// v12 `adjustCreatedDestroyedData`: a creating or destroying message ends at the symbol.
@@ -285,10 +359,10 @@ impl<'e, 'a> Rows<'e, 'a> {
         let stopy = self.b.y;
         let from_x = self.env.columns[from].x;
         let to_x = self.env.columns[to].x;
-        let reach = |h: f64| stopy + half(h) + m.note_margin.y;
+        let reach = |h: f64| stopy + m.half(h) + m.note_margin.y;
         let half_symbol = |env: &Env<'_>, c: usize| {
             let k = env.kind(c);
-            if SYMBOL_WIDTH > 0.0
+            if m.fixed.symbol_width > 0.0
                 && matches!(
                     k,
                     ParticipantKind::Actor
@@ -297,9 +371,9 @@ impl<'e, 'a> Rows<'e, 'a> {
                         | ParticipantKind::Database
                 )
             {
-                half(SYMBOL_WIDTH)
+                m.half(m.fixed.symbol_width)
             } else {
-                half(env.columns[c].width)
+                m.half(env.columns[c].width)
             }
         };
         let created = self.created_by(s);
@@ -321,12 +395,12 @@ impl<'e, 'a> Rows<'e, 'a> {
             g.startx += if cx < to_x { adjust } else { -adjust };
         };
         if let Some(c) = created.filter(|&c| c == to) {
-            let adjust = half_symbol(self.env, c) + CREATE_GAP;
+            let adjust = half_symbol(self.env, c) + m.fixed.create_gap;
             let (cx, ch) = (self.env.columns[c].x, self.env.columns[c].height);
             receiver(self.b, g, cx, ch, adjust);
-            self.env.columns[c].top = line_y - half(ch);
+            self.env.columns[c].top = line_y - m.half(ch);
             let off = lifeline_offset(self.env, c);
-            self.b.bump(off - half(ch));
+            self.b.bump(off - m.half(ch));
         } else if let Some(c) = destroyed.filter(|&c| c == from || c == to) {
             let (cx, ch) = (self.env.columns[c].x, self.env.columns[c].height);
             if self.env.mirror {
@@ -334,11 +408,11 @@ impl<'e, 'a> Rows<'e, 'a> {
                 if c == from {
                     sender(self.b, g, cx, ch, hs);
                 } else {
-                    receiver(self.b, g, cx, ch, hs + CREATE_GAP);
+                    receiver(self.b, g, cx, ch, hs + m.fixed.create_gap);
                 }
             }
-            self.env.columns[c].stopy = Some(line_y - half(ch));
-            self.b.bump(half(ch));
+            self.env.columns[c].stopy = Some(line_y - m.half(ch));
+            self.b.bump(m.half(ch));
         }
     }
 
@@ -347,6 +421,7 @@ impl<'e, 'a> Rows<'e, 'a> {
             return;
         };
         let self_msg = s.from == s.to;
+        let m = self.env.m.clone();
         let number = self.env.numbers[s.index];
         // The column a message creates, or destroys with a bottom box drawn at its row.
         let to = self.env.col(&s.to);
@@ -359,22 +434,32 @@ impl<'e, 'a> Rows<'e, 'a> {
         };
         let badge = number.map(|v| (v, self.number_x(s, &g)));
         let lifted = if badge.is_some() && !g.label.lines.is_empty() {
-            NUMBER_RADIUS + NUMBER_LABEL_GAP + g.label.height
+            m.fixed.number_radius + m.fixed.number_label_gap + g.label.height
         } else {
             0.0
         };
         let reserve = box_col
-            .map_or(0.0, |c| half(self.env.columns[c].height))
+            .map_or(0.0, |c| m.half(self.env.columns[c].height))
             .max(lifted);
         let (starty, line_y) = self.bound_message(&g, self_msg, reserve);
         self.lifecycle(s, &mut g, starty, line_y);
         let label = (!g.label.lines.is_empty()).then(|| {
             let lo = g.startx.min(g.stopx);
             let hi = g.startx.max(g.stopx);
-            let x = self.label_x(&g, lo, hi);
-            let y = self.message_label_y(&g.label, self_msg, line_y);
+            let x = if self_msg && m.cells {
+                g.startx + m.fixed.lifeline_half
+            } else {
+                clear_of(
+                    self.borders,
+                    self.label_x(&g, lo, hi),
+                    g.label.width,
+                    (lo, hi),
+                    &self.lifelines_of(from, to),
+                )
+            };
+            let y = self.message_label_y(&g.label, self_msg, starty, line_y);
             let y = match badge {
-                Some((_, cx)) => Self::clear_of_number(&g.label, x, y, cx, line_y),
+                Some((_, cx)) => Self::clear_of_number(&self.env.m, &g.label, x, y, cx, line_y),
                 None => y,
             };
             Placed::new(g.label.clone(), x, y)
@@ -414,7 +499,9 @@ impl<'e, 'a> Rows<'e, 'a> {
         };
         self.env
             .col(id)
-            .map_or(g.from_bounds + LIFELINE_HALF, |c| self.env.center(c))
+            .map_or(g.from_bounds + self.env.m.fixed.lifeline_half, |c| {
+                self.env.center(c)
+            })
     }
 
     fn note(&mut self, s: &'a Note) {
@@ -426,13 +513,14 @@ impl<'e, 'a> Rows<'e, 'a> {
         let y = self.b.y;
         let height = g.label.height + 2.0 * m.note_margin.y;
         let x = align_x(
+            &m,
             self.env.seq_value("noteAlign"),
             g.startx,
             g.startx + g.width,
             g.label.width,
             m.note_margin.x,
         );
-        let width = g.width;
+        let (x, width) = self.note_clear_of_borders(&g, x);
         self.b.bump(height);
         self.b.insert(g.startx, y, g.startx + width, y + height);
         let lh = g.label.height;
@@ -444,8 +532,39 @@ impl<'e, 'a> Rows<'e, 'a> {
                 width,
                 height,
             },
-            label: Placed::new(g.label, x, y + half(height - lh)),
+            label: Placed::new(g.label, x, y + m.half(height - lh)),
         });
+    }
+
+    /// `noteClearOfBorders`: the x of a note's text clear of the box borders the note crosses,
+    /// and its width.
+    fn note_clear_of_borders(&self, g: &NoteX, x: f64) -> (f64, f64) {
+        let (left, width, w) = (g.startx, g.width, g.label.width);
+        let right = left + width - 1.0;
+        let inside: Vec<f64> = self
+            .borders
+            .iter()
+            .copied()
+            .filter(|&c| c > left && c < right)
+            .collect();
+        if inside.is_empty() {
+            return (x, width);
+        }
+        let pad = self.env.m.note_margin.x;
+        let mut d = 0.0;
+        while d <= width {
+            for at in [x - d, x + d] {
+                if at >= left + pad
+                    && at + w <= right - pad + 1.0
+                    && inside.iter().all(|&c| c < at - 1.0 || c > at + w)
+                {
+                    return (at, width);
+                }
+            }
+            d += 1.0;
+        }
+        let at = inside.iter().copied().fold(f64::NEG_INFINITY, f64::max) + 2.0;
+        (at, width.max(at + w + pad - left))
     }
 
     /// Closes a frame: it reaches past its last row and holds its tab.
@@ -485,23 +604,61 @@ impl<'e, 'a> Rows<'e, 'a> {
             return None;
         }
         let m = &self.env.m;
-        let max = (reach.width - 2.0 * m.wrap_padding).max(m.label_box_width);
+        let max = if m.cells {
+            f64::INFINITY
+        } else {
+            (reach.width - 2.0 * m.wrap_padding).max(m.label_box_width)
+        };
         let font = &self.env.fonts.message;
-        let read = self.env.measure(label, font, f64::INFINITY, false, false);
+        let read = self
+            .env
+            .measure(label, font, f64::INFINITY, false, Frame::Plain);
         if read.lines.iter().all(|line| {
             line.iter()
                 .all(|run| crate::v13::core::svg::style::js_trim(&run.text).is_empty())
         }) {
             return None;
         }
-        Some(self.env.measure(label, font, max, false, true))
+        Some(self.env.measure(label, font, max, false, Frame::Brackets))
     }
 
     /// The top of a frame title or section label hung from the line at `y`.
     fn frame_label_y(&self, label: &MeasuredLabel, y: f64) -> f64 {
         let m = &self.env.m;
         let top = y + m.box_margin.y + m.box_text_margin.y;
-        top.min(y.max(top + half(m.box_text_margin.y) - label.baseline))
+        if m.cells {
+            return top;
+        }
+        top.min(y.max(top + m.half(m.box_text_margin.y) - label.baseline))
+    }
+
+    /// `inFrame`.
+    fn in_frame(&self, r: &Rect, x: f64, w: f64) -> f64 {
+        clear_of(self.borders, x, w, (r.x + 1.0, r.x + r.width), &[])
+    }
+
+    /// `growFrameForLabels`: the frame around the labels the box borders pushed out of it.
+    fn grow_frame<'l>(&mut self, r: Rect, labels: impl Iterator<Item = &'l Placed>) -> Rect {
+        if self.borders.is_empty() {
+            return r;
+        }
+        let (mut sx, mut ex) = (r.x, r.x + r.width);
+        for l in labels {
+            if l.x < r.x + 1.0 {
+                sx = sx.min(l.x - 2.0);
+            }
+            if l.x + l.width > r.x + r.width {
+                ex = ex.max(l.x + l.width + 1.0);
+            }
+        }
+        if sx != r.x || ex != r.x + r.width {
+            self.b.insert(sx, r.y, ex, r.y + r.height);
+        }
+        Rect {
+            x: sx,
+            width: ex - sx,
+            ..r
+        }
     }
 
     fn fragment(&mut self, s: &'a Fragment) {
@@ -530,15 +687,16 @@ impl<'e, 'a> Rows<'e, 'a> {
         let font = self.env.fonts.message.clone();
         let kind = self
             .env
-            .measure(s.fragment.tab(), &font, f64::INFINITY, false, false);
+            .measure(s.fragment.tab(), &font, f64::INFINITY, false, Frame::Plain);
         let tab_w = m
             .label_box_width
             .max(kind.width + 2.0 * m.box_text_margin.x);
         let tab_h = m.label_box_height.max(kind.height) + m.label_box_extra;
-        let beside = tab_w;
-        let mut min_width = tab_w.max(title.as_ref().map_or(0.0, |t| t.width + beside));
+        let slack = m.fixed.frame_label_slack;
+        let beside = if m.cells { m.label_box_width } else { tab_w };
+        let mut min_width = tab_w.max(title.as_ref().map_or(0.0, |t| t.width + beside + slack));
         for (_, _, t) in &sections {
-            min_width = min_width.max(t.as_ref().map_or(0.0, |t| t.width));
+            min_width = min_width.max(t.as_ref().map_or(0.0, |t| t.width + slack));
         }
         let text_y = |y: f64| y + m.box_margin.y + m.box_text_margin.y;
         let title_h = title.as_ref().map(|t| t.height);
@@ -552,22 +710,28 @@ impl<'e, 'a> Rows<'e, 'a> {
                 .max(sec_bottom)
         });
         let title = title.map(|t| {
-            let x = r.x + half(beside) + half(r.width) - half(t.width);
+            let x = r.x + m.half(beside) + m.half(r.width) - m.half(t.width);
+            let x = self.in_frame(&r, x, t.width);
             let y = self.frame_label_y(&t, r.y);
             Placed::new(t, x, y)
         });
-        let sections = sections
+        let sections: Vec<SectionLayout<'a>> = sections
             .into_iter()
             .map(|(ast, y, t)| SectionLayout {
                 ast,
                 y,
                 label: t.map(|t| {
-                    let x = r.x + half(r.width - t.width);
+                    let x = r.x + m.half(r.width - t.width);
+                    let x = self.in_frame(&r, x, t.width);
                     let ly = self.frame_label_y(&t, y);
                     Placed::new(t, x, ly)
                 }),
             })
             .collect();
+        let labels = title
+            .iter()
+            .chain(sections.iter().filter_map(|s| s.label.as_ref()));
+        let r = self.grow_frame(r, labels);
         self.fragments[index] = Some(FragmentLayout {
             fragment: s,
             rect: r,

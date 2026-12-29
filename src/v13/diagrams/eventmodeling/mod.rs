@@ -8,6 +8,7 @@
 //! The grammar is v12's, so the statements are read by the Mermaid 12 parser
 //! ([`crate::event_modeling::parse`]) and converted to the v13 model.
 
+mod ascii;
 #[rustfmt::skip]
 #[allow(clippy::all)]
 mod generated;
@@ -20,6 +21,7 @@ use crate::v13::core::pipeline::{limit_error, Limits};
 use crate::v13::core::theme::DiagramTable;
 use std::collections::HashMap;
 
+pub(crate) use ascii::ascii;
 pub(crate) use render::render;
 
 /// The event modeling theme table (`theme/table.ts`).
@@ -48,6 +50,8 @@ pub(crate) struct Frame {
     pub(crate) id: String,
     pub(crate) reset: bool,
     pub(crate) kind: Kind,
+    /// The written kind keyword.
+    pub(crate) keyword: String,
     pub(crate) name: String,
     pub(crate) sources: Vec<String>,
     pub(crate) source_ast_ids: Vec<String>,
@@ -136,7 +140,7 @@ fn data_text(image: &str) -> String {
 /// Parses an event modeling diagram: v12's grammar, converted to the v13 model.
 pub(crate) fn parse(src: &str, limits: &Limits) -> crate::Result<EventModel> {
     use crate::event_modeling::{EntityType, FrameKind};
-    let v12 = crate::event_modeling::parse(src)?;
+    let (v12, keywords) = crate::event_modeling::parse_with_keywords(src)?;
     if v12.frames.len() > limits.max_nodes {
         return Err(limit_error(format!(
             "The diagram has {} frames, over the limit of {}. The limit is set by the page or app that renders the diagram.",
@@ -156,7 +160,7 @@ pub(crate) fn parse(src: &str, limits: &Limits) -> crate::Result<EventModel> {
     };
     let mut frames = Vec::with_capacity(v12.frames.len());
     let mut edges = 0usize;
-    for f in v12.frames {
+    for (f, keyword) in v12.frames.into_iter().zip(keywords) {
         let ast = id(format!("frame:{}", f.id));
         let source_ast_ids = f
             .sources
@@ -173,6 +177,7 @@ pub(crate) fn parse(src: &str, limits: &Limits) -> crate::Result<EventModel> {
                 EntityType::ReadModel => Kind::Rmo,
                 EntityType::Event => Kind::Evt,
             },
+            keyword,
             name: f.entity,
             sources: f.sources,
             source_ast_ids,

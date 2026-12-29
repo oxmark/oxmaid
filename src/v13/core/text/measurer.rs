@@ -5,6 +5,7 @@
 use std::cell::RefCell;
 
 use super::generated::{FaceRow, ARIMO, COURIER_NEW};
+use crate::v13::core::ascii::cell_width;
 
 /// A font at a size, in CSS terms.
 #[derive(Debug, Clone, PartialEq)]
@@ -206,11 +207,26 @@ pub(crate) fn glyph_end(text: &str, i: usize, to: usize) -> usize {
 pub(crate) struct Measurer {
     /// The last font stack asked for and its face: a render measures most labels in one stack.
     last: RefCell<Option<(String, &'static Face)>>,
+    /// Measures in terminal cells, whatever the font (`cellMeasurer`): the size of one.
+    cells: Option<(f64, f64)>,
 }
 
 impl Measurer {
     pub(crate) fn new() -> Self {
         Self::default()
+    }
+
+    /// `cellMeasurer`: text output's, each line one cell high.
+    pub(crate) fn cells() -> Self {
+        Self::cells_of((1.0, 1.0))
+    }
+
+    /// `cellPxMeasurer`: in cells of `size`, across and down.
+    pub(crate) fn cells_of(size: (f64, f64)) -> Self {
+        Measurer {
+            cells: Some(size),
+            ..Self::default()
+        }
     }
 
     fn face(&self, stack: &str) -> &'static Face {
@@ -224,17 +240,23 @@ impl Measurer {
         f
     }
 
-    /// The px size a style is measured at: smaller for sub- and superscript.
-    pub(crate) fn size(font: &FontKey, st: u32) -> f64 {
-        if st & (style::SUB | style::SUP) != 0 {
+    /// The px size a style is measured at: smaller for sub- and superscript. 0 in cells.
+    pub(crate) fn size(&self, font: &FontKey, st: u32) -> f64 {
+        if self.cells.is_some() {
+            0.0
+        } else if st & (style::SUB | style::SUP) != 0 {
             font.size / SMALLER
         } else {
             font.size
         }
     }
 
-    /// The advance units of `text` (thousandths of an em), an integer.
+    /// The advance units of `text` (thousandths of an em), an integer. Cells have none: a
+    /// label's lines are measured whole ([`width`](Self::width)).
     pub(crate) fn units(&self, text: &str, font: &FontKey, st: u32) -> f64 {
+        if self.cells.is_some() {
+            return 0.0;
+        }
         let f = self.face(&font.family);
         let bold = usize::from(st & style::BOLD != 0 || font.weight >= 600.0);
         let table = if bold == 1 { &f.row.4 } else { &f.row.3 };
@@ -302,13 +324,23 @@ impl Measurer {
         units
     }
 
-    /// The advance width of `text` in px.
+    /// The advance width of `text`, in px or cells.
     pub(crate) fn width(&self, text: &str, font: &FontKey, st: u32) -> f64 {
-        units_width(self.units(text, font, st), Self::size(font, st))
+        if let Some((x, _)) = self.cells {
+            return cell_width(text) as f64 * x;
+        }
+        units_width(self.units(text, font, st), self.size(font, st))
     }
 
-    /// Vertical metrics in px.
+    /// Vertical metrics, in px or cells.
     pub(crate) fn metrics(&self, font: &FontKey) -> VerticalMetrics {
+        if let Some((_, y)) = self.cells {
+            return VerticalMetrics {
+                ascent: y,
+                descent: 0.0,
+                line_height: y,
+            };
+        }
         let r = self.face(&font.family).row;
         let (a, d, g) = (f64::from(r.0), f64::from(r.1), f64::from(r.2));
         VerticalMetrics {

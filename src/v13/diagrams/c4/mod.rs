@@ -4,9 +4,11 @@
 //! Ports `@mermaid-js/diagram-c4`: `src/model.ts` and `src/plugin.ts` here; the parser
 //! (`src/parser/*.ts`) in [`parser`]; the layout (`src/config.ts`, `src/label-text.ts`,
 //! `src/layout/*.ts`) in [`layout`], [`grid`], [`shapes`], [`route`], [`channels`], [`labels`]
-//! and [`pairs`]; the render (`src/render/*.ts`) in [`render`]. c4-beta (`src/beta/*.ts`, the
-//! `c4-beta` header) and the text output (`src/ascii/*.ts`, the cell profile) are not ported.
+//! and [`pairs`]; the render (`src/render/*.ts`) in [`render`]; the text output
+//! (`src/ascii/*.ts`) in [`ascii`](mod@ascii). c4-beta (`src/beta/*.ts`, the `c4-beta` header) is not
+//! ported.
 
+mod ascii;
 #[rustfmt::skip]
 #[allow(clippy::all)]
 mod generated;
@@ -26,6 +28,7 @@ use crate::v13::core::preprocess::Preprocessed;
 use crate::v13::core::theme::DiagramTable;
 use crate::Result;
 
+pub(crate) use ascii::ascii;
 pub(crate) use render::render;
 
 /// The C4 theme table (`theme/table.ts`).

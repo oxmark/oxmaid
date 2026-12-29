@@ -43,6 +43,39 @@ pub enum MermaidVersion {
     V13,
 }
 
+/// The characters text output is drawn with (Mermaid 13's `ascii.charset`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum TextCharset {
+    /// Box-drawing characters and arrows: `┌──┐`, `─►`.
+    #[default]
+    Unicode,
+    /// Lines, corners and arrows in plain ASCII: `+--+`, `->`. Labels keep
+    /// their own characters.
+    Ascii,
+}
+
+/// The room around the labels of text output (Mermaid 13's `ascii.padding`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum TextPadding {
+    #[default]
+    Compact,
+    /// A blank line above and below each label, and wider gaps.
+    Roomy,
+}
+
+/// Options of the text output, [`render_text_with`](crate::render_text_with).
+///
+/// A field left at `None` follows the diagram's own configuration (`ascii` in
+/// its front matter or directives), then Mermaid 13's default.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct TextOptions {
+    pub charset: Option<TextCharset>,
+    pub padding: Option<TextPadding>,
+    /// The columns to fit, in terminal cells. The drawing is laid out narrower
+    /// where its type allows it, and never cropped: it can still be wider.
+    pub max_width: Option<usize>,
+}
+
 /// SVG rendering options.
 ///
 /// Under [`MermaidVersion::V13`], only [`Self::id_prefix`], the limits and

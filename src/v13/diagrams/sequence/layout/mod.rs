@@ -2,7 +2,8 @@
 //! `env.ts`, `metrics.ts`, `bounds.ts`, `columns.ts` and `types.ts`. The first pass
 //! (`geometry.ts`) is in [`geometry`], the second (`rows.ts`) in [`rows`].
 //!
-//! Only the px profile is ported: the character-cell branches serve the text output.
+//! In character cells, for text output, halves are floored and labels stay clear of the box
+//! borders.
 
 mod geometry;
 mod rows;
@@ -162,8 +163,7 @@ pub(crate) struct Xy {
     pub y: f64,
 }
 
-/// `SequenceMetrics` in px: the config lengths, v12's fixed lengths (constants below) and the
-/// theme's geometry lengths.
+/// `SequenceMetrics`: the config lengths, the fixed lengths and the theme's geometry lengths.
 #[derive(Debug, Clone)]
 pub(crate) struct Metrics {
     pub actor_margin: f64,
@@ -183,33 +183,15 @@ pub(crate) struct Metrics {
     pub message_end_gap: f64,
     pub label_box_extra: f64,
     pub footer_padding: f64,
+    pub fixed: &'static Fixed,
+    /// Character cells (text output) rather than px.
+    pub cells: bool,
 }
 
-pub(crate) const MESSAGE_LEAD: f64 = 10.0;
-pub(crate) const MESSAGE_RISE: f64 = 10.0;
-pub(crate) const SELF_LOOP_REACH: f64 = 60.0;
-pub(crate) const SELF_LOOP_DROP: f64 = 20.0;
-pub(crate) const SELF_LOOP_SQUARE_DROP: f64 = 25.0;
-pub(crate) const SELF_LOOP_ADVANCE: f64 = 30.0;
-pub(crate) const SELF_LOOP_RESERVE: f64 = 30.0;
-pub(crate) const SELF_LOOP_RISE: f64 = 10.0;
-pub(crate) const LIFELINE_HALF: f64 = 1.0;
-pub(crate) const ARROW_GAP: f64 = 3.0;
-pub(crate) const CENTRAL_OFFSET: f64 = 4.0;
-pub(crate) const CENTRAL_BIDI_OFFSET: f64 = 6.0;
-pub(crate) const ACTIVATION_LEAD: f64 = 0.0;
-pub(crate) const ACTIVATION_MIN: f64 = 18.0;
-pub(crate) const ACTIVATION_SHORT_LEAD: f64 = 6.0;
-pub(crate) const ACTIVATION_SHORT_TAIL: f64 = 12.0;
-pub(crate) const ACTIVATION_RISE: f64 = 10.0;
-pub(crate) const CREATE_GAP: f64 = 3.0;
-pub(crate) const SYMBOL_WIDTH: f64 = 36.0;
-pub(crate) const DATABASE_TEXT_MARGINS: f64 = 2.0;
 pub(crate) const FIGURE_LABEL_HEIGHT: f64 = 65.0;
 pub(crate) const NUMBER_RADIUS: f64 = 12.0;
 pub(crate) const NUMBER_BASELINE: f64 = 4.0;
 pub(crate) const NUMBER_FONT_SIZES: [f64; 3] = [12.0, 9.0, 7.0];
-pub(crate) const NUMBER_LABEL_GAP: f64 = 2.0;
 pub(crate) const NUMBER_SHIFT: f64 = 6.0;
 pub(crate) const NUMBER_SELF_SHIFT: f64 = 10.0;
 pub(crate) const NUMBER_CENTRAL_SHIFT: f64 = 5.0;
@@ -217,13 +199,120 @@ pub(crate) const NUMBER_CENTRAL_FROM_SHIFT: f64 = 7.5;
 pub(crate) const NUMBER_CENTRAL_REVERSE_SHIFT: f64 = 15.0;
 pub(crate) const CENTRAL_RADIUS: f64 = 5.0;
 pub(crate) const CENTRAL_NUMBER_OFFSET: f64 = 16.5;
-pub(crate) const ACTOR_PAD_Y: f64 = 0.0;
-pub(crate) const TITLE_BAND: f64 = 40.0;
-pub(crate) const BOX_LABEL_MARGINS: f64 = 8.0;
 pub(crate) const STACK_OFFSET: f64 = 6.0;
 pub(crate) const FIGURE_RADIUS: f64 = 22.0;
-pub(crate) const GLYPH_LABEL_GAP: f64 = 6.0;
-pub(crate) const LABEL_LIFELINE_GAP: f64 = 6.0;
+
+/// `FixedLengths`: the lengths no config sets.
+#[derive(Debug)]
+pub(crate) struct Fixed {
+    pub message_lead: f64,
+    pub message_rise: f64,
+    pub self_loop_reach: f64,
+    pub self_loop_drop: f64,
+    pub self_loop_square_drop: f64,
+    pub self_loop_advance: f64,
+    pub self_loop_reserve: f64,
+    pub self_loop_rise: f64,
+    pub lifeline_half: f64,
+    pub arrow_gap: f64,
+    pub central_offset: f64,
+    pub central_bidi_offset: f64,
+    pub activation_lead: f64,
+    pub activation_min: f64,
+    pub activation_short_lead: f64,
+    pub activation_short_tail: f64,
+    pub activation_rise: f64,
+    pub create_gap: f64,
+    pub symbol_width: f64,
+    pub database_text_margins: f64,
+    pub figure_label_height: f64,
+    pub number_radius: f64,
+    pub number_label_gap: f64,
+    pub actor_pad_y: f64,
+    pub title_band: f64,
+    pub box_label_margins: f64,
+    pub stack_offset: f64,
+    pub glyph_label_gap: f64,
+    pub label_lifeline_gap: f64,
+    pub message_lead_lines: f64,
+    pub frame_label_slack: f64,
+    pub frame_margin_x: f64,
+    pub wrap_min_width: f64,
+}
+
+/// v12's lengths, in px.
+static PX_FIXED: Fixed = Fixed {
+    message_lead: 10.0,
+    message_rise: 10.0,
+    self_loop_reach: 60.0,
+    self_loop_drop: 20.0,
+    self_loop_square_drop: 25.0,
+    self_loop_advance: 30.0,
+    self_loop_reserve: 30.0,
+    self_loop_rise: 10.0,
+    lifeline_half: 1.0,
+    arrow_gap: 3.0,
+    central_offset: 4.0,
+    central_bidi_offset: 6.0,
+    activation_lead: 0.0,
+    activation_min: 18.0,
+    activation_short_lead: 6.0,
+    activation_short_tail: 12.0,
+    activation_rise: 10.0,
+    create_gap: 3.0,
+    symbol_width: 36.0,
+    database_text_margins: 2.0,
+    figure_label_height: FIGURE_LABEL_HEIGHT,
+    number_radius: NUMBER_RADIUS,
+    number_label_gap: 2.0,
+    actor_pad_y: 0.0,
+    title_band: 40.0,
+    box_label_margins: 8.0,
+    stack_offset: STACK_OFFSET,
+    glyph_label_gap: 6.0,
+    label_lifeline_gap: 6.0,
+    message_lead_lines: 1.0,
+    frame_label_slack: 0.0,
+    frame_margin_x: 0.0,
+    wrap_min_width: 0.0,
+};
+
+/// The text output's lengths, in cells.
+static CELL_FIXED: Fixed = Fixed {
+    message_lead: 1.0,
+    message_rise: 1.0,
+    self_loop_reach: 3.0,
+    self_loop_drop: 1.0,
+    self_loop_square_drop: 1.0,
+    self_loop_advance: 2.0,
+    self_loop_reserve: 0.0,
+    self_loop_rise: 1.0,
+    lifeline_half: 1.0,
+    arrow_gap: 0.0,
+    central_offset: 1.0,
+    central_bidi_offset: 1.0,
+    activation_lead: 0.0,
+    activation_min: 1.0,
+    activation_short_lead: 0.0,
+    activation_short_tail: 1.0,
+    activation_rise: 1.0,
+    create_gap: 0.0,
+    symbol_width: 0.0,
+    database_text_margins: 0.0,
+    figure_label_height: 0.0,
+    number_radius: 0.0,
+    number_label_gap: 0.0,
+    actor_pad_y: 1.0,
+    title_band: 2.0,
+    box_label_margins: 2.0,
+    stack_offset: 0.0,
+    glyph_label_gap: 0.0,
+    label_lifeline_gap: 0.0,
+    message_lead_lines: 0.0,
+    frame_label_slack: 4.0,
+    frame_margin_x: 2.0,
+    wrap_min_width: 19.0,
+};
 
 /// `glyphLifeline`: where the lifeline starts below the top of a drawn symbol.
 pub(crate) fn glyph_lifeline(kind: ParticipantKind) -> f64 {
@@ -247,19 +336,28 @@ pub(crate) fn symbol_label_top(kind: ParticipantKind) -> f64 {
 const MAX_CONFIG: f64 = 1e4;
 
 impl Metrics {
-    /// `sequenceMetrics(px, config.sequence, theme)`.
-    pub(crate) fn of(seq: Option<&Map>, theme: &crate::v13::core::theme::Theme) -> Metrics {
-        let get = |k: &str| seq.and_then(|m| m.get(k));
-        let len = |k: &str, d: f64, min: f64| {
-            config_number(get(k), 0.0, MAX_CONFIG).map_or(d, |v| v.max(min))
+    /// `sequenceMetrics(units, config.sequence, theme)`.
+    pub(crate) fn of(seq: Option<&Map>, ctx: &RenderContext<'_>) -> Metrics {
+        let units = ctx.units;
+        let cells = units.cells;
+        let get = |k: &str| config_number(seq.and_then(|m| m.get(k)), 0.0, MAX_CONFIG);
+        // A px default and its least value, and the cells' two.
+        let pick = |px: (f64, f64), cell: (f64, f64)| if cells { cell } else { px };
+        let along_x = |k: &str, px, cell| {
+            let (default, min) = pick(px, cell);
+            get(k).map_or(default, |v| units.x_from_px(v, min))
         };
-        let xy = |k: &str, d: f64| Xy {
-            x: len(k, d, 0.0),
-            y: len(k, d, 0.0),
+        let along_y = |k: &str, px, cell| {
+            let (default, min) = pick(px, cell);
+            get(k).map_or(default, |v| units.y_from_px(v, min))
+        };
+        let xy = |k: &str, px: f64, (x, y): (f64, f64)| Xy {
+            x: along_x(k, (px, 0.0), (x, x)),
+            y: along_y(k, (px, 0.0), (y, y)),
         };
         let themed = |name: &str| {
-            let v = theme.number(name);
-            if v.is_finite() && v > 0.0 {
+            let v = ctx.theme.number(name);
+            if !cells && v.is_finite() && v > 0.0 {
                 v.min(MAX_CONFIG)
             } else {
                 0.0
@@ -270,31 +368,37 @@ impl Metrics {
             message_end_gap: themed("messageEndGap"),
             label_box_extra: themed("labelBoxExtraHeight"),
             footer_padding: themed("actorFooterPadding"),
-            actor_margin: len("actorMargin", 50.0, 0.0),
-            width: len("width", 150.0, 0.0),
-            height: len("height", 65.0, 0.0),
-            activation_width: len("activationWidth", 10.0, 1.0),
-            wrap_padding: len("wrapPadding", 10.0, 0.0),
-            label_box_width: len("labelBoxWidth", 50.0, 0.0),
-            label_box_height: len("labelBoxHeight", 20.0, 0.0),
-            diagram_margin_x: len("diagramMarginX", 50.0, 0.0),
-            diagram_margin_y: len("diagramMarginY", 10.0, 0.0),
-            bottom_margin_adj: len("bottomMarginAdj", 1.0, 0.0),
-            box_margin: xy("boxMargin", 10.0),
-            box_text_margin: xy("boxTextMargin", 5.0),
-            note_margin: xy("noteMargin", 10.0),
+            actor_margin: along_x("actorMargin", (50.0, 0.0), (6.0, 2.0)),
+            width: along_x("width", (150.0, 0.0), (5.0, 5.0)),
+            height: along_y("height", (65.0, 0.0), (3.0, 3.0)),
+            activation_width: along_x("activationWidth", (10.0, 1.0), (2.0, 2.0)),
+            wrap_padding: along_x("wrapPadding", (10.0, 0.0), (2.0, 2.0)),
+            label_box_width: along_x("labelBoxWidth", (50.0, 0.0), (6.0, 4.0)),
+            label_box_height: along_y("labelBoxHeight", (20.0, 0.0), (1.0, 1.0)),
+            diagram_margin_x: along_x("diagramMarginX", (50.0, 0.0), (0.0, 0.0)),
+            diagram_margin_y: along_y("diagramMarginY", (10.0, 0.0), (0.0, 0.0)),
+            bottom_margin_adj: along_y("bottomMarginAdj", (1.0, 0.0), (0.0, 0.0)),
+            box_margin: xy("boxMargin", 10.0, (1.0, 1.0)),
+            box_text_margin: xy("boxTextMargin", 5.0, (1.0, 0.0)),
+            note_margin: xy("noteMargin", 10.0, (2.0, 1.0)),
+            fixed: if cells { &CELL_FIXED } else { &PX_FIXED },
+            cells,
         }
     }
 
-    /// What wrapped text fits: `width`.
+    /// What wrapped text fits.
     pub(crate) fn wrap_width(&self) -> f64 {
-        self.width
+        self.width.max(self.fixed.wrap_min_width)
     }
-}
 
-/// `half` as a free function, as the TypeScript's `m.half`.
-pub(crate) fn half(v: f64) -> f64 {
-    v / 2.0
+    /// Half of `v`, in whole cells.
+    pub(crate) fn half(&self, v: f64) -> f64 {
+        if self.cells {
+            (v / 2.0).floor()
+        } else {
+            v / 2.0
+        }
+    }
 }
 
 // ---- env ------------------------------------------------------------------------------
@@ -359,6 +463,16 @@ pub(crate) struct Column {
     pub visible: bool,
 }
 
+/// What a label's text is written in (`Frame`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum Frame {
+    Plain,
+    /// A fragment's title.
+    Brackets,
+    /// A message's sequence number, which text writes before it.
+    Number(f64),
+}
+
 /// What every step of the layout shares (`Env`).
 pub(crate) struct Env<'a> {
     pub model: &'a SequenceModel,
@@ -385,13 +499,13 @@ impl<'a> Env<'a> {
         Env {
             model,
             ctx,
-            m: Metrics::of(seq, &ctx.theme),
+            m: Metrics::of(seq, ctx),
             fonts: fonts_of(ctx),
             seq,
             auto_wrap: ctx.config.at("wrap") == Some(&Value::Bool(true))
                 || flag("wrap") == Some(true),
             mirror: flag("mirrorActors") != Some(false),
-            right_angles: flag("rightAngles") == Some(true),
+            right_angles: !ctx.units.cells && flag("rightAngles") == Some(true),
             numbers,
             columns: Vec::new(),
             index: model
@@ -411,13 +525,14 @@ impl<'a> Env<'a> {
         font: &FontKey,
         max: f64,
         keep_words: bool,
-        brackets: bool,
+        frame: Frame,
     ) -> MeasuredLabel {
         let source = label_source(text, false, self.always_markdown);
-        let read = if brackets {
-            format!("[{}]", source.text)
-        } else {
-            source.text
+        let read = match frame {
+            Frame::Plain => source.text,
+            Frame::Brackets => format!("[{}]", source.text),
+            Frame::Number(n) if source.text.is_empty() => format!("{}.", js_number(n)),
+            Frame::Number(n) => format!("{}. {}", js_number(n), source.text),
         };
         layout_label(
             &read,
@@ -428,9 +543,17 @@ impl<'a> Env<'a> {
                 markup: source.markup,
                 style: 0,
                 keep_words,
-                inline: None,
+                inline: Some(&self.ctx.inline),
             },
         )
+    }
+
+    /// `messageFrame`.
+    pub(crate) fn message_frame(&self, s: &Message) -> Frame {
+        match self.numbers[s.index] {
+            Some(n) if self.m.cells => Frame::Number(n),
+            _ => Frame::Plain,
+        }
     }
 
     pub(crate) fn col(&self, id: &str) -> Option<usize> {
@@ -444,7 +567,7 @@ impl<'a> Env<'a> {
     /// The x of a column's lifeline.
     pub(crate) fn center(&self, c: usize) -> f64 {
         let col = &self.columns[c];
-        col.x + half(col.width)
+        col.x + self.m.half(col.width)
     }
 
     pub(crate) fn seq_value(&self, key: &str) -> Option<&Value> {
@@ -484,11 +607,18 @@ fn sequence_numbers(model: &SequenceModel, show: bool) -> Vec<Option<f64>> {
 }
 
 /// `alignX`: the x of a label of width `w` aligned in `lo..hi`, `pad` in from its sides.
-pub(crate) fn align_x(align: Option<&Value>, lo: f64, hi: f64, w: f64, pad: f64) -> f64 {
+pub(crate) fn align_x(
+    m: &Metrics,
+    align: Option<&Value>,
+    lo: f64,
+    hi: f64,
+    w: f64,
+    pad: f64,
+) -> f64 {
     match align.and_then(Value::as_str) {
         Some("left") => lo + pad,
         Some("right") => hi - pad - w,
-        _ => lo + half(hi - lo - w),
+        _ => lo + m.half(hi - lo - w),
     }
 }
 
@@ -730,7 +860,7 @@ impl Bounds {
 
 /// v12 `actorStackHeight`.
 fn band_stack(m: &Metrics, text: f64) -> f64 {
-    m.glyph_band + GLYPH_LABEL_GAP + text + LABEL_LIFELINE_GAP
+    m.glyph_band + m.fixed.glyph_label_gap + text + m.fixed.label_lifeline_gap
 }
 
 /// `measureColumns`.
@@ -749,7 +879,7 @@ fn measure_columns(env: &Env<'_>) -> Vec<Column> {
                 f64::INFINITY
             },
             false,
-            false,
+            Frame::Plain,
         );
         let width = m.width.max(label.width + 2.0 * m.wrap_padding);
         let stack = if m.glyph_band > 0.0 {
@@ -757,7 +887,10 @@ fn measure_columns(env: &Env<'_>) -> Vec<Column> {
         } else {
             0.0
         };
-        let height = m.height.max(label.height + 2.0 * ACTOR_PAD_Y).max(stack);
+        let height = m
+            .height
+            .max(label.height + 2.0 * m.fixed.actor_pad_y)
+            .max(stack);
         row_height = row_height.max(height);
         out.push(Column {
             label,
@@ -821,7 +954,11 @@ fn gaps_widened(env: &Env<'_>, s: &Statement, out: &mut Vec<(usize, f64)>) {
     } else {
         f64::INFINITY
     };
-    let w = env.measure(text, font, max, false, false).width + 2.0 * m.wrap_padding;
+    let frame = match s {
+        Statement::Message(m) => env.message_frame(m),
+        _ => Frame::Plain,
+    };
+    let w = env.measure(text, font, max, false, frame).width + 2.0 * m.wrap_padding;
     let n = env.columns.len();
     let prev = |i: usize| i.checked_sub(1);
     let next = |i: usize| (i + 1 < n).then_some(i + 1);
@@ -837,12 +974,19 @@ fn gaps_widened(env: &Env<'_>, s: &Statement, out: &mut Vec<(usize, f64)>) {
                     out.push((p, w));
                 }
             }
+            super::Placement::Over if m.cells && fi != ti => {
+                // `cellNoteGaps`: a note over two neighbours is as wide as their gap.
+                let left = fi.min(ti);
+                if fi.max(ti) == left + 1 {
+                    out.push((left, w - 2.0 * m.actor_margin));
+                }
+            }
             super::Placement::Over => {
                 if let Some(p) = prev(ti) {
-                    out.push((p, half(w)));
+                    out.push((p, m.half(w)));
                 }
                 if next(ti).is_some() {
-                    out.push((fi, half(w)));
+                    out.push((fi, m.half(w)));
                 }
             }
         }
@@ -853,7 +997,7 @@ fn gaps_widened(env: &Env<'_>, s: &Statement, out: &mut Vec<(usize, f64)>) {
     } else if prev(ti) == Some(fi) {
         out.push((fi, w));
     } else if fi == ti {
-        out.push((fi, half(w)));
+        out.push((fi, if m.cells { w } else { m.half(w) }));
     }
 }
 
@@ -869,12 +1013,13 @@ fn actor_margins(env: &mut Env<'_>) {
             widths[id] = Some(widths[id].map_or(w, |o: f64| o.max(w)));
         }
     });
-    let am = env.m.actor_margin;
+    let m = env.m.clone();
+    let am = m.actor_margin;
     for (i, w) in widths.into_iter().enumerate() {
         let Some(w) = w else { continue };
-        let next = env.columns.get(i + 1).map_or(0.0, |n| half(n.width));
+        let next = env.columns.get(i + 1).map_or(0.0, |n| m.half(n.width));
         let c = &mut env.columns[i];
-        let need = w + am - half(c.width) - next;
+        let need = w + am - m.half(c.width) - next;
         c.margin = need.max(am);
     }
 }
@@ -911,17 +1056,17 @@ fn box_sizes(env: &Env<'_>) -> BoxSizes {
                 total += env.columns[i].width + env.columns[i].margin;
             }
         }
-        total += BOX_LABEL_MARGINS * m.box_margin.x - 2.0 * m.box_text_margin.x;
+        total += m.fixed.box_label_margins * m.box_margin.x - 2.0 * m.box_text_margin.x;
         let wrap = b.wrap.unwrap_or(env.auto_wrap);
         let max = if wrap {
             total - 2.0 * m.wrap_padding
         } else {
             f64::INFINITY
         };
-        let text = env.measure(&b.label, &env.fonts.message, max, false, false);
+        let text = env.measure(&b.label, &env.fonts.message, max, false, Frame::Plain);
         out.label_height = out.label_height.max(text.height);
-        let min = total.max(text.width + 2.0 * m.wrap_padding);
-        out.margins[bi] = m.box_text_margin.x + 0f64.max(half(min - total));
+        let min = total.max(text.width + 2.0 * m.wrap_padding + m.fixed.frame_label_slack);
+        out.margins[bi] = m.box_text_margin.x + 0f64.max(m.half(min - total));
         out.labels[bi] = Some(text);
     }
     out
@@ -934,8 +1079,17 @@ struct BoxGeom {
 }
 
 /// `placeColumns`: the visible columns left to right, boxes around their members.
-fn place_columns(env: &mut Env<'_>, sizes: &BoxSizes, b: &mut Bounds) -> Vec<BoxGeom> {
-    let bmx = env.m.box_margin.x;
+fn place_columns(
+    env: &mut Env<'_>,
+    sizes: &BoxSizes,
+    b: &mut Bounds,
+    grow: &[(f64, f64)],
+) -> Vec<BoxGeom> {
+    let m = env.m.clone();
+    let bmx = m.box_margin.x;
+    let grown = |i: usize| grow.get(i).copied().unwrap_or_default();
+    let left_of = |i: usize| sizes.margins[i] + grown(i).0;
+    let right_of = |i: usize| sizes.margins[i] + grown(i).1;
     let mut out: Vec<BoxGeom> = Vec::new();
     let mut geom: HashMap<usize, usize> = HashMap::new();
     let mut prev_width = 0.0;
@@ -950,7 +1104,7 @@ fn place_columns(env: &mut Env<'_>, sizes: &BoxSizes, b: &mut Bounds) -> Vec<Box
         let g = index.and_then(|i| geom.get(&i).copied());
         if let Some(pb) = prev_box {
             if Some(pb) != g {
-                prev_margin += bmx + sizes.margins[out[pb].index];
+                prev_margin += bmx + right_of(out[pb].index);
             }
         }
         let g = match (index, g) {
@@ -961,12 +1115,12 @@ fn place_columns(env: &mut Env<'_>, sizes: &BoxSizes, b: &mut Bounds) -> Vec<Box
                     width: 0.0,
                 });
                 geom.insert(bi, out.len() - 1);
-                prev_margin += sizes.margins[bi];
+                prev_margin += left_of(bi);
                 Some(out.len() - 1)
             }
             (_, Some(g)) => {
                 if Some(g) != prev_box {
-                    prev_margin += sizes.margins[out[g].index];
+                    prev_margin += left_of(out[g].index);
                 }
                 Some(g)
             }
@@ -974,14 +1128,14 @@ fn place_columns(env: &mut Env<'_>, sizes: &BoxSizes, b: &mut Bounds) -> Vec<Box
         };
         let c = &mut env.columns[ci];
         if p.created_by.is_some() {
-            prev_margin += half(c.width);
+            prev_margin += m.half(c.width);
         }
         c.x = prev_width + prev_margin;
         c.top = b.y;
         b.insert(c.x, 0.0, c.x + c.width, c.height);
         prev_width += c.width + prev_margin;
         if let Some(g) = g {
-            out[g].width = prev_width + sizes.margins[out[g].index] - out[g].x;
+            out[g].width = prev_width + right_of(out[g].index) - out[g].x;
         }
         prev_margin = c.margin;
         prev_box = g;
@@ -1037,50 +1191,196 @@ fn labels(env: &Env<'_>, ci: usize) -> Labels {
         stack_inset: None,
     };
     if kind == ParticipantKind::Collections {
-        let inset = if neo { STACK_OFFSET } else { 0.0 };
-        out.label_y = STACK_OFFSET + half(c.height - inset);
+        let inset = if neo { m.fixed.stack_offset } else { 0.0 };
+        out.label_y = m.fixed.stack_offset + m.half(c.height - inset);
         if neo {
             out.stack_inset = Some(inset);
         }
         return out;
     }
     if !neo {
-        let row = if kind == ParticipantKind::Actor && FIGURE_LABEL_HEIGHT > 0.0 {
-            FIGURE_LABEL_HEIGHT
+        let row = if kind == ParticipantKind::Actor && m.fixed.figure_label_height > 0.0 {
+            m.fixed.figure_label_height
         } else {
             c.height
         };
-        out.label_y = symbol_label_top(kind) + half(row);
+        let top = if m.cells { 0.0 } else { symbol_label_top(kind) };
+        out.label_y = top + m.half(row);
         return out;
     }
     if !is_glyph(kind) {
-        out.label_y = half(c.height);
+        out.label_y = m.half(c.height);
         return out;
     }
     let text = c.label.height;
     let band = GlyphBand {
         height: m.glyph_band,
-        top: c.height - LABEL_LIFELINE_GAP - text - GLYPH_LABEL_GAP,
-        bottom: LABEL_LIFELINE_GAP + m.glyph_band,
+        top: c.height - m.fixed.label_lifeline_gap - text - m.fixed.glyph_label_gap,
+        bottom: m.fixed.label_lifeline_gap + m.glyph_band,
     };
-    out.label_y = c.height - LABEL_LIFELINE_GAP - half(text);
-    out.bottom_label_y = Some(band.bottom + GLYPH_LABEL_GAP + half(text));
+    out.label_y = c.height - m.fixed.label_lifeline_gap - m.half(text);
+    out.bottom_label_y = Some(band.bottom + m.fixed.glyph_label_gap + m.half(text));
     out.band = Some(band);
     out
 }
 
-/// `layoutSequence` in px.
+/// `LABEL_ROUNDS`.
+const LABEL_ROUNDS: usize = 2;
+
+/// `layoutSequence`: text widens the gaps its labels do not fit in, then the boxes around
+/// what they do not hold.
 pub(crate) fn layout<'a>(
     model: &'a SequenceModel,
     ctx: &'a RenderContext<'a>,
 ) -> SequenceLayout<'a> {
+    let mut first = layout_once(model, ctx, &[], &[]);
+    if !ctx.units.cells {
+        return first;
+    }
+    let mut gaps = vec![0.0; model.participants.len()];
+    for _ in 0..LABEL_ROUNDS {
+        let more = label_room(model, &first);
+        if more.is_empty() {
+            break;
+        }
+        for (i, d) in more {
+            gaps[i] += d;
+        }
+        first = layout_once(model, ctx, &[], &gaps);
+    }
+    let grow = box_growth(model, &first);
+    if grow.is_empty() {
+        first
+    } else {
+        layout_once(model, ctx, &grow, &gaps)
+    }
+}
+
+/// `labelRoom`: by column, how much the gap after it lacks for the labels across it.
+fn label_room(model: &SequenceModel, layout: &SequenceLayout<'_>) -> HashMap<usize, f64> {
+    let mut out: HashMap<usize, f64> = HashMap::new();
+    let shown: HashMap<&str, usize> = layout
+        .participants
+        .iter()
+        .enumerate()
+        .map(|(k, p)| (model.participants[p.index].id.as_str(), k))
+        .collect();
+    // `boxBorders`.
+    let mut box_of: HashMap<&str, usize> = HashMap::new();
+    let mut borders: Vec<f64> = Vec::new();
+    for (k, b) in layout.boxes.iter().enumerate() {
+        borders.extend([b.rect.x, b.rect.x + b.rect.width - 1.0]);
+        for id in &b.seq_box.participants {
+            box_of.insert(id, k);
+        }
+    }
+    let at = |k: usize| layout.participants[k].lifeline_x;
+    let id = |k: usize| model.participants[layout.participants[k].index].id.as_str();
+    for msg in &layout.messages {
+        let Some(label) = msg.label.as_ref().filter(|_| msg.msg.from != msg.msg.to) else {
+            continue;
+        };
+        let (Some(&a), Some(&b)) = (
+            shown.get(msg.msg.from.as_str()),
+            shown.get(msg.msg.to.as_str()),
+        ) else {
+            continue;
+        };
+        let (left, right) = if at(a) < at(b) { (a, b) } else { (b, a) };
+        let (lo, hi) = (at(left), at(right));
+        if label.x > lo && label.x + label.width - 1.0 < hi {
+            continue;
+        }
+        let Some(before) = right.checked_sub(1) else {
+            continue;
+        };
+        // `clearGapCells`.
+        let between = || borders.iter().copied().filter(|&c| c > lo && c < hi);
+        let clear = if between().next().is_none() {
+            hi - lo - 1.0
+        } else {
+            let x = at(before);
+            let of = |k: usize| box_of.get(id(k)).copied();
+            let (box_before, box_right) = (of(before), of(right));
+            let gap_lo = match box_before {
+                Some(b) if box_before != box_right => {
+                    let r = &layout.boxes[b].rect;
+                    r.x + r.width - 1.0
+                }
+                _ => between().filter(|&c| c < x).fold(lo, f64::max),
+            };
+            let gap_hi = match box_right {
+                Some(b) if box_right != box_before => layout.boxes[b].rect.x,
+                _ => hi,
+            };
+            gap_hi - gap_lo - 1.0
+        };
+        let short = label.width + 4.0 - clear;
+        if short > 0.0 {
+            let column = layout.participants[before].index;
+            let gap = out.entry(column).or_insert(0.0);
+            *gap = gap.max(short);
+        }
+    }
+    out
+}
+
+/// `boxGrowth`: by box, the room on each side for the loops and notes of its members; empty
+/// when none needs any.
+fn box_growth(model: &SequenceModel, layout: &SequenceLayout<'_>) -> Vec<(f64, f64)> {
+    let mut out = Vec::new();
+    for b in &layout.boxes {
+        let members: std::collections::HashSet<&str> =
+            b.seq_box.participants.iter().map(String::as_str).collect();
+        let right = b.rect.x + b.rect.width - 1.0;
+        let mut lo = b.rect.x;
+        let mut hi = right;
+        for msg in &layout.messages {
+            let Some((far, _)) = msg.self_loop else {
+                continue;
+            };
+            if members.contains(msg.msg.from.as_str()) {
+                let label = msg.label.as_ref().map_or(0.0, |l| l.x + l.width - 1.0);
+                hi = hi.max(far + 2.0).max(label + 2.0);
+            }
+        }
+        for n in &layout.notes {
+            if n.note
+                .participants
+                .iter()
+                .all(|id| members.contains(id.as_str()))
+            {
+                lo = lo.min(n.rect.x - 2.0);
+                hi = hi.max(n.rect.x + n.rect.width + 1.0);
+            }
+        }
+        if lo < b.rect.x || hi > right {
+            out.resize(model.boxes.len(), (0.0, 0.0));
+            if let Some(i) = model.boxes.iter().position(|m| std::ptr::eq(m, b.seq_box)) {
+                out[i] = (b.rect.x - lo, hi - right);
+            }
+        }
+    }
+    out
+}
+
+/// `layoutOnce`: `grow` by box and `gaps` by column, empty for none.
+fn layout_once<'a>(
+    model: &'a SequenceModel,
+    ctx: &'a RenderContext<'a>,
+    grow: &[(f64, f64)],
+    gaps: &[f64],
+) -> SequenceLayout<'a> {
     let mut env = Env::new(model, ctx);
     env.columns = measure_columns(&env);
     actor_margins(&mut env);
+    for (c, d) in env.columns.iter_mut().zip(gaps) {
+        c.margin += d;
+    }
     let sizes = box_sizes(&env);
     let m = env.m.clone();
     let mut b = Bounds::new(Xy {
-        x: m.box_margin.x,
+        x: m.box_margin.x + m.fixed.frame_margin_x,
         y: m.box_margin.y,
     });
     let any_shown = model.boxes.iter().any(|bx| shown(&env, bx));
@@ -1094,18 +1394,25 @@ pub(crate) fn layout<'a>(
             b.bump(sizes.label_height);
         }
     }
-    let boxes = place_columns(&mut env, &sizes, &mut b);
+    let boxes = place_columns(&mut env, &sizes, &mut b, grow);
     let row_height = env.columns.first().map_or(m.height, |c| c.height);
     let mut first = row_height;
     for (ci, c) in env.columns.iter().enumerate() {
         if c.visible && model.participants[ci].created_by.is_none() {
-            first = first.max(labels(&env, ci).label_y + half(c.label.height));
+            first = first.max(labels(&env, ci).label_y + m.half(c.label.height));
         }
     }
     b.bump(first);
 
-    let geometry = geometry::geometry_of(&model.statements, &env);
-    let mut rows = rows::Rows::new(&mut env, geometry, &mut b);
+    // The cells labels stay clear of: the boxes' sides.
+    let pad = 2.0 * m.box_margin.x;
+    let borders: Vec<f64> = boxes
+        .iter()
+        .filter(|_| m.cells)
+        .flat_map(|g| [g.x - pad, g.x + g.width + pad - 1.0])
+        .collect();
+    let geometry = geometry::geometry_of(&model.statements, &env, &borders);
+    let mut rows = rows::Rows::new(&mut env, geometry, &mut b, &borders);
     rows.statements(&model.statements);
     let rows::Rows {
         messages,
@@ -1130,17 +1437,16 @@ pub(crate) fn layout<'a>(
         .map(|g| {
             let height = b.y;
             b.insert(g.x, 0.0, g.x + g.width, height);
-            let pad = 2.0 * m.box_margin.x;
-            let y = -half(m.box_margin.y);
-            let label_y = m.box_text_margin.y + half(sizes.label_height);
+            let y = -m.half(m.box_margin.y);
+            let label_y = m.box_text_margin.y + m.half(sizes.label_height);
             let label = sizes.labels[g.index]
                 .as_ref()
                 .filter(|t| !t.lines.is_empty())
                 .map(|t| {
                     Placed::new(
                         t.clone(),
-                        g.x + half(g.width - t.width),
-                        label_y - half(t.height),
+                        g.x + m.half(g.width - t.width),
+                        label_y - m.half(t.height),
                     )
                 });
             BoxLayout {
@@ -1172,18 +1478,18 @@ pub(crate) fn layout<'a>(
     };
     let mut band = 0.0;
     if let Some(t) = model.title.as_deref().filter(|t| !t.is_empty()) {
-        let text = env.measure(t, &env.fonts.title, f64::INFINITY, false, false);
+        let text = env.measure(t, &env.fonts.title, f64::INFINITY, false, Frame::Plain);
         let sx = b.data.startx.unwrap_or(0.0);
         let ex = b.data.stopx.unwrap_or(0.0);
-        let top = b.data.starty.unwrap_or(0.0) - m.diagram_margin_y - TITLE_BAND;
+        let top = b.data.starty.unwrap_or(0.0) - m.diagram_margin_y - m.fixed.title_band;
         let w = text.width;
         let h = text.height;
         out.title = Some(Placed::new(
             text,
-            sx + half(ex - sx - w),
-            top + half(TITLE_BAND - h),
+            sx + m.half(ex - sx - w),
+            top + m.half(m.fixed.title_band - h),
         ));
-        band = TITLE_BAND;
+        band = m.fixed.title_band;
     }
     // v12's viewBox.
     let sx = b.data.startx.unwrap_or(0.0);
@@ -1208,6 +1514,7 @@ pub(crate) fn layout<'a>(
 }
 
 fn participant_layouts(env: &Env<'_>, footer: f64) -> Vec<ParticipantLayout> {
+    let m = &env.m;
     let mut out = Vec::new();
     for (ci, c) in env.columns.iter().enumerate() {
         if !c.visible {
@@ -1218,7 +1525,7 @@ fn participant_layouts(env: &Env<'_>, footer: f64) -> Vec<ParticipantLayout> {
         let y2 = if env.mirror {
             stopy
         } else if destroyed {
-            stopy + half(c.height)
+            stopy + m.half(c.height)
         } else {
             footer
         };

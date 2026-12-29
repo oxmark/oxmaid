@@ -1,0 +1,378 @@
+035be2d61dc73190 ffc2c063c69e491c 035be2d61dc73190	ok
+b95f042067edeccb a1fed452b6c70b1d b95f042067edeccb	ok
+a9869c63d9289875 e96c1af5a55cdd39 a9869c63d9289875	ok
+af579de568ad0e64 8baf5cd190cb1188 af579de568ad0e64	ok
+35f735e232efbd89 8ada41ddc0c89a7d 35f735e232efbd89	ok
+af579de568ad0e64 8baf5cd190cb1188 af579de568ad0e64	ok
+>>> packet-beta0: "a"
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>> packet-betax\n0: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packetx\n0: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet-\n0: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> PACKET\n0: "a"
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> Packet-Beta\n0: "a"
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> packet%%c\n0: "a"
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>> packet%c\n0: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet-beta%%c\n0: "a"
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>> packet 0: "a"
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>> packet title x\n0: "a"
+7e99bd30912b4f64 75f4677731ef4b0c 7e99bd30912b4f64	ok
+>>> packet packet\n0: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\npacket-beta\n0: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> packet\n\n\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>>    packet   \n\t\n  0: "a"  \n
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>> packet\n01: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n000: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n10.: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n1.5: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n1e3: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n-1: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0.: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0.5: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n12345.: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-99999999999999999999: "a"
+71399a0759179a71 e35a4affed2ab779 71399a0759179a71	ok
+>>> packet\n0-0: "a"
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>> packet\n+0: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n++1: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n1--2: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n+1-2: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n.5: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0 - 10 : "a"
+36ddfb50d7a56c67 bdefb6db8ba333b7 36ddfb50d7a56c67	ok
+>>> packet\n0\t-\t10\t:\t"a"
+36ddfb50d7a56c67 bdefb6db8ba333b7 36ddfb50d7a56c67	ok
+>>> packet\n+ 8 : "a"
+0621f51084ed7309 1057c33cec3990ad 0621f51084ed7309	ok
+>>> packet\n0-10:"a"\n+8:"b"
+1dba86f72930533e e6e22da2e7416b6a 1dba86f72930533e	ok
+>>> packet\n0 -10: "a"
+36ddfb50d7a56c67 bdefb6db8ba333b7 36ddfb50d7a56c67	ok
+>>> packet\n    0-7: "a"\n\t8-15: "b"
+d9048460f5c255e1 47fb85908df5cc15 d9048460f5c255e1	ok
+>>> packet\n0: 'a'\n1: "b"\n2: ' c '
+9e20949e32b248b6 bfbcfa884fefa41e 9e20949e32b248b6	ok
+>>> packet\n0: "a\\"b"\n1: 'c\\'d'\n2: "e\\\\"\n3: "f\\x"
+043ed4aa46c51803 776a406c5312f453 043ed4aa46c51803	ok
+>>> packet\n0: "a\nb"\n1: 'c\n\nd'
+e83f2281c9fbcc7c be2f40236d7a945c e83f2281c9fbcc7c	ok
+>>> packet\n0: "  pad  "
+4dc3075610e8228b 38df36084ad5dfa1 4dc3075610e8228b	ok
+>>> packet\n0: ""
+9e89b46e109fea37 a732ca2611c198a7 9e89b46e109fea37	ok
+>>> packet\n0: "a\\\nb"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0: "<b class="x">bold</b>"\n1: "<i a="1" b="2">"
+8f9c9ebfcc78c7a0 044e4a98c7e4b65e 8f9c9ebfcc78c7a0	gap
+>>> packet\n0: a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0: "never closed\n1: "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0: 'never closed
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0: "#amp;x #quot;y#quot; #9829;"
+4dc3075610e8228b 38df36084ad5dfa1 4dc3075610e8228b	ok
+>>> packet\n0: "😀"\n1: "a😀b"
+e83f2281c9fbcc7c be2f40236d7a945c e83f2281c9fbcc7c	ok
+>>> packet\n0: 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0: "a";
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0: "a";\n1: "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0: "a#59;b"
+4dc3075610e8228b 38df36084ad5dfa1 4dc3075610e8228b	ok
+>>> packet\ntitle style a:#f00;\n0: "a"
+2fb311b876e09931 86f1498480cd5b39 2fb311b876e09931	gap
+>>> packet\n0: "a" 1: "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\ntitle t 0: "a"
+f9a57e49d4f68b66 f9a57e49d4f68b66 f9a57e49d4f68b66	ok
+>>> packet\ntitlex\n0: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\ntitle\n0: "a"
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>> packet\ntitle \n0: "a"
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>> packet\ntitle   a   b   %% c\n0: "a"
+7e88ea87ec4fada5 3b594888a410bb2d 7e88ea87ec4fada5	ok
+>>> packet\ntitle%%x\n0: "a"
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>> packet\ntitle one\ntitle two\n0: "a"
+c95cb08785e68156 8773de883ebdb2ee c95cb08785e68156	ok
+>>> ---\ntitle: Front\n---\npacket\n0: "a"
+a5584b8036717f6b 151855a42ab6ccd3 a5584b8036717f6b	ok
+>>> ---\ntitle: Front\n---\npacket\ntitle\n0: "a"
+a5584b8036717f6b 151855a42ab6ccd3 a5584b8036717f6b	ok
+>>> ---\ntitle: Front\n---\npacket title In text\n0: "a"
+83ab890aa127998a b9629b06eb988042 83ab890aa127998a	ok
+>>> packet\ntitle\ta\tb\n0: "a"
+7e88ea87ec4fada5 3b594888a410bb2d 7e88ea87ec4fada5	ok
+>>> packet\naccTitle: a %% b\naccTitle : c %% d\n0: "a"
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>> packet\naccTitle x\n0: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n  accTitle:\n  accDescr:\n0: "a"
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>> packet\naccDescr: a %% b\n0: "a"
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>> packet\naccDescr {\n  line one\n\n  line two\n}\n0: "a"
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>> packet accDescr{x}\n0: "a"
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>> packet\naccDescr\n\n{\nx\n}\n0: "a"
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>> packet\naccDescr { never closed\n0: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\naccDescr {accDescr {accDescr {\n0: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\naccDescription: x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\naccDescr {a} 0: "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0: "a"\n---\nx: 1\n---\n1: "b"
+129b8356404511e3 8dcda3328b01945b 129b8356404511e3	ok
+>>> packet\n---\n---\n0: "a"
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>> packet\n---  \nx\n---x\n---\n0: "a"
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>> packet\n---\nnever closed\n0: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0: "a" ---\n---
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>> packet\n0: "a"\n---\n---\n1: "b"\n---\n---\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n---\n---\n0: "a"\n---
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> packet\n- --\n0: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n---x\n0: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0: "a" %% trailing\n1: "b" %%
+129b8356404511e3 8dcda3328b01945b 129b8356404511e3	ok
+>>> packet\n%% a comment\n0: "a"\n  %% indented\n1: "b"
+129b8356404511e3 8dcda3328b01945b 129b8356404511e3	ok
+>>> packet\n0: "a" %%{init: {}}%%\n1: "b"
+129b8356404511e3 8dcda3328b01945b 129b8356404511e3	gap
+>>> packet\n0: "a" %%{ x }%%y\n1: "b"
+!SYNTAX !SYNTAX !SYNTAX	gap
+>>> %%{init: {"packet": {"bitsPerRow": 8}}}%%\npacket\n0-15: "a"
+b2f1dde8349fb6be 59dd144185c48206 b2f1dde8349fb6be	ok
+>>> ---\nconfig:\n  packet:\n    bitsPerRow: 8\n---\npacket\n0-15: "a"
+b2f1dde8349fb6be 59dd144185c48206 b2f1dde8349fb6be	ok
+>>> packet\n0: "a"\n@\n1: "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0: "a"\n\t\n  \n1: "b"
+129b8356404511e3 8dcda3328b01945b 129b8356404511e3	ok
+>>> packet\n0: "a"\n1: "b"
+129b8356404511e3 8dcda3328b01945b 129b8356404511e3	ok
+>>> packet\n0: "a"\n\n1: "b"\n
+129b8356404511e3 8dcda3328b01945b 129b8356404511e3	ok
+>>> packet 0: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0: "a" 1: "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\ntitle a b\n0: "a"
+3d5c669f55343b67 b37bdb57b157b47f 3d5c669f55343b67	ok
+>>> packet\naccTitle: a b\naccDescr: c d\n0: "a"
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>> packet\naccDescr { a }\n0: "a"
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>> packet\n0: "a b"
+4dc3075610e8228b 38df36084ad5dfa1 4dc3075610e8228b	ok
+>>> packet\n0: "a"\n %% c\n1: "b"
+129b8356404511e3 8dcda3328b01945b 129b8356404511e3	gap
+>>> packet\n0: "a" %% c 1: "b"
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>>  packet\n0: "a"
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	gap
+>>> packet-beta 0: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n%%{ never closed\n0: "a"
+a7a2d136f592a0fe 73c3f362c721d7b6 a7a2d136f592a0fe	ok
+>>> packet\n%%{init: {\n0: "a"
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	gap
+>>> packet\n0-7 "a"\n8: "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-7:\n8: "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-7: a\n8: "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-7: "a"\n8: "b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-7: "a" 8-15: "b"\n8: "c"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-7: "a";\n8: "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-7: "a"\n08: "b"\n9: "c"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-7: "a"\n8.5: "b"\n9: "c"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-7: "a"\n8e3: "b"\n9: "c"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-: "a"\n0-7: "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-7: "a"\n+: "b"\n8: "c"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-7: "a"\n15-8: "b"\n16: "c"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-7: "a"\n10-15: "b"\n16: "c"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-7: "a"\n4-15: "b"\n16: "c"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-7: "a"\n+0: "b"\n8: "c"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-7: "a"\n0-7: "a"\n8: "c"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-7: "a"\n9-15 "b"\n16: "c"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-7: "a"\n9: "b"\n10-15: "c"\n20-16: "d"\n21: "e"\n+0: "f"\n22: "g"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-7: "a"\n8 "b"\n9-12: "c"\n14: "d"\n15: x\n16: "e"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-7: "a"\n@\n8: "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\naccDescr { x\n0: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\npacket\n0: "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packetx\n0: "a"\n1: "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n"a"\n0: "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\naccDescr {x} 0: "a"\n0: "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n: "a"\n0: "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-10: "a"\n11-90: "b"\n+40: "c"
+bc5cb87c2c90c909 f8aa8949d4c21309 bc5cb87c2c90c909	ok
+>>> ---\nconfig:\n  packet:\n    bitsPerRow: 8\n---\npacket\n0-15: "a"\n+12: "b"\n28: "c"\n29-40: "d"
+70050773d7a88c9f 4fa99f742376dbf3 70050773d7a88c9f	ok
+>>> %%{init: {"packet": {"bitsPerRow": 16}}}%%\npacket\n0-31: "a"\n+20: "b"
+6030ac72f1529c18 2b39fa44b29f4588 6030ac72f1529c18	ok
+>>> ---\nconfig:\n  packet:\n    bitsPerRow: 1\n---\npacket\n0-3: "a"\n+2: "b"
+e22452b061560f9e a8633a0ab3fec906 e22452b061560f9e	ok
+>>> ---\nconfig:\n  packet:\n    bitsPerRow: "4"\n---\npacket\n0-9: "a"
+a0624daf274fa32f 3e7f746ce6c4dd53 a0624daf274fa32f	ok
+>>> packet\n+8: "a"\n+8: "b"\n+16: "c"\n+1: "d"\n+31: "e"
+2f81de01ee373a56 d5f08a5a44e9cfa2 2f81de01ee373a56	ok
+>>> packet\n0-3: "a"\n+4: "b"\n8: "c"\n9-15: "d"\n+16: "e"
+9df87e375b32c242 a2b7e6690102995e 9df87e375b32c242	ok
+>>> packet\n0-7: "Reserved"\n8-15: "Reserved"\n16: "Reserved"
+a906805e86b0f95f cf9cd722bcc98ccd a906805e86b0f95f	ok
+>>> packet\n0-99999999: "a"\n+1: "b"
+71399a0759179a71 e35a4affed2ab779 71399a0759179a71	ok
+>>> packet\n0-319999: "a"
+71399a0759179a71 e35a4affed2ab779 71399a0759179a71	ok
+>>> packet\n0-319999: "a"\n+40: "b"\n5: "c"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n+99999999999999999999: "a"\n+1: "b"
+71399a0759179a71 e35a4affed2ab779 71399a0759179a71	ok
+>>> ---\ntitle: FM\n---\npacket\ntitle In text\naccTitle: A\naccDescr: D\n0-7: "a"
+faf46004993d678f fb997aeaad1af1db faf46004993d678f	ok
+>>> packet-beta\n+16: "a"\n+16: "b"
+61a4e315b2531589 b88997994be671bd 61a4e315b2531589	ok
+>>> packet\n0-7: "a"\n@\n20: "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0: "a\\nb"\n1: "c\\td"\n2: "e\\rf\\bg"\n3: "h\\vi\\fj\\0k"\n4: "l\\xm\\qn\\\\o"\n5: 'p\\nq\\tr'
+88c4f89319cdb29c 5cdf5d3e531f01dc 88c4f89319cdb29c	ok
+>>> ---\nconfig:\n  packet:\n    bitsPerRow: 0\n---\npacket\n0-15: "a"\n+20: "b"
+780c072d4e610eb6 10d4d6ee827871ca 780c072d4e610eb6	ok
+>>> ---\nconfig:\n  packet:\n    bitsPerRow: -4\n---\npacket\n0-15: "a"\n+20: "b"
+780c072d4e610eb6 10d4d6ee827871ca 780c072d4e610eb6	ok
+>>> ---\nconfig:\n  packet:\n    bitsPerRow: 10.5\n---\npacket\n0-15: "a"\n+20: "b"
+780c072d4e610eb6 10d4d6ee827871ca 780c072d4e610eb6	ok
+>>> ---\nconfig:\n  packet:\n    bitsPerRow: "8"\n---\npacket\n0-15: "a"\n+20: "b"
+81f772085123176f 8341af102d1e9f77 81f772085123176f	ok
+>>> ---\nconfig:\n  packet:\n    rowHeight: 0\n---\npacket\n0-15: "a"\n+20: "b"
+780c072d4e610eb6 10d4d6ee827871ca 780c072d4e610eb6	ok
+>>> ---\nconfig:\n  packet:\n    paddingX: -1\n    paddingY: -2\n---\npacket\n0-15: "a"\n+20: "b"
+780c072d4e610eb6 10d4d6ee827871ca 780c072d4e610eb6	ok
+>>> packet-beta
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> packet\n    title Packet diagram\n    accTitle: Packet accTitle\n    accDescr: Packet accDescription\n    0-10: "test"\n    
+31dd025d5e50f731 50fb6c304436d585 31dd025d5e50f731	ok
+>>> packet\n    0-10: "test"\n    11: "single"\n    
+b38eb58b16578d5c 5b95e17362f722c6 b38eb58b16578d5c	ok
+>>> packet\n    +8: "byte"\n    +16: "word"\n    
+8781cfc145ba08bb 40cb9521c192b4df 8781cfc145ba08bb	ok
+>>> packet\n    0-10: "test"\n    11-90: "multiple"\n    
+9aa9cebfd27f8ee7 92bb85a7b26927e3 9aa9cebfd27f8ee7	ok
+>>> packet\n    0-16: "test"\n    17-63: "multiple"\n    
+c59062f3cd073588 764d7178dbf13774 c59062f3cd073588	ok
+>>> packet\n    0-16: "test"\n    18-20: "error"\n    
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n    +16: "test"\n    18-20: "error"\n    
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n    0-16: "test"\n    18: "error"\n    
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n    +16: "test"\n    18: "error"\n    
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n    0-16: "test"\n    17: "good"\n    19: "error"\n    
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n    0-16: "test"\n    25-20: "error"\n    
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n    +0: "test"\n    
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> packet\n0-7: "foo"\n8-15: "bar"\n
+340f4d51640b510f 9a568c8eae455f3b 340f4d51640b510f	ok
+>>> packet\n0-7: "DATA"\n8-11: "TYPE"\n12: "EN"\n13-15: "RESERVED"\n
+c65feec0164a8b52 669f272cbcf97cae c65feec0164a8b52	ok
+>>> packet\n0-7: "foo"\n
+374d5bf16b0b44fe bfa25b3237534b1a 374d5bf16b0b44fe	ok
+>>>   packet-beta  
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> \tpacket-beta\t
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> \n    \tpacket-beta\n    
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>>   packet  
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> \tpacket\t
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> \n    \tpacket\n    
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> ---\ntitle: "TCP Packet"\n---\npacket\n0-15: "Source Port"\n16-31: "Destination Port"\n32-63: "Sequence Number"\n64-95: "Acknowledgment Number"\n96-99: "Data Offset"\n100-105: "Reserved"\n106: "URG"\n107: "ACK"\n108: "PSH"\n109: "RST"\n110: "SYN"\n111: "FIN"\n112-127: "Window"\n128-143: "Checksum"\n144-159: "Urgent Pointer"\n160-191: "(Options and Padding)"\n192-255: "Data (variable length)"
+9d525f91b2541810 eeeebb1e193c45a2 9d525f91b2541810	ok
+>>> packet\ntitle UDP Packet\n+16: "Source Port"\n+16: "Destination Port"\n+16: "Length"\n+16: "Checksum"\n64-95: "Data (variable length)"
+718b158b9eb02d21 ee1e2dd33c9a7a99 718b158b9eb02d21	ok
+>>> packet-beta\n    0-15: "Source Port"\n    16-31: "Destination Port"
+b39ca728c70f10a1 c963f90ddb21682d b39ca728c70f10a1	ok
+>>> ---\ntitle: "TCP Packet"\n---\npacket\n0-15: "Source Port"\n16-31: "Destination Port"\n32-63: "Sequence Number"\n64-95: "Acknowledgment Number"\n96-99: "Data Offset"\n100-105: "Reserved"\n106: "URG"\n107: "ACK"\n108: "PSH"\n109: "RST"\n110: "SYN"\n111: "FIN"\n112-127: "Window"\n128-143: "Checksum"\n144-159: "Urgent Pointer"\n160-191: "(Options and Padding)"\n192-255: "Data (variable length)"\n
+9d525f91b2541810 eeeebb1e193c45a2 9d525f91b2541810	ok
+>>> packet\ntitle UDP Packet\n+16: "Source Port"\n+16: "Destination Port"\n32-47: "Length"\n48-63: "Checksum"\n64-95: "Data (variable length)"\n
+718b158b9eb02d21 ee1e2dd33c9a7a99 718b158b9eb02d21	ok
+>>> ---\nconfig:\n  packet:\n    showBits: true\n    bitOrder: descending\n    bitsPerRow: 16\n---\npacket\n0-7: "DATA"\n8-11: "TYPE"\n12: "EN"\n13-15: "RESERVED"\n
+982f0cce2c84be90 45f9f7d230cbc954 982f0cce2c84be90	ok
+>>> ---\nconfig:\n  packet:\n    showBits: true\n  themeVariables:\n    packet:\n      startByteColor: red\n---\npacket\n0-15: "Source Port"\n16-31: "Destination Port"\n32-63: "Sequence Number"\n
+18a472ade7ce8bd5 99012363ccfaff1d 18a472ade7ce8bd5	ok

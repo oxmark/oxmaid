@@ -1,0 +1,636 @@
+13c9a34305c13e6c 9206557e62bf3b8c 13c9a34305c13e6c	ok
+16a6e362b79c1b59 26226900d3577afb 16a6e362b79c1b59	ok
+16a6e362b79c1b59 26226900d3577afb 16a6e362b79c1b59	ok
+c949688023b2aa33 be2b1f22fb360b25 c949688023b2aa33	ok
+5c4b7b55ed1d5d46 8535003c46b70df8 5c4b7b55ed1d5d46	ok
+d8cc2d6e9d92f48d b42ffd693e76ce0f d8cc2d6e9d92f48d	ok
+>>> radar-beta\naxis circles, trueish, titleX
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis maxi, max5, axisB, curves, showLegendX, min-1, ticks_, graticules
+d84f8bfa165af0eb d84f8bfa165af0eb d84f8bfa165af0eb	ok
+>>> radar-beta\naxis polygonal, falsehood, title, circle
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve circle{1}, true{2}, titled{3}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis max-, axis-, max-x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, B\ncurve c{max 1, maxi 2}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis radar-beta, radar-betas, radar-beta-x
+d716ae513809dcdb d716ae513809dcdb d716ae513809dcdb	ok
+>>> radar-beta\naxis über
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis a-
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis 1st, 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis a--b, _x, a_-_b, a---
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c😀{1}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c{-1}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\nmin -5
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c{01}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c{1.}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c{.5}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c{1e3}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\nticks 1.5
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\naxis A\ncurve c{0.}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c{12.}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c{1.23.}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c{1.2.3}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, B, C, D\ncurve c{00.5, 000, 0.0, 10.5}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, B, C\ncurve c{100, 0, 99999999999999999999}
+e189a9fbc521ef0b c38b3bc42f3995a9 e189a9fbc521ef0b	ok
+>>> radar-beta\naxis A\ncurve c{1x}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A curve c{1}
+606147bbfe6e2fe5 c61ccd7718b832ab 606147bbfe6e2fe5	ok
+>>> radar-beta\naxis A\ncurve c{A:1} ticks 3
+606147bbfe6e2fe5 c61ccd7718b832ab 606147bbfe6e2fe5	ok
+>>> radar-beta title Hi\naxis A
+00e07703819a6ee0 00e07703819a6ee0 00e07703819a6ee0	ok
+>>> radar-beta\naxis A,\nB
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, B\ncurve c{1,2},\nd{3,4}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, B\ncurve c{\n1,\n2\n}
+0bdc1fad12468b3b 1807b00ebe9cd392 0bdc1fad12468b3b	ok
+>>> radar-beta\naxis A, B\ncurve c{1\n,2}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, B\ncurve c{1, A 2}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c{}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c{A::1}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c{A 1}
+606147bbfe6e2fe5 c61ccd7718b832ab 606147bbfe6e2fe5	ok
+>>> radar-beta\naxis A\ncurve c{B: 1}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, B, C\ncurve c{C: 3, A: 1, B: 2, A: 9}
+ee839d0e74aa15cd 4cebadec764ac84f ee839d0e74aa15cd	ok
+>>> radar-beta\naxis A['single'], B["double"]
+a9bea4b2b5933105 a9bea4b2b5933105 a9bea4b2b5933105	ok
+>>> radar-beta\naxis A["a\\"b"], B['c\\'d'], C["e\\nf"], D["g\\\\"]
+381bfeb3ba0fcb85 381bfeb3ba0fcb85 381bfeb3ba0fcb85	ok
+>>> radar-beta\naxis A["multi\nline"], B['x\n\ny']
+a3356d6636815766 a3356d6636815766 a3356d6636815766	ok
+>>> radar-beta\naxis A[""]\ncurve c['']{1}
+9d2367b8a93641d3 ee54e966ef7463b1 9d2367b8a93641d3	ok
+>>> radar-beta\naxis A["unclosed]\naxis B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A['unclosed]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A["<b class="x">bold</b>"]
+5fa82b17ae5520fd 5fa82b17ae5520fd 5fa82b17ae5520fd	gap
+>>> radar-beta\naxis A["a\\\nb"]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A ["Label"], B\t["Tab"]
+7e8e2f21b2fa8bbd 7e8e2f21b2fa8bbd 7e8e2f21b2fa8bbd	ok
+>>> radar-beta\ntitle   a   b   %% c\naxis A
+4715e1556efe99a8 4715e1556efe99a8 4715e1556efe99a8	ok
+>>> radar-beta\ntitle\naxis A
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>> radar-beta\ntitle%%x\naxis A
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>> radar-beta\ntitle \naxis A
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>> radar-beta\ntitlex\naxis A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\ntitle one\ntitle two\naxis A
+5cd9e0ecf2951435 5cd9e0ecf2951435 5cd9e0ecf2951435	ok
+>>> ---\ntitle: Front\n---\nradar-beta\naxis A
+5a1643c17aa481f6 5a1643c17aa481f6 5a1643c17aa481f6	ok
+>>> ---\ntitle: Front\n---\nradar-beta\ntitle\naxis A
+5a1643c17aa481f6 5a1643c17aa481f6 5a1643c17aa481f6	ok
+>>> ---\ntitle: Front\n---\nradar-beta title In text\naxis A
+8a5c26df5b330e8d 8a5c26df5b330e8d 8a5c26df5b330e8d	ok
+>>> radar-beta\naccTitle x\naxis A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naccDescr: a %% b\naccTitle : c %% d\naxis A
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>> radar-beta\n  accTitle:\n  accDescr:\naxis A
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>> radar-beta\naccDescr {\n  line one\n\n  line two\n}\naxis A
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>> radar-beta accDescr{x}\naxis A
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>> radar-beta\naccDescr\n\n{\nx\n}\naxis A
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>> radar-beta\naccDescr { never closed\naxis A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naccDescr {\naccDescr {\naccDescr {\naxis A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naccDescription: x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-betax\naxis A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta:\naxis A
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>>  radar-beta :\naxis A
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>> radar-beta:axis A
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>> radar-beta%%c\naxis A
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>> radar-beta:%%c\naxis A
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>> radar-beta-\naxis A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta radar-beta\naxis A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\n\n\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>>    radar-beta   \n\t\n  axis  A  \n
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>> radar-beta\naxis A;\ncurve c{1};
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> RADAR-BETA\naxis A
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> radar\naxis A
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>> radar-beta\ncurve c{1,2}\naxis A,B
+0bdc1fad12468b3b 1807b00ebe9cd392 0bdc1fad12468b3b	ok
+>>> radar-beta\nticks 3\nticks 40\nmax 10, min 2\nmax 5
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\nshowLegend false, graticule polygon\nticks 0\nmax 1\nmin 1
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\nshowLegend yes\ngraticule square\nticks x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, A\ncurve c{1,2}, c{3,4}
+6eab1e79ef883e0e 32bbba693c10e02c 6eab1e79ef883e0e	ok
+>>> radar-beta\ntitle a #amp; b #9829;\naxis A["#quot;x#quot;"], B["&amp;"]
+c71500c35662c8ed c71500c35662c8ed c71500c35662c8ed	gap
+>>> radar-beta\naxis A["a#x;"]
+f9e5402e44d69a73 f9e5402e44d69a73 f9e5402e44d69a73	ok
+>>> radar-beta\naxis A %% c\ncurve c{1} %%{init: {}}%%\n%%
+606147bbfe6e2fe5 c61ccd7718b832ab 606147bbfe6e2fe5	ok
+>>> radar-beta\n---\nx: 1\n---\naxis A
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>> radar-beta\n---\nnever closed\naxis A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A %%{ x }%%y\naxis B
+!SYNTAX !SYNTAX !SYNTAX	gap
+>>> radar-beta\naxis A\n@\ncurve c{1}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c{1} = (x)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c{1}
+606147bbfe6e2fe5 c61ccd7718b832ab 606147bbfe6e2fe5	ok
+>>> radar-beta\naxis A\n\ncurve c{1}\n
+606147bbfe6e2fe5 c61ccd7718b832ab 606147bbfe6e2fe5	ok
+>>> radar-beta\n%%{ never closed\naxis A
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>> radar-beta\n%%{init: {\naxis A
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	gap
+>>> ---\ntitle: "Grades"\n---\nradar-beta\n  axis m["Math"], s["Science"], e["English"]\n  axis h["History"], g["Geography"], a["Art"]\n  curve a["Alice"]{85, 90, 80, 70, 75, 90}\n  curve b["Bob"]{70, 75, 85, 80, 90, 85}\n\n  max 100\n  min 0\n
+882fcfd67009bee8 a46ecbb6681c33c8 882fcfd67009bee8	ok
+>>> radar-beta axis A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\ntitle a b\naxis A
+51335f4477190e2e 51335f4477190e2e 51335f4477190e2e	ok
+>>> radar-beta\naccDescr {\na b\n}
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\naccTitle: a b\naxis A
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>> radar-beta\naxis A curve c{1}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\n %% c\ncurve c{1}
+606147bbfe6e2fe5 c61ccd7718b832ab 606147bbfe6e2fe5	gap
+>>> radar-beta\naxis A["a b"]
+354feb90b051cb91 354feb90b051cb91 354feb90b051cb91	ok
+>>> radar-beta\naxis A\ncurve c{ 1 }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, B\ncurve c{A: 1}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A["Alpha"], B["Beta"]\ncurve c{A 1}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c{A: 1}\naxis B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\ncurve c{A: 1}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\ncurve c{1, 2}
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\naxis A, B\ncurve c{1}\ncurve d{1, 2, 3}\ncurve e{1, 2}
+3dbe16c807e5625b 3801fdc32174ba6f 3dbe16c807e5625b	ok
+>>> radar-beta\naxis A, A\ncurve c{A: 1, A: 2}
+414fe3c0342252f5 a97d0fac3ce37de9 414fe3c0342252f5	ok
+>>> radar-beta\naxis A, B\ncurve c{B 2, X 5, A 1}\ncurve d{Y 1, A 2, B 3}
+fd2f974824c11cd6 930b3ee582bae071 fd2f974824c11cd6	ok
+>>> radar-beta\naxis A, B\ncurve c{A: 1, B: 2}, d{3, 4}
+c6fc322075561010 53c1859d6a13a5b2 c6fc322075561010	ok
+>>> radar-beta\nticks 32
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\naxis A\ncurve c{1}\nticks 33
+606147bbfe6e2fe5 c61ccd7718b832ab 606147bbfe6e2fe5	ok
+>>> radar-beta\nticks 100.5
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\nticks 0
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\naxis A, B\ncurve c{1, 2}\nmax 3\nmin 3
+4a905699c50a994d 4a905699c50a994d 4a905699c50a994d	ok
+>>> radar-beta\nmax 0
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\nticks 3, showLegend true, graticule circle, min 1, max 9
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\nshowLegend true, showLegend false\ngraticule polygon\ngraticule circle
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\nticks 3,\nmax 4
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\nticks\nmax 4
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A title x\ncurve c{1}
+aa6a5687c4c75e03 434ecc21d290c861 aa6a5687c4c75e03	ok
+>>> radar-beta\ntitle x axis A\naxis B
+7228f3cacaf8a90e 7228f3cacaf8a90e 7228f3cacaf8a90e	ok
+>>> radar-beta\naxis A\naccTitle: t\ncurve c{1}\naccDescr: d
+606147bbfe6e2fe5 c61ccd7718b832ab 606147bbfe6e2fe5	ok
+>>> radar-beta\naxis A\ncurve c["Label"]{1}, d ['L'] {2}
+ea9d623de0f1e03e 9dd7606696ed6d4f ea9d623de0f1e03e	ok
+>>> radar-beta\naxis A\ncurve c\n{1}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c\n["L"]{1}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A["x"]["y"]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A[x]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A["x"\naxis B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, B\ncurve c{1, 2\naxis C\ncurve d{1, 2, 3}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c{1,
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, B\ncurve c{1, 2,}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c{A["x"] 1}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, B\ncurve c0{0, 1}\ncurve c1{1, 2}\ncurve c2{2, 3}\ncurve c3{3, 4}\ncurve c4{4, 5}\ncurve c5{5, 6}\ncurve c6{6, 7}\ncurve c7{7, 8}\ncurve c8{8, 9}\ncurve c9{9, 10}\ncurve c10{10, 11}\ncurve c11{11, 12}\ncurve c12{12, 13}\ncurve c13{13, 14}
+8402204111911b35 f6ab48275386df53 ac09f32b015969d9	ok
+>>> radar-beta\naxis A\ncurve c{99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999}\nmax 99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999
+eee151c183e69310 025ef994a22d00a6 eee151c183e69310	ok
+>>> radar-beta\naxis A,\naxis B C\ncurve c{1 2}\ncurve d{A}\nticks x\naxis D
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A curve c{1}curve d{2}ticks 2
+6ab004c48efd3c77 bfa5c12a2b03f592 6ab004c48efd3c77	ok
+>>> radar-beta\n, axis A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\n42\naxis A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\n:\naxis A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\nradar-beta
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> axis A\ncurve c{1}
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> \n\n  \nradar-beta\naxis A
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>> radar-beta\naxis A, B\ncurve c{ A : 1 , B:2 }
+0bdc1fad12468b3b 1807b00ebe9cd392 0bdc1fad12468b3b	ok
+>>> radar-beta\naxis A\ncurve c{1 A}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c{circle 1}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\nshowLegend trueish\ngraticule circles
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\ntitle T\naxis A, B, C\ncurve c{1, 2, 3}\ncurve d{3, 2, 1}
+be15897f4b1f2d79 939f2eb73a10a1bf be15897f4b1f2d79	ok
+>>> radar-beta\naxis A, B\ncurve a{1, 2}\ncurve b{1}\ncurve c{2, 1}
+aed7ff828ac0cc47 6b33e9a3646e7acd aed7ff828ac0cc47	ok
+>>> radar-beta\naxis A, B\ncurve c0{1, 2}\ncurve c1{1, 2}\ncurve c2{1, 2}\ncurve c3{1, 2}\ncurve c4{1, 2}\ncurve c5{1, 2}\ncurve c6{1, 2}\ncurve c7{1, 2}\ncurve c8{1, 2}\ncurve c9{1, 2}\ncurve c10{1, 2}\ncurve c11{1, 2}\ncurve c12{1, 2}\ncurve c13{1, 2}
+46d1bd69850b0648 eb77dda32a52b0e4 115929c2cbbc27f4	ok
+>>> radar-beta\naxis A, B, C\ncurve c{1, 2, 3}\ngraticule polygon\nticks 3
+ee839d0e74aa15cd 4cebadec764ac84f ee839d0e74aa15cd	ok
+>>> radar-beta\ngraticule polygon\ntitle Nothing
+41d0639ac24cbb6a 41d0639ac24cbb6a 41d0639ac24cbb6a	ok
+>>> radar-beta\naxis A, B\ncurve c{1, 2}\nticks 0
+0bdc1fad12468b3b 1807b00ebe9cd392 0bdc1fad12468b3b	ok
+>>> radar-beta\naxis A, B\ncurve c{1, 2}\nticks 2.5
+0bdc1fad12468b3b 1807b00ebe9cd392 0bdc1fad12468b3b	ok
+>>> radar-beta\naxis A, B\ncurve c{1, 2}\nticks 40
+0bdc1fad12468b3b 1807b00ebe9cd392 0bdc1fad12468b3b	ok
+>>> radar-beta\naxis A, B\ncurve c{1, 1}\nmax 1\nmin 1
+4a905399c50a9434 4a905399c50a9434 4a905399c50a9434	ok
+>>> radar-beta\naxis A\ncurve c{1}\nshowLegend false
+606147bbfe6e2fe5 c61ccd7718b832ab 606147bbfe6e2fe5	ok
+>>> radar-beta\ntitle First\ntitle Last\naxis A
+b8711cb063ff3c45 b8711cb063ff3c45 b8711cb063ff3c45	ok
+>>> radar-beta\ntitle One<br>Two\naxis A["a<br>b"], B\ncurve c["x<br/>y"]{1, 2}
+47855bdb1c2aa161 cbeb9f1882c4f658 47855bdb1c2aa161	ok
+>>> %%{init: {"radar": {"useMaxWidth": false}}}%%\nradar-beta\naxis A
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>> radar-beta\ntitle Visible\naxis A
+41ebd462077985bd 41ebd462077985bd 41ebd462077985bd	ok
+>>> radar-beta\naccTitle: Skills\naccDescr {\n  Two axes\n}\naxis A
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>> radar-beta\n  accTitle: T\n  accDescr: D\n  axis A
+ecdb338dd216db01 ecdb338dd216db01 ecdb338dd216db01	ok
+>>> radar-beta\ntitle </text><script>alert(1)</script>\naxis A
+47c8ac57c2658186 47c8ac57c2658186 47c8ac57c2658186	ok
+>>> radar-beta\naxis A["<img src=x onerror=alert(1)>"], B["<svg onload=alert(1)>"]\ncurve c["<script>x</script>"]{1, 2}
+4add12ad75ad2eec 80a44a8b6cb0776d 4add12ad75ad2eec	ok
+>>> radar-beta\naccTitle: <script>x</script>\naccDescr: ]]><x\naxis A["&<>'"]
+55434b220814a3ef 55434b220814a3ef 55434b220814a3ef	ok
+>>> radar-beta\naxis A["\\u0000\\0\\b"]\ncurve c["javascript:alert(1)"]{1}
+a47bb2c6d2d0962b 0d06ad3be6a15ec9 a47bb2c6d2d0962b	ok
+>>> \n    %%{init: {'radar': {'marginTop': 80, 'axisLabelFactor': 1.25}}}%%\n    radar-beta\n    axis A,B,C\n    curve mycurve{1,2,3}\n    
+16a6e362b79c1b59 26226900d3577afb 16a6e362b79c1b59	ok
+>>> \n    %%{init: { "theme": "base", "themeVariables": {'fontSize': 80, 'cScale0': '#123456' }}}%%\n    radar-beta:\n    axis A,B,C\n    curve mycurve{1,2,3}\n    
+16a6e362b79c1b59 26226900d3577afb 16a6e362b79c1b59	ok
+>>> \n    %%{init: { "theme": "base", "themeVariables": {'fontSize': 10, 'radar': { 'axisColor': '#FF0000' }}}}%%\n    radar-beta\n    axis A,B,C\n    curve mycurve{1,2,3}\n    
+16a6e362b79c1b59 26226900d3577afb 16a6e362b79c1b59	ok
+>>> radar-beta\n      ticks 12\n      
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\n      ticks 32\n      
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\n      ticks 33\n      
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>>   radar-beta  
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> \tradar-beta\t
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> \n    \tradar-beta\n    
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>>   radar-beta:  
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> \tradar-beta:\t
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> \n    \tradar-beta:\n    
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>>   radar-beta :  
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> \tradar-beta :\t
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> \n    \tradar-beta :\n    
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta title My Title
+151ceb597ea11865 151ceb597ea11865 151ceb597ea11865	ok
+>>> radar-beta   title My Title  
+151ceb597ea11865 151ceb597ea11865 151ceb597ea11865	ok
+>>> radar-beta\t title My Title\t
+151ceb597ea11865 151ceb597ea11865 151ceb597ea11865	ok
+>>> radar-beta\n    \t title My Title\n    
+151ceb597ea11865 151ceb597ea11865 151ceb597ea11865	ok
+>>> radar-beta\n  title My Title
+151ceb597ea11865 151ceb597ea11865 151ceb597ea11865	ok
+>>> radar-beta  \n  title My Title  
+151ceb597ea11865 151ceb597ea11865 151ceb597ea11865	ok
+>>> radar-beta\t\n  title My Title\t
+151ceb597ea11865 151ceb597ea11865 151ceb597ea11865	ok
+>>> radar-beta\n    \t\n  title My Title\n    
+151ceb597ea11865 151ceb597ea11865 151ceb597ea11865	ok
+>>> radar-beta accDescr: My Accessible Description
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta   accDescr: My Accessible Description  
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\t accDescr: My Accessible Description\t
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\n    \t accDescr: My Accessible Description\n    
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\n  accDescr: My Accessible Description
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta  \n  accDescr: My Accessible Description  
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\t\n  accDescr: My Accessible Description\t
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\n    \t\n  accDescr: My Accessible Description\n    
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta accTitle: My Accessible Title
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta   accTitle: My Accessible Title  
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\t accTitle: My Accessible Title\t
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\n    \t accTitle: My Accessible Title\n    
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\n  accTitle: My Accessible Title
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta  \n  accTitle: My Accessible Title  
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\t\n  accTitle: My Accessible Title\t
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\n    \t\n  accTitle: My Accessible Title\n    
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta title My Title\n  accDescr: My Accessible Description\n  accTitle: My Accessible Title
+151ceb597ea11865 151ceb597ea11865 151ceb597ea11865	ok
+>>> radar-beta   title My Title\n  accDescr: My Accessible Description\n  accTitle: My Accessible Title  
+151ceb597ea11865 151ceb597ea11865 151ceb597ea11865	ok
+>>> radar-beta\t title My Title\n  accDescr: My Accessible Description\n  accTitle: My Accessible Title\t
+151ceb597ea11865 151ceb597ea11865 151ceb597ea11865	ok
+>>> radar-beta\n    \t title My Title\n  accDescr: My Accessible Description\n  accTitle: My Accessible Title\n    
+151ceb597ea11865 151ceb597ea11865 151ceb597ea11865	ok
+>>> radar-beta\n  title My Title\n  accDescr: My Accessible Description\n  accTitle: My Accessible Title
+151ceb597ea11865 151ceb597ea11865 151ceb597ea11865	ok
+>>> radar-beta  \n  title My Title\n  accDescr: My Accessible Description\n  accTitle: My Accessible Title  
+151ceb597ea11865 151ceb597ea11865 151ceb597ea11865	ok
+>>> radar-beta\t\n  title My Title\n  accDescr: My Accessible Description\n  accTitle: My Accessible Title\t
+151ceb597ea11865 151ceb597ea11865 151ceb597ea11865	ok
+>>> radar-beta\n    \t\n  title My Title\n  accDescr: My Accessible Description\n  accTitle: My Accessible Title\n    
+151ceb597ea11865 151ceb597ea11865 151ceb597ea11865	ok
+>>> radar-beta\naxis my-axis
+53ff5ee515bd6556 53ff5ee515bd6556 53ff5ee515bd6556	ok
+>>> radar-beta\naxis my-axis["My Axis Label"]
+c7a3eb4f772c6c1f c7a3eb4f772c6c1f c7a3eb4f772c6c1f	ok
+>>> radar-beta\naxis my-axis["My Axis Label"]\n      axis my-axis2
+c15cfb7ce0fd0949 c15cfb7ce0fd0949 c15cfb7ce0fd0949	ok
+>>> radar-beta\naxis my-axis, my-axis2
+9ec3b7d8c0bd69a6 9ec3b7d8c0bd69a6 9ec3b7d8c0bd69a6	ok
+>>> radar-beta\naxis my-axis["My Axis Label"], my-axis2
+c15cfb7ce0fd0949 c15cfb7ce0fd0949 c15cfb7ce0fd0949	ok
+>>> radar-beta\naxis my-axis, my-axis2["My Second Axis Label"]
+6b6bee47d64179d5 6b6bee47d64179d5 6b6bee47d64179d5	ok
+>>> radar-beta\naxis my-axis["My Axis Label"]\n      axis my-axis2["My Second Axis Label"]
+30c1b54b4513b0f2 30c1b54b4513b0f2 30c1b54b4513b0f2	ok
+>>> radar-beta\naxis my-axis ["My Axis Label"], my-axis2\t["My Second Axis Label"]
+30c1b54b4513b0f2 30c1b54b4513b0f2 30c1b54b4513b0f2	ok
+>>> radar-betaradar-beta\n      curve my-curve
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-betaradar-beta\n      curve my-curve["My Curve Label"]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-betaradar-beta\n      axis my-axis\n      curve my-curve
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-betaradar-beta\n      axis my-axis\n      curve my-curve["My Curve Label"]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis my-axis\ncurve my-curve { 1 }
+110fa576eb45a943 685533adc82663a1 110fa576eb45a943	ok
+>>> radar-beta\naxis my-axis\ncurve my-curve {\n        1\n      }
+110fa576eb45a943 685533adc82663a1 110fa576eb45a943	ok
+>>> radar-beta\naxis my-axis\ncurve my-curve {\n\n      1\n\n      }
+110fa576eb45a943 685533adc82663a1 110fa576eb45a943	ok
+>>> radar-beta\naxis my-axis\ncurve my-curve { my-axis 1 }
+110fa576eb45a943 685533adc82663a1 110fa576eb45a943	ok
+>>> radar-beta\naxis my-axis\ncurve my-curve { my-axis : 1 }
+110fa576eb45a943 685533adc82663a1 110fa576eb45a943	ok
+>>> radar-beta\naxis my-axis\ncurve my-curve {\n        my-axis: 1\n      }
+110fa576eb45a943 685533adc82663a1 110fa576eb45a943	ok
+>>> radar-beta\naxis ax1, ax1\ncurve my-curve { ax1 1, ax2 2 }
+694a95acaaa43b36 0885958550d7fe5a 694a95acaaa43b36	ok
+>>> radar-beta\naxis ax1, ax1\ncurve my-curve {\n        ax1 1,\n        ax2 2\n      }
+694a95acaaa43b36 0885958550d7fe5a 694a95acaaa43b36	ok
+>>> radar-beta\naxis ax1, ax1\ncurve my-curve["My Curve Label"] {\n        ax1: 1, ax2: 2\n      }
+13d52f3e3656fead 09728fa0739722c1 13d52f3e3656fead	ok
+>>> radar-beta\naxis ax1, ax1\ncurve c1 { ax1 1, ax2 2 }\n      curve c2 { ax1 3, ax2 4 }
+2d317fd0638ba3dd 539d76bceb6f4eb3 2d317fd0638ba3dd	ok
+>>> radar-beta\naxis ax1, ax1\ncurve c1 {\n        ax1 1,\n        ax2 2\n      }\n      curve c2 {\n        ax1 3,\n        ax2 4\n      }
+2d317fd0638ba3dd 539d76bceb6f4eb3 2d317fd0638ba3dd	ok
+>>> radar-beta\naxis ax1, ax1\ncurve c1{ 1, 2 }, c2{ 3, 4 }
+1d3e5c28ff8a399d 752f38b80ba35ff7 1d3e5c28ff8a399d	ok
+>>> radar-beta\n      axis ax1, ax2\n      curve c1 { ax1 1, ax2 2 }\n      ticks 5
+b64512d8f52cc9cc 50d32bf43b4effb1 b64512d8f52cc9cc	ok
+>>> radar-beta\n      axis ax1, ax2\n      curve c1 { ax1 1, ax2 2 }\n      min 50
+2aad9a11bac388d2 f84ce03ec90dbce6 2aad9a11bac388d2	ok
+>>> radar-beta\n      axis ax1, ax2\n      curve c1 { ax1 1, ax2 2 }\n      max 50
+15b2d62229abaa48 15b2d62229abaa48 15b2d62229abaa48	ok
+>>> radar-beta\n      axis ax1, ax2\n      curve c1 { ax1 1, ax2 2 }\n      graticule circle
+b64512d8f52cc9cc 50d32bf43b4effb1 b64512d8f52cc9cc	ok
+>>> radar-beta\n      axis ax1, ax2\n      curve c1 { ax1 1, ax2 2 }\n      graticule polygon
+b64512d8f52cc9cc 50d32bf43b4effb1 b64512d8f52cc9cc	ok
+>>> radar-beta\n      axis ax1, ax2\n      curve c1 { ax1 1, ax2 2 }\n      showLegend true
+b64512d8f52cc9cc 50d32bf43b4effb1 b64512d8f52cc9cc	ok
+>>> radar-beta\n      axis ax1, ax2\n      curve c1 { ax1 1, ax2 2 }\n      showLegend false
+b64512d8f52cc9cc 50d32bf43b4effb1 b64512d8f52cc9cc	ok
+>>> radar-beta\n    axis A,B,C\n    curve mycurve{1,2,3}
+16a6e362b79c1b59 26226900d3577afb 16a6e362b79c1b59	ok
+>>> radar-beta\n    title Radar diagram\n    accTitle: Radar accTitle\n    accDescr: Radar accDescription\n    axis A["Axis A"], B["Axis B"] ,C["Axis C"]\n    curve mycurve["My Curve"]{1,2,3}\n    
+9aa8805114145c2f 3e8a0675ce102619 9aa8805114145c2f	ok
+>>> radar-beta\n    ticks 10\n    showLegend false\n    graticule polygon\n    min 1\n    max 10\n    
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\n    axis A,B,C\n    curve mycurve{ C: 3, A: 1, B: 2 }
+16a6e362b79c1b59 26226900d3577afb 16a6e362b79c1b59	ok
+>>> radar-beta\n    %% This is a comment\n    axis A,B,C\n    %% This is another comment\n    curve mycurve{1,2,3}\n    
+16a6e362b79c1b59 26226900d3577afb 16a6e362b79c1b59	ok
+>>> radar-beta\n        axis A,B,C\n        curve mycurve{1,2,3}
+16a6e362b79c1b59 26226900d3577afb 16a6e362b79c1b59	ok
+>>> radar-beta\n        title Radar diagram\n        accTitle: Radar accTitle\n        accDescr: Radar accDescription\n        axis A["Axis A"], B["Axis B"] ,C["Axis C"]\n        curve mycurve["My Curve"]{1,2,3}\n        curve mycurve2["My Curve 2"]{ C: 1, A: 2, B: 3 }\n        graticule polygon\n        
+40da5f456a6d458a 0414c9201136665c 40da5f456a6d458a	ok
+>>> radar-beta:
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta :
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> radar-beta\n      axis
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\n      axis my-axis my-axis2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\n      curve my-curve
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\n      curve my-curve["My Curve Label"]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\n      axis my-axis\n      curve my-curve
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\n      axis my-axis\n      curve my-curve["My Curve Label"]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\n      axis my-axis\n      curve
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\n      axis ax1, ax2\n      curve my-curve { 1, ax1 2 }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\n      axis ax1, ax2\n      curve my-curve { ax1 1 ax2 2 }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\n  title Restaurant Comparison\n  axis food["Food Quality"], service["Service"], price["Price"]\n  axis ambiance["Ambiance"],\n\n  curve a["Restaurant A"]{4, 3, 2, 4}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\n  axis my-axis\n  curve my-curve
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\n  axis my-axis my-axis2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\n  axis A\n  curve B{1}\n  invalid@symbol
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\n  axis
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\n  title Frontend Framework Comparison\n  axis perf["Performance"], dx["Dev Experience"], eco["Ecosystem"]\n  axis learn["Easy to Learn"], docs["Documentation"]\n\n  curve react["React"]{4, 4, 5, 3, 4}\n  curve vue["Vue"]{4, 5, 4, 4, 5}\n  curve svelte["Svelte"]{5, 5, 3, 4, 4}\n\n  graticule polygon\n  max 5\n  min 0
+d279880573334e56 ebdaf11d039e86c4 d279880573334e56	ok
+>>> ---\ntitle: "Grades"\n---\nradar-beta\n  axis m["Math"], s["Science"], e["English"]\n  curve a["Alice"]{85, 90, 80}\n  max 100\n  min 0
+8d5ce3af7eeb6474 994038f48080b33c 8d5ce3af7eeb6474	ok
+>>> radar-beta\n  title Restaurant Comparison\n  axis food["Food Quality"], service["Service"], price["Price"]\n  axis ambiance["Ambiance"]\n\n  curve a["Restaurant A"]{4, 3, 2, 4}\n  curve b["Restaurant B"]{3, 4, 3, 3}\n  curve c["Restaurant C"]{2, 3, 4, 2}\n  curve d["Restaurant D"]{2, 2, 4, 3}\n\n  graticule polygon\n  max 5\n\n
+ab6faf15e81ed113 42895c5bf9b3dec3 f2bd92e4a6d7cfb7	ok
+>>> ---\nconfig:\n  radar:\n    axisScaleFactor: 0.25\n    curveTension: 0.1\n  theme: base\n  themeVariables:\n    cScale0: "#FF0000"\n    cScale1: "#00FF00"\n    cScale2: "#0000FF"\n    radar:\n      curveOpacity: 0\n---\nradar-beta\n  axis A, B, C, D, E\n  curve c1{1,2,3,4,5}\n  curve c2{5,4,3,2,1}\n  curve c3{3,3,3,3,3}\n
+8ef99c0929c4599d 0bfe39cf168f03f3 8ef99c0929c4599d	ok
+>>> radar-beta\naxis A,\nB\naxis C
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A B\naxis C
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A[x]\naxis C
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis C\naxis A["x]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c\ncurve d{1}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c\n{1}\ncurve d{1}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c{}\ncurve d{1}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, B\ncurve c{\n1\n2\n}\ncurve d{1, 2}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, B\ncurve c{1\n, 2}\ncurve d{1, 2}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, B\ncurve c{1, A 2}\ncurve d{1, 2}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c{-1}\ncurve d{1}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c{01}\ncurve d{1}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\ncurve c{1.}\ncurve d{1}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis circles\naxis A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis über\naxis A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\nticks\naxis A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\ngraticule square\nshowLegend yes\naxis A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\naccTitle: x\ntitle t axis B
+e93df6b3db6327ec e93df6b3db6327ec e93df6b3db6327ec	ok
+>>> radar-beta\naccDescr { x\naxis A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A;\naxis B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A\n@\naxis B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> axis A\naxis B
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> radar-beta\nradar-beta\naxis A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, B\ncurve c{A: 1}\ncurve d{1, 2}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\ncurve c{A: 1}\ncurve d{1}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, B\ncurve c{A: 1}\ncurve d{1 2}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A B\ncurve c{1 2}\nticks x\naxis D
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, B\ncurve c{\n1 2,\n3\n}\ncurve d{1,,2}\ncurve e{1, 2}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, , B\ncurve c{1, 2}, d{3, 4},\nticks 3\naxis E
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis über\ncurve c{-1}\nticks 1.\naxis A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, B\ncurve c{A 1}\ncurve d{B 1}\ncurve e{1 2}\ncurve f{1, 2}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, B\ncurve c{1, 2\naxis C D\ncurve e{x}\naxis F
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naxis A, circles\ncurve c{1}, true{2}\naxis B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\nticks 3, max x\nshowLegend maybe, graticule circle\ngraticule square\naxis A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta\naccTitle x\naccDescr {x} axis A\ntitle fine\naccDescr { never closed\naxis B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> radar-beta radar-beta\naxis A;\naxis B
+!SYNTAX !SYNTAX !SYNTAX	ok

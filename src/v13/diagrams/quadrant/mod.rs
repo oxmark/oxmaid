@@ -4,6 +4,7 @@
 //! `src/theme/*.ts` here, the lexer and parser (`src/parser/*.ts`) in [`parser`], the layout
 //! (`src/layout/*.ts`) in [`layout`], the render (`src/render/*.ts`) in [`render`].
 
+mod ascii;
 #[rustfmt::skip]
 #[allow(clippy::all)]
 mod generated;
@@ -16,6 +17,7 @@ use std::collections::HashMap;
 use crate::v13::core::config::Plugin;
 use crate::v13::core::theme::DiagramTable;
 
+pub(crate) use ascii::ascii;
 pub(crate) use parser::parse;
 pub(crate) use render::render;
 
@@ -34,6 +36,8 @@ pub(crate) const PLUGIN: Plugin = Plugin {
 pub(crate) struct QuadrantText {
     pub text: String,
     pub markdown: bool,
+    /// The text ends with the arrow of an axis's trailing `-->`.
+    pub trailing_arrow: bool,
 }
 
 /// `QuadrantStyles`, validated.

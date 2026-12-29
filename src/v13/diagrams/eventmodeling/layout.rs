@@ -10,7 +10,9 @@ use crate::v13::core::config::{ConfigExt, Value};
 use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::svg::escape::{js_max, js_min};
 use crate::v13::core::svg::style::is_js_space;
-use crate::v13::core::text::label::{layout_label, LabelOptions, MeasuredLabel, Run};
+use crate::v13::core::text::label::{
+    layout_label, layout_literal_line, LabelOptions, MeasuredLabel, Run,
+};
 use crate::v13::core::text::measurer::style;
 use crate::v13::core::text::{FontKey, InlineSpans, Measurer};
 use crate::v13::diagrams::chart_kit::js_number_of;
@@ -123,6 +125,8 @@ pub(crate) enum Route {
 
 /// `EventModelRelationLayout`.
 pub(crate) struct RelationLayout {
+    pub source: usize,
+    pub target: usize,
     pub id: String,
     pub ast: Option<String>,
     pub route: Route,
@@ -175,6 +179,8 @@ struct Env<'a> {
     lane_font: FontKey,
     lane_style: u32,
     lane_spacing: f64,
+    /// The data is laid out as written: ASCII has no no-break space.
+    literal_data: bool,
 }
 
 impl Env<'_> {
@@ -193,6 +199,9 @@ impl Env<'_> {
     }
 
     fn data(&self, text: &str, wrap: f64) -> MeasuredLabel {
+        if self.literal_data {
+            return layout_literal_line(text, &self.font, wrap, self.measurer, style::MONO);
+        }
         self.label(&literal(text), wrap, &self.font, style::MONO)
     }
 
@@ -437,6 +446,7 @@ pub(crate) fn layout(model: &EventModel, ctx: &RenderContext<'_>) -> EventLayout
         lane_font: lane_font.clone(),
         lane_style: lane.style,
         lane_spacing,
+        literal_data: ctx.units.cells && ctx.ascii.ascii,
         font: font.clone(),
     };
     let padding = padding_of(ctx.config);
@@ -554,6 +564,8 @@ pub(crate) fn layout(model: &EventModel, ctx: &RenderContext<'_>) -> EventLayout
         .zip(first)
         .zip(lines)
         .map(|((r, f), points)| RelationLayout {
+            source: r.source,
+            target: r.target,
             id: r.id.clone(),
             ast: r.ast.clone(),
             route: f.route,

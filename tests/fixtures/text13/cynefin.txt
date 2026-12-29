@@ -1,0 +1,366 @@
+ead8c056d10fa483 0d582a5f3d41d0d1 7ac58911e44049ab	ok
+0c0e839d33f27349 ca41ff0f7daae195 0c0e839d33f27349	ok
+3c572940406b5756 78829e5d214deaea 31742b41a572264a	ok
+ecaf1fe4c3a4a5d7 148c4991123a232d 84791b86f9e744dd	ok
+e00a77cfdc448170 040a182a9074d502 766749ccce0948ce	ok
+31e7855c917a6966 2c9dde475b1f006e 3fe3df237702aad4	ok
+814b84d0e56959a1 ec72845125b52bb3 4c5871f341d1e5cf	ok
+d6c7e78b23649800 b4bf9e58c37d7a20 94a6d77b85cb3d0c	ok
+f54a0a098d92b6f8 3dfdbb1fcb68a5aa d62757dcd6c1ca4c	ok
+08f5eca25fd3a836 5fe49226faee7e98 eac7b06f15495a42	ok
+f4c8dc0ac5b9ae6b 33cc5d989b9312fc aef04729c79dffa5	ok
+adb1db9b4ec68747 6bb00c5a4068b451 f790278473b640e1	ok
+>>> cynefin-beta\ncomplexity\n"a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\nclearly
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\nComplex\n"a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncompl
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplicated "a"\nchaotic "b"\nconfusion "c"\ncomplex\nclear
+0d0782c621587cf1 cf0d0d147a035dd9 7076f4573c9190f1	ok
+>>> cynefin-beta\ncomplexclear
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta complex "a" clear "b" chaotic
+98644fb07cafe134 d9a9e6e4a0d40284 c822dd6ca32acc0c	ok
+>>> cynefin-beta\ncomplex\n\n"a"\n\n\n"b"
+193c1636a009dcf8 98ee8ebfd2d38bd4 c6fa27d72b91e4dc	ok
+>>> cynefin-beta\n"a"\ncomplex
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex\n"a"\ntitle X\n"b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex title X\n"a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex accTitle: t\nclear accDescr: d
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta\ncomplex accDescr { a\nb }\n"c"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex\n"a"\nclear\n"b"\ncomplex\n"c"
+87068a4e6a3da94e 3a78cd9aaa86748a d560cc96c5bcc8b2	ok
+>>> cynefin-beta\n  complex\n    "a"\n  clear\n    "b"\n
+98644fb07cafe134 d9a9e6e4a0d40284 c822dd6ca32acc0c	ok
+>>> cynefin-beta:\ncomplex
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta:complex "a"
+30b0b70d35c388ac 77e96ddcec0bb078 2744e78981d5f21c	ok
+>>> cynefin-betax\ncomplex
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> cynefin-beta%% c\ncomplex
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta %%{init: {}}%%\ncomplex
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> \n\ncynefin-beta\ncomplex
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>>   cynefin-beta  \ncomplex
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta cynefin-beta
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncynefin-beta:
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> CYNEFIN-BETA\ncomplex
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> cynefin-beta :\ncomplex
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex-->clear
+d1cc33131dd93722 13ce8e4bcbc2c653 fec6f592cfc1a240	ok
+>>> cynefin-beta\ncomplex\t-->\tclear
+d1cc33131dd93722 13ce8e4bcbc2c653 fec6f592cfc1a240	ok
+>>> cynefin-beta\ncomplex ---> clear
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex -> clear
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex --> clear : x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex --> clear :
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex --> complex
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta\ncomplex --> clear : ""
+d1cc33131dd93722 13ce8e4bcbc2c653 fec6f592cfc1a240	ok
+>>> cynefin-beta\ncomplex --> clear : "a" clear
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex --> clear: "a"\nclear --> complex: 'b'
+c02cfb7a5ac5af42 615aa7b04d5d777e c357be76912845fc	ok
+>>> cynefin-beta\ncomplex --> clear\ncomplex --> clear\nclear --> complex
+e0878a405f525d72 d467803d3dfdd0b9 7e792fa2d217f4b8	ok
+>>> cynefin-beta\nconfusion --> chaotic : "x"\ncomplex --> clear : "diagonal"
+2361c73226e1f68c 9176ab046cd66a34 c6e78a61e61c1afa	ok
+>>> cynefin-beta\ncomplex -->\nclear
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex --> clear %% c\nclear --> chaotic
+936197381b1be3d6 55497729d90c94aa 6ec6b26a8fd5dfd8	ok
+>>> cynefin-beta\ncomplex-->clear:"a"
+de1d403f1f1cb3c9 f09408a73969e51e b33df275e9b6f5d3	ok
+>>> cynefin-beta\ncomplex --> clear : "a" : "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex --> clearly
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex --> clear : "a"
+de1d403f1f1cb3c9 f09408a73969e51e b33df275e9b6f5d3	ok
+>>> cynefin-beta\ncomplex\n'a'\n"b"
+193c1636a009dcf8 98ee8ebfd2d38bd4 c6fa27d72b91e4dc	ok
+>>> cynefin-beta\ncomplex\n"a\nb"\n'c\n\nd'
+9a48e62318914ac7 5ea41b49725f03ad 6158ca04612571ad	ok
+>>> cynefin-beta\ncomplex\n"a\\nb\\tc\\\\d\\qe"
+5a04532975b97975 3e0a0ca12d9b82ef e41dc30cbc15560f	ok
+>>> cynefin-beta\ncomplex\n""\n''
+858f2f8441c087fb f81590a7df940341 576d9088f9581889	ok
+>>> cynefin-beta\ncomplex\n'it''s'
+36df95923753c27d f969a54d60dbea63 39fdb673dcea4751	ok
+>>> cynefin-beta\ncomplex\n"never closed\nclear\n"b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex\n'never closed
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex\n"a\\\nb"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex\n"a" "b" "c"
+d547ae730d7f2485 514f26a12e27af13 75f96d6fef62ae37	ok
+>>> cynefin-beta\ncomplex\n"<b class="x">bold</b>"
+7fc03fa465244c10 6612955907dedf00 59a0b8c8bf127fd6	gap
+>>> cynefin-beta\ncomplex\n"a\\"b"\n'c\\'d'
+f05df661e371e9a2 3fbe1de55955feca b737bc9e85ca092a	ok
+>>> cynefin-beta\ncomplex\n"  a  "
+30b0b70d35c388ac 77e96ddcec0bb078 2744e78981d5f21c	ok
+>>> cynefin-beta\ntitle   a   b   %% c\ncomplex
+69378a6b99fdd534 bdec370aef7ff886 8739d5067ff6a13a	ok
+>>> cynefin-beta\ntitle\ncomplex
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta\ntitle%%x\ncomplex
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta\ntitlecomplex
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ntitle one\ntitle two\ncomplex
+129954b0811cbb8f 9391f5fdfb69ddb5 8f784de57aed2195	ok
+>>> cynefin-beta\ntitle \ncomplex
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta title T\ncomplex
+4528baf7c07a6e6d cb59d45ac0b798d3 abcaf14f82b99117	ok
+>>> cynefin-beta\n  title X\n  complex
+c5b549dc3ab1ee89 af99737ca234ea3f 031bf2ee4d943b8b	ok
+>>> cynefin-beta\ntitle a\t\tb \t c\ncomplex
+76e2201a7a312d11 604a0cb020438887 6ebe26a66f2ca7a3	ok
+>>> ---\ntitle: Front\n---\ncynefin-beta\ncomplex\n"a"
+42ef4da89f7077a9 8f7a5f808af4bfdd 216a38eef5943471	ok
+>>> ---\ntitle: Front\n---\ncynefin-beta\ntitle\ncomplex
+2f3c79c005072f66 d5513d90c0ee9cd0 684bfed0908ca590	ok
+>>> ---\ntitle: Front\n---\ncynefin-beta title In text\ncomplex
+f7c94479f9721217 2fe36e0b8118fb5d 2f3329cb219f428d	ok
+>>> cynefin-beta\naccDescr {\n  line one\n\n  line two\n}\ncomplex
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta\naccDescr: a %% b\naccTitle : c %% d\ncomplex
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta\naccDescr { never closed\ncomplex
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\naccTitle x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\naccDescr\n\n{\nx\n}
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta accDescr{x}\ncomplex
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta\n  accTitle:\n  accDescr:\ncomplex
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta\naccDescr {a} complex
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\naccDescription: x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex;\n"a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex\n"a"
+30b0b70d35c388ac 77e96ddcec0bb078 2744e78981d5f21c	ok
+>>> cynefin-beta\ncomplex\n"a"\n@\nclear
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex\n"é"
+22039fc283f6173b ff3913abdf695913 0f390236211d352d	ok
+>>> cynefin-beta\ncomplex\n"😀"\n😀
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex\n\t\n  \n"a"
+30b0b70d35c388ac 77e96ddcec0bb078 2744e78981d5f21c	ok
+>>> cynefin-beta\ncomplex %%{x}%%\n"a"
+30b0b70d35c388ac 77e96ddcec0bb078 2744e78981d5f21c	ok
+>>> cynefin-beta\ncomplex %% c\n"a"
+30b0b70d35c388ac 77e96ddcec0bb078 2744e78981d5f21c	ok
+>>> cynefin-beta\ncomplex %%{init: {}}%%\n"a"\nclear
+30b0b70d35c388ac 77e96ddcec0bb078 2744e78981d5f21c	ok
+>>> cynefin-beta\ncomplex %%{ x }%%y\n"a"
+!SYNTAX !SYNTAX !SYNTAX	gap
+>>> cynefin-beta\n%% c\ncomplex\n  %% c\n  "a"
+30b0b70d35c388ac 77e96ddcec0bb078 2744e78981d5f21c	ok
+>>> cynefin-beta\n---\nbody: yaml\n---\ncomplex
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta\n---\n---\ncomplex
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta\ncomplex ---\n---
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta\n---\nnever closed\ncomplex
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex --\n--> clear
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ntitle a #quot;b#quot; #9829;\ncomplex\n"#amp;x"
+a45d9cd66828761c de35526e96de4ad6 8e30edfff258b6aa	gap
+>>> cynefin-beta\ncomplex\n"a#35;"
+6c14c04cac6e9315 a405667a4b9e4ff3 08e182ce397be167	gap
+>>> cynefin-beta\ntitle style a:#f00;\ncomplex
+d9ccbb93ff1850e6 1eb5b73d67860450 ea07f1e8f732ac10	gap
+>>> cynefin-beta\naccTitle: classDef x:#f00; y;\ncomplex
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta\ncomplex\n"<br>a<br/>b"
+db7872d6db91883e 5cdd8b54618c92ea 2190a3ce2e1ba9fe	ok
+>>> cynefin-beta\ncomplex\n"a"\n\nclear\n
+30b0b70d35c388ac 77e96ddcec0bb078 2744e78981d5f21c	ok
+>>> cynefin-beta
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta\n\n\n
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>>    cynefin-beta   \n\t\n  complex  \n  "a"  \n
+30b0b70d35c388ac 77e96ddcec0bb078 2744e78981d5f21c	ok
+>>> cynefin-beta complex
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex "a" "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ntitle a b\ncomplex
+846af0472ffdeb8e 7bce17c83581cd98 e404769146283b08	ok
+>>> cynefin-beta\naccTitle: a b\naccDescr: c d\ncomplex
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta\naccDescr { a }\ncomplex
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta\ncomplex\n"a b"
+25b614bb1554dd6e e0a098570223fdbe bca01dc2fa7ba61e	ok
+>>> cynefin-beta\ncomplex\n "a"\n %% c "b"
+30b0b70d35c388ac 77e96ddcec0bb078 2744e78981d5f21c	ok
+>>> cynefin-beta\ncomplex "a" %% c "b"
+30b0b70d35c388ac 77e96ddcec0bb078 2744e78981d5f21c	ok
+>>> cynefin-beta\ncomplex --> clear
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>>  cynefin-beta\ncomplex
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	gap
+>>> cynefin-beta\n"a"\ncomplex "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\n"a"\n"b"\ncomplex "c"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex "a"\ntitle T\n"b"\nclear "c"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplexity\n"a"\nclear "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\nComplex\n"a"\nclear "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncompl "a"\nclear "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex;\n"a"\nclear "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex ---> clear\nchaotic "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex -> clear\nchaotic "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\n--> clear\ncomplex "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex --> clear : x\nchaotic "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex --> clear :\nchaotic "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex : "a"\nclear "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex --> clear : "a" clear\nchaotic "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex -->\nclear "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex --> clearly\nchaotic "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex "a"\n"never closed\nchaotic
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex "a"\nclear 'b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\naccDescr { never closed\ncomplex "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\naccTitle x\ncomplex "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncynefin-beta\ncomplex "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ntitlecomplex\nclear "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\naccDescr {a} complex\nclear "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex "a"\n@\nclear "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex "a"\nclear "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\n"a"\ncomplex "b"\ncomplex -> clear\nclear "c"\nchaotic --> complex "x"\nconfusion "d"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\nComplex "a"\nclear "b"\nclear --> chaotic : x\nchaotic "c"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncynefin-beta\ncomplex "a"\ntitle T\n"b"\nclear "c"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\naccTitle x\ncomplex "a" ;\n"b"\nclear --> chaotic "c"\nchaotic "d"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\n"a"\ncomplex "b"\ncomplexity\nclear -> chaotic\nchaotic "c"\nconfusion --> clear :\naccDescr { open\nclear "d"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ntitlecomplex\nclear "a"\ncomplex --> clearly\naccDescr {x} chaotic\ncomplex : "b"\nchaotic 'c\nconfusion "d"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex "a" ; "b" Clear\nclear "c"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex -> clear @ ;\nclear "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex --> clear : x y\nchaotic "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\n"a" ; "b"\ncomplex "c"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex "c"\nclear ; "b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\ncomplex "a" ; @\nComplex "b" ;\nclear --> chaotic : x\nchaotic "c"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> cynefin-beta\n%%{ never closed\ncomplex
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta\n%%{init: {\ncomplex
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta\ntitle Optional Diagram Title\n\ncomplex\n"Item label"\n"Another item"\n\ncomplicated\n"Expert analysis needed"\n\nclear\n"Known procedure"\n\nchaotic\n"Crisis response"\n\nconfusion\n"Item of unknown domain"\n\ncomplex --> complicated : "Pattern identified"\nclear --> chaotic : "Complacency"\n
+3b8cd5701410f812 9d699f1c7b6f9cbc d20a00d3963809f2	ok
+>>> ---\nconfig:\n  cynefin:\n    width: 1000\n    showDomainDescriptions: false\n---\ncynefin-beta\n  complex\n    "Adaptive work"\n
+92cb6f20f3fb75ef b164bb46e296ef67 92cb6f20f3fb75ef	ok
+>>> cynefin-beta\n  accTitle: Cynefin framework for software delivery decisions\n  accDescr: A Cynefin map categorizing software tasks by complexity domain\n\n  complex\n    "New feature discovery"\n
+725e135fc7be7d1f 9608244feeeaf621 d1359f1e88803f4d	ok
+>>> cynefin-beta\n  complex\n    "Emergent practice"\n    "Probe-sense-respond"\n  clear\n    "Best practice"\n
+aabbee394153f363 5e7671addf2af01d 78200df539512c73	ok
+>>> cynefin-beta\n  complex\n    "A"\n  complicated\n    "B"\n  clear\n    "C"\n  chaotic\n    "D"\n  confusion\n    "E"\n
+5566e9e46b29d5bc 21a1fb6a360c9e0e 1dee705486046a34	ok
+>>> cynefin-beta\n  complex\n
+ba1c7172953a9a7b 1171b7a1a252b971 928b37e6c9e93ca9	ok
+>>> cynefin-beta\n  complex\n    "First item"\n    "Second item"\n    "Third item"\n
+c0aa0988dcc4d243 9d4c5e2943b4d831 f0788d91f124ecab	ok
+>>> cynefin-beta\n  %% This is a comment\n  complex\n    "Item"\n  %% Another comment\n
+83824e5314188600 4da26589acacee0c f4f737d860e74056	ok
+>>> cynefin-beta\n  complex\n    "Practice"\n  complicated\n    "Analysis"\n  complex --> complicated : "Pattern found"\n
+52c6aa1b2a457a1d e8f525c0401d8e6e d9b30b476ce26ecb	ok
+>>> cynefin-beta\n  complex\n    "A"\n  complicated\n    "B"\n  complex --> complicated\n
+80845ad96e6a9fbb 2bd92ac193a53036 44ec9c82761ffd63	ok
+>>> cynefin-beta\n  complex\n    "A"\n  complicated\n    "B"\n  clear\n    "C"\n  complex --> complicated : "Analyzed"\n  complicated --> clear : "Codified"\n  chaotic --> complex : "Stabilized"\n
+3bd4ecc808c0846b ad44ac76c67cb5f2 f99fbb5252e5be7f	ok
+>>> cynefin-beta\n  accTitle: Cynefin Framework Overview\n  complex\n    "Emergent"\n
+e54302dcc418535c 1ecd1018a4acb2f4 633ede7c7ed09eea	ok
+>>> cynefin-beta\n  accDescr: A diagram showing the five Cynefin domains\n  complex\n    "Emergent"\n
+e54302dcc418535c 1ecd1018a4acb2f4 633ede7c7ed09eea	ok
+>>> cynefin-beta\n  title My Cynefin Map\n  complex\n    "Emergent"\n
+a2debdbd65538826 d4be1870f8a07f8e 098396d11d67d180	ok
+>>> cynefin-beta\n  title Team Practices\n  accTitle: Cynefin for team practices\n  complex\n    "Retrospectives"\n    "Pair programming"\n  complicated\n    "Code review"\n    "Architecture decisions"\n  clear\n    "Deployment checklist"\n  chaotic\n    "Incident response"\n  confusion\n    "New initiative"\n  complex --> complicated : "Pattern emerges"\n  complicated --> clear : "Best practice found"\n  chaotic --> complex : "Stabilized"\n  confusion --> chaotic : "Crisis detected"\n
+039e22d15d1b156e d818929f91f62818 0af3a7139f916214	ok
+>>> cynefin-beta\n  complex\n    "A"\n  complicated\n    "B"\n  complex --> complex : "Self-reflection"\n  complex --> complicated : "Pattern found"\n  complicated --> complicated\n
+069c9388c6e68fcb d7de8a02773ed0d0 5cabaa3b69910fd3	ok
+>>> cynefin-beta\n  complex\n    "A"\n  complex --> complex\n
+a684ca8973f0124c b65721e390391658 6b5fd42416cc90fc	ok
+>>> cynefin-beta\n  title First Diagram\n  complex\n    "Alpha"\n    "Beta"\n  complicated\n    "Gamma"\n  complex --> complicated : "Move"\n
+354fa6d549f63669 60ae62120ed17cee 5d923724a6a99a57	ok
+>>> cynefin-beta\n  title Second Diagram\n  chaotic\n    "Delta"\n
+d705f6192219f78e 4a7768be4557595c 578a937fbc3ca5d2	ok
+>>> cynefin-beta\n  title Incident Response\n\n  complex\n    "Investigate root cause"\n    "Run chaos experiment"\n\n  complicated\n    "Analyze performance data"\n    "Expert review needed"\n\n  clear\n    "Restart service"\n    "Apply known fix"\n\n  chaotic\n    "Page on-call immediately"\n\n  confusion\n    "Unknown failure mode"\n\n  complex --> complicated : "Pattern identified"\n  clear --> chaotic : "Complacency"\n
+8c6787a2860bc371 6cbeea5fd9de24af 4b7a0faefe4e4f57	ok
+>>> cynefin-beta\n  title Product Strategy\n\n  complex\n    "New market entry"\n    "Pricing experiments"\n\n  complicated\n    "Competitive analysis"\n    "Capacity planning"\n\n  clear\n    "Standard onboarding"\n    "Invoice processing"\n\n  chaotic\n    "PR crisis response"\n\n  complex --> complicated : "Patterns emerge"\n  complicated --> clear : "Playbook written"\n  clear --> chaotic : "Complacency"\n  chaotic --> complex : "Stabilized"\n
+16d519980f1df186 a59f95abcce3e5c4 6fa53b2c5e5afac6	ok
+>>> cynefin-beta\n  title Incident Response\n\n  complex\n    "Investigate root cause"\n    "Run chaos experiment"\n\n  complicated\n    "Analyze performance data"\n    "Expert review needed"\n\n  clear\n    "Restart service"\n    "Apply known fix"\n\n  chaotic\n    "Page on-call immediately"\n\n  confusion\n    "Unknown failure mode"\n
+ecaf1fe4c3a4a5d7 148c4991123a232d 84791b86f9e744dd	ok
+>>> cynefin-beta\n  title Strategy Categorization\n\n  complex\n    "Market research"\n\n  complicated\n    "Competitive analysis"\n\n  clear\n    "Standard pricing"\n\n  chaotic\n    "Crisis management"\n\n  complex --> complicated : "Pattern identified"\n  complicated --> clear : "Best practice codified"\n  clear --> chaotic : "Complacency"\n  chaotic --> complex : "Stabilized"\n
+3c572940406b5756 78829e5d214deaea 31742b41a572264a	ok
+>>> cynefin-beta\n  title Cynefin Framework\n\n  complex\n  complicated\n  clear\n  chaotic\n
+cc0c1ca9d6f1d917 06b4bb1921fde25d 7147b76bbe0d718d	ok

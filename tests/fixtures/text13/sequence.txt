@@ -1,0 +1,691 @@
+67689d51593b8a31 b35bf69413a7ad40 67689d51593b8a31	ok
+67689d51593b8a31 b35bf69413a7ad40 67689d51593b8a31	ok
+67689d51593b8a31 b35bf69413a7ad40 67689d51593b8a31	ok
+67689d51593b8a31 b35bf69413a7ad40 67689d51593b8a31	ok
+8f34ce09ec00c67d 4f4c2c9aca710e3f 8f34ce09ec00c67d	ok
+8f34ce09ec00c67d 4f4c2c9aca710e3f 8f34ce09ec00c67d	ok
+8f34ce09ec00c67d 4f4c2c9aca710e3f 8f34ce09ec00c67d	ok
+8f34ce09ec00c67d 4f4c2c9aca710e3f 8f34ce09ec00c67d	ok
+8ff6fe9a8613e130 02c50db0ff39ef45 8ff6fe9a8613e130	ok
+8ff6fe9a8613e130 02c50db0ff39ef45 8ff6fe9a8613e130	ok
+8ff6fe9a8613e130 02c50db0ff39ef45 8ff6fe9a8613e130	ok
+8ff6fe9a8613e130 02c50db0ff39ef45 8ff6fe9a8613e130	ok
+9bfee2eff5f8587a 39696313d0c722f7 9bfee2eff5f8587a	ok
+9bfee2eff5f8587a 39696313d0c722f7 9bfee2eff5f8587a	ok
+9bfee2eff5f8587a 39696313d0c722f7 9bfee2eff5f8587a	ok
+9bfee2eff5f8587a 39696313d0c722f7 9bfee2eff5f8587a	ok
+48736036516aaa2d b4a8c1d4f226e847 48736036516aaa2d	ok
+48736036516aaa2d b4a8c1d4f226e847 48736036516aaa2d	ok
+48736036516aaa2d b4a8c1d4f226e847 48736036516aaa2d	ok
+48736036516aaa2d b4a8c1d4f226e847 48736036516aaa2d	ok
+053303c89f31f268 38115eddeed0a64b 053303c89f31f268	ok
+053303c89f31f268 38115eddeed0a64b 053303c89f31f268	ok
+053303c89f31f268 38115eddeed0a64b 053303c89f31f268	ok
+053303c89f31f268 38115eddeed0a64b 053303c89f31f268	ok
+869621cb0e4fed72 f04e0680088e2ae2 869621cb0e4fed72	ok
+11b23c2bc5499379 04c03d3e5b41bffa 11b23c2bc5499379	ok
+8e198acb861a71eb 33c0af261f132c08 8e198acb861a71eb	ok
+8fb37914be7e8806 2fbc435ec927a8f5 8fb37914be7e8806	ok
+bb8a6baded3d52c9 69250ccff44ac919 bb8a6baded3d52c9	ok
+63e08822c56ae828 b2389cb49985b07b 63e08822c56ae828	ok
+bf57c94b33a4d004 dac66c1b885a1006 bf57c94b33a4d004	ok
+c02ede15d303245a d3e1d375c6a6422c c02ede15d303245a	ok
+66388569d11ede34 9cc36472df276af6 66388569d11ede34	ok
+09ffdc5cbf559a8d dea099be1820cb92 09ffdc5cbf559a8d	ok
+ae21e895f1329975 f709631f451688f5 ae21e895f1329975	ok
+7f41835d69bfb3d5 4aaefd6ab89d758e 7f41835d69bfb3d5	ok
+9cb6c7b1326b71ca d52c93401a8b5a43 9cb6c7b1326b71ca	ok
+d3c3b8ffb4113c99 b4f7f4a823513b25 d3c3b8ffb4113c99	ok
+d3c3b8ffb4113c99 b4f7f4a823513b25 d3c3b8ffb4113c99	ok
+db2a7ac1443aaffd e589abb399b12a2e db2a7ac1443aaffd	ok
+7f388a359a7fa7cd fca672fb7f228cf3 7f388a359a7fa7cd	ok
+7202bf5679726380 75fddbcb9ec796fe 7202bf5679726380	ok
+f6e7398db98c6e51 75520fdc0ab78f0b f6e7398db98c6e51	ok
+a23de8c3c168abbd 7e56223f54e6aef2 a23de8c3c168abbd	ok
+0e7342f70596467c f4c92bddf5fbbf9b 0e7342f70596467c	ok
+829447a65de789f4 2dd39bb3240b57b9 829447a65de789f4	ok
+7749f8a0101a6abb 0654c40a19e91099 7749f8a0101a6abb	ok
+7749f8a0101a6abb 0654c40a19e91099 7749f8a0101a6abb	ok
+c085fc01e35914f4 996274e12d929558 c085fc01e35914f4	ok
+adf44040b0ba1519 0977ff125218c6e0 adf44040b0ba1519	ok
+2d188fb328a240d9 6892ca4934b63a8d 2d188fb328a240d9	ok
+1f80a5193bf23a47 94b8ee173a5267db 1f80a5193bf23a47	ok
+bb99074acd153355 227c3c8cf609dde5 bb99074acd153355	ok
+f9bfb655a65a16a5 1fb40091583781fe f9bfb655a65a16a5	ok
+f57f73f84c98a34d ff08dd6d7de21285 f57f73f84c98a34d	ok
+383c27eb15c60af9 78cfb327b7e66965 383c27eb15c60af9	ok
+2a28ab018a962192 fdbb1bc2827ab08d 2a28ab018a962192	ok
+0eb23bcd03997138 a2a7bd4efbd47dfe 0eb23bcd03997138	ok
+bd002a304ca78d41 7775eac5db93e985 bd002a304ca78d41	ok
+dab5b2b88f0d0e15 94c5985e2e79f20d dab5b2b88f0d0e15	ok
+806ed3d69ef08bc1 71fcc1859aa89a9d 806ed3d69ef08bc1	ok
+fa0c451c00dbcd1d 483e766357832a5c fa0c451c00dbcd1d	ok
+eaea217c005e8eb1 2e59a244383789c1 eaea217c005e8eb1	ok
+4639414acdc0c889 60ac63918d16d12d 4639414acdc0c889	ok
+d735f282334a6df0 8b8a2b45c3af7967 d735f282334a6df0	ok
+6bfc7ad9c6ee576e c9912b35d60dcec6 6bfc7ad9c6ee576e	ok
+fd4317bd9dac5a55 bb8c7139443ec87a fd4317bd9dac5a55	ok
+9ea0e47d86a23abd eae4998752a0ea68 9ea0e47d86a23abd	ok
+b4379e3dc0451158 325e3b68ca3cea6c b4379e3dc0451158	ok
+392ca06d30899dcf 11621b6eef65629c 392ca06d30899dcf	ok
+c6aaa5c6098dd30f c20adcd842e432b2 c6aaa5c6098dd30f	ok
+a076b0688f8dbeed 07154170a3df2ca5 a076b0688f8dbeed	ok
+0b6dc4ffe087701d 2ec853aefd436d67 0b6dc4ffe087701d	ok
+fbb5f83f5211d2f3 5a3110e8b3863fa4 fbb5f83f5211d2f3	ok
+c20c129bb24c653c 6af1d796cc42179c c20c129bb24c653c	ok
+56ebfda258ab7cdf 8cab8cc86befeaca 56ebfda258ab7cdf	ok
+56ebfda258ab7cdf 8cab8cc86befeaca 56ebfda258ab7cdf	ok
+5252a3074fded5e9 a99e0c08c250deb8 5252a3074fded5e9	ok
+6c98af6490d4cd05 fb7b1cd748dffe2f 6c98af6490d4cd05	ok
+31f579bb3933e1bf e56a46c894ad7a0b 31f579bb3933e1bf	ok
+79a4be4e96952bb2 884fcc15b546246a 79a4be4e96952bb2	ok
+cf1ec958ca860536 0a0d9f91231176e2 cf1ec958ca860536	ok
+c38fbd7ecc634667 d4fd93228a6e057a c38fbd7ecc634667	ok
+3f8f4f0a92d345d0 d9799f439ba12db7 3f8f4f0a92d345d0	ok
+47ef5a99311e919d c125d0d2e1a96aae 47ef5a99311e919d	ok
+a1d8028d83c1a7d9 dfb59f96a975e037 a1d8028d83c1a7d9	ok
+47ef5a99311e919d c125d0d2e1a96aae 47ef5a99311e919d	ok
+0dbd522b1f16d374 f85f1feaf15d7fb3 0dbd522b1f16d374	ok
+f095acbdeefabd5d 7bacf538b4ae1738 f095acbdeefabd5d	ok
+92ad255a4d17c85c 34563206d1e2e147 92ad255a4d17c85c	ok
+8cdb5389a983e384 34563206d1e2e147 8cdb5389a983e384	ok
+98a770db9bda1ada 11be6e1427d201d7 98a770db9bda1ada	ok
+edd530ac7885a4c2 11be6e1427d201d7 edd530ac7885a4c2	ok
+2cf072888f848d8a 27bf9a2576f473a1 2cf072888f848d8a	ok
+8464890eb0433462 27bf9a2576f473a1 8464890eb0433462	ok
+c09d28cc1952f7c2 41739107b8d917e3 c09d28cc1952f7c2	ok
+54faa84486814d26 d810f4c33180ddfd 54faa84486814d26	ok
+6060d4b770272ed0 5e1e358ac83690cd 6060d4b770272ed0	ok
+b99d0eb0b9a91f12 95b972e7945ac619 b99d0eb0b9a91f12	ok
+01b7b1862428b097 561b67150c1cd15c 01b7b1862428b097	ok
+f1cb02b2bf665c05 7122cbdc6ad6202c f1cb02b2bf665c05	ok
+7e4b9fdcaf694bcf 206bf50d43329ce2 7e4b9fdcaf694bcf	ok
+61ff83192ccdc538 ddca9729bcae8b7d 61ff83192ccdc538	ok
+b81af4c3860c2fe7 d1ee200f64ad5e7a b81af4c3860c2fe7	ok
+b265e5acfcfc6f6f 4d56c2a1b5566826 b265e5acfcfc6f6f	ok
+fe3ebec5b781cbe4 42222ade79e9b4b5 fe3ebec5b781cbe4	ok
+e42533d32130ae33 4241882b8152560b e42533d32130ae33	ok
+35441e4ebc018fb3 e7054ad41df5834b 35441e4ebc018fb3	ok
+9bfee2eff5f8587a 39696313d0c722f7 9bfee2eff5f8587a	ok
+07958609d6401583 c414a27c0f446365 07958609d6401583	ok
+36ebd9fe9f8b7395 38b4d31239755293 36ebd9fe9f8b7395	ok
+221ce918d6683e44 b482c7705ed4e3f7 221ce918d6683e44	ok
+748b8d84a9dbbf79 5c957cea7023f5d8 748b8d84a9dbbf79	ok
+5e047e9974e09fb0 7f8413cfdd333207 5e047e9974e09fb0	ok
+1aa6b461580d51cb 0b2c3422aaf0df77 1aa6b461580d51cb	ok
+dbe19c97600e3a39 67f4f43cd06150e7 dbe19c97600e3a39	ok
+091b9c10bb91a0fc 682c6a73276a296c 091b9c10bb91a0fc	ok
+8ee1203febab19df 90bcd895c98b0d4b 8ee1203febab19df	ok
+a70ee5e421c149b7 3092f6abede3aac3 a70ee5e421c149b7	ok
+e10306d8df8b7ba3 88a67f6842751e4f e10306d8df8b7ba3	ok
+f8bf6121c9204ec6 ee60878c897e979d f8bf6121c9204ec6	ok
+caa3bfbfb685fd31 fd4df99fe18cb25d caa3bfbfb685fd31	ok
+181374d92e8bdc03 e647a27b9f6f38ea 181374d92e8bdc03	ok
+5a1a85f98f767b69 20c9a3491f1093c7 5a1a85f98f767b69	ok
+2f02c56527984045 daa9e8bd2094d179 2f02c56527984045	ok
+3889f03efc468ada 4797a198368ba3e6 3889f03efc468ada	ok
+7999f68d0f0a1eed a0d40f4bf0d43c35 7999f68d0f0a1eed	ok
+50d99484bac272c9 ade512ff1a59e320 50d99484bac272c9	ok
+84097d386de74d2a e50614c37b39e6ff 84097d386de74d2a	ok
+97e1c8d0a04d1198 d53ee85e43469934 97e1c8d0a04d1198	ok
+02be8e2ba148f9f7 8e32095a212c72a3 02be8e2ba148f9f7	ok
+11bb341750a5eaae 3b231f66d3a0b050 11bb341750a5eaae	ok
+a3b3b1d55d315493 71af2dca9a9f3271 a3b3b1d55d315493	ok
+39df98be26c5b8bf 8f869406da7e9033 39df98be26c5b8bf	ok
+bf76fe4d4a7e6745 88d3c1cbd3cb2949 bf76fe4d4a7e6745	ok
+5ba47c0d1d8fbdfd ce18f6c3a170e0db 5ba47c0d1d8fbdfd	ok
+c6bc542989a57fbb 6036bc33f5824abd c6bc542989a57fbb	ok
+80ff4343312271e3 c6f6721a2fc6deff 80ff4343312271e3	ok
+b791d6f464f2c36c e61b4bcd426f3334 b791d6f464f2c36c	ok
+e2cf6b0828588162 b8eea59cad6a4d9a e2cf6b0828588162	ok
+9fdcaf27b1f46294 56ff6154f061538b 9fdcaf27b1f46294	ok
+b66c08d5771f1f17 5c64d9b5cb8fda6c b66c08d5771f1f17	ok
+a13fc2455b6cedc7 c4db1f1e563b824a a13fc2455b6cedc7	ok
+8d110aa77dfd805c 3e220850792a541d 8d110aa77dfd805c	ok
+c8a8194872601f13 56ff6154f061538b c8a8194872601f13	ok
+9fef17ab66bd5350 5c64d9b5cb8fda6c 9fef17ab66bd5350	ok
+3f76ef69663ba078 c4db1f1e563b824a 3f76ef69663ba078	ok
+2e7dbb0dfebb03fb 3e220850792a541d 2e7dbb0dfebb03fb	ok
+9c9670bb21a2ce54 ff112e1edf9926c0 9c9670bb21a2ce54	ok
+9fdcaf27b1f46294 56ff6154f061538b 9fdcaf27b1f46294	ok
+a13fc2455b6cedc7 c4db1f1e563b824a a13fc2455b6cedc7	ok
+8d110aa77dfd805c 3e220850792a541d 8d110aa77dfd805c	ok
+c8a8194872601f13 56ff6154f061538b c8a8194872601f13	ok
+9fef17ab66bd5350 5c64d9b5cb8fda6c 9fef17ab66bd5350	ok
+3f76ef69663ba078 c4db1f1e563b824a 3f76ef69663ba078	ok
+2e7dbb0dfebb03fb 3e220850792a541d 2e7dbb0dfebb03fb	ok
+4355e47192d85bb6 a12376025ce0f42f 4355e47192d85bb6	ok
+f6ad149c60de869d 8ddcb91d02e055d1 f6ad149c60de869d	ok
+d172f5dba6a3d782 0baa2fcc45c29018 d172f5dba6a3d782	ok
+0dbd522b1f16d374 f85f1feaf15d7fb3 0dbd522b1f16d374	ok
+eab2f85ac36cba2a 41739107b8d917e3 eab2f85ac36cba2a	ok
+3136d39bc54eb716 d810f4c33180ddfd 3136d39bc54eb716	ok
+47dba4c092cf35b9 2624e0014823c40d 47dba4c092cf35b9	ok
+e4ccc590c3fd97ef 2e935b9fb29871c4 e4ccc590c3fd97ef	ok
+e4ccc590c3fd97ef 2e935b9fb29871c4 e4ccc590c3fd97ef	ok
+2cd159a5fa949901 5064f821da1c8179 2cd159a5fa949901	ok
+0844b3168c25c1b3 b692830055a440bc 0844b3168c25c1b3	ok
+dc96a1a4fa50c33c 382b5a5c314e95d7 dc96a1a4fa50c33c	ok
+397187eba15e7689 038c8728f9f4468e 397187eba15e7689	ok
+bf5f945a11852e6a 6d9249d01f241c2e bf5f945a11852e6a	ok
+e5fb012820f88ad6 4c05277c30dfb0a0 e5fb012820f88ad6	ok
+2a0b7ee2afdd5f5d f8a6e21d687a0d37 2a0b7ee2afdd5f5d	ok
+a666332f86206852 f0c35bebdf5971f2 a666332f86206852	ok
+31677a2f22b41181 93f7b9452b5bb084 31677a2f22b41181	ok
+c624f77834e6d180 f4115b15a63727ec c624f77834e6d180	ok
+8ff6fe9a8613e130 02c50db0ff39ef45 8ff6fe9a8613e130	ok
+dde981370c5ede17 c215e8bd07cbb2a3 dde981370c5ede17	ok
+8ff6fe9a8613e130 02c50db0ff39ef45 8ff6fe9a8613e130	ok
+d3ce711eff88b58c 44a2911212a4eb0e d3ce711eff88b58c	ok
+b05cdf8785badc1f f60fc6ce800d05a0 b05cdf8785badc1f	ok
+64809fba41779acd ec358fc79c4e7cdf 64809fba41779acd	ok
+c958cb07b3d61fcc c81dfb0de445090d c958cb07b3d61fcc	ok
+5a5578ef6c72fa42 73188d6a64b9db68 5a5578ef6c72fa42	ok
+e2cf6b0828588162 b8eea59cad6a4d9a e2cf6b0828588162	ok
+e2cf6b0828588162 b8eea59cad6a4d9a e2cf6b0828588162	ok
+69e0a4ca8cc216cc 0e961973a4481caf 69e0a4ca8cc216cc	ok
+b66c08d5771f1f17 5c64d9b5cb8fda6c b66c08d5771f1f17	ok
+67bb54b8e3ded087 2cc3b065f4a48dbe 67bb54b8e3ded087	ok
+9cb6c7b1326b71ca d52c93401a8b5a43 9cb6c7b1326b71ca	ok
+9cb6c7b1326b71ca d52c93401a8b5a43 9cb6c7b1326b71ca	ok
+81334e8b4e27933c 7d16871d112cb517 81334e8b4e27933c	ok
+81334e8b4e27933c 7d16871d112cb517 81334e8b4e27933c	ok
+273d70c0d1bd7d16 eb9a2131b35e4bf3 273d70c0d1bd7d16	ok
+>>> sequenceDiagram\nA->>B: x\ncreate participant C\nnote over A: n\nA->>C: y
+efae72e89e715a12 c952138dce6c5805 efae72e89e715a12	ok
+>>> sequenceDiagram\nA->>B: x\ndestroy B\ncreate participant C\nA->>C: y\nB->>A: z
+1183aa7b07e8c62b a405d1dd53513075 1183aa7b07e8c62b	ok
+>>> sequenceDiagram\nlinks A: {"n": 3}\nproperties A: [1]\nlinks B: {"x": "u"}\nparticipant B as Bee\nlink C: L @ u
+af8616813faf697d a8043c04e04228fd af8616813faf697d	ok
+>>> sequenceDiagram\nbox Background Jobs\nparticipant A\nend\nbox hsl(none 0% 0%) H\nparticipant B\nend\nbox hsl(1,2,3) L\nparticipant C\nend\nbox rgb(1 2 3 / 50%) R\nparticipant D\nend
+c1e23054d2a4e845 e13edff08433d879 c1e23054d2a4e845	ok
+>>> sequenceDiagram\nactivate A\nA->>B: x\ndeactivate A\ndestroy B\nB->>A: y
+7ba68cfb9df1bbd3 2af4b6f38f1bfb77 7ba68cfb9df1bbd3	ok
+>>> sequenceDiagram\nA->>B: x\ndestroy B\nloop L\nA->>B: y\nend
+9835003bccc0837e 9d2c921eb8ed0622 9835003bccc0837e	ok
+>>> sequenceDiagram\nparticipant A\nlinks A: {"Dash": "https://x.com/a?b#61;1#amp;c=2"}
+629ca6c5dfa6f441 89d69b6b9cdea6b9 629ca6c5dfa6f441	ok
+>>> sequenceDiagram\nA->>B: x\nend x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sequenceDiagram\nA->>B: x y\nB->>A: z
+c98405c370380e71 e816ddfd3cc3d0e2 c98405c370380e71	ok
+>>> sequenceDiagram\nparticipant A as B\nA->>B: z
+29a8f7b39abe7263 cad65402c3ad49a0 29a8f7b39abe7263	ok
+>>> sequenceDiagram\naccTitle: hi there\nA->>B: x
+0dd6179af1f14299 993ba9deffd29302 0dd6179af1f14299	ok
+>>> sequenceDiagram\naccDescr: hi there\nA->>B: x
+0dd6179af1f14299 993ba9deffd29302 0dd6179af1f14299	ok
+>>> sequenceDiagram\nA->>B: x\n%% c B->>A: y\nC
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sequenceDiagram\nA->>B: x\n %% c\nB->>A: y
+a46da35e5290c3a5 d7965f3779e9a192 a46da35e5290c3a5	ok
+>>> sequenceDiagram\nA->>B: x %% c\nB->>A: y
+b1abb0f42df4ea2a 463f43ca282ee58a b1abb0f42df4ea2a	ok
+>>> sequenceDiagram\nA ->>B: x   %% c B
+0dd6179af1f14299 993ba9deffd29302 0dd6179af1f14299	ok
+>>> sequenceDiagram\nloop every minute\nA->>B: x\nend
+5118efe792fa0730 66a2b436211b9b53 5118efe792fa0730	ok
+>>> sequenceDiagram\nparticipant A #c d\nA->>B: x
+4eeb419bd4c88c49 28b52069b97ef97a 4eeb419bd4c88c49	ok
+>>> sequenceDiagram\ntitle T\nA->>B: x
+df3595698f52a437 616d57b0791d6e04 df3595698f52a437	ok
+>>> sequenceDiagram\nNote over A: a b\nA->>B: x
+786fbf73078a6dad 6c8d1307d02a87e4 786fbf73078a6dad	ok
+>>> sequenceDiagram\nautonumber 1  2\nA->>B: x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sequenceDiagram A->>B: x
+0dd6179af1f14299 993ba9deffd29302 0dd6179af1f14299	ok
+>>> sequenceDiagram\nparticipant A \nA->>B: x
+0dd6179af1f14299 993ba9deffd29302 0dd6179af1f14299	ok
+>>> sequenceDiagram\nA - >> B: x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sequenceDiagram\nA->>B: x\n\nB-->>A: y\n
+4ac71d6addc7944d 1504e5375a0ee35c 4ac71d6addc7944d	ok
+>>> sequenceDiagram\nA->>B: x\n\nB-->>A: y
+4ac71d6addc7944d 1504e5375a0ee35c 4ac71d6addc7944d	ok
+>>> sequenceDiagram\nparticipant A as Alice\nloop L\nA->>B: x\nend
+99e608e34d36ab8b 3d08d647ed814271 99e608e34d36ab8b	ok
+>>> sequenceDiagram\naccDescr {\na\nb\n}\nA->>B: x
+0dd6179af1f14299 993ba9deffd29302 0dd6179af1f14299	ok
+>>> sequenceDiagram\ntitle\nfoo\ntitle:\nbar\nA->>B: x
+d2a0577761d43b26 0a3bfb3954a895a1 d2a0577761d43b26	ok
+>>> sequenceDiagram\nA->>B: #quot;hi#59; #9829; #x;\nNote over A: #amp;
+1541d713293d1cc9 40c99d926280626b 1541d713293d1cc9	ok
+>>> sequenceDiagram\n#end;->>B: x\nparticipant #a;b\nloop #lt;l\nend
+5db0671686cf8133 ae7a4b980b3d09db 5db0671686cf8133	ok
+>>> sequenceDiagram\nA->>B: style x:#f00;\nclassDef y:#f00; z\nA->>B: x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sequenceDiagram\nA->>B: <b class="x">hi</b>\nNote over A: <span style="c">t</span>
+ff66b0a6c503319c 09ef7f9160e26e46 ff66b0a6c503319c	ok
+>>> sequenceDiagram\nA%%x->>B: y\nA->>B: 50% # c\n%B\nC->>D: x # c\n
+8cff9c7135110c09 5d627383688f143d 8cff9c7135110c09	ok
+>>> sequenceDiagram\nparticipant A # c\nparticipant B #x, y\nparticipant C;D
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sequenceDiagram\nparticipant A\nas B\nparticipant C\n@{ "type": "x" }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sequenceDiagram\nparticipant A@{ "type" : "database" } as Alias\nactor B @{ "type": "x" }
+9ac1e0d9d5a2c62a cb5aab01f0cf9bb1 9ac1e0d9d5a2c62a	ok
+>>> sequenceDiagram\nparticipant A@{ "type" : "database" }\nA->>B: x
+a4dcbfa0f43d67b4 3b856ba7614b0222 a4dcbfa0f43d67b4	ok
+>>> sequenceDiagram\nparticipant A<b>\nparticipant B,C\nparticipant D:E
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sequenceDiagram\nparticipant\nA->>B: x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sequenceDiagram\nparticipant A as\nB->>A: x
+6f8ff3ca643e89f8 df94710ed0411ddc 6f8ff3ca643e89f8	ok
+>>> SEQUENCEDIAGRAM\nPARTICIPANT A AS B\nLOOP x\nEND\nNOTE OVER A: x\nA-X B: y\nA--X B: z
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> sequenceDiagram\nend->>B: x\nendpoint->>B: y\npar_over x\nand y\nend
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sequenceDiagram\nlink A: x @ y\nlinks A: {}\nlink->>B: x\nproperties\ndetails A: x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sequenceDiagram\ntitle\nT\ntitle: T2\ntitle:T3\ntitle  \nA->>B: x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sequenceDiagram\nautonumber 10 10\nautonumber 1.5 .25\nautonumber off\n1->>2: x\n1.234 ->> 2: y
+95af0dc52491139d 27ac1d27d35b65ed 95af0dc52491139d	ok
+>>> sequenceDiagram\nA-B->>C: x\nA(x)->>B: y\nA()->>B: z\nA->>()B: w\nA-)B: v\nA--)B: u
+daa50c48c56ff660 018f59241649191d daa50c48c56ff660	ok
+>>> sequenceDiagram\nA-|\\B: x\nA--|/B: y\nA/|-B: z\nA\\\\--B: w\nA<<->>B: v\nA<<-->>B: u
+e996ce28b5b5298a fbccaa3c2a3e3cab e996ce28b5b5298a	ok
+>>> sequenceDiagram\nA->>+B: x\nB-->>-A: y\nA->B\nA-->B\nA->>B:wrap: z\nA->>B: x; B->>A: y
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sequenceDiagram\naccTitle:\n\nT\naccDescr : D\naccDescr{x}\naccDescr\n{\n y \n}
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> sequenceDiagram\nbox Aqua G\nparticipant A\nend\nbox\nend\nrect rgb(0,0,0)\nend
+bc30e4311879665c 8b83579d6ef3750b bc30e4311879665c	ok
+>>> sequenceDiagram\ncreate participant A\ndestroy A\nactivate A\ndeactivate A\nA->>B: x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sequenceDiagram\nNote left of A: x\nNote right of A: x\nnote over A,B: x\nleft  of
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sequenceDiagram\nA->>B: x\n   \n\n  \nB->>A: y   \nloop   \nend  
+4b8e0069e1916d8b 1dfac7fd3dafde06 4b8e0069e1916d8b	ok
+>>> sequenceDiagram\n<\n>\n{}\n|\n~\nA->>B: x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sequenceDiagram\naccDescr {\nnever closed
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> sequenceDiagram\nparticipant A@{ never closed
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sequenceDiagram\nloop
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sequenceDiagram\nparticipant A as
+3b38895da8d93a95 59218d3ceb820b7d 3b38895da8d93a95	ok
+>>> sequenceDiagram\naccTitle: 
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> sequenceDiagram\nA->>B: x %%{init: {\n  %%x "a": 1}}%%\nB->>A: y
+a46da35e5290c3a5 d7965f3779e9a192 a46da35e5290c3a5	ok
+>>> sequenceDiagram\nA->>B: x %%{init: {"a":"style"}}%% :#y;\nB->>A: z
+9e393473b60a37c9 cc3e7e20692e9fcc 9e393473b60a37c9	ok
+>>> sequenceDiagram\nNote over A: x %%{init: {"a":"style"}}%% :#y; z\nA->>B: w
+d9356fe979491b15 24613ade8e1cb88b d9356fe979491b15	ok
+>>> sequenceDiagram\nA->>B: x\n%% c %%{init:\n{}}%% d\nB->>A: y
+a46da35e5290c3a5 d7965f3779e9a192 a46da35e5290c3a5	ok
+>>> sequenceDiagram\nA->>B: x\n%%%%{init: {}}%%\nB->>A: y
+a46da35e5290c3a5 d7965f3779e9a192 a46da35e5290c3a5	ok
+>>> sequenceDiagram\nA->>B: sty%%{init: {}}%%le A fill:#f00;\nB->>A: y
+30e3941033975144 c0a92365f3b6526f 30e3941033975144	ok
+>>> sequenceDiagram\nA#y;->>B: x:#y; z\nparticipant #y;\nparticipant C as #y;\nloop #y;\nend
+bf851d68ec238a5d 09f8712080570577 bf851d68ec238a5d	ok
+>>> sequenceDiagram\ntitle #y;\nNote over A: #y;\nlinks A: {"#y;": "x"}\n#y;->>B: x
+702e3ca9cb9b2281 acc019ad13377924 702e3ca9cb9b2281	ok
+>>> \n    sequenceDiagram\n    xAlice->>+John: John, can you hear me?\n    John-->>-xAlice: Hi Alice, I can hear you!
+4faa3d4277afb74f ed702a0fb5749661 4faa3d4277afb74f	ok
+>>> \n    sequenceDiagram\n    x->>+Bob: Hello\n    Bob-x-x: Bye
+1ce6bc4bc64ab030 0b4930598df27545 1ce6bc4bc64ab030	ok
+>>> \n    sequenceDiagram\n    Xavier->>+John: Hello\n    John-->> -Xavier: Bye
+452a8edce4c0ec98 aa0934e3a92cc9de 452a8edce4c0ec98	ok
+>>> sequenceDiagram\nAlice->> \nBob: Hello
+e599126ae5721dc3 b6ac3f1ca9d5ac2a e599126ae5721dc3	ok
+>>> sequenceDiagram\n  actor User\n  participant Plain as Plain\n  participant B@{ "type" : "boundary" } as Bound\n  participant C@{ "type" : "control" } as Ctrl\n  participant E@{ "type" : "entity" } as Ent\n  participant DB@{ "type" : "database" } as Database\n  participant Q@{ "type" : "queue" } as Que\n  participant Co@{ "type" : "collections" } as Coll\n  User ->> DB: query\n
+a47d2fd145efa2b8 74042af055499ce1 a47d2fd145efa2b8	ok
+>>> sequenceDiagram\n    participant A\n    participant Link as Channel\n    A->>Link: message
+aa5e4624b1436e86 ce9f17ea39c75a2d aa5e4624b1436e86	ok
+>>> sequenceDiagram\n    participant A\n    participant Link as Channel\n    Link->>A: message
+6f974aafdb468f2d 507f582116199077 6f974aafdb468f2d	ok
+>>> sequenceDiagram\n    participant A\n    participant Link as Channel\n    Link  -->>A: message
+1f1dcb91c2dfc2ed d0a921bb3fcce067 1f1dcb91c2dfc2ed	ok
+>>> sequenceDiagram\n    participant A\n    participant Link as Channel\n    A->>Link : message
+aa5e4624b1436e86 ce9f17ea39c75a2d aa5e4624b1436e86	ok
+>>> sequenceDiagram\n    participant A\n    participant LINK as Channel\n    A->>LINK: message
+aa5e4624b1436e86 ce9f17ea39c75a2d aa5e4624b1436e86	ok
+>>> sequenceDiagram\n    participant A\n    participant B\n    A->>B: see the link page
+978db445937b8f54 9a59ac33face888f 978db445937b8f54	ok
+>>> sequenceDiagram\n    participant A\n    link A: Help @ https://example.com
+629ca6c5dfa6f441 89d69b6b9cdea6b9 629ca6c5dfa6f441	ok
+>>> sequenceDiagram\n    participant A\n    link A : Help @ https://example.com
+629ca6c5dfa6f441 89d69b6b9cdea6b9 629ca6c5dfa6f441	ok
+>>> sequenceDiagram\n    participant A\n    links A: {"help": "https://example.com"}
+629ca6c5dfa6f441 89d69b6b9cdea6b9 629ca6c5dfa6f441	ok
+>>> sequenceDiagram\n    participant A\n    properties A: {"color": "red"}
+629ca6c5dfa6f441 89d69b6b9cdea6b9 629ca6c5dfa6f441	ok
+>>> sequenceDiagram\n    participant A\n    details A: details-1
+629ca6c5dfa6f441 89d69b6b9cdea6b9 629ca6c5dfa6f441	ok
+>>> sequenceDiagram
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> \n        sequenceDiagram\n        Alice->Bob:Hello Bob, how are you?\n        Bob-->Alice: I am good thanks!
+6788456194725774 605f47104d048835 6788456194725774	ok
+>>> \n        sequenceDiagram\n        Alice->John:Hello John, how are you?\n        John-->Alice: I am good thanks!
+463d0516cf30051e f152d7c88ee30fee 463d0516cf30051e	ok
+>>> \n        sequenceDiagram\n        participant Alice\n        participant Bob\n        Alice ()->>() Bob: Hello Bob, how are you?\n      
+1163f6cd2f66aa38 f690165e4dd40e64 1163f6cd2f66aa38	ok
+>>> \n        sequenceDiagram\n        participant Alice\n        participant Bob\n        Alice ()-->>() Bob: Hello Bob, how are you?\n      
+d9ea1c10c9784cb8 fbbd61d9c489d4c4 d9ea1c10c9784cb8	ok
+>>> \n        sequenceDiagram\n        participant Alice\n        participant Bob\n        Alice ->>() Bob: Hello Bob, how are you?\n      
+5343355bc599ec48 c01277ae4bd3a09e 5343355bc599ec48	ok
+>>> \n        sequenceDiagram\n        participant Alice\n        participant Bob\n        Alice ()-->> Bob: Hello Bob, how are you?\n      
+28aabd01364d0c5c 9e13edc14566fa79 28aabd01364d0c5c	ok
+>>> \n        sequenceDiagram\n        participant Alice\n        participant Bob\n        Alice ()->> Bob: Hello Bob, how are you?\n      
+a86478a40eaaa9dc f083445b09b34219 a86478a40eaaa9dc	ok
+>>> \n        sequenceDiagram\n        participant Alice\n        participant Bob\n        Alice ()<<-->>() Bob: Hello Bob, how are you?\n      
+492574eb5809552b 1395ad1e2fa06902 492574eb5809552b	ok
+>>> \n        sequenceDiagram\n        participant Alice\n        participant Bob\n        Alice ()<<->>() Bob: Hello Bob, how are you?\n      
+a7591cf26847246f cfe5a6128ed6137b a7591cf26847246f	ok
+>>> \n        sequenceDiagram\n        participant Alice\n        participant Bob\n        participant Charlie\n        Alice ()->>() Bob: Message 1\n        Bob ()-->> Charlie: Message 2\n        Charlie ()<<-->>() Alice: Message 3\n      
+d553144d60575103 722fc2ed6c332c2c d553144d60575103	ok
+>>> \n        sequenceDiagram\n        participant Alice\n        participant Bob\n        Alice ()-x() Bob: Cross message\n        Alice ()--x() Bob: Dotted cross message\n      
+c6dad13ac3f468b1 57689bfc4f9bf4ba c6dad13ac3f468b1	ok
+>>> \n        sequenceDiagram\n        participant Alice\n        participant Bob\n        Alice ->> Bob: Normal message\n        Bob -->> Alice: Normal dotted message\n        Alice -x Bob: Normal cross message\n      
+c140bd6e81061d51 06637ce1e4768f52 c140bd6e81061d51	ok
+>>> \nsequenceDiagram\nAlice->Bob:Hello Bob, how are you?\nNote right of Bob: Bob thinks\nBob-->Alice: I am good thanks!
+60b25239e337efc4 3fb5a5b23e3c9499 60b25239e337efc4	ok
+>>> \nsequenceDiagram\nautonumber\nAlice->Bob:Hello Bob, how are you?\nNote right of Bob: Bob thinks\nBob-->Alice: I am good thanks!
+d0e8447da4d11351 94cc5aa96d873b27 d0e8447da4d11351	ok
+>>> \n        sequenceDiagram\n        autonumber 10.1 .01\n        Alice->Bob:Hello Bob, how are you?\n        Note right of Bob: Bob thinks\n        Bob-->Alice: I am good thanks!\n      
+41a20061aa682db5 62dae1dbcb129cd6 41a20061aa682db5	ok
+>>> \n      sequenceDiagram\n      autonumber 10.001\n      Alice->Bob:Hello Bob, how are you?\n      Note right of Bob: Bob thinks\n      Bob-->Alice: I am good thanks!\n    
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> \nsequenceDiagram\ntitle: Diagram Title\nAlice->Bob:Hello Bob, how are you?\nNote right of Bob: Bob thinks\nBob-->Alice: I am good thanks!
+55a83fca84046c11 f8797e645591a1cc 55a83fca84046c11	ok
+>>> \nsequenceDiagram\ntitle Diagram Title\nAlice->Bob:Hello Bob, how are you?\nNote right of Bob: Bob thinks\nBob-->Alice: I am good thanks!
+55a83fca84046c11 f8797e645591a1cc 55a83fca84046c11	ok
+>>> \nsequenceDiagram\ntitle: Diagram Title\naccTitle: This is the title\naccDescr: Accessibility Description\nAlice->Bob:Hello Bob, how are you?\n
+7ac20fde256ce4ff a2d3f37b3b0bb3f5 7ac20fde256ce4ff	ok
+>>> \nsequenceDiagram\naccTitle: This is the title\naccDescr {\nAccessibility\nDescription\n}\nAlice->Bob:Hello Bob, how are you?\n
+491b1744cb55a87c 6d99c766a1216b3a 491b1744cb55a87c	ok
+>>> \nsequenceDiagram\nAlice->Bob:Hello Bob, how are - you?\nBob-->Alice: I am good thanks!
+aa6b4d31571df455 0d37be6f9faaf2de aa6b4d31571df455	ok
+>>> \nsequenceDiagram\nAlice-in-Wonderland->Bob:Hello Bob, how are - you?\nBob-->Alice-in-Wonderland:I am good thanks!
+6ae5fba8d630bbc3 93a11e874f64bab4 6ae5fba8d630bbc3	ok
+>>> \nsequenceDiagram\nparticipant Alice-in-Wonderland\nparticipant Bob\nAlice-in-Wonderland->Bob:Hello Bob, how are - you?\nBob-->Alice-in-Wonderland:I am good thanks!
+6ae5fba8d630bbc3 93a11e874f64bab4 6ae5fba8d630bbc3	ok
+>>> \nsequenceDiagram\nparticipant Alice=Wonderland\nparticipant Bob\nAlice=Wonderland->Bob:Hello Bob, how are - you?\nBob-->Alice=Wonderland:I am good thanks!
+3487c21a230a04fb aaaf355b1cbb0143 3487c21a230a04fb	ok
+>>> \nsequenceDiagram\nparticipant A as Alice\nparticipant B as Bob\nA->B:Hello Bob, how are you?\nB-->A: I am good thanks!
+6788456194725774 605f47104d048835 6788456194725774	ok
+>>> \nsequenceDiagram\n  actor Alice as Alice2\n  actor Bob\n  participant John as John2\n  participant Mandy\n  Alice->>Bob: Hi Bob\n  Bob->>Alice: Hi Alice\n  Alice->>John: Hi John\n  John->>Mandy: Hi Mandy\n  Mandy ->>Joan: Hi Joan
+150a6a0056a24eaa 8997ea938b387ec1 150a6a0056a24eaa	ok
+>>> \nsequenceDiagram\nactor A as Alice\nactor B as Bob\nA->B:Hello Bob, how are you?\nB-->A: I am good thanks!
+c40acb1be3c92bf4 605f47104d048835 c40acb1be3c92bf4	ok
+>>> \nsequenceDiagram\nAlice-xBob:Hello Bob, how are you?
+7771a54fc93f0617 804ec5297e312511 7771a54fc93f0617	ok
+>>> \nsequenceDiagram\nAlice--xBob:Hello Bob, how are you?
+42108436bc6b9497 35a388f18ceb9771 42108436bc6b9497	ok
+>>> \nsequenceDiagram\nAlice-)Bob:Hello Bob, how are you?
+0d39fa3ccaef0011 6f1494da6b30545e 0d39fa3ccaef0011	ok
+>>> \nsequenceDiagram\nAlice--)Bob:Hello Bob, how are you?
+8fedb3ca763b6f91 3c6daa7d39ade53e 8fedb3ca763b6f91	ok
+>>> \nsequenceDiagram\nAlice->>Bob:Hello Bob, how are you?
+74190be37b5f7cac 55c6c91401f25bd3 74190be37b5f7cac	ok
+>>> sequenceDiagram\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> \nsequenceDiagram\nAlice<<->>Bob:Hello Bob, how are you?
+622254d0e3eec41f 5cd93759890c1580 622254d0e3eec41f	ok
+>>> \n    sequenceDiagram\n    Alice<<-->>Bob:Hello Bob, how are you?
+2b5397944b5fd4eb d22031e3c67d717d 2b5397944b5fd4eb	ok
+>>> \nsequenceDiagram\nAlice-->>Bob:Hello Bob, how are you?\nactivate Bob\nBob-->>Alice:Hello Alice, I'm fine and  you?\ndeactivate Bob
+38d74dc26368c1b1 c0980f25d0850008 38d74dc26368c1b1	ok
+>>> \n    sequenceDiagram\n    Alice-->>+Bob:Hello Bob, how are you?\n    Bob-->>- Alice:Hello Alice, I'm fine and  you?
+38d74dc26368c1b1 c0980f25d0850008 38d74dc26368c1b1	ok
+>>> \n      sequenceDiagram\n      Alice-->>+Bob:Hello Bob, how are you?\n      Bob-->>+Carol:Carol, let me introduce Alice?\n      Bob-->>- Alice:Hello Alice, please meet Carol?\n      Carol->>- Bob:Oh Bob, I'm so happy to be here!
+98ebd7b4017d0436 5cd996b3c258bc4d 98ebd7b4017d0436	ok
+>>> \n      sequenceDiagram\n      participant user as End User\n      participant Server as Server\n      participant System as System\n      participant System2 as System2\n\n      user->>+Server: Test\n      user->>+Server: Test2\n      user->>System: Test\n      Server->>-user: Test\n      Server->>-user: Test2\n\n      %% The following deactivation of Server will fail\n      Server->>-user: Test3
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> \n      sequenceDiagram\n      Alice->Bob: Hello Bob, how are you?\n      %% Comment\n      Note right of Bob: Bob thinks\n      Bob-->Alice: I am good thanks!
+60b25239e337efc4 3fb5a5b23e3c9499 60b25239e337efc4	ok
+>>> \n      sequenceDiagram\n      Alice->Bob: Hello Bob, how are you?\n\n      %% Comment\n      Note right of Bob: Bob thinks\n      Bob-->Alice: I am good thanks!\n      
+60b25239e337efc4 3fb5a5b23e3c9499 60b25239e337efc4	ok
+>>> \nsequenceDiagram;Alice->Bob: Hello Bob, how are you?;Note right of Bob: Bob thinks;Bob-->Alice: I am good thanks!;
+60b25239e337efc4 3fb5a5b23e3c9499 60b25239e337efc4	ok
+>>> \nsequenceDiagram\n Alice->Bob: Hello Bob, how are you?\n\n%% Comment\nNote right of Bob: Bob thinks\nBob-->Alice: I am good thanks!
+60b25239e337efc4 3fb5a5b23e3c9499 60b25239e337efc4	ok
+>>> \nsequenceDiagram\n   Alice->Bob: Hello Bob, how are you?\n\n%% Comment\nNote right of Bob: Bob thinks\nBob-->Alice: I am good thanks!
+60b25239e337efc4 3fb5a5b23e3c9499 60b25239e337efc4	ok
+>>> \nsequenceDiagram\nparticipant Alice\nparticipant Bob\nAlice->John: Hello John, how are you?\n    loop Healthcheck\nJohn->John: Fight against hypochondria\n end\nNote right of John: Rational thoughts<br/>prevail...\n    John-->Alice: Great!\n    John->Bob: How about you?\nBob-->John: Jolly good!
+dd4b94aa980cfb87 3badc5116bc2eb3f dd4b94aa980cfb87	ok
+>>> \nsequenceDiagram\nparticipant 1 as multiline<br>text\nparticipant 2 as multiline<br/>text\nparticipant 3 as multiline<br />text\nparticipant 4 as multiline<br \t/>text\n1->>2: multiline<br>text\nnote right of 2: multiline<br>text\n2->>3: multiline<br/>text\nnote right of 3: multiline<br/>text\n3->>4: multiline<br />text\nnote right of 4: multiline<br />text\n4->>1: multiline<br \t/>text\nnote right of 1: multiline<br \t/>text\n
+ee1633e119c6974e c716d1512adaefc3 ee1633e119c6974e	ok
+>>> \nsequenceDiagram\nparticipant 1\nparticipant 2\nparticipant 3\nparticipant 4\n1->>2: single-line text\nnote right of 2: single-line text\n2->>3:nowrap: single-line text\nnote right of 3:nowrap: single-line text\n3->>4: multiline<br/>text\nnote right of 4: multiline<br/>text\n4->>1:nowrap: multiline<br/>text\nnote right of 1:nowrap: multiline<br/>text\n
+f64aca661e9e7a6e 27f9af6f93631d0d f64aca661e9e7a6e	ok
+>>> \nsequenceDiagram\nparticipant 1\nparticipant 2\nparticipant 3\nparticipant 4\n1->>2:wrap: single-line text\nnote right of 2:wrap: single-line text\n2->>3:wrap: multiline<br/>text\nnote right of 3:wrap: multiline<br/>text\n
+58c5584b4dc378eb db61ac65805cb869 58c5584b4dc378eb	ok
+>>> \nsequenceDiagram\nparticipant 1\nparticipant 2\n1->>2: single-line text\nnote right of 2: single-line text\n
+c689e030c6c0d941 f735cfb61b5596fb c689e030c6c0d941	ok
+>>> \nsequenceDiagram\nAlice->Bob: Hello Bob, how are you?\nNote over Bob: Bob thinks\n
+63522fddaaba93c4 8c47cdfdb29a6ad4 63522fddaaba93c4	ok
+>>> \nsequenceDiagram\nAlice->Bob: Hello Bob, how are you?\nNote over Alice,Bob: confusion\nNote over Bob,Alice: resolution\n
+7f48723a40a17f72 c7df7b7ff2807368 7f48723a40a17f72	ok
+>>> \nsequenceDiagram\nAlice->Bob: Hello Bob, how are you?\n\n%% Comment\nNote right of Bob: Bob thinks\nloop Multiple happy responses\n\nBob-->Alice: I am good thanks!\nend
+46a117628b9dcc58 f3db352242a8c4a7 46a117628b9dcc58	ok
+>>> \n      sequenceDiagram\n        Alice->Bob: Hello Bob, how are you?\n        %% Comment\n        rect rgb(200, 255, 200)\n        Note right of Bob: Bob thinks\n        Bob-->Alice: I am good thanks\n        end\n    
+99148e6fe3288b59 8bfb377dd39a9a40 99148e6fe3288b59	ok
+>>> \n      sequenceDiagram\n        Alice->Bob: Hello Bob, how are you?\n        %% Comment\n        rect rgb(200, 255, 200)\n        rect rgb(0, 0, 0)\n        Note right of Bob: Bob thinks\n        end\n        Bob-->Alice: I am good thanks\n        end\n    
+674d75229f191dd7 b7d33aac3f9c7a16 674d75229f191dd7	ok
+>>> \nsequenceDiagram\nAlice->Bob: Hello Bob, how are you?\n\n%% Comment\nNote right of Bob: Bob thinks\nopt Perhaps a happy response\n\nBob-->Alice: I am good thanks!\nend
+7480b1e81dbdd946 8f546d322db9dd6e 7480b1e81dbdd946	ok
+>>> \nsequenceDiagram\nAlice->Bob: Hello Bob, how are you?\n\n%% Comment\nNote right of Bob: Bob thinks\nalt isWell\n\nBob-->Alice: I am good thanks!\nelse isSick\nBob-->Alice: Feel sick...\nend
+ab5b1730d820dfd9 c8c12cae9c68b4ae ab5b1730d820dfd9	ok
+>>> \nsequenceDiagram\nAlice->Bob: Hello Bob, how are you?\n\n%% Comment\nNote right of Bob: Bob thinks\nalt isWell\n\nBob-->Alice: I am good thanks!\nelse isSick\nBob-->Alice: Feel sick...\nelse default\nBob-->Alice: :-)\nend
+a3f438b2f22e6a86 90ff1fcb247c1842 a3f438b2f22e6a86	ok
+>>> \nsequenceDiagram\n    critical Establish a connection to the DB\n        Service-->DB: connect\n    end
+950f71ce405a0f20 aa8995a5966a11d5 950f71ce405a0f20	ok
+>>> \nsequenceDiagram\n    critical Establish a connection to the DB\n        Service-->DB: connect\n    option Network timeout\n        Service-->Service: Log error\n    option Credentials rejected\n        Service-->Service: Log different error\n    end
+a95994812f09d262 f9656eaddc9e7863 a95994812f09d262	ok
+>>> \nsequenceDiagram\n    Consumer-->API: Book something\n    API-->BookingService: Start booking process\n    break when the booking process fails\n        API-->Consumer: show failure\n    end\n    API-->BillingService: Start billing process
+ffb5a4283a667e78 640d50d4ea3306d8 ffb5a4283a667e78	ok
+>>> \nsequenceDiagram\npar Parallel one\nAlice->>Bob: Hello Bob, how are you?\nBob-->>Alice: I am good thanks!\nand Parallel two\nAlice->>Bob: Are you OK?\nBob-->>Alice: Fine!\nand Parallel three\nAlice->>Bob: What do you think about it?\nBob-->>Alice: It's good!\nend
+2049b50678b86418 f5355fe720d5836c 2049b50678b86418	ok
+>>> \nsequenceDiagram\npar_over Parallel overlap\nAlice ->> Bob: Message\nNote left of Alice: Alice note\nNote right of Bob: Bob note\nend
+d3ea55d705afa468 607ebe5048796acc d3ea55d705afa468	ok
+>>> \nsequenceDiagram\nAlice->Bob: Hello Bob, how are you?\nNote right of Bob: -:<>,;# comment
+9b4f81a51c1d5b55 05a9ba9899835c83 9b4f81a51c1d5b55	ok
+>>> \nsequenceDiagram\nAlice->Bob: Hello Bob, how are you?\nloop -:<>,;# comment\nBob-->Alice: I am good thanks!\nend
+a613ed39bc4ba649 448c60c0f7ff08ee a613ed39bc4ba649	ok
+>>> \nsequenceDiagram\nAlice->Bob: Hello Bob, how are you?\nopt -:<>,;# comment\nBob-->Alice: I am good thanks!\nend
+c001ed31fbc21b42 9e3da15c295041a6 c001ed31fbc21b42	ok
+>>> \nsequenceDiagram\nAlice->Bob: Hello Bob, how are you?\nalt -:<>,;# comment\nBob-->Alice: I am good thanks!\nelse ,<>:-#; comment\nBob-->Alice: I am good thanks!\nend
+7f573a318e1b82ff 7980d5d4a2ec4440 7f573a318e1b82ff	ok
+>>> \nsequenceDiagram\nAlice->Bob: Hello Bob, how are you?\npar -:<>,;# comment\nBob-->Alice: I am good thanks!\nand ,<>:-#; comment\nBob-->Alice: I am good thanks!\nend
+277554b50a63c6db b34b302297263318 277554b50a63c6db	ok
+>>> \nsequenceDiagram\nAlice->Bob: Hello Bob, how are you?\nloop\nBob-->Alice: I am good thanks!\nend
+27d7299d478729d0 ccf6f06519928a1f 27d7299d478729d0	ok
+>>> \nsequenceDiagram\nAlice->Bob: Hello Bob, how are you?\nopt # comment\nBob-->Alice: I am good thanks!\nend
+89b44f0e41983bdb 8701e2c18a84e037 89b44f0e41983bdb	ok
+>>> \nsequenceDiagram\nAlice->Bob: Hello Bob, how are you?\nalt;Bob-->Alice: I am good thanks!\nelse # comment\nBob-->Alice: I am good thanks!\nend
+2c206dd73df2ffb3 c7d4f9753979b8c8 2c206dd73df2ffb3	ok
+>>> \nsequenceDiagram\nAlice->Bob: Hello Bob, how are you?\npar;Bob-->Alice: I am good thanks!\nand # comment\nBob-->Alice: I am good thanks!\nend
+45271a386ef46c8f 5fa00aeca4564560 45271a386ef46c8f	ok
+>>> \nsequenceDiagram\nparticipant a as Alice\nparticipant b as Bob\nparticipant c as Charlie\nlinks a: { "Repo": "https://repo.contoso.com/", "Dashboard": "https://dashboard.contoso.com/" }\nlinks b: { "Dashboard": "https://dashboard.contoso.com/" }\nlinks a: { "On-Call": "https://oncall.contoso.com/?svc=alice" }\nlink a: Endpoint @ https://alice.contoso.com\nlink a: Swagger @ https://swagger.contoso.com\nlink a: Tests @ https://tests.contoso.com/?svc=alice@contoso.com\n
+72544f8057db4aed f32b2bac804f5269 72544f8057db4aed	ok
+>>> \nsequenceDiagram\nparticipant a as Alice\nparticipant b as Bob\nparticipant c as Charlie\nproperties a: {"class": "internal-service-actor", "icon": "@clock"}\nproperties b: {"class": "external-service-actor", "icon": "@computer"}\n
+72544f8057db4aed f32b2bac804f5269 72544f8057db4aed	ok
+>>> \nsequenceDiagram\nbox green Group 1\nparticipant a as Alice\nparticipant b as Bob\nend\nparticipant c as Charlie\nlinks a: { "Repo": "https://repo.contoso.com/", "Dashboard": "https://dashboard.contoso.com/" }\nlinks b: { "Dashboard": "https://dashboard.contoso.com/" }\nlinks a: { "On-Call": "https://oncall.contoso.com/?svc=alice" }\nlink a: Endpoint @ https://alice.contoso.com\nlink a: Swagger @ https://swagger.contoso.com\nlink a: Tests @ https://tests.contoso.com/?svc=alice@contoso.com\n
+cb75ece38321ce49 6ec551187248323e cb75ece38321ce49	ok
+>>> \n  sequenceDiagram\n  box Group 1\n  participant a as Alice\n  participant b as Bob\n  end\n  participant c as Charlie\n  links a: { "Repo": "https://repo.contoso.com/", "Dashboard": "https://dashboard.contoso.com/" }\n  links b: { "Dashboard": "https://dashboard.contoso.com/" }\n  links a: { "On-Call": "https://oncall.contoso.com/?svc=alice" }\n  link a: Endpoint @ https://alice.contoso.com\n  link a: Swagger @ https://swagger.contoso.com\n  link a: Tests @ https://tests.contoso.com/?svc=alice@contoso.com\n  
+cb75ece38321ce49 6ec551187248323e cb75ece38321ce49	ok
+>>> \n  sequenceDiagram\n  box aqua\n  participant a as Alice\n  participant b as Bob\n  end\n  participant c as Charlie\n  links a: { "Repo": "https://repo.contoso.com/", "Dashboard": "https://dashboard.contoso.com/" }\n  links b: { "Dashboard": "https://dashboard.contoso.com/" }\n  links a: { "On-Call": "https://oncall.contoso.com/?svc=alice" }\n  link a: Endpoint @ https://alice.contoso.com\n  link a: Swagger @ https://swagger.contoso.com\n  link a: Tests @ https://tests.contoso.com/?svc=alice@contoso.com\n  
+129933d9f767fe97 9cf164bd0f7891ab 129933d9f767fe97	ok
+>>> \n  sequenceDiagram\n  participant a as Alice\n  a ->>b: Hello Bob?\n  create participant c\n  b-->>c: Hello c!\n  c ->> b: Hello b?\n  create actor d as Donald\n  a ->> d: Hello Donald?\n  
+556f02c6d5003ff0 8cdbb094ca995b0d 556f02c6d5003ff0	ok
+>>> \n  sequenceDiagram\n  participant a as Alice\n  a ->>b: Hello Bob?\n  destroy a\n  b-->>a: Hello Alice!\n  b ->> c: Where is Alice?\n  destroy c\n  b ->> c: Where are you?\n  
+c3a90481003cb91a a41d497e0e141434 c3a90481003cb91a	ok
+>>> \n  sequenceDiagram\n  a ->>b: Hello Bob?\n  create participant c\n  b ->>c: Hello c!\n  c ->> b: Hello b?\n  destroy c\n  b ->> c : Bye c !\n  
+e298aacc17da949f a033a8f4249c7b18 e298aacc17da949f	ok
+>>> \n      sequenceDiagram\n      Alice->Bob:Hello Bob, how are you?\n      Bob-->Alice: I am good thanks!
+6788456194725774 605f47104d048835 6788456194725774	ok
+>>> \nsequenceDiagram\nparticipant Alice
+6bc8fa57b9c04d01 700743ba35f74dd1 6bc8fa57b9c04d01	ok
+>>> \nsequenceDiagram\nparticipant Alice\nparticipant Alice\nparticipant Alice\n
+6bc8fa57b9c04d01 700743ba35f74dd1 6bc8fa57b9c04d01	ok
+>>> \nsequenceDiagram\nparticipant Alice\nNote over Alice: Alice thinks\n
+0fc29fbea8370f5c c99a1301bd5922ba 0fc29fbea8370f5c	ok
+>>> \nsequenceDiagram\nparticipant Alice\nNote left of Alice: Alice thinks
+9fbf2477318677e4 5b1e9d9e09917dc4 9fbf2477318677e4	ok
+>>> \nsequenceDiagram\nparticipant Alice\nNote right of Alice: Alice thinks
+7befa679980fa938 5e26f6c672cb5eac 7befa679980fa938	ok
+>>> \nsequenceDiagram\nAlice->Bob: Hello Bob, how are you?
+491b1744cb55a87c 6d99c766a1216b3a 491b1744cb55a87c	ok
+>>> \nsequenceDiagram\nbox rgb(34, 56, 0) Group1\nparticipant Alice\nparticipant Bob\nend\nAlice->Bob: Hello Bob, how are you?
+4c5c6f1e5d8ff24a a3153da5031db888 4c5c6f1e5d8ff24a	ok
+>>> \nsequenceDiagram\nAlice->Bob: Hello Bob, how are you?\nNote over Alice,Bob: Looks\nNote over Bob,Alice: Looks back\n
+6cd58eeab52fdc1b 93b744a0c7650631 6cd58eeab52fdc1b	ok
+>>> \nsequenceDiagram\nAlice->Bob: Hello Bob, how are you?\nBob->Alice: Fine!
+b0e00bfe94e37069 a71842551f0277b1 b0e00bfe94e37069	ok
+>>> \nsequenceDiagram\nAlice->Bob: Hello Bob, how are you?\nNote right of Bob: Bob thinks\nBob->Alice: Fine!
+10d5475624b5f579 754cd72bf33dc185 10d5475624b5f579	ok
+>>> \nsequenceDiagram\nAlice->Bob: Hello Bob, how are you?\nNote left of Alice: Bob thinks\nBob->Alice: Fine!
+7cfb68c2d749b727 173140a1766df9eb 7cfb68c2d749b727	ok
+>>> \nsequenceDiagram\nAlice->>Bob:wrap: Hello Bob, how are you? If you are not available right now, I can leave you a message. Please get back to me as soon as you can!\nNote left of Alice: Bob thinks\nBob->>Alice: Fine!
+3618cfcaa26a8d70 44ff1ff5ff76c1e9 3618cfcaa26a8d70	ok
+>>> \nsequenceDiagram\nAlice->Bob: Hello Bob, how are you?\nloop Cheers\nBob->Alice: Fine!\nend
+e34164188fad9ee5 99d9008c86f83363 e34164188fad9ee5	ok
+>>> \n      sequenceDiagram\n        Alice->Bob: Hello Bob, are you alright?\n        rect rgb(0, 0, 0)\n          Bob->Alice: I feel surrounded by darkness\n        end\n    
+b57ac6d2272c0f5f 7b3623d40e83d387 b57ac6d2272c0f5f	ok
+>>> \n      sequenceDiagram\n      autonumber 10.01 .01\n      Alice->Bob:Hello Bob, how are you?\n      Bob-->Alice: I am good thanks!\n      Alice-->Bob: Have a good day!\n    
+91556313d1596264 97a3f5e27da6c337 91556313d1596264	ok
+>>> \n      sequenceDiagram\n      autonumber 10.1 .1\n      Alice->Bob:Hello Bob, how are you?\n      Bob-->Alice: I am good thanks!\n      Alice-->Bob: Have a good day!\n    
+ccf13631af386d08 5e9d9aa0a1cffa78 ccf13631af386d08	ok
+>>> \nsequenceDiagram\nAlice->>Bob:\nBob->>Alice:Got it!\n
+ffaab63f77aad850 d197dc43e44630d9 ffaab63f77aad850	ok
+>>> \n    sequenceDiagram\n    actor Bob\n    actor Alice\n        Bob -|\\ Alice: Hello Alice, how are you?\n        Bob -|/ Alice: Hello Alice, how are you?\n        Bob -// Alice: Hello Alice, how are you?\n        Bob -\\\\ Alice: Hello Alice, how are you?\n        \n        Bob \\|- Alice: Hello Alice, how are you?\n        Bob /|- Alice: Hello Alice, how are you?\n        Bob //- Alice: Hello Alice, how are you?\n        Bob \\\\- Alice: Hello Alice, how are you?        \n    
+d7310f6bb65570a3 d1896c73b1d64ba7 d7310f6bb65570a3	ok
+>>> \n    sequenceDiagram\n    actor Bob\n    actor Alice\n      Alice ()<<->>() Bob: hey?\n    
+ef798e671ea146ef b17a5d2027271ec4 ef798e671ea146ef	ok
+>>> \n  sequenceDiagram\n      participant Alice@{ "type" : "database" }\n      participant Bob@{ "type" : "database" }\n      participant Carl@{ type: "database" }\n      participant David@{ "type" : 'database' }\n      participant Eve@{ type: 'database' }\n      participant Favela@{ "type" : "database"    }\n      Bob->>+Alice: Hi Alice\n      Alice->>+Bob: Hi Bob\n    
+c40050e1453c60e3 a947267399581fe0 c40050e1453c60e3	ok
+>>> \n  sequenceDiagram\n      participant Gina@{ "type" : "database" }\n      participant Harry @{ "type" : "database" }\n    
+873ef5bf90b5fe7d 7fde5693718505a9 873ef5bf90b5fe7d	ok
+>>> \n    sequenceDiagram\n        participant lead\n        participant dsa@{ "type" : "queue" }\n        API->>+Database: getUserb\n        Database-->>-API: userb\n        dsa --> Database: hello\n
+8bd477d1ac683050 c4d90ea925ce05ce 8bd477d1ac683050	ok
+>>> \n    sequenceDiagram\n        actor lead-actor@{ "type" : "database" }\n        participant order-svc@{ "type" : "queue" }\n        actor kebab-case@{ "type" : "control" } as Kebab-Cased\n        participant web-ui@{ "type" : "entity" } as Web UI\n    
+b40e574293b00c2e 2e96fdf58ed73f1b b40e574293b00c2e	ok
+>>> \n    sequenceDiagram\n      participant D@{ "type: "entity" }\n      participant E@{ "type": "dat\n      abase }\n  
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> \n    sequenceDiagram\n      participant C@{ "type" "control" }\n      C ->> C: action\n  
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> \n    sequenceDiagram\n      participant E@{ "type": "entity"\n      E ->> E: process\n  
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> \n          sequenceDiagram\n          participant boundary@{ "type" : "boundary" }\n          boundary->boundary: test\n      
+ce74f3513f454339 98d9d589856dae32 ce74f3513f454339	ok
+>>> \n        sequenceDiagram\n         participant C@{ "type" : "control" }\n        C->C: test\n        
+5aa26afd6fcfc927 72bbe9a1afcbb3e2 5aa26afd6fcfc927	ok
+>>> \n      sequenceDiagram\n      participant E@{ "type" : "entity" }\n      E->E: test\n      
+c30bcc57cc1b2777 4cfaac82784a64f2 c30bcc57cc1b2777	ok
+>>> \n      sequenceDiagram\n      participant D@{ "type" : "database" }\n      D->D: test\n      
+922e7c581ab8b378 f3b9aa1019f1f530 922e7c581ab8b378	ok
+>>> \n      sequenceDiagram\n      participant L@{ "type" : "collections" }\n      L->L: test\n      
+3c3ed9ebdac8d25d 355cb0bee7f5fe40 3c3ed9ebdac8d25d	ok
+>>> \n      sequenceDiagram\n      participant Q@{ "type" : "queue" }\n      Q->Q: test \n      
+d2cb7bf5726464c7 058561fba07cca6a d2cb7bf5726464c7	ok
+>>> \n      sequenceDiagram\n      participant A@{ "type" : "queue" }\n      A->A: test\n      
+82cc41cd09782207 352a7c286f4b2e2a 82cc41cd09782207	ok
+>>> \n      sequenceDiagram\n      participant P@{ "type" : "database" }\n      P->P: test\n      
+fbe71257b33fed08 a1316cfecbbff6e0 fbe71257b33fed08	ok
+>>> \n      sequenceDiagram\n        participant Alice@{ "type" : "collections" }\n        participant Bob@{ "type" : "control" }\n        Alice->>Bob: Hello Bob, how are you?\n      
+74190be37b5f7cac 55c6c91401f25bd3 74190be37b5f7cac	ok
+>>> \n      sequenceDiagram\n      participant C@{ "type" : "control" }\n      C->C: test\n      
+5aa26afd6fcfc927 72bbe9a1afcbb3e2 5aa26afd6fcfc927	ok
+>>> \n        sequenceDiagram\n        participant SAS MyServiceWithMoreThan20Chars <br> service decription\n       
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> \n          sequenceDiagram\n          participant X_AutoPublishable asAAAAAAAAAAAAA:AAAAAAAAAAAAA\n        
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> \n      sequenceDiagram\n      participant Alice@{ "type" : "boundary" } as Public API\n      participant Bob@{ "type" : "control" } as Controller\n      Alice->>Bob: Request\n      Bob-->>Alice: Response\n      
+ff247885d445c786 9d0b71998b2b02b7 ff247885d445c786	ok
+>>> \n      sequenceDiagram\n      actor A@{ "type" : "database" } AS Database Server\n      actor B@{ "type" : "queue" } as Message Queue\n      A->>B: Send message\n      
+ff8b8ce5ba6998b9 a3d37360a4bc32ff ff8b8ce5ba6998b9	ok
+>>> \n      sequenceDiagram\n      participant API@{ "type" : "boundary" } AS Public API\n      API->>API: test\n      
+be1ef6736718704a f696415f2cc1b47b be1ef6736718704a	ok
+>>> \n      sequenceDiagram\n      participant API@{ "type" : "boundary", "alias": "Public API" }\n      participant Auth@{ "type" : "control", "alias": "Auth Controller" }\n      API->>Auth: Request\n      Auth-->>API: Response\n      
+a99b91f8a5f6efd6 4c5ebbffe8c6d91f a99b91f8a5f6efd6	ok
+>>> \n      sequenceDiagram\n      actor U@{ "type" : "actor", "alias": "End User" }\n      actor DB@{ "type" : "database", "alias": "User Database" }\n      U->>DB: Query\n      DB-->>U: Result\n      
+39cf8e85894b7034 acda7cf5f10ca29c 39cf8e85894b7034	ok
+>>> \n      sequenceDiagram\n      participant API@{ "type" : "boundary", "alias": "Internal Name" } as External Name\n      API->>API: test\n      
+9f44a5cc14906fd4 935f00e8121e01e9 9f44a5cc14906fd4	ok
+>>> \n      sequenceDiagram\n      participant API@{ "alias": "Public API" }\n      API->>API: test\n      
+be1ef6736718704a f696415f2cc1b47b be1ef6736718704a	ok
+>>> \n      sequenceDiagram\n      participant A@{ "type" : "boundary", "alias": "Service A" }\n      participant B@{ "type" : "control" } as Service B\n      participant C@{ "type" : "database" }\n      A->>B: Request\n      B->>C: Query\n      
+b328666ce97329a7 ff66e6e556927f4b b328666ce97329a7	ok
+>>> sequenceDiagram\n    Alice->>John: Hello John, how are you?\n    John-->>Alice: Great!\n    Alice-)John: See you later!\n
+cd82a3f51dedd4f9 d49a52b45ce211cd cd82a3f51dedd4f9	ok
+>>> sequenceDiagram\n  autonumber\n  actor Customer\n  participant Web as Web app\n  participant API as API gateway\n  participant Bank\n  Customer->>Web: Place order\n  Web->>API: POST /orders\n  activate API\n  API->>Bank: Authorise payment\n  Bank-->>API: Approved\n  API-->>Web: 201 Created\n  deactivate API\n  Web-->>Customer: Order confirmed\n  Note over Customer,Bank: One order, one transaction\n
+426784d543963c02 029f5a0f4aec5a84 426784d543963c02	ok
+>>> ---\nconfig:\n  theme: default\n  look: classic\n---\nsequenceDiagram\n  autonumber\n  actor Customer\n  participant Web as Web app\n  participant API as API gateway\n  participant Bank\n  Customer->>Web: Place order\n  Web->>API: POST /orders\n  activate API\n  API->>Bank: Authorise payment\n  Bank-->>API: Approved\n  API-->>Web: 201 Created\n  deactivate API\n  Web-->>Customer: Order confirmed\n  Note over Customer,Bank: One order, one transaction\n
+426784d543963c02 029f5a0f4aec5a84 426784d543963c02	ok
+>>> sequenceDiagram\n    participant Alice\n    participant Bob\n    Bob->>Alice: Hi Alice\n    Alice->>Bob: Hi Bob\n
+2e3f259a9972f575 34f77e3458ecc3c2 2e3f259a9972f575	ok
+>>> sequenceDiagram\n    actor Alice\n    actor Bob\n    Alice->>Bob: Hi Bob\n    Bob->>Alice: Hi Alice\n
+11b23c2bc5499379 04c03d3e5b41bffa 11b23c2bc5499379	ok
+>>> sequenceDiagram\n    participant Alice@{ "type" : "boundary" }\n    participant Bob\n    Alice->>Bob: Request from boundary\n    Bob->>Alice: Response to boundary\n
+157db77b5b94c7e5 72c8e9ebf0c6c3bc 157db77b5b94c7e5	ok
+>>> sequenceDiagram\n    participant Alice@{ "type" : "control" }\n    participant Bob\n    Alice->>Bob: Control request\n    Bob->>Alice: Control response\n
+52bd8663dde92e04 81fd350894b03727 52bd8663dde92e04	ok
+>>> sequenceDiagram\n    participant Alice@{ "type" : "entity" }\n    participant Bob\n    Alice->>Bob: Entity request\n    Bob->>Alice: Entity response\n
+1906a060e6e8ad68 856ae1c9b595dee9 1906a060e6e8ad68	ok
+>>> sequenceDiagram\n    participant Alice@{ "type" : "database" }\n    participant Bob\n    Alice->>Bob: DB query\n    Bob->>Alice: DB result\n
+f2eaeb71f00fea5e 3d81853fcf413b90 f2eaeb71f00fea5e	ok
+>>> sequenceDiagram\n    participant Alice@{ "type" : "collections" }\n    participant Bob\n    Alice->>Bob: Collections request\n    Bob->>Alice: Collections response\n
+87ce0f1166bcb740 46ed68773b69e2df 87ce0f1166bcb740	ok
+>>> sequenceDiagram\n    participant Alice@{ "type" : "queue" }\n    participant Bob\n    Alice->>Bob: Queue message\n    Bob->>Alice: Queue response\n
+d203a217e863b3fa ecbec59064c275b1 d203a217e863b3fa	ok
+>>> sequenceDiagram\n    participant A as Alice\n    participant J as John\n    A->>J: Hello John, how are you?\n    J->>A: Great!\n
+58c98224fd42b777 52ee3037c45762b8 58c98224fd42b777	ok
+>>> sequenceDiagram\n    participant API@{ "type": "boundary" } as Public API\n    actor DB@{ "type": "database" } as User Database\n    participant Svc@{ "type": "control" } as Auth Service\n    API->>Svc: Authenticate\n    Svc->>DB: Query user\n    DB-->>Svc: User data\n    Svc-->>API: Token\n
+2dcf768caa1f99e8 2378acda7e3023f3 2dcf768caa1f99e8	ok
+>>> sequenceDiagram\n    participant API@{ "type": "boundary", "alias": "Public API" }\n    participant Auth@{ "type": "control", "alias": "Auth Service" }\n    participant DB@{ "type": "database", "alias": "User Database" }\n    API->>Auth: Login request\n    Auth->>DB: Query user\n    DB-->>Auth: User data\n    Auth-->>API: Access token\n
+6c997bcf0211f307 8fab1a775fdd8d5f 6c997bcf0211f307	ok
+>>> sequenceDiagram\n    participant API@{ "type": "boundary", "alias": "Internal Name" } as External Name\n    participant DB@{ "type": "database", "alias": "Internal DB" } as External DB\n    API->>DB: Query\n    DB-->>API: Result\n
+c02ede15d303245a d3e1d375c6a6422c c02ede15d303245a	ok
+>>> sequenceDiagram\n    Alice->>Bob: Hello Bob, how are you ?\n    Bob->>Alice: Fine, thank you. And you?\n    create participant Carl\n    Alice->>Carl: Hi Carl!\n    create actor D as Donald\n    Carl->>D: Hi!\n    destroy Carl\n    Alice-xCarl: We are too many\n    destroy Bob\n    Bob->>Alice: I agree\n
+07958609d6401583 c414a27c0f446365 07958609d6401583	ok
+>>>     sequenceDiagram\n    box Purple Alice & John\n    participant A\n    participant J\n    end\n    box Another Group\n    participant B\n    participant C\n    end\n    A->>J: Hello John, how are you?\n    J->>A: Great!\n    A->>B: Hello Bob, how is Charley?\n    B->>C: Hello Charley, how are you?\n
+4203719fc1f23dae eaa1e0a749349d2f 4203719fc1f23dae	ok
+>>> sequenceDiagram\n    participant Alice\n    participant John\n    Alice->>()John: Hello John\n    Alice()->>John: How are you?\n    John()->>()Alice: Great!\n
+7da6288cd5ec1a9f d040e74dbca17278 7da6288cd5ec1a9f	ok
+>>> sequenceDiagram\n    Alice->>John: Hello John, how are you?\n    activate John\n    John-->>Alice: Great!\n    deactivate John\n
+6609705c527ce625 16455520ef9d4b63 6609705c527ce625	ok
+>>> sequenceDiagram\n    Alice->>+John: Hello John, how are you?\n    John-->>-Alice: Great!\n
+6609705c527ce625 16455520ef9d4b63 6609705c527ce625	ok
+>>> sequenceDiagram\n    Alice->>+John: Hello John, how are you?\n    Alice->>+John: John, can you hear me?\n    John-->>-Alice: Hi Alice, I can hear you!\n    John-->>-Alice: I feel great!\n
+bc32b49602e03ed2 548c2dc39f615f80 bc32b49602e03ed2	ok
+>>> sequenceDiagram\n    participant John\n    Note right of John: Text in note\n
+db7a9cf620b188ad 8190c5c232385e19 db7a9cf620b188ad	ok
+>>> sequenceDiagram\n    Alice->John: Hello John, how are you?\n    Note over Alice,John: A typical interaction\n
+9f095fae5a8c8899 dbba06c7b280234a 9f095fae5a8c8899	ok
+>>> sequenceDiagram\n    Alice->John: Hello John,<br/>how are you?\n    Note over Alice,John: A typical interaction<br/>But now in two lines\n
+065f0cf8b2e62ad8 4c1f980348933caf 065f0cf8b2e62ad8	ok
+>>> sequenceDiagram\n    participant Alice as Alice<br/>Johnson\n    Alice->John: Hello John,<br/>how are you?\n    Note over Alice,John: A typical interaction<br/>But now in two lines\n
+e95189b093ed3d26 74ee609b0d49fe87 e95189b093ed3d26	ok
+>>> sequenceDiagram\n    Alice->John: Hello John, how are you?\n    loop Every minute\n        John-->Alice: Great!\n    end\n
+78575319237a501b d72bf1deee920eab 78575319237a501b	ok
+>>> sequenceDiagram\n    Alice->>Bob: Hello Bob, how are you?\n    alt is sick\n        Bob->>Alice: Not so good :(\n    else is well\n        Bob->>Alice: Feeling fresh like a daisy\n    end\n    opt Extra response\n        Bob->>Alice: Thanks for asking\n    end\n
+ab774fc9ce6c4b85 d75ed240574f00dc ab774fc9ce6c4b85	ok
+>>> sequenceDiagram\n    par Alice to Bob\n        Alice->>Bob: Hello guys!\n    and Alice to John\n        Alice->>John: Hello guys!\n    end\n    Bob-->>Alice: Hi Alice!\n    John-->>Alice: Hi Alice!\n
+9ce18bc77ce91a1e a25d5f51eb151e85 9ce18bc77ce91a1e	ok
+>>> sequenceDiagram\n    par Alice to Bob\n        Alice->>Bob: Go help John\n    and Alice to John\n        Alice->>John: I want this done today\n        par John to Charlie\n            John->>Charlie: Can we do this today?\n        and John to Diana\n            John->>Diana: Can you help us today?\n        end\n    end\n
+577326b7a8d75921 1480e7a31e90292b 577326b7a8d75921	ok
+>>> sequenceDiagram\n    critical Establish a connection to the DB\n        Service-->DB: connect\n    option Network timeout\n        Service-->Service: Log error\n    option Credentials rejected\n        Service-->Service: Log different error\n    end\n
+a95994812f09d262 f9656eaddc9e7863 a95994812f09d262	ok
+>>> sequenceDiagram\n    critical Establish a connection to the DB\n        Service-->DB: connect\n    end\n
+950f71ce405a0f20 aa8995a5966a11d5 950f71ce405a0f20	ok
+>>> sequenceDiagram\n    Consumer-->API: Book something\n    API-->BookingService: Start booking process\n    break when the booking process fails\n        API-->Consumer: show failure\n    end\n    API-->BillingService: Start billing process\n
+ffb5a4283a667e78 640d50d4ea3306d8 ffb5a4283a667e78	ok
+>>> sequenceDiagram\n    participant Alice\n    participant John\n\n    rect rgb(191, 223, 255)\n    note right of Alice: Alice calls John.\n    Alice->>+John: Hello John, how are you?\n    rect rgb(200, 150, 255)\n    Alice->>+John: John, can you hear me?\n    John-->>-Alice: Hi Alice, I can hear you!\n    end\n    John-->>-Alice: I feel great!\n    end\n    Alice ->>+ John: Did you want to go to the game tonight?\n    John -->>- Alice: Yeah! See you there.\n\n
+33e2d9d76031c781 f7bfa032a3c510ac 33e2d9d76031c781	ok
+>>> sequenceDiagram\n    Alice->>John: Hello John, how are you?\n    %% this is a comment\n    John-->>Alice: Great!\n
+d15aeb7cf4e63ba3 785f7b9b12d4aa41 d15aeb7cf4e63ba3	ok
+>>> sequenceDiagram\n    A->>B: I #9829; you!\n    B->>A: I #9829; you #infin; times more!\n
+1e00255de9655497 f2c0367f699c7370 1e00255de9655497	ok
+>>> sequenceDiagram\n    autonumber\n    Alice->>John: Hello John, how are you?\n    loop HealthCheck\n        John->>John: Fight against hypochondria\n    end\n    Note right of John: Rational thoughts!\n    John-->>Alice: Great!\n    John->>Bob: How about you?\n    Bob-->>John: Jolly good!\n
+34f9cfd54cf8349b b596bd714297adf9 34f9cfd54cf8349b	ok
+>>> sequenceDiagram\n    participant Alice\n    participant John\n    link Alice: Dashboard @ https://dashboard.contoso.com/alice\n    link Alice: Wiki @ https://wiki.contoso.com/alice\n    link John: Dashboard @ https://dashboard.contoso.com/john\n    link John: Wiki @ https://wiki.contoso.com/john\n    Alice->>John: Hello John, how are you?\n    John-->>Alice: Great!\n    Alice-)John: See you later!\n
+cd82a3f51dedd4f9 d49a52b45ce211cd cd82a3f51dedd4f9	ok
+>>> sequenceDiagram\n    participant Alice\n    participant John\n    links Alice: {"Dashboard": "https://dashboard.contoso.com/alice", "Wiki": "https://wiki.contoso.com/alice"}\n    links John: {"Dashboard": "https://dashboard.contoso.com/john", "Wiki": "https://wiki.contoso.com/john"}\n    Alice->>John: Hello John, how are you?\n    John-->>Alice: Great!\n    Alice-)John: See you later!\n
+cd82a3f51dedd4f9 d49a52b45ce211cd cd82a3f51dedd4f9	ok

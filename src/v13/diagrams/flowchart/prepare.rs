@@ -1,4 +1,4 @@
-//! `FlowModel` → `LayoutGraph`: `render/prepare.ts` (px profile only).
+//! `FlowModel` → `LayoutGraph`: `render/prepare.ts`.
 //!
 //! Resolves group membership, collapsed subgraphs, class styles and edge defaults the way
 //! v12's `FlowDB.getData` did, and measures every label before layout.
@@ -14,9 +14,8 @@ use super::shapes::{canonical_shape, shape_has_label, shape_size, shape_span};
 use super::step::{measure_step_badge_half_width, STEP_BADGE_FONT_SIZE};
 use crate::v13::core::config::{ConfigExt, Map, Value};
 use crate::v13::core::layout::types::{
-    Dir, EdgeCurve, Heads, LayoutEdge, LayoutGraph, LayoutGroup, Size,
+    Dir, EdgeCurve, EdgeRouting, Heads, LayoutEdge, LayoutGraph, LayoutGroup, Size,
 };
-use crate::v13::core::layout::units::PX_BUILDER;
 use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::svg::declarations::CheckedStyle;
 use crate::v13::core::text::{
@@ -186,7 +185,7 @@ impl Measure<'_, '_> {
             LabelOptions {
                 markup: source.markup,
                 style: bits,
-                keep_words: true,
+                keep_words: !self.ctx.units.cells,
                 inline: Some(&self.ctx.inline),
             },
         )
@@ -232,18 +231,24 @@ pub(crate) fn prepare<'m>(model: &'m FlowModel, ctx: &'m RenderContext<'m>) -> P
         weight: 400.0,
     };
     let pad = length("padding").unwrap_or(15.0);
-    let wrap = length("wrappingWidth").unwrap_or(0.0);
+    let wrap = ctx
+        .units
+        .x_from_px(length("wrappingWidth").unwrap_or(0.0), 0.0);
     let m = Measure {
         ctx,
         font,
         pads: theme_pads(theme, pad),
         wrap: if wrap == 0.0 || wrap.is_nan() {
-            PX_BUILDER.wrap_width
+            ctx.units.builder.wrap_width
         } else {
             wrap
         },
         min_width: length("minNodeWidth").unwrap_or(0.0),
-        title_margin: title_margin_top(config),
+        title_margin: if ctx.units.cells {
+            0.0
+        } else {
+            title_margin_top(config)
+        },
         always: config.flag("markdownAlwaysOn") == Some(true),
         auto_wrap: config.flag("markdownAutoWrap") != Some(false),
         styles: StyleCache::new(
@@ -383,7 +388,7 @@ fn node_views<'m>(model: &'m FlowModel, nest: &Nesting<'m>, m: &Measure<'_, 'm>)
                 m,
                 Some(v),
             );
-            if view.shape == "fork" && sideways(nest.flow_dir(view.id)) {
+            if view.shape == "fork" && !m.ctx.units.cells && sideways(nest.flow_dir(view.id)) {
                 std::mem::swap(&mut view.w, &mut view.h);
             }
         }
@@ -428,6 +433,14 @@ fn measure_node(
         bits,
     );
     let lw = view.label.width;
+    if m.ctx.units.cells {
+        // A text-form box: the label, its padding and a border cell on each side.
+        let pad = m.ctx.units.builder.node_pad;
+        view.w = lw + 2.0 * (pad.0 + 1.0);
+        view.h = view.label.lines.len() as f64 + 2.0 * (pad.1 + 1.0);
+        view.dy = 0.0;
+        return;
+    }
     let lh = view.label.height;
     let s = match v {
         Some(v) if asset => asset_size(v, lw, lh, m.pads.pad),
@@ -500,7 +513,7 @@ fn edge_views<'m>(
             &e.text,
             e.label_type == LabelType::Markdown,
             &f,
-            PX_BUILDER.edge_wrap,
+            m.ctx.units.builder.edge_wrap,
             bits,
         );
         let curve = m.curve_of(&[
@@ -541,13 +554,20 @@ fn layout_graph(
     m: &Measure<'_, '_>,
     length: &dyn Fn(&str) -> Option<f64>,
 ) -> LayoutGraph {
-    let b = &PX_BUILDER;
+    let units = m.ctx.units;
+    let cells = units.cells;
+    let b = &units.builder;
     let theme = &m.ctx.theme;
     let head = point_trim(
         theme.number("arrowheadGap"),
         theme.number("arrowheadLength"),
     ) + LEAD;
-    let spacing = graph_spacing(b, length, head);
+    let min_rank = if sideways(root_dir) {
+        units.x_from_px(head, 0.0)
+    } else {
+        units.y_from_px(head, 0.0)
+    };
+    let (spacing, turned_spacing) = graph_spacing(units, root_dir, length, min_rank);
     let curve = m.curve_of(&[
         model.default_interpolate.as_deref(),
         config_curve(model, m.ctx.config),
@@ -557,7 +577,8 @@ fn layout_graph(
         .iter()
         .map(|&k| {
             let n = &views[k];
-            let span = (n.shape != "img" && n.shape != "icon")
+            // A text-form box leaves the span to the engine's `corner` metric.
+            let span = (!cells && n.shape != "img" && n.shape != "icon")
                 .then(|| shape_span(n.shape, n.w, n.h, sideways(nest.flow_dir(n.id))));
             layout_node(
                 n.id,
@@ -566,7 +587,7 @@ fn layout_graph(
                 n.shape,
                 n.parent.as_deref(),
                 span,
-                n.vertex.and_then(|v| v.pin),
+                n.vertex.and_then(|v| v.pin).filter(|_| !cells),
                 n.vertex.and_then(|v| v.metadata.as_ref()),
             )
         })
@@ -578,7 +599,8 @@ fn layout_graph(
             let sg = nest.subgraphs.get(g.id).copied();
             let titled = g.label.height > 0.0;
             let meta = sg.and_then(|s| s.metadata.as_ref());
-            let at = if titled {
+            // Text output keeps the title on the top border.
+            let at = if titled && !cells {
                 titles.read(meta.and_then(|md| md.get("titlePosition")))
             } else {
                 None
@@ -636,12 +658,21 @@ fn layout_graph(
         groups: layout_groups,
         edges: layout_edges,
         spacing,
-        diagram_padding: Some(
+        turned_spacing,
+        diagram_padding: Some(if cells {
+            b.diagram_padding
+        } else {
             length("diagramPadding")
                 .unwrap_or(b.diagram_padding)
-                .max(0.0),
-        ),
-        routing: Some(curve_routing(curve)),
+                .max(0.0)
+        }),
+        routing: Some(if cells {
+            EdgeRouting::Stepped
+        } else {
+            curve_routing(curve)
+        }),
+        metrics: Some(units.engine),
+        grid: units.grid,
         head_room: Some(b.head_room),
         ..Default::default()
     }

@@ -129,6 +129,10 @@ pub(crate) enum BarKind {
 
 /// `GanttBar`.
 pub(crate) struct Bar {
+    /// The task's index, and its times.
+    pub task: usize,
+    pub times: (f64, f64),
+    pub render_end: Option<f64>,
     pub r: Rect,
     pub id: String,
     pub ast: String,
@@ -166,6 +170,7 @@ pub(crate) struct SectionLabel {
 /// `GanttTick`.
 #[derive(Clone)]
 pub(crate) struct Tick {
+    pub time: f64,
     pub x: f64,
     pub label: String,
 }
@@ -188,6 +193,10 @@ pub(crate) struct Today {
 
 /// `GanttLayout`.
 pub(crate) struct GanttLayout {
+    /// The first and last times shown; `None` for a chart without tasks.
+    pub domain: Option<(f64, f64)>,
+    /// The plot's left edge and width.
+    pub plot: (f64, f64),
     pub font_size: f64,
     pub section_font_size: f64,
     pub bands: Vec<Band>,
@@ -691,7 +700,13 @@ fn bands_of(c: &mut Chart<'_, '_, '_>) -> Vec<Band> {
 fn sections_of(c: &mut Chart<'_, '_, '_>) -> Vec<SectionLabel> {
     let mut counts: Vec<(String, usize)> = c.rows.sections.clone();
     let mut asts: HashMap<String, String> = HashMap::new();
-    for t in &c.plain {
+    // Text also names the sections of markers.
+    let plan: Vec<&ScheduledTask> = if c.env.ctx.units.cells {
+        c.model.plan.iter().collect()
+    } else {
+        c.plain.clone()
+    };
+    for t in &plan {
         let Some(s) = c.model.tasks[t.index]
             .section
             .and_then(|i| c.model.sections.get(i))
@@ -963,6 +978,9 @@ fn bars_of(c: &mut Chart<'_, '_, '_>) -> Vec<Bar> {
         c.text(&label);
         let slot = c.slot(&c.names[t.index]);
         out.push(Bar {
+            task: t.index,
+            times: (start, end),
+            render_end: t.render_end,
             r,
             id: task.id.clone(),
             ast: task.ast.clone(),
@@ -1046,6 +1064,7 @@ fn ticks_for(c: &Chart<'_, '_, '_>) -> Vec<Tick> {
         .map(|time| {
             let label = time_format(&format, JsDate::new(time));
             Tick {
+                time,
                 x: c.scale(time) + c.env.left_padding,
                 label,
             }
@@ -1188,6 +1207,8 @@ pub(crate) fn layout(model: &GanttModel, ctx: &RenderContext<'_>) -> GanttLayout
     let today = today_of(&mut c);
     let title = title_of(&mut c);
     GanttLayout {
+        domain: c.domain,
+        plot: (c.env.left_padding, c.plot_width),
         font_size: c.env.font_size,
         section_font_size: c.env.section_font_size,
         bands,

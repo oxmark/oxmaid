@@ -1,0 +1,635 @@
+6282758566ad9d69 a806d070dc2bdba1 6282758566ad9d69	ok
+b6c4f7d9d70af6c5 b6c4f7d9d70af6c5 b6c4f7d9d70af6c5	ok
+fa6342f977d53c04 d29fa88edd62b8e4 fa6342f977d53c04	ok
+19523ed660b34ae2 f9354d2506ecffc8 19523ed660b34ae2	ok
+1ef2cf0ce0e28ed6 4d8d8daef7326cc2 1ef2cf0ce0e28ed6	ok
+9625179eee1ed2fc 451e76082facc6bc 9625179eee1ed2fc	ok
+a5725036758245e8 9123a167ff681400 a5725036758245e8	ok
+0f29db5f84422c1d 956f068cafb389f9 0f29db5f84422c1d	ok
+02af077d55e2e811 f09615187b08996b 02af077d55e2e811	ok
+50086d6af99f53af 070b49ebce54ddfb 50086d6af99f53af	ok
+d5aac759ce191f24 ab714fbcbf30e5fc d5aac759ce191f24	ok
+56e26bb2b8813131 026c83b80c812b4b 56e26bb2b8813131	ok
+14e79a2a92bb0873 a4804a39cf06e531 14e79a2a92bb0873	ok
+e913712cdaa0362d 4def8e023c797db3 e913712cdaa0362d	ok
+e913712cdaa0362d 4def8e023c797db3 e913712cdaa0362d	ok
+>>> treeView-beta
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> treeView-beta\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> treeView-beta   \n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\t\n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta %% c\n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta%% c\n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-betaX\n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta-x\n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>>    treeView-beta\n  a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> \n\ntreeView-beta\n  a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\ntreeView-beta\n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n  treeView-beta
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\ntreeView-beta
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> TREEVIEW-BETA\n  a
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> treeView-beta \n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta   a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n  a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\na
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  a   b\tc
+abf0ef77e70faa0f abf0ef77e70faa0f abf0ef77e70faa0f	ok
+>>> treeView-beta\n  a   \n  b
+e5beb1190415e670 789bef81f0f17e3e e5beb1190415e670	ok
+>>> treeView-beta\n  a\t
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  a %% c
+72f5716713fc195f 72f5716713fc195f 72f5716713fc195f	ok
+>>> treeView-beta\n  a:::hl
+a2ca67df4c0c4142 a2ca67df4c0c4142 a2ca67df4c0c4142	ok
+>>> treeView-beta\n  a"b'c
+b195801a588d152a b195801a588d152a b195801a588d152a	ok
+>>> treeView-beta\n  :a
+081e4307b4da51a4 081e4307b4da51a4 081e4307b4da51a4	ok
+>>> treeView-beta\n  a :: b
+964e82584911d746 964e82584911d746 964e82584911d746	ok
+>>> treeView-beta\n  a ::: 1
+5a6ea504a8db3641 5a6ea504a8db3641 5a6ea504a8db3641	ok
+>>> treeView-beta\n  a :::
+63b98f0a352258ee 63b98f0a352258ee 63b98f0a352258ee	ok
+>>> treeView-beta\n  aicon(x)
+7931cfd92f8291b4 7931cfd92f8291b4 7931cfd92f8291b4	ok
+>>> treeView-beta\n  a##b
+dc1ca082ba67a2e8 dc1ca082ba67a2e8 dc1ca082ba67a2e8	ok
+>>> treeView-beta\n  a # b
+9cd7c209c4955a27 9cd7c209c4955a27 9cd7c209c4955a27	ok
+>>> treeView-beta\n  50% off
+4b375d5d729dceb2 4b375d5d729dceb2 4b375d5d729dceb2	ok
+>>> treeView-beta\n  📦 pkg/\n    ünï.txt
+1d841716a556fe03 e7a6cbe49c55d301 1d841716a556fe03	ok
+>>> treeView-beta\n  /
+af63a24c860189fe af63a24c860189fe af63a24c860189fe	ok
+>>> treeView-beta\n  src/\n    a.ts
+e04370da68e9a0c4 2ce3990a8fcb6eda e04370da68e9a0c4	ok
+>>> treeView-beta\n  a #amp; b
+7188db09ac0e3a50 7188db09ac0e3a50 7188db09ac0e3a50	ok
+>>> treeView-beta\n  a #35; b
+9cd7c209c4955a27 9cd7c209c4955a27 9cd7c209c4955a27	ok
+>>> treeView-beta\n  <a href="x">link</a>
+e4eb0e46cf98156e e4eb0e46cf98156e e4eb0e46cf98156e	ok
+>>> treeView-beta\n  a<br>b
+0e6e684fdebe967c 0e6e684fdebe967c 0e6e684fdebe967c	ok
+>>> treeView-beta\n  a   b
+82021509b5250772 82021509b5250772 82021509b5250772	ok
+>>> treeView-beta\n  ab
+e63f991904833892 e63f991904833892 e63f991904833892	ok
+>>> treeView-beta\n  a  b
+98eb03bb7e7f6bda 98eb03bb7e7f6bda 98eb03bb7e7f6bda	ok
+>>> treeView-beta\n  a b
+e63f991904833892 e63f991904833892 e63f991904833892	ok
+>>> treeView-beta\n  a                                                                                                                                                                                                                                                                                                            b
+91b9058c19e999aa 91b9058c19e999aa 91b9058c19e999aa	ok
+>>> treeView-beta\n  a                                                  :::x
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  a\t\t icon(x)
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  a \t ## d
+c21c0782abab7a18 c21c0782abab7a18 c21c0782abab7a18	ok
+>>> treeView-beta\n  "a b"
+e63f991904833892 e63f991904833892 e63f991904833892	ok
+>>> treeView-beta\n  'a b'
+e63f991904833892 e63f991904833892 e63f991904833892	ok
+>>> treeView-beta\n  ""
+07cc7607b4949e25 07cc7607b4949e25 07cc7607b4949e25	ok
+>>> treeView-beta\n  "q x" trailing
+9de4f9a051b78d82 ad076a2709c8900c 9de4f9a051b78d82	ok
+>>> treeView-beta\n  "a"b
+e5beb1190415e670 789bef81f0f17e3e e5beb1190415e670	ok
+>>> treeView-beta\n  "a\n  b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n  'a\n  b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n  "a\n  b"\n  c
+ac71d777e77cfc31 83955abe5a5c5b9f ac71d777e77cfc31	ok
+>>> treeView-beta\n  "it's"\n  'say "hi"'
+3457ee6f99776974 7d91c085d52af6b6 3457ee6f99776974	ok
+>>> treeView-beta\n  "my dir/"\n    "x"
+bdc98cf0ca07a965 41b31d7f42e3879b bdc98cf0ca07a965	ok
+>>> treeView-beta\n  "a":::x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n  "a" :::x
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  a :::hl
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  a :::  hl
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  a :::my-class_2
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  a :::1x
+5aa7e204a90b632f 5aa7e204a90b632f 5aa7e204a90b632f	ok
+>>> treeView-beta\n  a :::x :::y
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  a\n  :::x
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n:::x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n  a\n:::x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n  a :::x rest
+1729d59a3bed0490 62c00440ec5884d6 1729d59a3bed0490	ok
+>>> treeView-beta\n  a icon(x)
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  a icon(pack:name)
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  a icon()
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  a icon(none)
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  a icon(x y)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n  a icon(x:)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n  a icon(a:b:c)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n  a icon(x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\nicon(x)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n  a icon(-x-:y-)
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  a ## d
+c21c0782abab7a18 c21c0782abab7a18 c21c0782abab7a18	ok
+>>> treeView-beta\n  a ##
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  a ## d :::x
+b47599ae772d1386 b47599ae772d1386 b47599ae772d1386	ok
+>>> treeView-beta\n  a ## d %% c
+bead9f84dfa43bf3 bead9f84dfa43bf3 bead9f84dfa43bf3	ok
+>>> treeView-beta\n## d
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n  a\n  ## d
+c21c0782abab7a18 c21c0782abab7a18 c21c0782abab7a18	ok
+>>> treeView-beta\n  a :::x icon(p:i) ## d
+c21c0782abab7a18 c21c0782abab7a18 c21c0782abab7a18	ok
+>>> treeView-beta\n  a ## d\n  b icon(i) :::c
+c104f37d7fd9229c d361ac403cf85f82 c104f37d7fd9229c	ok
+>>> treeView-beta\n  a\t:::x\ticon(i)\t## d
+c21c0782abab7a18 c21c0782abab7a18 c21c0782abab7a18	ok
+>>> treeView-beta\n\ta\n\t\tb
+3c1102ceeb9da482 0ebce1cdcd50dad8 3c1102ceeb9da482	ok
+>>> treeView-beta\n  a\n\t  b
+3c1102ceeb9da482 0ebce1cdcd50dad8 3c1102ceeb9da482	ok
+>>> treeView-beta\n      a\n    b\n        c\n  d
+d4d9e38947406d07 11851f5f00a37dbf d4d9e38947406d07	ok
+>>> treeView-beta\n  a\n   \n  b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n  a\n    
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n  a\n\n\n
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  a\n
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n%% c\n  a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  a\n    %% c\n  b
+e5beb1190415e670 789bef81f0f17e3e e5beb1190415e670	ok
+>>> treeView-beta\n%%\n  a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  "a" %% c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n  "a"%% c
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  a :::x %% c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> %%{init: {'theme': 'dark'}}%%\ntreeView-beta\n  a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n%%{init: {'theme': 'dark'}}%%\n  a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> ---\ntitle: T\n---\ntreeView-beta\n  a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\ntitle My Tree\n  a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  title.txt\n    b
+0422f0fa30ebd4c1 6a904853f041763b 0422f0fa30ebd4c1	ok
+>>> treeView-beta\n  titles/\n    b
+44b51034b56d03b5 3c12e2e5482b69e7 44b51034b56d03b5	ok
+>>> treeView-beta\ntitle\n  a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\ntitle T %% c\n  a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  a\n  title.txt
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n  a\ntitle T
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\naccTitle: A t\n  a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\naccTitle   :   A\n  a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\naccTitle A\n  a
+e47390fd8254f414 85d093c1c69db6b2 e47390fd8254f414	ok
+>>> treeView-beta\naccDescr: d\n  a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\naccDescr {\n  line one\n  line two\n}\n  a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\naccDescr\n{ x }\n  a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\naccDescr {\n  a
+59db02c71beb2ee1 3f207ac4471a939b 59db02c71beb2ee1	ok
+>>> treeView-beta\n  accDescrX
+4443bd8e380d5649 4443bd8e380d5649 4443bd8e380d5649	ok
+>>> treeView-beta\ntitle T\naccTitle: A\naccDescr: D\n  a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  accTitle: A\n  a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\nroot/\n├── src/\n│   └── index.js\n└── README.md
+f3f06e990f37605f f0e7523ef94a140d f3f06e990f37605f	ok
+>>> treeView-beta\n┣━━ a/\n┃   ┗━━ b\n┗━━ c
+e757b17779cdb740 89814cfd7ad923d2 e757b17779cdb740	ok
+>>> treeView-beta\n├── a/\n┃   ┗━━ b\n└── c
+e757b17779cdb740 89814cfd7ad923d2 e757b17779cdb740	ok
+>>> treeView-beta\n├─ a/\n│ ├─ b\n│ │ └─ c\n└─ d
+3ac2ed4483b69100 8e7094a647eac52a 3ac2ed4483b69100	ok
+>>> treeView-beta\n├─ a/\n│  └─ b\n└─ c
+e757b17779cdb740 89814cfd7ad923d2 e757b17779cdb740	ok
+>>> treeView-beta\n├── a/\n│     └── b\n│   └── c
+df8097cb82699e6e 62dd7dc985bf9afa df8097cb82699e6e	ok
+>>> treeView-beta\n├── a\n└── b
+e5beb1190415e670 789bef81f0f17e3e e5beb1190415e670	ok
+>>> treeView-beta\n├── a/\n\t└── b
+f6f56289b551365b 3325b5595a3cf1d5 f6f56289b551365b	ok
+>>> treeView-beta\n├── a\tb\n└── c
+0d1160976fd52219 0b07a3530852f767 0d1160976fd52219	ok
+>>> treeView-beta\n├──\t\ta
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n├\t── a
+360e01aee6e5f4f2 360e01aee6e5f4f2 360e01aee6e5f4f2	ok
+>>> treeView-beta\n├── a   \n└── b\t
+e5beb1190415e670 789bef81f0f17e3e e5beb1190415e670	ok
+>>> treeView-beta\n├── a \n└── b
+e5beb1190415e670 789bef81f0f17e3e e5beb1190415e670	ok
+>>> treeView-beta\n├── a/\n│\n│   └── b\n┃  \n└── c
+e757b17779cdb740 89814cfd7ad923d2 e757b17779cdb740	ok
+>>> treeView-beta\n├── a\n───\n└── b
+e5beb1190415e670 789bef81f0f17e3e e5beb1190415e670	ok
+>>> treeView-beta\nSection ─ A.txt\n├── b
+a002a012bd104f2d 1282787bc9a6aaff a002a012bd104f2d	ok
+>>> treeView-beta\nfoo ├── bar\n└── baz
+eee4ab377aaa127d d686ea7fc17a221f eee4ab377aaa127d	ok
+>>> treeView-beta\n├── a\n%% c\n└── b
+e5beb1190415e670 789bef81f0f17e3e e5beb1190415e670	ok
+>>> treeView-beta\n├── a/\n│   %% c\n│   └── b
+e5facfc40efaf6ec dd7c81220c5648ea e5facfc40efaf6ec	ok
+>>> treeView-beta\n├── a\n   %% c\n└── b
+e5beb1190415e670 789bef81f0f17e3e e5beb1190415e670	ok
+>>> treeView-beta\ntitle T\naccTitle: A\naccDescr: D\n├── a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n  title T\n├── a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\naccDescr {\n├── x\n}\n├── a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n\n├── a\n\n└── b\n
+e5beb1190415e670 789bef81f0f17e3e e5beb1190415e670	ok
+>>> treeView-beta\n├── a :::hl icon(p:i) ## d\n└── "q b" ## e
+151172b970b4c48e 52b7c24a3841b0e0 151172b970b4c48e	ok
+>>> treeView-beta\n├── "a b"\n└── 'c'
+697730088562a711 987bf87aa6e47f3f 697730088562a711	ok
+>>> treeView-beta\na\n└── b
+3c1102ceeb9da482 0ebce1cdcd50dad8 3c1102ceeb9da482	ok
+>>> treeView-beta\nroot/\n├── a/\n│   └── b\n└── c
+aeeb5fcd0fd21351 45c4791e3a9fa6d3 aeeb5fcd0fd21351	ok
+>>> treeView-beta   \n├── a\n└── b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta %% c\n├── a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>>   treeView-beta\n├── a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n│\n┃
+329784ddc223ecf8 c460f79f326f7690 329784ddc223ecf8	ok
+>>> treeView-beta\n%% ├── a\n  b
+af63df4c8601f1a5 af63df4c8601f1a5 af63df4c8601f1a5	ok
+>>> treeView-beta\ntitle ├── a\n  b
+af63df4c8601f1a5 af63df4c8601f1a5 af63df4c8601f1a5	ok
+>>> treeView-beta\n  "├── a"
+089c0407b5452baa 089c0407b5452baa 089c0407b5452baa	ok
+>>> treeView-beta\n├── a/\n#amp;   └── b\n└── c
+e757b17779cdb740 89814cfd7ad923d2 e757b17779cdb740	ok
+>>> treeView-beta\n├── a/\n#35;└── b
+f6f56289b551365b 3325b5595a3cf1d5 f6f56289b551365b	ok
+>>> treeView-beta\n#lt;├── a\n#lt;│   └── b
+3c1102ceeb9da482 0ebce1cdcd50dad8 3c1102ceeb9da482	ok
+>>> treeView-beta\n├── a #amp; b\n└── #35;
+9985bb39a0b8ee57 977986ec1a7f353d 9985bb39a0b8ee57	ok
+>>> treeView-beta\n├── a/\n│   └── b\n#amp;└── c
+94b32979e69f8d06 7c68dd0cf987ef66 94b32979e69f8d06	ok
+>>> treeView-beta\n├── a/\n│   └── b\n#12345;├── c
+94b32979e69f8d06 7c68dd0cf987ef66 94b32979e69f8d06	ok
+>>> treeView-beta\n├── a/\n│   ├── b\n\t│   └── c
+94b32979e69f8d06 7c68dd0cf987ef66 94b32979e69f8d06	ok
+>>> treeView-beta\n  a\n│\n┃\n  b
+ad63b6d094acd64b 5d08333b740d13ad ad63b6d094acd64b	ok
+>>> treeView-beta\na\n\t│\n  b
+371ca91e81cd8486 7f0387c94085cc3a 371ca91e81cd8486	ok
+>>> treeView-beta\n├── a\n  x ─ y\n└── b
+097b49e73bd24715 111ecee67810ac51 097b49e73bd24715	ok
+>>> treeView-beta\n├── a\n └── b
+3c1102ceeb9da482 0ebce1cdcd50dad8 3c1102ceeb9da482	ok
+>>> treeView-beta\n├── a/\n│   └── b\n└── c\n
+e757b17779cdb740 89814cfd7ad923d2 e757b17779cdb740	ok
+>>> treeView-beta\n├── a/\n│   └── b\n└── c
+e757b17779cdb740 89814cfd7ad923d2 e757b17779cdb740	ok
+>>> treeView-beta\n├── a b\n└── c
+697730088562a711 987bf87aa6e47f3f 697730088562a711	ok
+>>> treeView-beta\n├── a/\n    └── b
+f6f56289b551365b 3325b5595a3cf1d5 f6f56289b551365b	ok
+>>> treeView-beta\n├── <a href="x">l</a>\n└── b
+0ae25b479f0af426 89438eb33f5756f4 0ae25b479f0af426	ok
+>>> ---\ntitle: T\n---\ntreeView-beta\n├── a\n└── b
+e5beb1190415e670 789bef81f0f17e3e e5beb1190415e670	ok
+>>> %%{init: {'theme': 'dark'}}%%\ntreeView-beta\n├── a\n└── b
+e5beb1190415e670 789bef81f0f17e3e e5beb1190415e670	ok
+>>> %% c\ntreeView-beta\n├── a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n├──────────────────────────────────────── a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\na\nb\n├── c\nd
+d4d9e38947406d07 11851f5f00a37dbf d4d9e38947406d07	ok
+>>> treeView-beta\n├──────
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├──\t\t
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├── src/\n\tindex.js
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> ---\ntitle: T\n---\ntreeView-beta\n├── a\n  b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n%% one\n%% two\n├── a\n  b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├── a\n  b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├── \n  b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├── a\n b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> \n---\nconfig:\n  treeView:\n      rowIndent: 80\n---      \ntreeView-beta\n      "folder1"\n          "file1.js"\n    
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> ---\nconfig:\n  treeView:\n      rowIndent: 80\n---      \ntreeView-beta\n      "folder1"\n          "file1.js"\n    
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├── 
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├── src/\n    index.js\n└── README.md
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\nroot/\n├── src/\n│   └── 
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeview-beta\n  a
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> treeView-beta\n\n\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> treeView-beta\n  "a\n  b\n  c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n  a :::x\n  b ## d\n  c icon(i)
+f0a8cba83e5d67d3 e2e167ad65816933 f0a8cba83e5d67d3	ok
+>>> treeView-beta\n  a\n    b
+3c1102ceeb9da482 0ebce1cdcd50dad8 3c1102ceeb9da482	ok
+>>> ﻿treeView-beta\n  a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n%%{init: {\n  a
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> treeView-beta\ntitle T\napp/\n  src/\n    index.js\n    index.js\n  src\n  "a/b%c@d"\nlib/\n  index.js
+b166bc51ead91bf1 f374080865868d0f b166bc51ead91bf1	ok
+>>> treeView-beta\ntitle.txt\n"q x" trailing\n"a" \nb\nc\n  :::hl\n  \nd
+8bbdab2cde495d32 8c09f592c94b7d36 8bbdab2cde495d32	ok
+>>> ---\ntitle: From front matter\n---\ntreeView-beta\ntitle\n  a\n  b
+e5beb1190415e670 789bef81f0f17e3e e5beb1190415e670	ok
+>>> treeView-beta\ntitle A\ntitle B\naccTitle: x\naccTitle: y\naccDescr {\n  one\n  two\n}\n  a
+af63dc4c8601ec8c af63dc4c8601ec8c af63dc4c8601ec8c	ok
+>>> treeView-beta\n├─ src/ :::hl\n│ └─ index.js ## entry\n└─ "read me"
+dddfffa44b4f9f11 5fe7c026ea28ee33 dddfffa44b4f9f11	ok
+>>> treeView-beta\n"my dir/"\n  index.js\n  "my file"\nlib/
+58230eba22b7dc30 423ae5c17a9e49f6 58230eba22b7dc30	ok
+>>> treeView-beta\n├── a\n\t└── "b\n└── c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├── a\n\t\t└── b icon(x y)\n└── c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├── a\n#amp;├── "b\n└── c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├── a\n#35;└── b icon(\n└── c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├─ a\n│ ├─ b\n│ │ ├─ c\n│ │ │ └─ "d\n└─ e
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├─ a\n│ ├─ b\n│ │ └─ c icon(x y)\n└─ e
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├────── a\n│       ├────── b\n│       │       └────── "c\n└────── d
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├── a\n\t├── \n└── c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├── a\n#amp;├──\n└── c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├─ a\n│ ├─ b\n│ │ └─\n└─ c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\ntitle Project\naccTitle: Files\naccDescr: A small tree\napp/\n  "index.ts" ## entry  point\n  "a  b.js" :::highlight\n  lib/ icon(none)\n    util.ts :::warn\nREADME.md ## read  me
+0aae615a4b580104 c10cf89f84e59c6a 0aae615a4b580104	ok
+>>> treeView-beta\na.js :::highlight\nb/\n  c.js :::highlight ## the description\nd :::highlight
+6a39d0122f4913ab a5ae7fa8d2f002e5 6a39d0122f4913ab	ok
+>>> treeView-beta\nsrc/\n  Dockerfile\n  main.TS\n  style.css\n  .env\n  constructor\n  toString\n  a.constructor\n  pinned.ts icon(pk:pin)\n  plain icon(star)\n  hidden.ts icon(none)\n  builtin icon(folder)\n  proto icon(constructor)
+0728abf8e310a229 61baf8ea4ebeac89 0728abf8e310a229	ok
+>>> treeView-beta\nok icon(pk:ok)\nbad icon(pk:bad)\nwait icon(pk:wait)\nnone icon(other:x)
+0470e6ce9d6da8df f82da7e047fc161d 0470e6ce9d6da8df	ok
+>>> treeView-beta\n"<script>alert(1)</script>" ## <img src=x onerror=alert(1)>\n"a &amp; b"\n"<br>x" ## $$x^2$$\n"fa:fa-car"\n"javascript:alert(1)" :::evil
+b74ae1198db4e0b7 5dcc2bbb64f8e0eb b74ae1198db4e0b7	ok
+>>> treeView-beta\n    src/\n        index.js\n        App.tsx\n    package.json
+6282758566ad9d69 a806d070dc2bdba1 6282758566ad9d69	ok
+>>> treeView-beta\n├── src/\n│   ├── index.js\n│   └── App.tsx\n└── package.json
+6282758566ad9d69 a806d070dc2bdba1 6282758566ad9d69	ok
+>>> treeView-beta\n    src/\n        components/\n            Button.tsx\n            Modal.tsx\n        utils/\n            helpers.ts\n    README.md
+4e11f8df9d143f9d a22ba98ee4990a7d 4e11f8df9d143f9d	ok
+>>> treeView-beta\n├── src/\n│   ├── components/\n│   │   ├── Button.tsx\n│   │   └── Modal.tsx\n│   └── utils/\n│       └── helpers.ts\n└── README.md
+4e11f8df9d143f9d a22ba98ee4990a7d 4e11f8df9d143f9d	ok
+>>> treeView-beta\n    src/\n        App.tsx :::highlight ## main component\n        index.js ## entry point\n    package.json
+8926e428a76ac125 6a67952e0043d92d 8926e428a76ac125	ok
+>>> treeView-beta\n├── src/\n│   ├── App.tsx :::highlight ## main component\n│   └── index.js ## entry point\n└── package.json
+8926e428a76ac125 6a67952e0043d92d 8926e428a76ac125	ok
+>>> treeView-beta\n    a/\n        b/\n            c/\n                d.txt\n            e.txt\n        f.txt
+02cc62c18e0ea92d 1d4131b29ea43397 02cc62c18e0ea92d	ok
+>>> treeView-beta\n└── a/\n    ├── b/\n    │   ├── c/\n    │   │   └── d.txt\n    │   └── e.txt\n    └── f.txt
+02cc62c18e0ea92d 1d4131b29ea43397 02cc62c18e0ea92d	ok
+>>> treeView-beta\nroot/\n    src/\n        index.js
+f0bc29caad5e1436 2ebafc17d502e3d2 f0bc29caad5e1436	ok
+>>> treeView-beta\n"Root"
+ca7cfe2bef51b2a5 ca7cfe2bef51b2a5 ca7cfe2bef51b2a5	ok
+>>> treeView-beta\n"Multi Word Root"
+9087a9551791fcb2 9087a9551791fcb2 9087a9551791fcb2	ok
+>>> treeView-beta\n"Root"\n    "Child1"\n    "Child2"\n        "Child3"
+31760ca86894c9c5 d32f4c4738f5ccbf 31760ca86894c9c5	ok
+>>> treeView-beta\nindex.js
+c4340d071cdc5ab4 c4340d071cdc5ab4 c4340d071cdc5ab4	ok
+>>> treeView-beta\nsrc/\n    index.js
+14e79a2a92bb0873 a4804a39cf06e531 14e79a2a92bb0873	ok
+>>> treeView-beta\nindex.js :::highlight icon(javascript) ## entry point
+eb48f23aef7b51b6 fd412ea9cb035102 eb48f23aef7b51b6	ok
+>>> treeView-beta\n"my file.js" :::highlight icon(javascript) ## entry point
+2a2ed7f3d8e21472 9fd063f18b4bd606 2a2ed7f3d8e21472	ok
+>>> treeView-beta\n%% this is a comment\nindex.js
+c4340d071cdc5ab4 c4340d071cdc5ab4 c4340d071cdc5ab4	ok
+>>> treeView-beta\n"my file.js"
+a9441bc34f8c74d8 a9441bc34f8c74d8 a9441bc34f8c74d8	ok
+>>> treeView-beta\n'my folder/'
+a085965e400126f2 a085965e400126f2 a085965e400126f2	ok
+>>> treeView-beta\nindex.js :::highlight
+72e2df3d1e81440c cf62293ef0ac3c90 72e2df3d1e81440c	ok
+>>> treeView-beta\nfile.ts :::my-class
+febea200682449be febea200682449be febea200682449be	ok
+>>> treeView-beta\n"But  _  _ton💓.tsx"
+4e894659b5a16d18 4e894659b5a16d18 4e894659b5a16d18	ok
+>>> treeView-beta\nBut  _  _ton💓.tsx
+4e894659b5a16d18 4e894659b5a16d18 4e894659b5a16d18	ok
+>>> treeView-beta\nindex.js  
+c4340d071cdc5ab4 c4340d071cdc5ab4 c4340d071cdc5ab4	ok
+>>> treeView-beta\ndata.bin icon(folder)
+a190f73d237ca2ea a190f73d237ca2ea a190f73d237ca2ea	ok
+>>> treeView-beta\nApp.tsx icon(logos:react)
+4bd95b1e596c9745 4bd95b1e596c9745 4bd95b1e596c9745	ok
+>>> treeView-beta\nindex.js icon()
+c4340d071cdc5ab4 c4340d071cdc5ab4 c4340d071cdc5ab4	ok
+>>> treeView-beta\nindex.js ## entry point
+a13206ad53671dfe a13206ad53671dfe a13206ad53671dfe	ok
+>>> treeView-beta\napp.ts icon(none) :::highlight ## entry point
+afa405dd0a31c983 9b5085b80162f59f afa405dd0a31c983	ok
+>>> treeView-beta\nMy Documents/ :::highlight
+b7ede99ac0464cba 5d3ce7bfc2b18ffe b7ede99ac0464cba	ok
+>>> treeView-beta\n.gitignore
+2939ff25ab5a98e5 2939ff25ab5a98e5 2939ff25ab5a98e5	ok
+>>> treeView-beta\ndocker-compose.yml
+6c434a5cea5144a4 6c434a5cea5144a4 6c434a5cea5144a4	ok
+>>> treeView-beta\ntitle My TreeView Diagram\n"Root"\n  "Child"
+636ee7142d93187f eb455a785351e461 636ee7142d93187f	ok
+>>> treeView-beta\naccTitle: Accessible Title\n"Root"\n  "Child"
+636ee7142d93187f eb455a785351e461 636ee7142d93187f	ok
+>>> treeView-beta\naccDescr: This is an accessible description\n"Root"\n  "Child"
+636ee7142d93187f eb455a785351e461 636ee7142d93187f	ok
+>>> treeView-beta\ntitle My TreeView Diagram\naccTitle: Accessible Title\naccDescr: This is an accessible description\n"Root"\n  "Child"
+636ee7142d93187f eb455a785351e461 636ee7142d93187f	ok
+>>> treeView-beta\n            my-project/\n                src/\n                    components/\n                        Button.tsx\n                        Header.tsx\n                    App.tsx\n                    index.js\n                .gitignore\n                package.json\n                README.md
+12a812858fd52495 a164ad714ff3720b 12a812858fd52495	ok
+>>> treeView-beta\n            "Team Drive"\n                "Quarterly Reports"\n                    "Q1 Review.pdf"\n                    "Q2 Review.pdf"\n                "Brand Assets"\n                    "logo.svg"\n                    "style guide.md"\n                "Meeting Notes"
+d130f3978322826a c320597be2880aac d130f3978322826a	ok
+>>> ---\nconfig:\n  treeView:\n    showIcons: true\n---\ntreeView-beta\n            src/\n                App.tsx :::highlight icon(logos:react) ## main component\n                index.js ## entry point\n                styles.css icon(none)\n            data/\n                model.bin icon(logos:mysql)\n            .env ## environment variables\n            Dockerfile\n            package.json
+8d0b1ca65795ada6 b67f5710def79340 8d0b1ca65795ada6	ok
+>>> ---\nconfig:\n  treeView:\n    showIcons: true\n    defaultIconPack: material-icon-theme\n    filenameIcons:\n      Dockerfile: docker\n    extensionIcons:\n      .ts: typescript\n      .tsx: react-ts\n      .txt: none\n---\ntreeView-beta\n            my-project/\n                src/\n                    App.tsx\n                    utils.ts\n                Dockerfile\n                notes.txt\n                README.md
+8ba93b8eb28318e1 d23d1ee90d7c5611 8ba93b8eb28318e1	ok
+>>> treeView-beta\n            🚀 rocket-app/\n                📦 packages/\n                    🎨 ui/\n                    🛠️ utils/\n                🧪 tests/\n                📝 README.md\n                ⚙️ config.yaml
+f0c0be6bb08a9325 8df28d357ab87a35 f0c0be6bb08a9325	ok
+>>> treeView-beta\n"packages"\n  "mermaid"\n    "src"\n  "parser"
+2b758c63966ca314 7d30c2cfb4ef421e 2b758c63966ca314	ok
+>>> treeView-beta\n├── src/\n│   ├── index.ts\n│   └── utils.ts\n├── package.json\n└── README.md\n
+50d95bf9259d36e0 28a2caa4821bdb04 50d95bf9259d36e0	ok
+>>> treeView-beta\n├── src/\n│   ├── App.tsx :::highlight icon(logos:react) ## main component\n│   └── index.ts ## entry point\n├── .env ## environment variables\n├── Dockerfile\n└── package.json\n
+ae8904639db4c92c 4775958f35f776e0 ae8904639db4c92c	ok
+>>> treeView-beta\n├── packages/\n│   ├── mermaid/\n│   │   ├── src/\n│   │   │   ├── parser.ts\n│   │   │   └── renderer.ts\n│   │   └── package.json\n│   └── parser/\n│       └── src/\n└── README.md\n
+ff67f489c227a4d6 2ac142f686abca2c ff67f489c227a4d6	ok
+>>> treeView-beta\n    src/\n        App.tsx :::highlight\n        index.js\n    package.json\n
+3c166aa8b43f2923 a3ae713e74ef242b 3c166aa8b43f2923	ok
+>>> treeView-beta\n    src/\n        index.js ## app entry point\n        config.ts ## runtime configuration\n    package.json ## project manifest\n
+6a1c15bbe7f5aff3 51273c805a1646cf 6a1c15bbe7f5aff3	ok
+>>> ---\nconfig:\n  treeView:\n    showIcons: true\n---\ntreeView-beta\n    src/\n        index.js\n    package.json\n
+83737fab9abbffb3 4181f4875e6788c1 83737fab9abbffb3	ok
+>>> ---\nconfig:\n  treeView:\n    showIcons: true\n    defaultIconPack: material-icon-theme\n    filenameIcons:\n      Dockerfile: docker\n    extensionIcons:\n      .ts: typescript\n      .tsx: react-ts\n      .txt: none\n---\ntreeView-beta\n    src/\n        App.tsx\n        utils.ts\n    Dockerfile\n    notes.txt\n    README.md\n
+0a9aec050b2d0b5e d8030fbe3a456e7e 0a9aec050b2d0b5e	ok
+>>> treeView-beta\n    src/\n        App.tsx icon(logos:react)\n        index.js\n    package.json\n
+8612c7444640f661 c69e90d6a8b3da11 8612c7444640f661	ok
+>>> ---\nconfig:\n  treeView:\n    showIcons: true\n---\ntreeView-beta\n    src/\n        index.js icon(none)\n    package.json\n
+83737fab9abbffb3 4181f4875e6788c1 83737fab9abbffb3	ok
+>>> treeView-beta\n    my-project/\n        src/\n            App.tsx :::highlight icon(logos:react) ## main component\n            index.js ## entry point\n        .env ## environment variables\n        Dockerfile\n        package.json\n
+f92310dc73a224a1 6e36efec97bdcb45 f92310dc73a224a1	ok
+>>> treeView-beta\n    "packages"\n        "mermaid"\n            "src"\n        "parser"\n
+2b758c63966ca314 7d30c2cfb4ef421e 2b758c63966ca314	ok
+>>> treeView-beta\n    🚀 rocket-app/\n        📦 packages/\n            🎨 ui/\n            🛠️ utils/\n        🧪 tests/\n        📝 README.md\n        ⚙️ config.yaml\n
+f0c0be6bb08a9325 8df28d357ab87a35 f0c0be6bb08a9325	ok
+>>> ---\nconfig:\n    treeView:\n        rowIndent: 80\n        lineThickness: 3\n    themeVariables:\n        treeView:\n            labelFontSize: '20px'\n            labelColor: '#FF0000'\n            lineColor: '#00FF00'\n---\ntreeView-beta\n    "packages"\n        "mermaid"\n            "src"\n        "parser"\n
+2b758c63966ca314 7d30c2cfb4ef421e 2b758c63966ca314	ok
+>>> treeView-beta\nsrc/\n  "a.js\n  b.js
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\na\n  \n  b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n"a"  \n  b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n"a" %% c\n  b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\na\n  
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\na\ntitle T\nb
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\nsrc/\n  title.txt\n  b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\na\n:::x\nb
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\na\n## d\nb
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\na\nicon(x)\nb
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\na icon(x\nb
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\na icon(x y)\nb
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\na\n  treeView-beta\nb
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta x\na
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta \na
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n  :::x\na
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n"a":::x\nb
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├── a\n├── \n└── b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├── a\n    b\n└── c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├─ a\n│ └─ "b\n└─ c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├── "a" %% c\n└── b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├── a\ntitle x\n└── b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\na\ntitle T\nb\n  "c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\na\n  \n  b\n  \n  c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\na\n:::x\nb\n## d\nc
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n  a icon(x y)\n  b icon(\n  c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\na\n  treeView-beta\nb\naccTitle: x\nc
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta %% c\na\n  "b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├── a\n├──\n├── b\n    c\n└── d
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├── a\n├──\n└── b\ntitle x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n"a"  \n  "b":::x\nc
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n  :::x\na\ntitle t
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├─ a\n│ └─ "b\n└─ c icon(x y)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n:::a\nb\n## c\nd\n  "e
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├── a\n├──\n└── "b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├── a\n    x\n│   └── c icon(x y)\n└── d
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treeView-beta\n├── a\n├── "b" %% c\n├──\n└── d\ntitle x
+!SYNTAX !SYNTAX !SYNTAX	ok

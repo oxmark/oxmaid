@@ -63,7 +63,7 @@ linear scan for huge boxes, where TypeScript would loop for ever.
 
 | Engine | Rust | TypeScript | Notes |
 | --- | --- | --- | --- |
-| `layered` | `layered::layered(&graph)` | `layered/index.ts` and the files beside it | The default graph engine. `grid` (ASCII cells, see below) is not ported and is rejected. |
+| `layered` | `layered::layered(&graph)` | `layered/index.ts` and the files beside it | The default graph engine. `grid` lays out in character cells (see below). |
 | `honourSides` | `layered::sides::honour_sides(&graph, model)` | `layered/sides.ts` | Redraws the edges that name `sides`, after `layered`. |
 | `tree` | `tree::tree(&graph)` | `tree/` | Two-sided tidy tree. |
 | `compass` | `compass::compass(&graph)` | `compass/` | Grid placement from edge sides, orthogonal routes. `compass::grid::place_on_grid` is the ASCII facet's placement too. |
@@ -74,8 +74,15 @@ linear scan for huge boxes, where TypeScript would loop for ever.
 | `swimlane` | `swimlane::swimlane(&graph, tuning)`; `swimlane::layout_call(&graph, config)` as `ctx.layout` | `swimlane/` (adapter, phases 0–4, orthogonal router, `direction/*` post-processing, self-loops, terminal reattach, nested titles) | Lanes are the top-level groups (plus a default lane for loose nodes); orthogonal routes. Tuning from `config.swimlane` (`ignoreCrossLaneEdges`, `optimizeRanksByCrossings`, `automaticLaneOrdering`). Any graph diagram may select it with `layout: swimlane` (`plugin_layout` has the arm); only flowchart draws lanes (`diagrams/flowchart/lanes.rs`). `lineHops` defaults to `arc` under it (`swimlane.lineHops`). Replayed bit for bit (`tests/fixtures/v13-layout/swimlane.txt`: 40 recorded calls, 250 random graphs). `js_sort` reproduces V8's whole `Array.prototype.sort` (`swimlane/sort.rs`, TimSort with galloping), so an inconsistent comparator gives V8's order and never panics. |
 | `grid` (plugin) | `crate::v13::layout::plugin_layout(config, &graph)`; `crate::v13::layout::grid::layout_grid(&graph, grid_section, &LIMITS, &mut warn)` | `packages/layout-grid/src` | Placements (`row`, `column`, alignment, `grid.placements`), frames, lattice router, label avoidance, `grid.curve`/`edgeCornerRadius`. Replayed bit for bit (`tests/fixtures/v13-layout/grid.txt`, recorder in `tools/conformance/v13-layout/grid/`). `plugin_layout` returns `None` when the layout is not a ported plugin, so a diagram falls back to its own engine. |
 
-`core/src/layout/layered/grid*.ts` (`graph.grid`, character cells) is
-ASCII-only and not used by SVG renders.
+### Character cells
+
+Text output lays every graph out with `layered`, on the cell profile of
+`units.rs` (`cell_profile(roomy)`): a unit is a character cell, `LayoutGraph::grid`
+is `Some(1.0)` and `metrics` the profile's engine constants. `layered/grid.rs`
+(`layered/grid*.ts`) then moves boxes and routes to whole cells. A diagram reads
+its lengths from `ctx.units`, which SVG output gives the px profile.
+`v13::layout::text_layout` is `ctx.layout` there: it also turns or tightens the
+graph to fit `ascii.maxWidth`.
 
 ### Swimlane cost
 

@@ -5,8 +5,7 @@
 //! The comments of the original explain the aims; the port keeps its
 //! structure (flat typed arrays, the same loops in the same order) so that
 //! every float comes out bit for bit as V8 computes it. The grid mode
-//! (`opt.grid`, character cells for the ASCII backend) is not ported: every
-//! `hooks` branch takes its px path.
+//! (`opt.grid`, character cells for the text output) is in `grid.rs`.
 
 use super::super::units::LayoutMetrics;
 use crate::fdlibm::hypot;
@@ -75,6 +74,8 @@ pub(crate) struct LayeredOptions {
     pub groups: Option<(Vec<i32>, Vec<i32>)>,
     pub order_only: bool,
     pub metrics: LayoutMetrics,
+    /// Character cells (`hooks`).
+    pub grid: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -360,24 +361,24 @@ fn merge_pass(
     }
 }
 
-struct Graph {
-    n: usize,
-    real: usize,
+pub(super) struct Graph {
+    pub(super) n: usize,
+    pub(super) real: usize,
     max_rank: usize,
-    w: Vec<f64>,
+    pub(super) w: Vec<f64>,
     /// How far each node's room reaches left and right of its middle.
     left: Vec<f64>,
     right: Vec<f64>,
-    kind: Vec<u8>,
+    pub(super) kind: Vec<u8>,
     rank: Vec<i32>,
     ef: Vec<i32>,
     et: Vec<i32>,
-    efd: Vec<f64>,
-    etd: Vec<f64>,
-    succ_start: Vec<i32>,
-    succ_e: Vec<i32>,
-    pred_start: Vec<i32>,
-    pred_e: Vec<i32>,
+    pub(super) efd: Vec<f64>,
+    pub(super) etd: Vec<f64>,
+    pub(super) succ_start: Vec<i32>,
+    pub(super) succ_e: Vec<i32>,
+    pub(super) pred_start: Vec<i32>,
+    pub(super) pred_e: Vec<i32>,
     layer_start: Vec<i32>,
     order: Vec<i32>,
     pos: Vec<i32>,
@@ -385,7 +386,7 @@ struct Graph {
     fixed: Vec<u8>,
     grp: Option<Vec<i32>>,
     group_parent: Option<Vec<i32>>,
-    m: LayoutMetrics,
+    pub(super) m: LayoutMetrics,
 }
 
 #[derive(Default)]
@@ -883,7 +884,9 @@ pub(crate) fn layered(
     };
 
     let mut xs = position(&g, opt);
-    pull_to_held(&g, opt, &mut xs, &efh, &eth);
+    if !opt.grid {
+        pull_to_held(&g, opt, &mut xs, &efh, &eth);
+    }
 
     let empty = empty_ranks(&g);
     if let (Some(efk), Some(etk)) = (efk.as_ref(), etk.as_ref()) {
@@ -904,6 +907,13 @@ pub(crate) fn layered(
     }
 
     align_ports(&g, &mut xs, empty.as_deref());
+    // On the grid a label's line runs through the middle of a cell inside the label's box, and
+    // the box itself sits on the grid: `label_at` holds the box's middle.
+    let label_at = opt.grid.then(|| {
+        let at = super::grid::on_grid(&mut g, nodes, &mut xs, &efh, &eth);
+        write_back_ends(edges, &direct, &first_seg, &last_seg, &g);
+        at
+    });
 
     let mut on_line = vec![0u8; n];
     if let Some(empty) = empty.as_deref() {
@@ -1032,7 +1042,7 @@ pub(crate) fn layered(
         between[u(rank_of[i])] = 0;
     }
     for r in 1..max_rank_u {
-        if between[r] == 0 || (heads[r] != 1 && heads[r] != 2) {
+        if opt.grid || between[r] == 0 || (heads[r] != 1 && heads[r] != 2) {
             continue;
         }
         let shift = jmin(
@@ -1061,7 +1071,7 @@ pub(crate) fn layered(
     let mut below = vec![0i32; max_rank_u + 1];
     // Only an outer track next to a marked endpoint needs extra room (D154).
     let mut marked: Option<Vec<u8>> =
-        (opt.tracks && opt.head_room != 0.0 && !opt.head_room.is_nan())
+        (opt.tracks && !opt.grid && opt.head_room != 0.0 && !opt.head_room.is_nan())
             .then(|| vec![0u8; max_rank_u + 1]);
     let head_room = opt.head_room;
     if let Some(pieces) = pieces.as_mut() {
@@ -1102,6 +1112,11 @@ pub(crate) fn layered(
         }
     }
     room_for_ends(edges, rank_of, &direct, empty.as_deref(), &mut gap_under);
+    if opt.grid {
+        for v in gap_under[..max_rank_u].iter_mut() {
+            *v = super::grid::ceil_to(*v);
+        }
+    }
     let mut y = 0f64;
     for r in 0..=max_rank_u {
         let mut hh = 0f64;
@@ -1145,8 +1160,23 @@ pub(crate) fn layered(
             (top + bottom) / 2.0 + (on_track as f64 - (count - 1) as f64 / 2.0) * pitch
         }
     };
+    // On the grid each track of a gap takes a row of its own, clear of the rows the ends use.
+    let grid_rows: Vec<Vec<f64>> = if opt.grid && pieces.is_some() {
+        (0..max_rank_u)
+            .map(|r| {
+                let (lo, hi) = (band_bottom[r] + 1.5, band_top[u(below[r])] - 1.5);
+                let count = track_count[r];
+                super::grid::track_rows(lo, hi, count, |t| track_at(r, count, t))
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
     let track_y = |pieces: &Pieces, piece: usize, on_track: i32| -> f64 {
         let r = u(pieces.rank[piece]);
+        if let Some(&y) = grid_rows.get(r).and_then(|rows| rows.get(u(on_track))) {
+            return y;
+        }
         let count = if opt.tracks {
             track_count[r]
         } else {
@@ -1165,6 +1195,10 @@ pub(crate) fn layered(
         if xs[i] + g.right[i] > max_x {
             max_x = xs[i] + g.right[i];
         }
+    }
+    if opt.grid {
+        min_x = super::grid::floor_to(min_x);
+        max_x = super::grid::ceil_to(max_x);
     }
     let mut arrives = vec![0u8; max_rank_u + 1];
     let mut leaves = vec![0u8; max_rank_u + 1];
@@ -1187,6 +1221,9 @@ pub(crate) fn layered(
             node.y = band_bottom[r] - node.h / 2.0;
         } else if kind[i] == NODE && arrives[r] != 0 && leaves[r] == 0 {
             node.y = band_top[r] + node.h / 2.0;
+        } else if opt.grid {
+            let slack = (band_bottom[r] - band_top[r] - node.h) / 2.0;
+            node.y = band_top[r] + super::grid::floor_to(slack) + node.h / 2.0;
         } else {
             node.y = (band_top[r] + band_bottom[r]) / 2.0;
         }
@@ -1266,8 +1303,15 @@ pub(crate) fn layered(
         let ln = label_node[ei];
         if ln >= 0 {
             let ln = u(ln);
-            e.label_x = xs[ln] - min_x;
-            e.label_y = (band_top[u(rank_of[ln])] + band_bottom[u(rank_of[ln])]) / 2.0;
+            let (top, bottom) = (band_top[u(rank_of[ln])], band_bottom[u(rank_of[ln])]);
+            if let Some(at) = &label_at {
+                e.label_x = at[ln] - min_x;
+                let slack = (bottom - top - e.label_h) / 2.0;
+                e.label_y = top + super::grid::floor_to(slack) + e.label_h / 2.0;
+            } else {
+                e.label_x = xs[ln] - min_x;
+                e.label_y = (top + bottom) / 2.0;
+            }
         } else if e.label_w > 0.0 {
             e.label_x = (pts[0] + pts[pts.len() - 2]) / 2.0;
             e.label_y = (pts[1] + pts[pts.len() - 1]) / 2.0;

@@ -1,0 +1,518 @@
+a4eff00891492773 573112bad9b79f26 45636ef57c79b880	ok
+5cb9dbe54d5f4a54 04abed3540498aaa 2757aebafd0e3f67	ok
+6b274facc3cec741 15c4a9a5c3fbb7c1 79e0d591e107ca0d	ok
+b2c01cb52ce09f03 039bbffbbcf27fbf 4dffd96588115410	ok
+cfc7f6ee85643efa 7910ada9da39a3ed 667e9d73bffff255	ok
+53779e3828c6131f 352f98d12ad2c185 00ca74fc2e062896	ok
+f253bb1bb19fe62b af90bbbf0569cb1e 3c00a9fd8ac4c127	ok
+abd4b4e951f42606 84b1be89588fcfb6 98d433ecb52cdab0	ok
+abd4b4e951f42606 84b1be89588fcfb6 98d433ecb52cdab0	ok
+165fc81c015f29a1 137d6bc19a9814ac 7b5919794d50d3c4	ok
+c07dc0e6455a1bfb 51dcc3e986eea1b1 f830e64f08cdce15	ok
+a8a6c8dc2ff78c7d bb0167ed9a2b38d4 aee066cb54d044a1	ok
+97d8e7f29810397c 1f68975db5cd3e59 3a29a1522d6682c6	ok
+e1d1a1f89def82ca adea3905364ad1db 25caf4ffbcce4dc6	ok
+be8c6a95ba08057b 080123243bea003a be24ce5467c1f0a7	ok
+3fed88920c066e6a bd558903c098198d 1c8687a83e04737c	ok
+f42a688d41d326f7 7f2091ebb5888e95 7265fa4e530a41d4	ok
+c9167e50306f88b4 7db2b662b9d69901 0651307e9ca67f4b	ok
+9a2e98ff3f1d7ef4 db303914f83075e1 7648463e0162d344	ok
+be2dfc96ff08f1f4 f2d69e8192bc65a5 a8276d2e480aef05	ok
+82b070951751ccc7 417718a9c1e993b5 4f719d71b1802eae	ok
+6e95b1d5aa98be9a d15d0b3fd1c4f33c 891bc270f903a78e	ok
+f6e9db930b644de0 7a80eaaeeab8d3c2 b1853c73dd51e156	ok
+54b673be2d2abdc6 6cd9a53732c29894 825e5dce80942a62	ok
+b027a8645103ad5c 53eaf5c3e9316438 5a435f4b16f1ac2c	ok
+b027a8645103ad5c 53eaf5c3e9316438 5a435f4b16f1ac2c	ok
+269b93eae7811044 a9d12dab9f11f00e 7190149dfe0a0718	ok
+3f1a8b780fe33795 bf29d2496f4bd8f8 4918ecee96d768a7	ok
+cb69b7a0a2692947 a69dcb36f110428c 389a6c20bcdc18c3	ok
+c678075c1457cc90 2d2f61025a3fd2cc 1aa1524f93009b57	ok
+c678075c1457cc90 2d2f61025a3fd2cc 1aa1524f93009b57	ok
+2a2cb8fe3f92ab4a 2cac2fc8159870b2 7ff620f1dd1fa187	ok
+2a2cb8fe3f92ab4a 2cac2fc8159870b2 7ff620f1dd1fa187	ok
+352cadc43e073402 3b584da7aa5f19ba 5c2d17fe33fd8a97	ok
+352cadc43e073402 3b584da7aa5f19ba 5c2d17fe33fd8a97	ok
+ebf88428b9a302db 90056232c114567e cfa2af0505aff4f1	ok
+dd059d315854b40a 0e8cab4f4a8d57f6 8fc193dbd8755854	ok
+966f0116639c6c0a 3537bb3955e84a1b 46dec87224f99086	ok
+46c017480cfec777 ea22a24976ce2177 f4a30757a9a7df2b	ok
+6994a8f0ef544b03 e6bca94e20fe1215 31175239bcad9378	ok
+e1d1a1f89def82ca adea3905364ad1db 25caf4ffbcce4dc6	ok
+e1d1a1f89def82ca adea3905364ad1db 25caf4ffbcce4dc6	ok
+b615cbb6fe88b221 c45a5e7ef2d03f3b 5e371550e15ea70d	ok
+e1d1a1f89def82ca adea3905364ad1db 25caf4ffbcce4dc6	ok
+b027a8645103ad5c 53eaf5c3e9316438 5a435f4b16f1ac2c	ok
+1904e6f52acac87e 3af26ccfaf631e1a 82bf8b5c55fee09e	ok
+7538df722efc874f a43928a18292f908 f6604c9e52f18305	ok
+2a2cb8fe3f92ab4a 2cac2fc8159870b2 7ff620f1dd1fa187	ok
+>>> xychart
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart-beta\nbar [1]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart\nTITLE a\nX-AXIS [a]\nY-AXIS 0 --> 1\nLINE [1]\nBAR [1]
+48414da98c9b0dbd f9e966be8df8f014 12d2e980a97d681e	ok
+>>> xychart HORIZONTAL\nbar [1]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> XYCHART\nbar [1]
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> xychartx\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart-betax\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart-bet\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> barchart\nbar [1]
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>>    xychart\nbar [1]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart bar [1]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart title a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> title a\nxychart\nbar [1]
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> xychart\n\n\n  \n bar [1]\n\n
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart vertical\nbar [1]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart horizontal\nbar [1]
+bcfa2f0c6350a0e9 3df06ef6a76dd7c2 6e4e0d282c7dc64f	ok
+>>> xychart verticalx\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart horizontally\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle overtical horizontal\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart diagonal\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart vertical horizontal\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle hello world 2024\nbar [1]
+4745f32e34a9dcad 62b6109172bfe00d 0a0bc79405bbcdb3	ok
+>>> xychart\ntitle a+b,c=d*e#f_g.h&i-j:k\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle "Sales: 2024 (Q1) {x} <y>"\nbar [1]
+674d8b52dc22bbe3 9f5f6de4532368cf 0bbe1d22d43a73a5	ok
+>>> xychart\ntitles a\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar [1] title a
+447f79ed7832a540 62ef156e5585b6e0 78f26b6c93a53752	ok
+>>> xychart\ntitle ""\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle "a\nb"\nbar [1]
+b4d9a392fca6ce76 1521a54d625ca172 a07ac45c5134df8c	ok
+>>> xychart\ntitle "open\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle "a#quot;b #35;"\nbar [1]
+c5374d81de4fcfe5 a062d935bafc6815 c02d18477093a74b	ok
+>>> xychart\ntitle a#quot;b\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle a; bar [1]
+447f79ed7832a540 62ef156e5585b6e0 78f26b6c93a53752	ok
+>>> xychart\ntitle "`md`"\nbar [1]
+11a6fe8dab572a08 f2aca4e0683f97f8 ca43a731472bedba	ok
+>>> xychart\ntitle `md`\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle a`)                                    { this.pushState(md_string); }\n<md_string>(?:(?!`").)+                  { return MD_STR; }\n<md_string>(?:` b\nbar [1]
+b4d9a392fca6ce76 1521a54d625ca172 a07ac45c5134df8c	ok
+>>> xychart\nbar [1`)                                    { THIS.PUSHSTATE(MD_STRING); }\n<MD_STRING>(?:(?!`").)+                  { RETURN MD_STR; }\n<MD_STRING>(?:`]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart\nx-axis [a]\nbar [1]%% c\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nx-axis [a, b]%% c\nbar [1, 2]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle T%% c\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle T %% c\nbar [1] %% d
+c0fd1a4d1e0ed4cf 7446c9c0fd6e5de3 1f60d45627419669	ok
+>>> xychart\naccDescr {\nd\n}%% c\nbar [1]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart\n%% c\nbar [1]\n  %% d\n
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart\nbar [1]\n%% c
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart\nabc%%{}\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ny-axis 0 --> 10%% c\nbar [1]
+7fb1d3d0a05ecb72 9ebbe8d9a43b357e 9ca1c54f312a1594	ok
+>>> xychart\naccTitle: T %% c\nbar [1]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart\ntitle "a %% b"\nbar [1]
+74679bfb7c147a20 f5dc987794d533c0 bcda7ad89a3edc32	ok
+>>> %%{init: {"theme": "dark"}}%%\nxychart\nbar [1]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart\nbar [1, %%{init: {}}%% 2]
+8aa2273f7170297f 351a1a76284e25ff 7ca3d45b01c90e2f	ok
+>>> ---\nconfig:\n  xyChart:\n    width: 900\n---\nxychart\nbar [1]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart\nbar [.5, +2, 1e3, -1.5, 007, 1., -.25, +-1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar []
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar [ ]\nline [\n]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ny-axis -5 --> +5.5\nx-axis .5 --> 1.25\nbar [1]
+63b8223352e54047 a6397ee4d49b0641 cb95aab750b51245	ok
+>>> xychart\nx-axis Year2024 [a]\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar Q1 2024 [1]
+886f220b8a6a1655 8f04ffd50e8f550d a220e0e252646a73	ok
+>>> xychart\nx-axis [2023, 2024, -1, a1]\nbar [1, 2, 3, 4]
+70515657cdb3526c 5ac88af35b6da34c 407fddee229ac308	ok
+>>> xychart\ntitle 1.5 -2 +3\nbar [1]
+33e037798069dc5a 43a5529cc965e28e 1f9e2548877bb988	ok
+>>> xychart\ny-axis 1-->2\nbar [1]
+1da28123908cf861 22c5ffba4abed1de 41b65c316bb699af	ok
+>>> xychart\ny-axis -1-->-2\nbar [1]
+23240a32ad9afc16 2fc032d2451c4e83 6057bff9203416f6	ok
+>>> xychart\ntitle a --> b\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ny-axis 0 ---> 1\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar [1, 2]\nx-axis [a, b]\ny-axis 0 --> 5
+a4af11383be873c2 806ae8733f2a3c6a ac83f67efc4955c6	ok
+>>> xychart\nline "Revenue" [1, 2]\nbar Costs [3, 4]
+76ea679763fa1021 cd5f3eb83f0a988d bd204bdec65dcd37	ok
+>>> xychart\nbars [1]\nlinear [2]\nbar_x [3]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle bar line chart\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nline [5 "five", 6, 7 "seven"]
+83d394867b9feb85 fa33bfa37cfc528b 29c80477470dc593	ok
+>>> xychart\nbar [[1], 2]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar [1, 2\nline [3]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar [1,\n2,\n3]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar\n[1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar [1] \nline [2]
+b2f75460b11bd746 2ffb6bfbb51dba75 c911ba7097e96c74	ok
+>>> xychart\n]\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar [1] ; line [2];title a;
+a9460ee847c266ad b5ee3bc49e72dd06 1ae07e947a117631	ok
+>>> xychart\nbar [1] line [2]
+b2f75460b11bd746 2ffb6bfbb51dba75 c911ba7097e96c74	ok
+>>> xychart\nx-axis [a, b, c]\nbar [1]
+7e4bd755be7ef422 eb39549d96fd1848 e644d40e8d2812e6	ok
+>>> xychart\nx-axis [a, a, b]\nbar [1, 2, 3]
+095fc2dd95a3043b c708b146078d9893 71bab3ca24393761	ok
+>>> xychart\nx-axis 10 --> 1\ny-axis 100 --> 0\nbar [1, 2]
+c273c0093dcbef93 42e33dd699f8b5b5 f1de2e0b53283163	ok
+>>> xychart\nx-axisy [a]\ny-axis_ 0 --> 1\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nx-axis "Months" [jan, "feb x", mar]\nbar [1, 2, 3]
+a2206b42226b6242 41a1e49bef57a8d4 46df51c2625028ce	ok
+>>> xychart\nx-axis [a] --> 1\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar [1, x-axis 2]\nline [3]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\naccTitle: a ; b #c\naccDescr: d\nbar [1]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart\naccDescr {\n  line one\n  line two\n}\nbar [1]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart\naccDescr { inline } bar [1]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart\naccDescr {\nnever closed
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\naccDescr {}\nbar [1]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart\naccTitle:\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\naccTitle   :   T\nbar [1]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart\naccTitle T\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\naccDescr T\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nACCTITLE: T\nACCDESCR: D\nbar [1]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart\ntitle a(b\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle a)b\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle a<b\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle a>b\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle a{b\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle a}b\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle a@b\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle a^b\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle a~b\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle a|b\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle a!b\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle a?b\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle a'b\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle a/b\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle a\\\\b\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle a$b\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle a%b\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle aéb\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle a😀b\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle <b class="x">\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar [1] line [2]
+b2f75460b11bd746 2ffb6bfbb51dba75 c911ba7097e96c74	ok
+>>> xychart\ntitle a b c\nbar [1]
+a937c1ebd52bb67b cfd0390b66efce37 3e4fb341f21065bd	ok
+>>> xychart\naccTitle: a b\naccDescr: c\nbar [1]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart\nbar [1] %% c\nline [2]
+b2f75460b11bd746 2ffb6bfbb51dba75 c911ba7097e96c74	ok
+>>> xychart bar [1]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart\nbar [1]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart\nx-axis [a]\nbar [1]\n
+44d2c3682bc9ac31 a487723d840aa409 428e8d5d850d9f1f	ok
+>>> xychart\nx-axis [a]\nbar [1]
+44d2c3682bc9ac31 a487723d840aa409 428e8d5d850d9f1f	ok
+>>> xychart\ny-axis 0 --> 1\nbar [1]
+cd486beb60c06544 5703aa77e6a3b67d 7a4e8e1cf25042b8	ok
+>>> xychart\n\tx-axis\t[a,\tb]\n\tbar\t[1,\t2]
+7434f842b868bda1 92e1754aee6e26eb 25b3a220e763a391	ok
+>>> xychart\nbarchart [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ny-axis 0 --> 1%%{x}\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle a %%{x}\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar [1] %%{ x }\nline [2]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart\nbar [1]\n%%{init: {\nline [2]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart\nbar [1] %%{x y\nline [2]
+b2f75460b11bd746 2ffb6bfbb51dba75 c911ba7097e96c74	ok
+>>> xychart\nbar [1] %%{x: y\nline [2]
+b2f75460b11bd746 2ffb6bfbb51dba75 c911ba7097e96c74	ok
+>>> xychart\nbar [1] %%{x { line [2]
+b2f75460b11bd746 2ffb6bfbb51dba75 c911ba7097e96c74	ok
+>>> xychart\nbar [1] %%{x y\nline [2] %%{z}\nbar [3]
+b2f75460b11bd746 2ffb6bfbb51dba75 c911ba7097e96c74	ok
+>>> xychart\nx-axis [a b]\nbar [1]
+548b94e6fcb6ca3f 31613524fdc05df3 a9ac5e2fcccc50b1	ok
+>>> xychart\nx-axis [a b]\nbar [1]
+548b94e6fcb6ca3f 31613524fdc05df3 a9ac5e2fcccc50b1	ok
+>>> xychart\ntitle "a b"\nbar [1]
+fc8e9abad0ddd044 2af615bf3837a09c 52d7192f18ee5cae	ok
+>>> xychart\ntitle "a b"\nbar [1]
+bf49ec387c676669 2726f775855339b1 3ddc2588d2f1a297	ok
+>>> xychart\ny-axis 0 --> 1 bar [1]
+cd486beb60c06544 5703aa77e6a3b67d 7a4e8e1cf25042b8	ok
+>>> xychart\ny-axis 0 --> 1 bar [1]
+cd486beb60c06544 5703aa77e6a3b67d 7a4e8e1cf25042b8	ok
+>>> xychart bar [1]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart \nbar [1]
+db3e62b926b6d601 e434d3c77651c1f9 515d6f69b9e1e06f	ok
+>>> xychart\nbar [1] %%{x y z}%%\nline [2]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar [1] %%{init: { }}%%\nline [2]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar [1] %%{\ninit: {}}%%\nline [2]
+b2f75460b11bd746 2ffb6bfbb51dba75 c911ba7097e96c74	ok
+>>> xychart\nbar [1] %%{ }\nline [2]
+b2f75460b11bd746 2ffb6bfbb51dba75 c911ba7097e96c74	ok
+>>> xychart-1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \n title "This is a title"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \n title oneLinertitle
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart vertical
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart        horizontal        
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart abc
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \nx-axis xAxisName\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \nx-axis        xAxisName     \n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \n    x-axis "xAxisName has space"\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \n   x-axis    "  xAxisName has space   "         \n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \nx-axis xAxisName    45.5   -->   33   \n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \nx-axis xAxisName    aaa   -->   33   \n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \nx-axis xAxisName    45.5   -->   .34   \n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \nx-axis   45.5   -->   1.34   \n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \nx-axis xAxisName    [  "cat1"  ,   cat2a  ]   \n   
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \nx-axis    [  "cat1"  ,   cat2a  ]   \n   
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \nx-axis xAxisName    [  "cat1"  [   cat2a  ]   \n   
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \nx-axis xAxisName    [  "cat1"  ,   cat2a ] ]   \n   
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \n x-axis "this is x axis" [category1, "category 2", category3]\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \nx-axis xAxisName    [  "cat1  with space"  ,   cat2 , cat3]   \n   
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \nx-axis xAxisName    [  "cat1  with space"  ,   cat2 asdf , cat3]   \n   
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \ny-axis yAxisName\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \ny-axis        yAxisName     \n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \n    y-axis "yAxisName has space"\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \n   y-axis    "  yAxisName has space   "         \n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \ny-axis yAxisName    45.5   -->   33   \n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \ny-axis    45.5   -->   33   \n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \ny-axis yAxisName    45.5   -->   .33   \n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \ny-axis yAxisName    45.5   -->   abc   \n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart \ny-axis yAxisName    [ 45.3,   33 ]   \n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n line lineTitle [23, 45, 56.6]
+aac9e95944e761d4 61f5b3bb5fe98c78 d7d0bc64ad52e205	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n line "lineTitle with space"   [  +23 , -45  , 56.6 ]   
+fe8f9547c9e7b303 89e4a4b8405b96cb 6299f4029f495a13	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n line [  +23 , -45  , 56.6 , .33]   
+fc412538e437d527 a82ed43f486bad05 faf97fc2dd2b2d8a	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n line "lineTitle with space"   [  +23 [ -45  , 56.6 ]   
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n line "lineTitle with space"   [  +23 , -45  ] 56.6 ]   
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n line "lineTitle with space"   
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n line "lineTitle with space"  [ ] 
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n line "lineTitle with space"   [  +23 ,  , -45  , 56.6 ]   
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n line "lineTitle with space"   [  +23 , -4aa5  , 56.6 ]   
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n bar barTitle [23, 45, 56.6, .22]
+bfbb768126955e41 05a89d6b9fc4ad8d 3c2460476e9ed80e	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n bar "barTitle with space"   [  +23 , -45  , 56.6 ]   
+99b2b63497ac9623 def4b4078137ca69 d4fe6af9d91fba2e	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n bar   [  +23 , -45  , 56.6 ]   
+be3eddb0ee0afad2 f08d50a780f4533c 835fabb9fdfba74d	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n bar "barTitle with space"   [  +23 [ -45  , 56.6 ]   
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n bar "barTitle with space"   [  +23 , -45  ] 56.6 ]   
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n bar "barTitle with space"    
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n bar "barTitle with space"   [   ]   
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n bar "barTitle with space"   [  +23 , , -45  , 56.6 ]   
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n bar "barTitle with space"   [  +23 , -4aa5  , 56.6 ]   
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n bar barTitle1 [23, 45, 56.6] \n line lineTitle1 [11, 45.5, 67, 23] \n bar barTitle2 [13, 42, 56.89] \n line lineTitle2 [45, 99, 012]
+5b8e53e19b8ed2d7 fdecf8176aefac4e b3913d5a0381ae9d	ok
+>>> \n    xychart horizontal\n    title "Basic xychart"\n    x-axis "this is x axis" [category1, "category 2", category3]\n    y-axis yaxisText 10 --> 150\n bar barTitle1 [23, 45, 56.6]\n line lineTitle1 [11, 45.5, 67, 23]\n bar barTitle2 [13, 42, 56.89]\n    line lineTitle2 [45, 99, 012]
+f5b9003fb54a7a77 f980aadb18f298d4 e75518011af95805	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n line [10 "First", 20 "Second", 30 "Third"]
+f86138e1c6c59198 56fd3d0359fd82ec 0fb85aae2bebb2fb	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n line [10 "Start", 20, 30 "End"]
+93d6819f8092edb0 e7921305a288031c 092a21570680e6db	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n line [10 "Hello World", 20 "Another Label"]
+c128ee818ad70aa7 34658399cb6c4d4b 6550bb4274af54a3	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n line "My Line" [10 "A", 20 "B"]
+f4648e312e41945c 56fac4a61f76a988 91f9732a002e66c0	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n bar [10 "A", 20 "B", 30 "C"]
+a395e7209828620d 2c9968f7b03e9d5d f504ef45763ef4a4	ok
+>>> xychart\nx-axis xAxisName\ny-axis yAxisName\n line [3.8 "Phi-3", 7 "Mistral", 540 "PaLM"]
+d0009bd613ebb307 dd096bd2d1906c2f 9b9e681adddf1aa5	ok
+>>> xychart\naccTitle: Accessible Title\nx-axis [Q1, Q2]\nline [1, 2]
+4f29e7c73b612e94 9be913cebe5d92ea 598e00be1a6534e7	ok
+>>> xychart\naccDescr: This is a description\nx-axis [Q1, Q2]\nline [1, 2]
+4f29e7c73b612e94 9be913cebe5d92ea 598e00be1a6534e7	ok
+>>> xychart\naccDescr {\n  This is a multiline\n  description\n}\nx-axis [Q1, Q2]\nline [1, 2]
+4f29e7c73b612e94 9be913cebe5d92ea 598e00be1a6534e7	ok
+>>> xychart\naccTitle: Sales Overview\naccDescr: Revenue report for Q1-Q4\ntitle "Revenue Report"\nx-axis [Q1, Q2, Q3, Q4]\nline [45, 67, 89, 55]
+cee63b41c896491d 7526310c886fc60f 2e508c825e28fdc9	ok
+>>> xychart\n    title "Sales Revenue"\n    x-axis [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]\n    y-axis "Revenue (in $)" 4000 --> 11000\n    bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n    line [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n
+b880972f902c6265 5381c56c426abdf8 2497b75f0b823e2d	ok
+>>> xychart-beta\n  title "An Example Chart"\n  x-axis ["90d", "60d", "30d", "7d", "1d", "Current"]\n  y-axis "Seconds" 0 --> 198.2\n  line "avg" [48.1, 41.5, 45.7, 72.8, 67.7, 59.9]\n  line "p50" [38.2, 36.8, 39.7, 54.5, 49.0, 38.4]\n  line "p95" [112.2, 75.3, 103.0, 177.0, 180.2, 109.4]\n
+3a3d12bdf247e511 c336202f50e062e2 3e1f6b0330d4c5a1	ok
+>>> ---\nconfig:\n  themeVariables:\n    xyChart:\n      plotColorPalette: '#000000, #0000FF, #00FF00, #FF0000'\n---\nxychart\ntitle "Different Colors in xyChart"\nx-axis "categoriesX" ["Category 1", "Category 2", "Category 3", "Category 4"]\ny-axis "valuesY" 0 --> 50\n%% Black line\nline [10,20,30,40]\n%% Blue bar\nbar [20,30,25,35]\n%% Green bar\nbar [15,25,20,30]\n%% Red line\nline [5,15,25,35]\n
+eb52cf4df58acf64 182d1110ee621ca2 5556c1532fbdbc89	ok
+>>> ---\nconfig:\n    xyChart:\n        showDataLabel: true\n---\nxychart\n    title "Genres in top 100 book survey of 2025"\n    x-axis [comedy, romance, mystery, crime, "non fiction", other]\n    y-axis "Number of Books" 0 --> 30\n    bar [12,2,20,25,17,24]\n
+8dee3a18f2dcb54f 7ccefb41d169e831 2726a1566a5449fc	ok
+>>> ---\nconfig:\n    xyChart:\n        showDataLabel: true\n        showDataLabelOutsideBar: true\n---\nxychart\n    title "Genres in top 100 book survey of 2025"\n    x-axis [comedy, romance, mystery, crime, "non fiction", other]\n    y-axis "Number of Books" 0 --> 30\n    bar [12,2,20,25,17,24]\n
+8dee3a18f2dcb54f 7ccefb41d169e831 2726a1566a5449fc	ok
+>>> xychart\n    title "Smallest AI models scoring above 60% on MMLU"\n    x-axis "Date" ["Apr 2022", "Feb 2023", "Jul 2023", "Sep 2023", "Apr 2024"]\n    y-axis "Parameters (B)" 0 --> 600\n    line [540 "PaLM", 65 "LLaMA-65B", 34 "Llama 2 34B", 7 "Mistral 7B", 3.8 "Phi-3-mini"]\n
+6e95b1d5aa98be9a d15d0b3fd1c4f33c 891bc270f903a78e	ok
+>>> xychart\n    title "Quarterly Performance"\n    x-axis [Q1, Q2, Q3, Q4]\n    y-axis "Revenue ($M)" 0 --> 100\n    line [25 "Launch", 45, 72, 90 "Target Hit"]\n
+82b070951751ccc7 417718a9c1e993b5 4f719d71b1802eae	ok
+>>> ---\nconfig:\n    xyChart:\n        width: 900\n        height: 600\n        showDataLabel: true\n    themeVariables:\n        xyChart:\n            titleColor: "#ff0000"\n---\nxychart\n    title "Sales Revenue"\n    x-axis [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]\n    y-axis "Revenue (in $)" 4000 --> 11000\n    bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n    line [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n
+b880972f902c6265 5381c56c426abdf8 2497b75f0b823e2d	ok
+>>> xychart\ntitle\nx-axis\nbar kept [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar a\nline b []\nbar c [1, , 2]\nline kept [3]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar a [1e3]\nbar b [x]\nline c [1, -4aa5]\nbar kept [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nx-axis [a [ b]\nbar a [1 [ 2]\nline b [1] 2]\nx-axis [kept, c]\nbar [1, 2]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nx-axis T aaa --> 33\ny-axis 1 -->\ny-axis 1 2\nbar kept [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nx-axis --> 5\ny-axis T --> 5\nbar kept [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ny-axis T [1, 2]\nx-axis Year2024 [a]\nbar kept [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nx-axis [a:b]\nx-axis [a, ]\nx-axis [kept]\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle a(b)\nx-axis [a<b, c]\nbar n:m [1]\nbar kept [2]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart vertical horizontal\nhorizontal\nbar kept [1]\nxychart
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar one [1]; line [; title; bar two [2]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\n]\n[1, 2]\nbar kept [3]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbars [1]\nlinear [2]\nx-axisy [a]\nbar kept [3]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\naccTitle T\naccDescr D\nbar kept [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar a [1 "x" 2]\nline b [1 "x" "y"]\nline kept [1 "p", 2]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar a [1]%% c\nx-axis [b, c]%% d\nbar kept [2]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar kept [1]\ntitle "open\nline [2]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar kept [1]\nline [1 "open, 2]\nbar [3]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nline kept [1]\nx-axis : "open\nbar [3]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle `md`\nbar é [1]\nbar kept [1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\ntitle T\nx-axis [a, b]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\nbar [x]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> xychart\n%%{init: {}\nbar [1]
+!SYNTAX !SYNTAX !SYNTAX	ok

@@ -15,8 +15,10 @@ pub(crate) mod grid;
 pub(crate) mod tidy_tree;
 
 use crate::v13::core::config::{Map, Value};
+use crate::v13::core::layout::layered::layered;
 use crate::v13::core::layout::title_ladder::{layout_titles, Engine};
 use crate::v13::core::layout::types::{LayoutGraph, LayoutModel, LayoutWarning};
+use crate::v13::core::pipeline::RenderContext;
 
 /// `layoutName(config, plugin)`: `config.layout` (`layered` when unset) through the plugin's
 /// aliases (`plugin.layoutEngine.aliases`).
@@ -42,7 +44,13 @@ pub(crate) fn is_costly(config: &Map) -> bool {
 /// ELK names, `grid`, `tidy-tree`) or core's `swimlane`: the plugin's engine through `layoutTitles`. `None` for any other
 /// name (an unknown `elk.<x>` among them: `LAYOUT_UNKNOWN`), which the diagram lays out with
 /// its own engine. An input the engine refuses (Mermaid 13 fails the render) lays out nothing.
-pub(crate) fn plugin_layout(config: &Map, graph: &LayoutGraph) -> Option<LayoutModel> {
+///
+/// Text output has one engine, core's `layered`, whatever the config names.
+pub(crate) fn plugin_layout(ctx: &RenderContext<'_>, graph: &LayoutGraph) -> Option<LayoutModel> {
+    if ctx.units.cells {
+        return Some(text_layout(ctx, graph));
+    }
+    let config = ctx.config;
     let name = layout_name(config, &[]);
     if let Some(algorithm) = elk::ElkAlgorithm::of_layout(name) {
         let section = elk::options::ElkConfig::of(config);
@@ -74,6 +82,21 @@ pub(crate) fn plugin_layout(config: &Map, graph: &LayoutGraph) -> Option<LayoutM
         return Some(titled(&engine, graph));
     }
     None
+}
+
+/// `ctx.layout(graph)` of text output: `layered` on the grid, fitted to `ascii.maxWidth`.
+pub(crate) fn text_layout(ctx: &RenderContext<'_>, graph: &LayoutGraph) -> LayoutModel {
+    let engine = |g: &LayoutGraph, _: &mut Vec<LayoutWarning>| layered(g);
+    match ctx.available_width() {
+        Some(width) if graph.available_width.is_none() => titled(
+            &engine,
+            &LayoutGraph {
+                available_width: Some(width),
+                ..graph.clone()
+            },
+        ),
+        _ => titled(&engine, graph),
+    }
 }
 
 /// `layoutTitles(engine, graph)`, or an empty model where the engine refuses the graph.

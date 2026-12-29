@@ -70,7 +70,7 @@ pub(crate) struct ArchitectureLayout {
     pub(crate) always: bool,
 }
 
-fn lside(s: Side) -> LSide {
+pub(super) fn lside(s: Side) -> LSide {
     match s {
         Side::L => LSide::Left,
         Side::R => LSide::Right,
@@ -146,7 +146,7 @@ fn run(
 fn laid_out(graph: LayoutGraph, ctx: &RenderContext<'_>) -> LayoutModel {
     // `ctx.layout`: a layout plugin's engine (ELK maps the sides to fixed ports), else the
     // diagram's own.
-    let plugin = |g: &LayoutGraph| crate::v13::layout::plugin_layout(ctx.config, g);
+    let plugin = |g: &LayoutGraph| crate::v13::layout::plugin_layout(ctx, g);
     if flow_engine(ctx) {
         let model = plugin(&graph).unwrap_or_else(|| run(layered::layered, &graph));
         return honour_sides(&graph, model);
@@ -185,6 +185,16 @@ fn laid_out(graph: LayoutGraph, ctx: &RenderContext<'_>) -> LayoutModel {
 
 /// `layoutArchitecture`.
 pub(crate) fn layout(model: &ArchitectureModel, ctx: &RenderContext<'_>) -> ArchitectureLayout {
+    let (mut layout, graph) = prepare(model, ctx);
+    layout.model = laid_out(graph, ctx);
+    layout
+}
+
+/// `prepareArchitecture`: the labels and the graph to lay out, the layout's model still empty.
+pub(super) fn prepare(
+    model: &ArchitectureModel,
+    ctx: &RenderContext<'_>,
+) -> (ArchitectureLayout, LayoutGraph) {
     let font = FontKey {
         family: ctx.theme.value("fontFamily"),
         size: ctx.theme.number("fontSize"),
@@ -333,14 +343,14 @@ pub(crate) fn layout(model: &ArchitectureModel, ctx: &RenderContext<'_>) -> Arch
         ..LayoutGraph::default()
     };
     with_config_pins(&mut graph, ctx.config, |id| vec![id.to_string()]);
-    let model = laid_out(graph, ctx);
-    ArchitectureLayout {
-        model,
+    let layout = ArchitectureLayout {
+        model: LayoutModel::default(),
         sizes,
         font,
         nodes,
         groups,
         edges,
         always,
-    }
+    };
+    (layout, graph)
 }

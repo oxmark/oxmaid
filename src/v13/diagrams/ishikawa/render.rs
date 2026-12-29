@@ -18,7 +18,7 @@ struct Paints {
 }
 
 /// Blanks collapsed to one space, then trimmed.
-fn collapse(text: &str) -> String {
+pub(super) fn collapse(text: &str) -> String {
     let mut out = String::new();
     let mut blank = false;
     for c in text.chars() {
@@ -36,7 +36,7 @@ fn collapse(text: &str) -> String {
 }
 
 /// `plainLabel`: a laid-out label as one line of plain text.
-fn plain_label(label: &MeasuredLabel) -> String {
+pub(super) fn plain_label(label: &MeasuredLabel) -> String {
     let lines: Vec<String> = label
         .lines
         .iter()

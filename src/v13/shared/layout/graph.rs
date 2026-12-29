@@ -1,9 +1,9 @@
 //! The pieces of a `LayoutGraph` every graph diagram builds the same way:
-//! `packages/shared/src/layout/graph.ts` (the px profile: SVG output only), `grown.ts` and
+//! `packages/shared/src/layout/graph.ts` `grown.ts` and
 //! `segment-clip.ts`.
 
 use crate::v13::core::layout::types::{Dir, LayoutEdge, LayoutSpacing, Sides4, Size};
-use crate::v13::core::layout::units::BuilderMetrics;
+use crate::v13::core::layout::units::{BuilderMetrics, UnitProfile};
 use crate::v13::core::svg::escape::js_max;
 
 /// `sideways`: the ranks run across (`LR`, `RL`).
@@ -11,30 +11,41 @@ pub(crate) fn sideways(d: Dir) -> bool {
     matches!(d, Dir::LR | Dir::RL)
 }
 
-/// `graphSpacing` with the px profile: `nodeSpacing` across the flow and `rankSpacing` along it,
-/// each the px config value `px` reads (`None`: the profile's), at least 0; the rank gap at
-/// least `min_rank` when that is above 0. The px profile spaces both axes alike, so there is
-/// never a `turnedSpacing`.
+/// `graphSpacing`: `nodeSpacing` across the flow and `rankSpacing` along it, each the px config
+/// value `px` reads (`None`: the profile's), the rank gap at least `min_rank` (in the profile's
+/// units) when that is above 0. The second spacing is `turnedSpacing`: set where a drawing the
+/// engine turns to run down for `availableWidth` spaces differently (never in px, whose axes
+/// have one scale).
 pub(crate) fn graph_spacing(
-    b: &BuilderMetrics,
+    units: &UnitProfile,
+    direction: Dir,
     px: impl Fn(&str) -> Option<f64>,
     min_rank: f64,
-) -> LayoutSpacing {
-    let of = |key: &str, profile: f64| match px(key) {
-        None => profile,
-        Some(v) => js_max(0.0, v),
+) -> (LayoutSpacing, Option<LayoutSpacing>) {
+    let b = &units.builder;
+    let node = px("nodeSpacing");
+    let rank = px("rankSpacing");
+    let on = |across: bool| {
+        let from = |px: f64, x: bool, min: f64| match x {
+            true => units.x_from_px(px, min),
+            false => units.y_from_px(px, min),
+        };
+        let node = node.map_or(b.spacing.0, |v| from(v, !across, b.min_spacing.0));
+        let rank = rank.map_or(b.spacing.1, |v| from(v, across, b.min_spacing.1));
+        LayoutSpacing {
+            node,
+            rank: if min_rank > 0.0 {
+                js_max(rank, min_rank)
+            } else {
+                rank
+            },
+            edge: b.spacing.2,
+        }
     };
-    let node = of("nodeSpacing", b.spacing.0);
-    let rank = of("rankSpacing", b.spacing.1);
-    LayoutSpacing {
-        node,
-        rank: if min_rank > 0.0 {
-            js_max(rank, min_rank)
-        } else {
-            rank
-        },
-        edge: b.spacing.2,
-    }
+    let spacing = on(sideways(direction));
+    let down = on(false);
+    let turned = down.node != spacing.node || down.rank != spacing.rank;
+    (spacing, turned.then_some(down))
 }
 
 /// `groupPadding`: the profile's `groupPad`, and `titlePad` (plus `title_room`) over a title.

@@ -2,8 +2,8 @@
 //! line where it covers least of what it should keep off (shapes, arrowheads, boundary
 //! headers, the frames' borders, the labels placed before it, the other relations' lines).
 //!
-//! Ports `packages/diagram-c4/src/layout/labels.ts` (the SVG side: labels are always drawn as
-//! edge-label tags, so `tags` is always on).
+//! Ports `packages/diagram-c4/src/layout/labels.ts`. In SVG output labels are drawn as edge-label
+//! tags, in text output as plain text (`tags` off).
 
 use crate::v13::core::svg::escape::{js_max, js_min};
 use crate::v13::core::text::style;
@@ -187,6 +187,8 @@ pub(crate) struct Keep<'k, 'w> {
     pub lines: &'k Lines<'w>,
     pub own: usize,
     pub work: &'w Work,
+    /// Labels are drawn as tags, which sit on their lines.
+    pub tags: bool,
 }
 
 /// A relation's label and `[techn]`, and where their box goes (`LabelSpot`).
@@ -259,7 +261,9 @@ pub(crate) fn place_label(
     let top = r.y0 + (r.y1 - r.y0) * spot.at + spot.dy - lh / 2.0;
     if let Some(k) = keep.as_mut() {
         k.taken.add(cx - lw / 2.0, top, cx + lw / 2.0, top + lh);
-        k.blocked.add(cx - lw / 2.0, top, cx + lw / 2.0, top + lh);
+        if k.tags {
+            k.blocked.add(cx - lw / 2.0, top, cx + lw / 2.0, top + lh);
+        }
     }
     Spot {
         label,
@@ -514,12 +518,13 @@ impl<'i, 'a, 'k, 'w> SpotSearch<'i, 'a, 'k, 'w> {
         } else {
             vec![Judge::new(true, start)]
         };
-        // `onLineOffsets` (labels are tags).
+        // `onLineOffsets`.
+        let tags = input.keep.tags;
         let mut ons = vec![given];
         if given != input.online {
             ons.push(input.online);
         }
-        if !ons.iter().any(|&(x, y)| x == 0.0 && y == 0.0) {
+        if tags && !ons.iter().any(|&(x, y)| x == 0.0 && y == 0.0) {
             ons.push((0.0, 0.0));
         }
         // `besideFrame`.
@@ -542,12 +547,13 @@ impl<'i, 'a, 'k, 'w> SpotSearch<'i, 'a, 'k, 'w> {
             ax: given.0 - input.online.0,
             ay: given.1 - input.online.1,
         };
-        s.pass(M::SLIDE, 1.0, true);
+        s.pass(M::SLIDE, 1.0, tags);
         for j in &mut s.judges {
-            j.open = true;
+            j.open = j.worst > 0.0 || j.crossed > 0 || tags;
         }
         if s.judges.iter().any(Judge::taking) {
-            s.pass(M::FINE_SLIDE, M::TAG_SPLIT, false);
+            let split = if tags { M::TAG_SPLIT } else { M::FINE_SPLIT };
+            s.pass(M::FINE_SLIDE, split, false);
         }
         (s.judges[0].result(), s.judges.get(1).map(Judge::result))
     }

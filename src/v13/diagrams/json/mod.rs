@@ -1,12 +1,13 @@
 //! JSON documents as boxes of rows (`json`, `json-beta`), new in Mermaid 13.
 //!
-//! Ports `@mermaid-js/diagram-json`'s SVG output: `src/plugin.ts` and `src/parser/detect.ts`
+//! Ports `@mermaid-js/diagram-json`: `src/plugin.ts` and `src/parser/detect.ts`
 //! here, the lexer (`src/parser/lexer.ts`, `tokens.ts`) in [`lexer`], the parser
 //! (`src/parser/{parser,statements,styles,path,text}.ts`) in [`parser`], the model
 //! (`src/model.ts`) in [`model`], the layout (`src/layout/`) in [`layout`] and the renderer
-//! (`src/render/render.ts`) in [`render`]. The `yaml` alias (`src/parser/yaml*.ts`, alias
-//! edges) and the text output are not ported.
+//! (`src/render/render.ts`) in [`render`], the text output (`src/ascii.ts`) in
+//! [`ascii`](mod@ascii). The `yaml` alias (`src/parser/yaml*.ts`, alias edges) is not ported.
 
+mod ascii;
 #[rustfmt::skip]
 #[allow(clippy::all)]
 mod generated;
@@ -21,6 +22,7 @@ use crate::v13::core::preprocess::{diagram_start, is_space, Preprocessed};
 use crate::v13::core::theme::DiagramTable;
 use crate::Result;
 
+pub(crate) use ascii::ascii;
 pub(crate) use model::JsonModel;
 pub(crate) use render::render;
 

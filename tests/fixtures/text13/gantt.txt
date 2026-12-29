@@ -1,0 +1,400 @@
+07f06c223bd09a00 2baf537595fe02d7 7a57db4dea8dab20	ok
+bbb696b292311f92 7c9d5bc30f28e6c1 2e87af94e38c41b2	ok
+6148dd7fb9e465ad b2efb0ffe81d41ac c18516a3d1d2e07c	ok
+5f53a7273bfb5f10 0cbb7ceb0e450080 23cfb78c1da6930c	ok
+3ab0ffbc61a42ed8 c1132b82efb05f68 55b1a5b2287e327b	ok
+a053de7e29d7412b 6492e41d109a2e56 4884db7e978d6855	ok
+97e97e4695988d74 d28694390bc1014d 2fe20d8e858c6a39	ok
+2756bb5ddf988a98 44da76193d99ae65 27b9f05ca0d4f6a8	ok
+5072d5b81ec1b55a 10ebf247e78c7787 b10bfa71a49ba973	ok
+ce77f4f666e45b00 5f931e2c4b55314f 0095367d18226520	ok
+184098d8e9f97107 a5215b2cfc5bcba0 a4c9d9e31440d55e	ok
+d7087c296578e747 8c837c993b8b7666 8a94c8dddc5180b5	ok
+7360d92c1e36fb37 af45d0f0b23111c6 090ab1a4440eaa07	ok
+57def3ca1dae74f3 ad973fdc9002f791 5cce5777f30853d4	ok
+57def3ca1dae74f3 ad973fdc9002f791 5cce5777f30853d4	ok
+8ec4c26beade4f13 91827531c2f1f427 c876c510f83c46b3	ok
+6d632aca3cf39fee ceb2b27298f65eea eedb549445933f14	ok
+46e2a4fe50587115 ee0c0f84a62bb92a cc88bdf7f4ef1bf0	ok
+f8dbbf45b075e729 eda3fc1ef2f0d3f3 3ec3ff3afd7b63fc	ok
+af66a3651d8e8fdc 10404d227ea45c53 75b1d94d2351eb9c	ok
+9609626f75001939 8088fe164dca7a54 c575ff8b8c225050	ok
+3e1c637565d76253 f0d9cdf4c184e45a bc6b58d3ece9fa09	ok
+9d884edf18aa8fb3 36e619489cc09926 e24b87e3b3a73693	ok
+56abf2a34ab50ed3 5a1449e4c2baff48 4ed6131102c00be5	ok
+13de28bbdc057d36 459cc80b8d1b0a93 d0f672bfac27526e	ok
+9cd97abb0adb8ce6 2e5a94ce0c59213c 51bd30f393b0321a	ok
+0f06d35df6ec7e66 8926522ed1851efa a9303bcee70f6ac9	ok
+26bb953036706b84 2737cb71d6d969b4 2066d03ecabe789b	ok
+1398d97f4b6e050a b92325d4a9419f62 45b0cd34c51e9841	ok
+6d9a7a742b1b0031 9562a6060f27dd09 5a6964d08202e35a	ok
+c6787207621e9edf 4310a246c673befd 9c13b0a7f04c95ef	ok
+5d47fa7e57f3b475 fc2ff8b29332a1b1 2f9eee0713a03ffc	ok
+cb99ca9db37a0389 a4d000672414dfc2 d2078135be482749	ok
+c797f81d77d9ef92 2849d6cc7707410a 907ea199deac4a1f	ok
+99303a03af9bcac4 9b90be6de764b02b ac0392013444f2ce	ok
+99303a03af9bcac4 9b90be6de764b02b ac0392013444f2ce	ok
+e2327ec7079d71eb 593b7d54ebee9834 35dd58b4857c20b4	ok
+0c319cab7840a088 fb48be767145460f 645a186e0a3dc5fb	ok
+a317b142b539397c 235198a776a726c3 7a3b7290731ac64a	ok
+99303a03af9bcac4 9b90be6de764b02b ac0392013444f2ce	ok
+b569cef7e30673f5 fe85812ce4f6da79 a50d7dbf92f2a6c7	ok
+2dd4eadb19bf2c49 c84ae85492925465 589184f64650a712	ok
+68d4e7dcd81d8795 9dbd245a7162339d 4aa57902d29eca6b	ok
+55baf4b87135f75c f146304860c76214 69fa370efc397847	ok
+d4375966fbb0a9d5 2842b077191ef30c a06de7da019571e7	ok
+d4375966fbb0a9d5 2842b077191ef30c a06de7da019571e7	ok
+d4375966fbb0a9d5 2842b077191ef30c a06de7da019571e7	ok
+d4375966fbb0a9d5 2842b077191ef30c a06de7da019571e7	ok
+fcfae9f582f1aff5 8769b9c7b8425fd7 de4b6483a6b06b34	ok
+fcfae9f582f1aff5 8769b9c7b8425fd7 de4b6483a6b06b34	ok
+fcfae9f582f1aff5 8769b9c7b8425fd7 de4b6483a6b06b34	ok
+fcfae9f582f1aff5 8769b9c7b8425fd7 de4b6483a6b06b34	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :active, a1, 2024-01-01, 3d\nb :done, crit, after a1, 2d\nc :milestone, m1, 2024-01-10, 0d\nv :vert, v1, 2024-01-05, 0d\nd :crit,milestone,done, 2024-01-02, 1d\n
+5a973acc8f2c4aee dc45ebc1656903f8 5238e8b9e9f363e6	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :crit, active, 2024-01-01, 1d\nb : done , 2024-01-02 , 1d\nc :done,done, 2024-01-03, 1d\n
+21dffe3255d01691 9e07520bc94816e6 fa76da68dec951ea	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :Done, 2024-01-01, 1d\n
+e732d38f55357728 29045f7d695c5bef ead2e236c8bf2368	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :2024-01-01, crit\n
+670a95aeecf4f8c0 148ef2691046dd75 6799f88cada23ae0	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 2024-01-01, 1d\nb :2d\nc :after a1, 1d\nd :until a1\n
+8a565a7d10f24327 ee71011594cacdfa 1a38ebba4525e6af	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :2024-01-01, 1d\nb :x, 2024-01-01, 1d\nc :2024-01-02, 1d\nd :3d\n
+7e7ff02430e49a56 738afa2797e05720 be4a51801d486145	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :x, 2024-01-01, 1d\nb :x, 2024-01-03, 1d\nc :after x, 1d\n
+2022970ea0ff4c2e db5a3409bdac1d3d 1f3656eb3ef79530	ok
+>>> gantt\ndateFormat YYYY-MM-DD\nsection A\na :2024-01-01,1d\nsection A\nb :1d\nsection  B  \nc :1d\n
+e5fce364f0d07ae2 56413db453005731 48de74f4db6b29f8	ok
+>>> gantt\ndateFormat YYYY-MM-DD\nsection Line1<br>Line2<br/>Line3\na :2024-01-01,1d\n
+6c1f67d98d1e1f2c a9b611c71ffab523 02bd8f89fd33ee6c	ok
+>>> gantt\ndateFormat YYYY-MM-DD\naxisFormat %m-%d\ntickInterval 1week\ntodayMarker stroke-width:5px,stroke:#00f\ninclusiveEndDates\nweekday monday\nweekend friday\na :2024-01-01,1d\n
+17a7c0c789615af0 6331bd712306b147 645b46e2388393b4	ok
+>>> gantt\ndateFormat YYYY-MM-DD\nweekday sunday\nweekend saturday\ntodayMarker off\na :2024-01-01,1d\n
+e732d38f55357728 29045f7d695c5bef ead2e236c8bf2368	ok
+>>> gantt\ndateFormat YYYY-MM-DD\nexcludes weekends, 2024-01-03\nexcludes Friday 2024-01-03\nincludes 2024-01-06\nincludes 2024-01-07,2024-01-06\na :2024-01-01,5d\n
+930e0cb50bce16dd e8b087bc3b6aa1ca dfa783e6ac627665	ok
+>>> gantt\ndateFormat YYYY-MM-DD\ndateFormat DD-MM-YYYY\naxisFormat %d\naxisFormat %m\ntickInterval 1day\ntickInterval 2day\na :01-01-2024,1d\n
+718258443d982224 8110c414da47eb23 042243a407d0c0f4	ok
+>>> gantt\ndateFormat  YYYY-MM-DD  \naxisFormat\t%d\na :2024-01-01,1d\n
+724e7fd342ce325d 66f6355119b5a24e acccca31baf134ed	ok
+>>> gantt\ndateFormat YYYY-MM-DD\ntitle  Plan #59; x\naccTitle:  T \naccDescr {\n  line one\n    line two\n}\na :2024-01-01,1d\n
+4d0edfff6698594e 12277c5976540bad 7e48db299ff708ee	ok
+>>> gantt\ndateFormat YYYY-MM-DD\naccTitle: Title\naccDescr: one line\na :2024-01-01,1d\n
+e732d38f55357728 29045f7d695c5bef ead2e236c8bf2368	ok
+>>> gantt\ndateFormat YYYY-MM-DD\naccDescr {}\na :2024-01-01,1d\n
+e732d38f55357728 29045f7d695c5bef ead2e236c8bf2368	ok
+>>> gantt\ndateFormat YYYY-MM-DD\ntitle One\ntitle Two\na :2024-01-01,1d\n
+297345d211921d84 281b3d5386e8a483 538007aafdd1ecc4	ok
+>>> ---\ntitle: From front matter\n---\ngantt\na :2024-01-01,1d\n
+40a660401af45102 d21ed85c0f45ede9 5b53ff0e34a99702	ok
+>>> ---\ntitle: FM\n---\ngantt\ntitle In text\na :2024-01-01,1d\n
+aec5aab560801dec 5032f4871f38ac1b 4d55606bbc6994ec	ok
+>>> ---\ndisplayMode: compact\n---\ngantt\ndateFormat YYYY-MM-DD\na :2024-01-01,1d\nb :2024-01-03,1d\n
+ef52f221cba83ec4 fa9d87363e30d7c6 de8ec2b2ee84500a	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 2024-01-01, 1d\nb :b1, 2024-01-02, 1d\nclick a1 href "https://example.com"\nclick b1 call cb()\nclick a1 call cb("x", y)\nclick a1,b1 call cb(1) href "u"\nclick b1 href "v" call cb2()\nclick a1 href "w" call cb3(z, "q, r")\n
+986b63edac5af4c6 b0150283aad4ae35 461970c1b3556cb6	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 2024-01-01, 1d\nb :b1, 2024-01-02, 1d\nclick   a1   href   "u"\nclick a1 call  f (x)\nclick b1 call g(  )\n
+986b63edac5af4c6 b0150283aad4ae35 461970c1b3556cb6	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 2024-01-01, 1d\nb :b1, 2024-01-02, 1d\nclick a1\ncall f()\nclick\nb1 href "u"\n
+986b63edac5af4c6 b0150283aad4ae35 461970c1b3556cb6	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 2024-01-01, 1d\nb :b1, 2024-01-02, 1d\nclick zz href "u"\nclick a1,zz call f()\n
+986b63edac5af4c6 b0150283aad4ae35 461970c1b3556cb6	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 2024-01-01, 1d\nb :b1, 2024-01-02, 1d\nCLICK a1 HREF "u"\nClick b1 Call f()\n
+986b63edac5af4c6 b0150283aad4ae35 461970c1b3556cb6	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 2024-01-01, 1d\nb :b1, 2024-01-02, 1d\nclick a1 href "u" c :2024-01-03, 1d\n
+d36789c9113117be af36d9eac1a97f69 4184499b1f96c8b6	ok
+>>> gantt\ndateFormat YYYY-MM-DD\nsection S\na :2024-01-01, 1d\nb :2d\n
+ea34eb67f9b51288 7489eb3107698693 35b293a730b464e0	ok
+>>> gantt\ndateFormat YYYY-MM-DD\n%% c\na :2024-01-01,1d %% trailing\n%%{init: {}}%%\nb :1d\n
+fcd596585b5b8098 18c3615a391055e4 bb1f04277f26e1d8	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na #quot;b#quot; :2024-01-01,1d\nsection #amp; s\nb :1d\n
+cbf99f3ad4fe7239 fbdb82a97926b99e 5a6dd3a72be09773	ok
+>>> gantt\ndateFormat YYYY-MM-DD\nCompleted task            :done, des1, 2024-01-06,2024-01-08\n
+0ce381a144222204 e3a29de12a0cbcf7 3e1965a4087bb71d	ok
+>>> gantt\ndateFormat YYYY-MM-DD\n#a :2024-01-01,1d\n;b :1d\na :2024-01-02,1d #x\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\na :2024-01-01,1d\nb :2019-09-1, 2d\n
+e48624f45ab7a5d4 b7401e2b20864b80 0d2899e7ce0b62fd	ok
+>>> gantt\ndateFormat x\na :a1, 0, 20ms\nb :after a1, 5ms\n
+9ea7bcad532dac48 e2c425ad8c0560fb b92cf8bba9f1ac5e	ok
+>>> gantt\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> gantt\ndateFormat YYYY-MM-DD\naxisFormat %d\nexcludes weekends\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> gantt\ndateFormat YYYY-MM-DD\ngantt plan :2024-01-01,1d\nweekend friday party :1d\ntopAxisx :1d\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\nDATEFORMAT YYYY-MM-DD\nSECTION s\na :2024-01-01,1d\n
+6f94f101aa4c0683 7de47cc0d664a6f0 8f76276128afffc3	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :done\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :2024-01-01,1d\nb\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\n:2024-01-01,1d\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\n2024-01-01 x :1d\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :2024-01-01,1d\ngantt\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\naccDescription text\na :2024-01-01,1d\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 2024-01-01, 1d\nb :b1, 2024-01-02, 1d\nclick a1\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 2024-01-01, 1d\nb :b1, 2024-01-02, 1d\nclick a1 href "u\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 2024-01-01, 1d\nb :b1, 2024-01-02, 1d\nclick a1 call f\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 2024-01-01, 1d\nb :b1, 2024-01-02, 1d\nclick a1 href ""\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\naccDescr {\nnever closed\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :2024-01-01,1d\n%%{ :1d\n
+e732d38f55357728 29045f7d695c5bef ead2e236c8bf2368	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :2024-01-01,1d\n  %%{ :1d\nb :1d\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\ntopAxis\na :2024-01-01,1d\n
+e732d38f55357728 29045f7d695c5bef ead2e236c8bf2368	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :1d\n
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :x, 2024-01-01, 1d, 2d\n
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :2024-13-45x, 1d\n
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ndateFormat YYYY-MM-DD\nexcludes weekends,monday,tuesday,wednesday,thursday,friday\nweekend saturday\nsection weekends skip test\ntest1 :id1,2019-02-01,7d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 2014-01-01, 1d\nclick a1 href "https://example.com" call cb
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 1d\nclick   a1   href   "u"\nclick a1\thref\t"u"
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 1d\nclick\na1 href "u"\nclick a1\nb :1d
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 1d\nclick a1 call  f(x)\nclick a1 call\nf(x)
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 1d\nclick a1 call f(\nx\n) href "a\nb"
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 1d\nclick a1 href "never closed\nb :1d
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 1d\nclick a1 call f(never closed\nb :1d
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 1d\nclick a1 call f\nb :1d
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 1d\nclick 
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 1d\nclick a1 href "
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 1d\nclick a1 call 
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\nclick me :1d\ncall me :1d\nhref "me" :1d\ncallme :1d\nclicked :1d\nhrefs :1d
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 1d\nclick a1 href "u" more :1d\nclick a1 call f() x :1d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 1d\nclick a1 href u\nclick a1 hreff "u"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 1d\nclick a1 href "u#x;y%z"\nclick a1 call f(#a; %b)
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 1d\nclick a1;b1 href "u"\nclick a1%b1 call f()
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :a1, 1d\nclick a1 href "#quot;u#59;"
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :1d\n5% buffer :3d\nab% c :1d\na%b :1d\n}% x :1d\n  b :1d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :1d\n% single\n\n\nb :1d\n%\nc :1d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :1d %% c\nb :1d%x\n%%\nc :1d\n %%\nd :1d %%
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :1d\n%x :1d\nb :1d\n%%x\nc :1d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ndateFormat YYYY-MM-DD\naccDescription a long description\naccDescription x;y\naccDescription\nz
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\n;a :1d\n#b :1d\n#c\n;d
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\na :1d #x\nb :1d;c\nd :#e\nf :;g\nh :\ni ::j
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\n2020-01-01 x :1d\n2020-01-011 :1d\n2020-01-01x :1d\n2020-1-01 :1d\n20200101 :1d
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\ngantt plan :1d\nganttx :1d\ngantt_x :1d\nganttä :1d\nGANTT\nGantt chart :1d
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\ntopAxis x :1d\ntopAxisx :1d\nTOPAXIS\ninclusiveEndDates\ninclusiveEndDatesx :1d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ndateFormat YYYY-MM-DD\nweekend friday party :1d\nweekday  Monday\nweekday\nsunday\nweekdays monday :1d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ndateFormat YYYY-MM-DD\nweekday mondays :1d\nweekend sunday :1d\nweekday monday_x :1d\nweekend saturday
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ndateFormat YYYY-MM-DD\nweekday tuesday\nweekday wednesday\nweekday thursday\nweekday friday\nweekday saturday
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> gantt\ndateFormat YYYY-MM-DD\ntitle x\ntitlex :1d\ntitle\nfoo\ntitle\n\nbar :1d\ntitle
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\nsection x\nsectionx :1d\nsection\nfoo\nsection\n\nbar :1d\nsection
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat YYYY-MM-DD\nsection a #b ;c: d\ntitle #t ;u: v\na :1d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ndateFormat YYYY-MM-DD #x\naxisFormat %d;x\ntickInterval 1day #y\nexcludes a;b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\nincludes 2020-01-01 # c\ntodayMarker stroke:#f00;x\ntodayMarker\noff\ntodayMarker
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ndateFormat\nYYYY\naxisFormat\n\nx :1d\ndateFormat #x\ndateFormatx :1d
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\nDATEFORMAT YYYY\nAxisFormat %d\nTICKINTERVAL 1week\nExcludes weekends\nINCLUDES x
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> gantt\na   :1d   \n   b\t:\t2d\t\n  \n\t\nc :1d  
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\naccTitle: a;b#c\naccDescr: d;e#f\na :1d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\naccTitle:\n\nT\naccDescr :  D\na :1d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\naccDescr{x}\naccDescr\n{\n y \n}\naccDescr {\n}\na :1d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\nACCTITLE: x\nACCDESCR: y\nAccDescr { z }
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> gantt\naccTitle x :1d\naccDescr x :1d\naccDescr : \naccTitle :
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\naccTitle: 
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\naccTitle:
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\naccDescr: 
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\na :a1, 1d\nclick a1 call f()%%{ :1d\nb :1d
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\na :a1, 1d\nclick a1 href "u"%%{ :1d
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ntopAxis%%{ ;x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\n2020-01-01%%{ ;x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\naccDescr{x}%%{ ;y
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\n%%{ :1d\nx %%{ :1d\n}%%{ :1d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\na #quot;b#59; :1d #amp;\nstyle a:#f00;\n#9829; :1d\ntitle #lt;t\nsection #a;b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\nstyle x:#f00; :1d\na :style x:#f00;\nclassDef a:#b; c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\na :a1, 1d\nclick a1 href "<a b="c">"\n<b x="y"> :1d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\na :1d\n\nb :1d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ntitle\nfoo\nsection\nbar\ndateFormat\nYYYY\na :\nz
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\naccDescr {\na\nb\n}\naccTitle:\nT\na :1d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\na :a1, 1d\nclick\na1\nhref "u"\nclick a1\nb :1d
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\na :1d\n5% x\nb :1d\n% y\nc :1d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ntitle\n%%{init:{}}%%\nfoo
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\ntitle\n%% c\n\nfoo
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\nsection\n%% c\n\nfoo
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\na :\n%% c\n\nx
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\naccTitle:\n%% c\n\nx
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> gantt\na :1d\n%% c\n\nb :1d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\na :a1, 1d\nclick a1\n%% c\n\nb :1d
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\nx\n%% c\n%y\nb :1d
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt\na :1d\n%%\nb :1d\n}%%\nc :1d\n%%
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gantt
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> gantt\n   \n\n  
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> gantt a :1d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\na :1d %%{init: {\n  %%x "a": 1}}%%\nb :1d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\na %%{init: {}}%% b :1d\nc :1d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ntitle a %%{init: {}}%% b\nsection s %%{init: {}}%% t\na :1d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\na :1d\n%% c %%{init:\n{}}%% d\nb :1d
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\na :a1, 1d\nclick a1 href "u%%{init: {}}%%v"
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> gantt\ndateFormat yyyy-mm-dd
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> gantt\ndateFormat yyyy-mm-dd\ninclusiveEndDates
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> gantt\ndateFormat yyyy-mm-dd\ntitle Adding gantt diagram functionality to mermaid
+d241628684a6c6d6 d241628684a6c6d6 d241628684a6c6d6	ok
+>>> gantt\ndateFormat yyyy-mm-dd\ntitle ;Gantt diagram titles support semicolons
+639bd58a337ada4f 639bd58a337ada4f 639bd58a337ada4f	ok
+>>> gantt\ndateFormat yyyy-mm-dd\ntitle #Gantt diagram titles support hashtags
+4e20d5538243f07c 4e20d5538243f07c 4e20d5538243f07c	ok
+>>> gantt\ndateFormat yyyy-mm-dd\ntitle Adding gantt diagram functionality to mermaid\nexcludes weekdays 2019-02-01
+d241628684a6c6d6 d241628684a6c6d6 d241628684a6c6d6	ok
+>>> gantt\ndateFormat DD-MM-YYYY\nexcludes weekends\n%% week 7 is winter break\nexcludes 10-02-2025 11-02-2025 12-02-2025\n%% workers holiday 1 maj\nexcludes 01-05-2025
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> gantt\ndateFormat yyyy-mm-dd\ntitle Adding gantt diagram functionality to mermaid\nexcludes weekdays 2019-02-01\ntodayMarker off
+d241628684a6c6d6 d241628684a6c6d6 d241628684a6c6d6	ok
+>>> gantt\ndateFormat yyyy-mm-dd\ntitle Adding gantt diagram functionality to mermaid\nexcludes weekdays 2019-02-01\nsection Documentation
+d241628684a6c6d6 d241628684a6c6d6 d241628684a6c6d6	ok
+>>> gantt\ndateFormat yyyy-mm-dd\ntitle Adding gantt diagram functionality to mermaid\nexcludes weekdays 2019-02-01\nsection ;Documentation
+d241628684a6c6d6 d241628684a6c6d6 d241628684a6c6d6	ok
+>>> gantt\ndateFormat yyyy-mm-dd\ntitle Adding gantt diagram functionality to mermaid\nexcludes weekdays 2019-02-01\nsection #Documentation
+d241628684a6c6d6 d241628684a6c6d6 d241628684a6c6d6	ok
+>>> gantt\ndateFormat yyyy-mm-dd\ntitle Adding gantt diagram functionality to mermaid\nexcludes weekdays 2019-02-01\nsection Line1<br>Line2<br/>Line3</br />Line4<br\t/>Line5
+d241628684a6c6d6 d241628684a6c6d6 d241628684a6c6d6	ok
+>>> gantt\ndateFormat YYYY-MM-DD\ntitle Adding gantt diagram functionality to mermaid\nsection Documentation\nDesign jison grammar:des1, 2014-01-01, 2014-01-04
+94c2d37dfe959d88 33808ac8f15891d7 305ac876e2b2c399	ok
+>>> gantt\ndateFormat YYYY-MM-DD\ntitle Adding gantt diagram functionality to mermaid\nsection Documentation\n;Design jison grammar:des1, 2014-01-01, 2014-01-04
+c805335e82af0257 2befffd24e022ab0 be4c9ade510782a6	ok
+>>> gantt\ndateFormat YYYY-MM-DD\ntitle Adding gantt diagram functionality to mermaid\nsection Documentation\n#Design jison grammar:des1, 2014-01-01, 2014-01-04
+b7ba024a613f18df c06ecf5ad9f92ee8 c9f5211f2206d39e	ok
+>>> gantt\ndateFormat YYYY-MM-DD\ntitle Adding gantt diagram functionality to mermaid\nsection Documentation\ntask A: a, 2024-01-27, 2024-01-28\ntask B: b, after a, 2024-01-30\ntask C: c, 2024-01-20, until a\ntask D: d, after c, until b
+b297ea57ca6c4637 5a315ca28e5172ed 98d1cf6d4f464714	ok
+>>> gantt\ndateFormat YYYY-MM-DD\ntitle Adding gantt diagram functionality to mermaid\nsection Documentation\ntest task:undefined, 2014-01-01, 2014-01-04
+ce7712ec4f872a83 225f6d8c676696c8 4e2cea869f9670d4	ok
+>>> gantt\ndateFormat  YYYY-MM-DD\nsection Clickable\nVisit mermaidjs           :active, cl1, 2014-01-07, 3d\nCalling a callback        :cl2, after cl1, 3d\n\nclick cl1 href "https://mermaidjs.github.io/"\nclick cl2 call ganttTestClick()\n
+8e857430a45751d1 8940ac442665d93a c59d0f4a5087aa89	ok
+>>> gantt\ndateFormat  YYYY-MM-DD\nsection Clickable\nVisit mermaidjs           :active, cl1, 2014-01-07, 3d\nCalling a callback        :cl2, after cl1, 3d\n\nclick cl1 href "https://mermaidjs.github.io/"\nclick cl2 call ganttTestClick("test0", test1, test2)\n
+8e857430a45751d1 8940ac442665d93a c59d0f4a5087aa89	ok
+>>> gantt\n       accTitle: Gantt Diagram\n       accDescr: Tasks for Q4\n       dateFormat  YYYY-MM-DD\n       section Section\n       A task :a1, 2014-01-01, 30d\n
+983cc2ccba32188e 955473da2410a823 7a37e47e519ac0b8	ok
+>>> gantt\n       accTitle: Gantt Diagram\n       accDescr {\n         Tasks for Q4 row1\nrow2\n       }\n       dateFormat  YYYY-MM-DD\n       section Section\n       A task :a1, 2014-01-01, 30d\n
+983cc2ccba32188e 955473da2410a823 7a37e47e519ac0b8	ok
+>>> gantt\nweekday monday
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> gantt\nweekday tuesday
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> gantt\nweekday wednesday
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> gantt\nweekday thursday
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> gantt\nweekday friday
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> gantt\nweekday saturday
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> gantt\nweekday sunday
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> gantt\n    dateFormat YYYY-MM-DD\n    section Section\n    A task :__proto__, 2024-10-01, 3d\n    click __proto__ href "https://mermaid.js.org/"\n    
+d31362a37625b5f7 c3c2ac5ed2bfe564 0c486cd31f1719de	ok
+>>> gantt\n    dateFormat YYYY-MM-DD\n    section Section\n    A task :constructor, 2024-10-01, 3d\n    click constructor href "https://mermaid.js.org/"\n    
+d31362a37625b5f7 c3c2ac5ed2bfe564 0c486cd31f1719de	ok
+>>> gantt\n    title A Gantt Diagram\n    dateFormat YYYY-MM-DD\n    section Section\n        A task          :a1, 2014-01-01, 30d\n        Another task    :after a1, 20d\n    section Another\n        Task in Another :2014-01-12, 12d\n        another task    :24d\n
+a5bfb0d43fc39f6a 8ace26239e5d00ed ac9814c3da6e9c2f	ok
+>>> gantt\n    dateFormat  YYYY-MM-DD\n    title       Adding GANTT diagram functionality to mermaid\n    excludes    weekends\n    %% (`excludes` accepts specific dates in YYYY-MM-DD format, days of the week ("sunday") or "weekends", but not the word "weekdays".)\n\n    section A section\n    Completed task            :done,    des1, 2014-01-06,2014-01-08\n    Active task               :active,  des2, 2014-01-09, 3d\n    Future task               :         des3, after des2, 5d\n    Future task2              :         des4, after des3, 5d\n\n    section Critical tasks\n    Completed task in the critical line :crit, done, 2014-01-06,24h\n    Implement parser and jison          :crit, done, after des1, 2d\n    Create tests for parser             :crit, active, 3d\n    Future task in critical line        :crit, 5d\n    Create tests for renderer           :2d\n    Add to mermaid                      :until isadded\n    Functionality added                 :milestone, isadded, 2014-01-25, 0d\n\n    section Documentation\n    Describe gantt syntax               :active, a1, after des1, 3d\n    Add gantt diagram to demo page      :after a1  , 20h\n    Add another diagram to demo page    :doc1, after a1  , 48h\n\n    section Last section\n    Describe gantt syntax               :after doc1, 3d\n    Add gantt diagram to demo page      :20h\n    Add another diagram to demo page    :48h\n
+616d7292569b54d1 1370200b578c4842 17c696c0736df8d7	ok
+>>> gantt\n    apple :a, 2017-07-20, 1w\n    banana :crit, b, 2017-07-23, 1d\n    cherry :active, c, after b a, 1d\n    kiwi   :d, 2017-07-20, until b c\n
+51e82b530ac4232f 87b739ab461a081e ddf154dfae2dacb0	ok
+>>> gantt\n    title A Gantt Diagram Excluding Fri - Sat weekends\n    dateFormat YYYY-MM-DD\n    excludes weekends\n    weekend friday\n    section Section\n        A task          :a1, 2024-01-01, 30d\n        Another task    :after a1, 20d\n
+9c99a9a982e933eb 92daf146965dcd98 80526418ddefc7ec	ok
+>>> gantt\n    dateFormat HH:mm\n    axisFormat %H:%M\n    Initial milestone : milestone, m1, 17:49, 2m\n    Task A : 10m\n    Task B : 5m\n    Final milestone : milestone, m2, 18:08, 4m\n
+b87790e3ff13bda5 95d28ef3e7e3907d 416c23a7d4f66499	ok
+>>> gantt\n    dateFormat HH:mm\n    axisFormat %H:%M\n    Initial vert : vert, v1, 17:30, 2m\n    Task A : 3m\n    Task B : 8m\n    Final vert : vert, v2, 17:58, 4m\n
+78be2e278d36b5c8 5a9f873fde176ca8 ab8c316fed75a1ad	ok
+>>> gantt\n  tickInterval 1week\n  weekday monday\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> ---\ndisplayMode: compact\n---\ngantt\n    title A Gantt Diagram\n    dateFormat  YYYY-MM-DD\n\n    section Section\n    A task           :a1, 2014-01-01, 30d\n    Another task     :a2, 2014-01-20, 25d\n    Another one      :a3, 2014-02-10, 20d\n
+c06c7786fe6a0e8e 70d6b824b3afeaeb 44c8655748366a1d	ok
+>>> gantt\n    title A Gantt Diagram\n    %% This is a comment\n    dateFormat YYYY-MM-DD\n    section Section\n        A task          :a1, 2014-01-01, 30d\n        Another task    :after a1, 20d\n    section Another\n        Task in Another :2014-01-12, 12d\n        another task    :24d\n
+a5bfb0d43fc39f6a 8ace26239e5d00ed ac9814c3da6e9c2f	ok
+>>> gantt\n    title Git Issues - days since last update\n    dateFormat X\n    axisFormat %s\n    section Issue19062\n    71   : 0, 71\n    section Issue19401\n    36   : 0, 36\n    section Issue193\n    34   : 0, 34\n    section Issue7441\n    9    : 0, 9\n    section Issue1300\n    5    : 0, 5\n
+51d8c2c6581f1b1e 2d86d7e28c1423ad 4bc172c154c2db04	ok
+>>> ---\n    # Frontmatter config, YAML comments\n    title: Ignored if specified in chart\n    displayMode: compact     #gantt specific setting but works at this level too\n    config:\n#        theme: forest\n#        themeCSS: " #item36 { fill: CadetBlue } "\n        themeCSS: " // YAML supports multiline strings using a newline markers: \\n\n            #item36 { fill: CadetBlue }       \\n\n\n            // Custom marker workaround CSS from forum (below)    \\n\n            rect[id^=workaround] { height: calc(100% - 50px) ; transform: translate(9px, 25px); y: 0; width: 1.5px; stroke: none; fill: red; }   \\n\n            text[id^=workaround] { fill: red; y: 100%; font-size: 15px;}\n        "\n        gantt:\n            useWidth: 400\n            rightPadding: 0\n            topAxis: true  #false\n            numberSectionStyles: 2\n---\ngantt\n    title Timeline - Gantt Sampler\n    dateFormat YYYY\n    axisFormat %y\n    %% this next line doesn't recognise 'decade' or 'year', but will silently ignore\n    tickInterval 1decade\n\n    section Issue19062\n    71   :            item71, 1900, 1930\n    section Issue19401\n    36   :            item36, 1913, 1935\n    section Issue1300\n    94   :            item94, 1910, 1915\n    5    :            item5,  1920, 1925\n    0    : milestone, item0,  1918, 1s\n    9    : vert,              1906, 1s   %% not yet official\n    64   : workaround,        1923, 1s   %% custom CSS object https://github.com/mermaid-js/mermaid/issues/3250\n
+ad17bd4fb7e5bd51 bc8db3e7b83091bd fa0e5c6861821fb1	ok

@@ -5,17 +5,18 @@
 //!
 //! Ports `packages/diagram-c4/src/layout/layout.ts`, `layout/metrics.ts`, `layout/room.ts`,
 //! `layout/path.ts`, `src/config.ts` (the classic layout's options and fonts) and
-//! `src/label-text.ts`. The cell profile (text output) is not ported.
+//! `src/label-text.ts`, and `layout/cells.ts`: text output is laid out in px too, its text
+//! measured in cells of the unit profile's size.
 
 use crate::v13::core::config::value::{Map, Value};
 use crate::v13::core::config::ConfigExt;
-use crate::v13::core::layout::units::PX_BUILDER;
+use crate::v13::core::layout::units::UnitProfile;
 use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::svg::declarations::check_style;
 use crate::v13::core::svg::escape::{js_max, js_min};
 use crate::v13::core::svg::style::js_trim;
 use crate::v13::core::text::{
-    label_source, layout_label, style, FontKey, LabelOptions, Markup, MeasuredLabel,
+    label_source, layout_label, style, FontKey, LabelOptions, Markup, MeasuredLabel, Measurer,
 };
 use crate::v13::diagrams::charts_common::font_size_px;
 use crate::v13::shared::config::readers::{config_number, font_weight_of};
@@ -51,6 +52,9 @@ pub(crate) mod M {
     pub(crate) const TITLE_ROW: f64 = 60.0;
     pub(crate) const TITLE_FONT_SIZE: f64 = 16.0;
     pub(crate) const SHAPE_RADIUS: f64 = 12.0;
+    pub(crate) const PERSON_HEAD: f64 = 26.0;
+    pub(crate) const PERSON_HEAD_RADIUS: f64 = 13.0;
+    pub(crate) const PERSON_HEAD_CENTRE: f64 = 14.0;
     pub(crate) const FRAME_INSET: f64 = 8.0;
     pub(crate) const LOOP: f64 = 28.0;
     pub(crate) const LOOP_LABEL_GAP: f64 = 4.0;
@@ -63,6 +67,7 @@ pub(crate) mod M {
     pub(crate) const LEAN: f64 = 30.0;
     pub(crate) const NARROW: f64 = 88.0;
     pub(crate) const WIDE: f64 = 160.0;
+    pub(crate) const TEXT_LABEL_PAD: f64 = 8.0;
     pub(crate) const NEAR: f64 = 6.0;
     pub(crate) const FRAME_NEAR: f64 = 3.0;
     pub(crate) const PORT_STEP: f64 = 12.0;
@@ -80,6 +85,7 @@ pub(crate) mod M {
     pub(crate) const BESIDE_GAP: f64 = 2.0;
     pub(crate) const LEAN_SLACK: f64 = 14.0;
     pub(crate) const BESIDE_STEPS: f64 = 8.0;
+    pub(crate) const FINE_SPLIT: f64 = 2.0;
     pub(crate) const TAG_SPLIT: f64 = 4.0;
     pub(crate) const LINE_COVER: f64 = 0.5;
     pub(crate) const BESIDE_STEP_COST: f64 = 0.5;
@@ -114,6 +120,24 @@ pub(crate) struct Config {
     pub c4_boundary_in_row: f64,
     pub wrap: bool,
     pub wrap_all: bool,
+}
+
+/// `CELL_LEAST`: the least shape padding and margin in cells, across and down.
+const LEAST_PADDING: (f64, f64) = (2.0, 1.0);
+const LEAST_MARGIN: (f64, f64) = (2.0, 2.0);
+
+impl Config {
+    /// `cellConfig`: with room for text output's borders and lines.
+    fn in_cells(mut self, units: &UnitProfile) -> Config {
+        let (x, y) = units.px_per_unit;
+        let least = |cells: (f64, f64)| js_max(cells.0 * x, cells.1 * y);
+        self.c4_shape_padding = js_max(
+            self.c4_shape_padding + units.builder.node_pad.1 * y,
+            least(LEAST_PADDING),
+        );
+        self.c4_shape_margin = js_max(self.c4_shape_margin, least(LEAST_MARGIN));
+        self
+    }
 }
 
 /// The `c4` section of the resolved config (`c4Section`).
@@ -346,6 +370,8 @@ fn placed(m: &Measured, x: f64, y: f64) -> Placed {
 /// The one way C4 text is measured (`textMeasure`).
 pub(crate) struct Texts<'c> {
     ctx: &'c RenderContext<'c>,
+    /// Text output's measurer.
+    cells: Option<Measurer>,
     always: bool,
 }
 
@@ -397,7 +423,7 @@ impl Texts<'_> {
                 &text,
                 font,
                 max_width,
-                &self.ctx.measurer,
+                self.cells.as_ref().unwrap_or(&self.ctx.measurer),
                 LabelOptions {
                     markup,
                     style: st,
@@ -462,6 +488,7 @@ pub(crate) struct BoundaryOut {
     pub label: Option<Placed>,
     pub ty: Option<Placed>,
     pub descr: Option<Placed>,
+    pub head: f64,
 }
 
 /// A relation's end and the way an arrowhead there points (`C4RelationEnd`).
@@ -496,6 +523,8 @@ pub(crate) struct C4Layout {
     pub boundaries: Vec<BoundaryOut>,
     pub elements: Vec<ElementOut>,
     pub relations: Vec<RelationOut>,
+    /// Every text wraps (`labelsWrap`).
+    pub labels_wrap: bool,
 }
 
 /// What every step reads.
@@ -507,13 +536,18 @@ pub(crate) struct Setup<'c> {
 
 /// `layoutC4`.
 pub(crate) fn layout<'c>(model: &C4Model, ctx: &'c RenderContext<'c>) -> C4Layout {
-    let config = layout_config(ctx.config);
+    let units = ctx.units;
+    let mut config = layout_config(ctx.config);
+    if units.cells {
+        config = config.in_cells(units);
+    }
     let family = ctx.theme.value("fontFamily");
     let room = shape_room(&config, ctx);
     let setup = Setup {
         fonts: fonts(ctx.config, &family),
         texts: Texts {
             ctx,
+            cells: units.cells.then(|| Measurer::cells_of(units.px_per_unit)),
             always: ctx.config.flag("markdownAlwaysOn") == Some(true),
         },
         config,
@@ -526,7 +560,12 @@ pub(crate) fn layout<'c>(model: &C4Model, ctx: &'c RenderContext<'c>) -> C4Layou
         .collect();
     let (mut groups, order) = groups_of(model, &mut nodes);
     let spacing = grid_spacing(model, &setup.config);
-    let label_room = (PX_BUILDER.label_patch.0, PX_BUILDER.label_patch.1);
+    let tags = !units.cells;
+    let label_room = if tags {
+        units.builder.label_patch
+    } else {
+        (M::TEXT_LABEL_PAD, 0.0)
+    };
     let lsetup = LabelSetup {
         model,
         setup: &setup,
@@ -537,14 +576,16 @@ pub(crate) fn layout<'c>(model: &C4Model, ctx: &'c RenderContext<'c>) -> C4Layou
     let narrow: Vec<Option<MeasuredTag>> = (0..model.relations.len())
         .map(|i| measure_label(&lsetup, i, M::NARROW))
         .collect();
-    let base = tag_step_of(&lsetup);
-    widen_for_labels(&groups, &mut nodes, model, &narrow, base);
+    let base = if tags { tag_step_of(&lsetup) } else { 0.0 };
+    if tags {
+        widen_for_labels(&groups, &mut nodes, model, &narrow, base);
+    }
     {
         let s = &setup;
         let mut header_of = |g: &mut Group, content_w: f64| header(model, g, content_w, s);
         place_grid(&mut groups, &mut nodes, &order, &spacing, &mut header_of);
     }
-    let outlines = outlines_of(model, &nodes, &groups, &order);
+    let outlines = outlines_of(model, &nodes, &groups, &order, units.cells);
     let budget = js_min(M::CARE_BUDGET, ctx.limits.max_layout_work as f64);
     let routed = route_all(&RouteInput {
         model,
@@ -555,6 +596,7 @@ pub(crate) fn layout<'c>(model: &C4Model, ctx: &'c RenderContext<'c>) -> C4Layou
         lsetup: &lsetup,
         narrow: &narrow,
         base,
+        tags,
     });
     let title = model.title.as_ref().and_then(|t| {
         setup.texts.measure(
@@ -578,7 +620,8 @@ pub(crate) fn layout<'c>(model: &C4Model, ctx: &'c RenderContext<'c>) -> C4Layou
 fn shape_room(config: &Config, ctx: &RenderContext<'_>) -> ShapeRoom {
     let total = 2.0 * config.c4_shape_padding;
     let pad = |name: &str, base: f64| ctx.theme.padding(name, base);
-    ShapeRoom {
+    let mut room = ShapeRoom {
+        figure: true,
         pad: config.c4_shape_padding,
         least: config.width,
         cylinder: PadXY {
@@ -593,7 +636,17 @@ fn shape_room(config: &Config, ctx: &RenderContext<'_>) -> ShapeRoom {
             x: pad("subroutinePaddingX", total),
             y: pad("subroutinePaddingY", total),
         },
+    };
+    if ctx.units.cells {
+        // `cellRoom`.
+        let (x, y) = ctx.units.px_per_unit;
+        room.figure = false;
+        for p in [&mut room.cylinder, &mut room.queue, &mut room.subroutine] {
+            p.x = js_max(p.x, 2.0 * LEAST_PADDING.0 * x);
+            p.y = js_max(p.y, 2.0 * LEAST_PADDING.1 * y);
+        }
     }
+    room
 }
 
 fn sized(font: &FontKey, scale: f64) -> FontKey {
@@ -631,7 +684,7 @@ fn element_node(e: &Element, index: usize, s: &Setup<'_>, room: &ShapeRoom) -> N
     text_h += js_max(0.0, (count as f64) - 1.0) * M::SECTION_GAP;
     let form = shape_of(e);
     let size = shape_size(form, tw, text_h, room);
-    let port = (form == Form::Person).then(|| port_middle(form, size.w, size.h));
+    let port = (room.figure && form == Form::Person).then(|| port_middle(form, size.w, size.h));
     Node {
         index,
         form,
@@ -790,7 +843,13 @@ impl Outlines {
     }
 }
 
-fn outlines_of(model: &C4Model, nodes: &[Node], groups: &[Group], order: &[usize]) -> Outlines {
+fn outlines_of(
+    model: &C4Model,
+    nodes: &[Node],
+    groups: &[Group],
+    order: &[usize],
+    cells: bool,
+) -> Outlines {
     let mut elements = std::collections::HashMap::new();
     let mut shapes = Vec::with_capacity(nodes.len());
     for (i, n) in nodes.iter().enumerate() {
@@ -800,7 +859,7 @@ fn outlines_of(model: &C4Model, nodes: &[Node], groups: &[Group], order: &[usize
             y: n.y,
             width: n.w,
             height: n.h,
-            form: n.form,
+            form: n.form.outline(cells),
         });
         elements
             .entry(model.elements[n.index].alias.clone())
@@ -829,7 +888,8 @@ fn outlines_of(model: &C4Model, nodes: &[Node], groups: &[Group], order: &[usize
             .entry(model.boundaries[group.index as usize].alias.clone())
             .or_insert(k);
     }
-    for &g in order {
+    // Lines keep off the headers only where labels are tags.
+    for &g in order.iter().filter(|_| !cells) {
         if let Some(b) = header_box(&groups[g]) {
             headers.push(Outline {
                 id: next,
@@ -883,6 +943,8 @@ struct RouteInput<'a, 'c> {
     lsetup: &'a LabelSetup<'a, 'c>,
     narrow: &'a [Option<MeasuredTag>],
     base: f64,
+    /// Labels are drawn as tags (SVG output).
+    tags: bool,
 }
 
 /// `routeAll`.
@@ -909,7 +971,7 @@ fn route_all(input: &RouteInput<'_, '_>) -> Vec<Routed> {
     for s in &o.shapes {
         label_blockers(s, &mut parts);
     }
-    let clear = M::TAG_CLEAR;
+    let clear = if input.tags { M::TAG_CLEAR } else { 0.0 };
     for s in &parts {
         blocked.add(
             s.x - clear,
@@ -928,7 +990,12 @@ fn route_all(input: &RouteInput<'_, '_>) -> Vec<Routed> {
     }
     let mut borders = Taken::new(&work);
     for f in &o.frames {
-        borders.border(&f.rect(), M::TAG_CLEAR);
+        let half = if input.tags {
+            M::TAG_CLEAR
+        } else {
+            M::BESIDE_GAP
+        };
+        borders.border(&f.rect(), half);
     }
     let mut lanes = Lanes::new(&work);
     for f in &o.frames {
@@ -998,6 +1065,7 @@ fn route_all(input: &RouteInput<'_, '_>) -> Vec<Routed> {
                 lines: &lines,
                 own: k,
                 work: &work,
+                tags: input.tags,
             })
         };
         let measured = if input.lsetup.setup.config.wrap_all && r.room != M::NARROW {
@@ -1117,6 +1185,7 @@ fn assemble(
             label,
             ty,
             descr,
+            head: g.head,
         });
     }
     let elements = nodes
@@ -1210,6 +1279,7 @@ fn assemble(
         boundaries,
         elements,
         relations,
+        labels_wrap: config.wrap_all,
     }
 }
 

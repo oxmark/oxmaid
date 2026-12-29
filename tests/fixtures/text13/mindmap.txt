@@ -1,0 +1,288 @@
+a354fd1ff0c467c5 a354fd1ff0c467c5 a354fd1ff0c467c5	ok
+a354fd1ff0c467c5 a354fd1ff0c467c5 a354fd1ff0c467c5	ok
+3f6541a427943f71 3f6541a427943f71 3f6541a427943f71	ok
+1955724e11383e8f 1955724e11383e8f 1955724e11383e8f	ok
+a54e436222a8dec3 e372997397dbf3b7 a54e436222a8dec3	ok
+85eb87513b5f893e 0e82c62e24b7a6cc 85eb87513b5f893e	ok
+6c637f48e345f7ef 7f1932ff5c9531e7 6c637f48e345f7ef	ok
+6c637f48e345f7ef 7f1932ff5c9531e7 6c637f48e345f7ef	ok
+6c637f48e345f7ef 7f1932ff5c9531e7 6c637f48e345f7ef	ok
+6c637f48e345f7ef 7f1932ff5c9531e7 6c637f48e345f7ef	ok
+6c637f48e345f7ef 7f1932ff5c9531e7 6c637f48e345f7ef	ok
+6c637f48e345f7ef 7f1932ff5c9531e7 6c637f48e345f7ef	ok
+eccdd37a9d05b465 44d38aa68b9dfb6b eccdd37a9d05b465	ok
+b80924d0c6dbd8b4 fa136939e67f42ac b80924d0c6dbd8b4	ok
+b80924d0c6dbd8b4 fa136939e67f42ac b80924d0c6dbd8b4	ok
+79c07df6d795baf0 e7b1e728f0d1ac0a 79c07df6d795baf0	ok
+15472e65bcb9eb00 2f83eacb33af4bc6 15472e65bcb9eb00	ok
+fc80c631c9213664 fc80c631c9213664 fc80c631c9213664	ok
+fc80c631c9213664 fc80c631c9213664 fc80c631c9213664	ok
+1f114dec37333423 c1b3a02df568a1d9 1f114dec37333423	ok
+a354fd1ff0c467c5 a354fd1ff0c467c5 a354fd1ff0c467c5	ok
+fc80c631c9213664 fc80c631c9213664 fc80c631c9213664	ok
+fc80c631c9213664 fc80c631c9213664 fc80c631c9213664	ok
+27871b33bc1f1f52 4b68478a18271fdc 27871b33bc1f1f52	ok
+3214ad76b27a5b0c 0f10fa0b2e81a9d0 3214ad76b27a5b0c	ok
+868e6b30a76dda3e 6e96501811791fbe 868e6b30a76dda3e	ok
+5cbba6f8496f33eb 88099d07ca1c79a1 5cbba6f8496f33eb	ok
+0fef12d7f3c72ca9 28286ebbe9c0c973 0fef12d7f3c72ca9	ok
+8098b04aa7de12d7 8c0c633716471a9f 8098b04aa7de12d7	ok
+246f6c1ccc108a43 b81cef2a85dda827 246f6c1ccc108a43	ok
+e8b5a3942fdafc31 30ce790164ac03d1 e8b5a3942fdafc31	ok
+2ea8ce55234d1eaf ecdb3ca9e34c68d5 2ea8ce55234d1eaf	ok
+7bfc66545622ddd5 c25ab8e464c9f9d1 7bfc66545622ddd5	ok
+2f21e5063fdcc780 01f2ebc80102932c 2f21e5063fdcc780	ok
+>>> mindmap\n  root\n    a\n    :::x\n    ::: \n
+08494eba9108c62a 16aae219d8877eb0 08494eba9108c62a	ok
+>>> mindmap\n  root\n  :::a\tb  c\n
+a354fd1ff0c467c5 a354fd1ff0c467c5 a354fd1ff0c467c5	ok
+>>> mindmap\n  root\n  ::icon(a\n  b)\n    c\n
+08494cba9108c2c4 16aae419d8878216 08494cba9108c2c4	ok
+>>> mindmap\n  root\n    b(x]\n    c[y)\n    d)z)\n    e(w((\n    f((v)\n
+1ae86c422b102fcf 466f375dca58cf2d 1ae86c422b102fcf	ok
+>>> mindmap\n  root\n    (-x-)\n    k-)l(-\n    -)m(-\n
+f8bd0f6b832107fb f80e60d9b982a591 f8bd0f6b832107fb	ok
+>>> mindmap\n  root  \n    a  \n
+08494eba9108c62a 16aae219d8877eb0 08494eba9108c62a	ok
+>>> mindmap\n  root\n    a\n    :::x\n
+08494eba9108c62a 16aae219d8877eb0 08494eba9108c62a	ok
+>>> mindmap\n  root[#quot;hi#quot;]\n    #amp; b\n
+694156de0c53c134 dd5fd8190aa8f3f6 694156de0c53c134	ok
+>>> mindmap\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> mindmap\n  root\n  fakeRoot\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\n  ::icon(x)\n  root\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\n:::a\n  root\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\n\n  root\n
+!SYNTAX !SYNTAX !SYNTAX	gap
+>>> mindmap\n  root\n\n%%\n\n    b\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\n  root\n    a[b] ::icon(x)\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\n  root\n    a[b] c\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\n  root\n    a[]\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\n  root\n    a(b\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\n  root\n  ::icon(x\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\n  root\n    a{b}\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\n  root\n    mindmap\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\n  root\n    a\n  :::\n    b\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\nroot\n  a b\n  c
+0aec6c3ae4378c5b 35a0f5f636e3913f 0aec6c3ae4378c5b	ok
+>>> mindmap\nroot\n  a(b c)\n  d
+36aed560c6aa8260 7c8a5eb7c0c7e160 36aed560c6aa8260	ok
+>>> mindmap\nroot\n  a(b}c d)\n  e
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\nroot\n  :::x y\n  b
+!SYNTAX !SYNTAX !SYNTAX	gap
+>>> mindmap\nroot\n  ::: y\n  b
+!SYNTAX !SYNTAX !SYNTAX	gap
+>>> mindmap\nroot\n  ::icon(a b)\n  c
+08494cba9108c2c4 16aae419d8878216 08494cba9108c2c4	ok
+>>> mindmap\nroot\n  a(b) %% c d\n  e
+747cf42a3dc963ec 6dcc34d1c91d5ebe 747cf42a3dc963ec	gap
+>>> mindmap\nroot\n%% c d\n  e
+08494aba9108bf5e 16aae619d887857c 08494aba9108bf5e	ok
+>>> mindmap\nroot\n  a %% c\n  e
+805dda9b9ef15e5f 21a9eec10cc4ba6d 805dda9b9ef15e5f	gap
+>>> mindmap\nroot\n  a["b c"]\n  d["`e f`"]
+39810c31c9d09d82 fd7c5421b1376c82 39810c31c9d09d82	ok
+>>> mindmap\n   root\n   a \n  b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap root
+a354fd1ff0c467c5 a354fd1ff0c467c5 a354fd1ff0c467c5	ok
+>>> mindmap\nroot\n  a b c\n  d: e%f]g"h\n  i:::j\n  k %% l
+54ef9723d98911b1 a762e296a14d8049 54ef9723d98911b1	ok
+>>> mindmap\nroot\n  a(\n\n  b\n  c)\n  [\n]
+76ddf5b08d747f28 3e0b654063a3c3c8 76ddf5b08d747f28	ok
+>>> mindmap\nroot\n  a((b))\n  c))d((\n  e{{f}}\n  g)h(\n  i(-j-)\n  k-)l(-\n  m[n]\n  o(p)
+65ce26df73261a20 73d8db4600e0415c 65ce26df73261a20	ok
+>>> mindmap\nroot\n  b(x]\n  a[b)\n  a)b)\n  c((d)\n  e(f((\n  g[h}}\n  i-x)\n  -)y(-\n  (-z-)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\nroot\n  a(b(c)\n  d[e[f]]\n  g(h)i\n  j(k))l\n  m[n]o p(q)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\nroot\n  a(b}c)\n  d[e}}f]\n  g{{h}i}}\n  j(}\n  k)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\nroot\n  a{b}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\nroot\n  a}b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\nroot\n  {x\n  y
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\nroot\n  a["b `c` d"]\n  e["`md **x**`"]\n  f("g")\n  h(("i"))\n  j["k" l]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\nroot\n  a["b\n c"]\n  d["`e\n f`"]\n  g[x "y" z]
+b0745e49b31a24f4 90da601374d7c3e2 b0745e49b31a24f4	ok
+>>> mindmap\nroot\n  a["b]\n  c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\nroot\n  a["`b"]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\nroot\n  a["`b`c`"]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\nroot\n  a["`b`\n  c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\nroot\n  a[""]\n  b["``"]\n  c["`"]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\nroot\n  a\n  ::icon(fa fa-book)\n  :::urgent large\n  b\n::icon(x)\n:::y
+82b252545598fb4c 6e283c0960123c90 82b252545598fb4c	ok
+>>> mindmap\nroot\n  a ::icon(x)\n  b:::c\n  d::icon(e)\n  :::\n  f
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\nroot\n  a\n  ::ICON(x\n y)\n  ::icon()\n  :::  \n  b
+82b252545598fb4c 6e283c0960123c90 82b252545598fb4c	gap
+>>> mindmap\nroot\n  a\n  ::icon(never closed
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\nroot\n  a\n  :::
+08494eba9108c62a 16aae219d8877eb0 08494eba9108c62a	gap
+>>> mindmap\nroot\n  a\n  ::: x ::icon(y)\n  ::::z
+08494eba9108c62a 16aae219d8877eb0 08494eba9108c62a	ok
+>>> mindmap\nroot\n  a(a) %% x\n  b %% c\n  %%\n  d\n%%\n\n  %%\ne
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\nroot\n  a[b] %%\n  c(d)%%e\n  f\n  %% g
+addfa138fc99db6d bc5a2f5cb5560ca7 addfa138fc99db6d	ok
+>>> mindmap\nroot\n  a\n\n  %%\n   \n  b
+!SYNTAX !SYNTAX !SYNTAX	gap
+>>> mindmap\nroot\n  a\n   \n\n  b\n  \n  c  \n\td\n\t\te
+110825e5bbf46c12 9a120a3dd6000d98 110825e5bbf46c12	ok
+>>> mindmap\nroot\n a\n　b\n ﻿c
+dd80a13b84ba6155 68cd59cb222826e7 dd80a13b84ba6155	gap
+>>> mindmap\nroot  \n  a  \n\n\n  b\n\n
+82b252545598fb4c 6e283c0960123c90 82b252545598fb4c	ok
+>>> mindmapx\n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\n  mindmap\n  Mindmap\n  MINDMAP x\n  mindmap-x\n  a mindmap\n  mindmap_b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>>   mindmap\n  root
+a354fd1ff0c467c5 a354fd1ff0c467c5 a354fd1ff0c467c5	ok
+>>> mindmap\nroot\n  a[#quot;hi#59; #9829;]\n  #amp; b\n  c["#lt;d"]
+c50c52354b5724ab f5c6508007676061 c50c52354b5724ab	ok
+>>> mindmap\nroot\n  style a:#f00;\n  b(style c:#f00;)\n  classDef d:#e;
+dec11d4fbca4e7ce c4c400ad74a74340 dec11d4fbca4e7ce	gap
+>>> mindmap\n  root\n\n  a\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\n  root\n\n  a(b\nc)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\n  root(\n  x\n  )\n  ::icon(a\nb)\n  :::\n  c\n  \n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\n  root\n  :::\n
+a354fd1ff0c467c5 a354fd1ff0c467c5 a354fd1ff0c467c5	gap
+>>> mindmap\nroot\n%% c\n  a
+08494eba9108c62a 16aae219d8877eb0 08494eba9108c62a	ok
+>>> mindmap\nroot\n%%{init:{}}%%\n  a
+08494eba9108c62a 16aae219d8877eb0 08494eba9108c62a	ok
+>>> mindmap\nroot\n  a(b\n%% c\nd)
+123f4beeb79817a9 8108df39a5a8a517 123f4beeb79817a9	ok
+>>> mindmap\nroot\n  :::\n%% c\n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\n   \n\n  
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> mindmap\nroot\n  a %%{init: {\n  %%x "a": 1}}%%\n  b
+82b252545598fb4c 6e283c0960123c90 82b252545598fb4c	gap
+>>> mindmap\nroot\n  a %%{init: {}}%% b\n  c(d %%{init: {}}%% e)
+a2827b35b533d3df bc0f2d3eb1b1913f a2827b35b533d3df	ok
+>>> mindmap\nroot\n  a(b\n%% c %%{init:\n{}}%% d\ne)
+123f4aeeb79815f6 8108de39a5a8a364 123f4aeeb79815f6	gap
+>>> mindmap\nroot\n  ::icon(a %%{init: {}}%% b)\n  :::c %%{init: {}}%% d
+a354fd1ff0c467c5 a354fd1ff0c467c5 a354fd1ff0c467c5	ok
+>>> mindmap\n    root
+a354fd1ff0c467c5 a354fd1ff0c467c5 a354fd1ff0c467c5	ok
+>>> mindmap\n    root\n      child1\n      child2\n 
+c62c0d28b542fc42 afe87f7dad169a86 c62c0d28b542fc42	ok
+>>> mindmap\n    (root)
+a354fd1ff0c467c5 a354fd1ff0c467c5 a354fd1ff0c467c5	ok
+>>> mindmap\n    root\n      child1\n        leaf1\n      child2
+a1969084d1fa99ff 59076c8c27dc51d9 a1969084d1fa99ff	ok
+>>> mindmap\n    root\n    fakeRoot
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\n          root\n        fakeRoot\n    realRootWrongPlace
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> mindmap\n    root[The root]\n      
+fc80c631c9213664 fc80c631c9213664 fc80c631c9213664	ok
+>>> mindmap\n    root\n      theId(child1)
+c7d1e76c42d5140a 0c6fe2bfb03fdd70 c7d1e76c42d5140a	ok
+>>> mindmap\nroot\n      theId(child1)
+c7d1e76c42d5140a 0c6fe2bfb03fdd70 c7d1e76c42d5140a	ok
+>>> mindmap\n root((the root))\n 
+f6cfa90f45cf6c84 f6cfa90f45cf6c84 f6cfa90f45cf6c84	ok
+>>> mindmap\n root)the root(\n
+f6cfa90f45cf6c84 f6cfa90f45cf6c84 f6cfa90f45cf6c84	ok
+>>> mindmap\n root))the root((\n
+f6cfa90f45cf6c84 f6cfa90f45cf6c84 f6cfa90f45cf6c84	ok
+>>> mindmap\n root{{the root}}\n
+f6cfa90f45cf6c84 f6cfa90f45cf6c84 f6cfa90f45cf6c84	ok
+>>> mindmap\n    root[The root]\n    ::icon(bomb)\n    
+fc80c631c9213664 fc80c631c9213664 fc80c631c9213664	ok
+>>> mindmap\n    root[The root]\n    :::m-4 p-8\n    
+fc80c631c9213664 fc80c631c9213664 fc80c631c9213664	ok
+>>> mindmap\n    root[The root]\n    :::m-4 p-8\n    ::icon(bomb)\n    
+fc80c631c9213664 fc80c631c9213664 fc80c631c9213664	ok
+>>> mindmap\n    root[The root]\n    ::icon(bomb)\n    :::m-4 p-8\n    
+fc80c631c9213664 fc80c631c9213664 fc80c631c9213664	ok
+>>> mindmap\n    root["String containing []"]\n
+34941e1bf93657f4 34941e1bf93657f4 34941e1bf93657f4	ok
+>>> mindmap\n    root["String containing []"]\n      child1["String containing ()"]\n
+2a449455a43a845a d6ed6803988f2420 2a449455a43a845a	ok
+>>> mindmap\n  root(Root)\n    Child(Child)\n    :::hot\n      a(a)\n      b[New Stuff]
+23c2715913fd63e8 7e24c2b0a0be346a 23c2715913fd63e8	ok
+>>> mindmap\n  root(Root)\n    Child(Child)\n      a(a)\n\n      b[New Stuff]
+23c2715913fd63e8 7e24c2b0a0be346a 23c2715913fd63e8	ok
+>>> mindmap\n  root(Root)\n    Child(Child)\n      a(a)\n\n      %% This is a comment\n      b[New Stuff]
+23c2715913fd63e8 7e24c2b0a0be346a 23c2715913fd63e8	ok
+>>> mindmap\n  root(Root)\n    Child(Child)\n      a(a) %% This is a comment\n      b[New Stuff]
+23c2715913fd63e8 7e24c2b0a0be346a 23c2715913fd63e8	ok
+>>> mindmap\nroot\n A\n \n\n B
+a45eec7011babc0c 88a9edb00a2fead0 a45eec7011babc0c	ok
+>>> \n \nmindmap\nroot\n A\n \n\n B
+a45eec7011babc0c 88a9edb00a2fead0 a45eec7011babc0c	ok
+>>> \n\n\nmindmap\nroot\n A\n \n\n B
+a45eec7011babc0c 88a9edb00a2fead0 a45eec7011babc0c	ok
+>>> mindmap\n    root((Root))\n          ownerA{{Owner A}}\n            repoA[Repo A]\n                leafA[Leaf A]\n              leafB[Leaf B]\n          ownerB{{Owner B}}\n              repoB[Repo B]\n                leafC[Leaf C]\n
+97b70e9ea3ade9f9 5a0f462292c3d4ab 97b70e9ea3ade9f9	ok
+>>> mindmap\n    root((Root))\n          added[Added]\n          ownerA{{Owner A}}\n            repoA[Repo A]\n                leafA[Leaf A]\n              leafB[Leaf B]\n          ownerB{{Owner B}}\n              repoB[Repo B]\n                leafC[Leaf C]\n
+ac4a69632aa9a417 7cd4587cd245a763 ac4a69632aa9a417	ok
+>>> mindmap\nRoot\n  Node 1\n    Node 2\n      Node 3\n        Node 4\n          Node 5\n            Node 6\n              Node 7\n                Node 8\n                  Node 9\n                    Node 10\n                      Node 11\n                        Node 12\n                          Node 13\n
+5823869f6f8571e0 faf8e2b13c9833be 5823869f6f8571e0	ok
+>>> mindmap\nRoot\n  :::custom-root\n  Child[Child]\n    :::custom-child\n    ::icon(mdi:fire)\n
+636ee7142d93187f eb455a785351e461 636ee7142d93187f	ok
+>>> mindmap\nRoot\n
+ca7cfe2bef51b2a5 ca7cfe2bef51b2a5 ca7cfe2bef51b2a5	ok
+>>> mindmap\n  root((mindmap))\n    Origins\n      Long history\n      ::icon(fa fa-book)\n      Popularisation\n        British popular psychology author Tony Buzan\n    Research\n      On effectiveness<br/>and features\n      On Automatic creation\n        Uses\n            Creative techniques\n            Strategic planning\n            Argument mapping\n    Tools\n      Pen and paper\n      Mermaid\n\n
+263e39aa3b6ec6f5 b8f782aa635db925 263e39aa3b6ec6f5	ok
+>>> mindmap\nRoot\n    A\n      B\n      C\n
+0e2f58208f85e1f5 675766826aced907 0e2f58208f85e1f5	ok
+>>> mindmap\n    id[I am a square]\n
+3e97f5e32808aeac 3e97f5e32808aeac 3e97f5e32808aeac	ok
+>>> mindmap\n    id(I am a rounded square)\n
+06d714d3cae5bbbf 06d714d3cae5bbbf 06d714d3cae5bbbf	ok
+>>> mindmap\n    id((I am a circle))\n
+e43f7832d574b34b e43f7832d574b34b e43f7832d574b34b	ok
+>>> mindmap\n    id))I am a bang((\n
+db2bc5ab076a8e7d db2bc5ab076a8e7d db2bc5ab076a8e7d	ok
+>>> mindmap\n    id)I am a cloud(\n
+c08044f2b1630518 c08044f2b1630518 c08044f2b1630518	ok
+>>> mindmap\n    id{{I am a hexagon}}\n
+26a7e3dff8213319 26a7e3dff8213319 26a7e3dff8213319	ok
+>>> mindmap\n    I am the default shape\n
+3b8256d7b979b749 3b8256d7b979b749 3b8256d7b979b749	ok
+>>> ---\nconfig:\n  mindmap:\n    colorBy: depth\n---\nmindmap\n  root((mindmap))\n    origins{{Origins}}\n      history[Long history]\n        Popularisation\n        British popular psychology author Tony Buzan\n    research{{Research}}\n      uses[Uses]\n        Creative techniques\n
+6c34d906306738c9 462195e5343a8d7f 6c34d906306738c9	ok
+>>> ---\nconfig:\n  theme: base\n  mindmap:\n    colorBy: depth\n  themeVariables:\n    git0: '#374151'\n    gitBranchLabel0: '#ffffff'\n    cScaleLabel0: '#ffffff'\n    cScale1: '#bfdbfe'\n    cScaleLabel1: '#172554'\n    cScale2: '#bbf7d0'\n    cScaleLabel2: '#14532d'\n    cScale3: '#fde68a'\n    cScaleLabel3: '#451a03'\n---\nmindmap\n  root((mindmap))\n    origins{{Origins}}\n      history[Long history]\n        Popularisation\n        British popular psychology author Tony Buzan\n    research{{Research}}\n      uses[Uses]\n        Creative techniques\n
+6c34d906306738c9 462195e5343a8d7f 6c34d906306738c9	ok
+>>> mindmap\n    Root\n        A\n        ::icon(fa fa-book)\n        B(B)\n        ::icon(mdi mdi-skull-outline)\n
+c0b290118c90536c 1ec8d897c6621330 c0b290118c90536c	ok
+>>> mindmap\n    Root\n        A[A]\n        :::urgent large\n        B(B)\n        C\n
+d061aa99cbf2d56d 3db6419adab0d9e3 d061aa99cbf2d56d	ok
+>>> mindmap\nRoot\n    A\n        B\n      C\n
+0e2f58208f85e1f5 675766826aced907 0e2f58208f85e1f5	ok
+>>> mindmap\n    id1["`**Root** with\na second line\nUnicode works too: 🤓`"]\n      id2["`The dog in **the** hog... a *very long text* that wraps to a new line`"]\n      id3[Regular labels still works]\n
+b0af91ebc35a92ed b17503760348de09 b0af91ebc35a92ed	ok

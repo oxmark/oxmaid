@@ -6,6 +6,7 @@ mod svg;
 
 use crate::config::DiagramConfig;
 pub use parser::parse;
+pub(crate) use parser::parse_with_keywords;
 pub use svg::render;
 
 /// Frames, data, notes and scenarios in an Event Modeling diagram.

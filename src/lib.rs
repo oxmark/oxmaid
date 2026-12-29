@@ -1,12 +1,14 @@
 //! # oxmaid
 //!
-//! A Rust port of [Mermaid](https://mermaid.js.org): text to SVG diagrams,
+//! A Rust port of [Mermaid](https://mermaid.js.org): text to SVG diagrams, or to text ones,
 //! without a browser or JavaScript.
 //!
 //! [`render`] draws a diagram like Mermaid 13.0.0, in its `default` theme: the
 //! Neo look for every diagram type. A `theme` in the diagram's configuration
 //! picks another one. ZenUML diagrams, whose Mermaid 13 renderer is not ported
 //! yet, are drawn as before.
+//!
+//! [`render_text`] draws it with characters instead, for a terminal or a log.
 //!
 //! The `mermaid12` Cargo feature, on by default, adds the Mermaid 12.4.1
 //! renderer (`RenderOptions::mermaid12`) and `parse`, which exposes Mermaid
@@ -87,7 +89,7 @@ pub mod xychart;
 pub mod zenuml;
 
 pub use error::{Error, ErrorKind};
-pub use options::{MermaidVersion, RenderOptions, Theme};
+pub use options::{MermaidVersion, RenderOptions, TextCharset, TextOptions, TextPadding, Theme};
 
 pub type Result<T> = std::result::Result<T, Error>;
 
@@ -273,6 +275,24 @@ impl Diagram {
         match self {
             Diagram::Mermaid13(d) => d.render(options),
             _ => Ok(self.to_svg(options)),
+        }
+    }
+
+    /// Renders the diagram as text, for a terminal, a log or a code comment:
+    /// see [`render_text`].
+    ///
+    /// Only a [`Diagram::Mermaid13`] has a text output: any other fails with
+    /// [`ErrorKind::UnsupportedDiagram`]. A drawing over Mermaid 13's work or
+    /// output limits fails with [`ErrorKind::LimitExceeded`].
+    pub fn try_to_text(&self, text: &TextOptions, options: &RenderOptions) -> Result<String> {
+        match self {
+            Diagram::Mermaid13(d) => d.render_text(text, options),
+            _ => Err(Error::new(
+                ErrorKind::UnsupportedDiagram,
+                0,
+                0,
+                format!("{:?} diagrams have no text output", self.kind()),
+            )),
         }
     }
 }
@@ -468,6 +488,30 @@ pub fn render(src: &str) -> Result<String> {
 /// limit (see [`Diagram::try_to_svg`]).
 pub fn render_with(src: &str, options: &RenderOptions) -> Result<String> {
     parse_with(src, options)?.try_to_svg(options)
+}
+
+/// Parses and renders a Mermaid source as text, like Mermaid 13's `ascii`
+/// format: lines drawn with box-drawing characters, without trailing spaces or
+/// a final line break.
+///
+/// ```
+/// let text = oxmaid::render_text("flowchart LR\n  A[Start] --> B[End]").unwrap();
+/// assert_eq!(
+///     text,
+///     "┌───────┐    ┌─────┐\n\
+///      │ Start ├───►│ End │\n\
+///      └───────┘    └─────┘"
+/// );
+/// ```
+pub fn render_text(src: &str) -> Result<String> {
+    render_text_with(src, &TextOptions::default(), &RenderOptions::default())
+}
+
+/// [`render_text`] with the charset, the padding and the width to fit. Of
+/// `options`, only the limits and [`RenderOptions::now`] apply, under
+/// [`MermaidVersion::V13`].
+pub fn render_text_with(src: &str, text: &TextOptions, options: &RenderOptions) -> Result<String> {
+    parse_with(src, options)?.try_to_text(text, options)
 }
 
 /// Parses a Mermaid source and checks it against

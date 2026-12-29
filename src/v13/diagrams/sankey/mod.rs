@@ -5,6 +5,7 @@
 //! [`d3`], the layout (`src/layout/{layout,metrics,types}.ts`) in [`layout`], the render
 //! (`src/render/*.ts`) in [`render`]. Sankey has no theme table of its own.
 
+mod ascii;
 mod d3;
 #[rustfmt::skip]
 #[allow(clippy::all)]
@@ -15,6 +16,7 @@ mod render;
 
 use crate::v13::core::config::Plugin;
 
+pub(crate) use ascii::ascii;
 pub(crate) use parser::parse;
 pub(crate) use render::render;
 

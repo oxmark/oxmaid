@@ -1,0 +1,230 @@
+a57f45ecdec7f971 c1a8874374f8851f a57f45ecdec7f971	ok
+8ce9e2ee6f01fe7c 7ff14bada637c100 391b57fafdb88ed6	ok
+22ebf580aa7a987f 5dce1a2575d253d1 22ebf580aa7a987f	ok
+291a09fc5fcd8bd9 54e10393b2d9b043 291a09fc5fcd8bd9	ok
+84ad9b49841fa42d daf8f67d09e54c1d 84ad9b49841fa42d	ok
+a467cd0518494900 96aea8abf6befdca a467cd0518494900	ok
+df5594ff59b5eff4 f818e77ef94e60b2 df5594ff59b5eff4	ok
+4ce484007c7ca8f7 9ea2cceaf5086d0d 4ce484007c7ca8f7	ok
+4ce484007c7ca8f7 9ea2cceaf5086d0d 4ce484007c7ca8f7	ok
+4ce484007c7ca8f7 9ea2cceaf5086d0d 4ce484007c7ca8f7	ok
+4ce484007c7ca8f7 9ea2cceaf5086d0d 4ce484007c7ca8f7	ok
+5bdfc354fc0ad1d9 faaaffeafb8d867b 5bdfc354fc0ad1d9	ok
+5bdfc354fc0ad1d9 faaaffeafb8d867b 5bdfc354fc0ad1d9	ok
+5bdfc354fc0ad1d9 faaaffeafb8d867b 5bdfc354fc0ad1d9	ok
+5bdfc354fc0ad1d9 faaaffeafb8d867b 5bdfc354fc0ad1d9	ok
+6c1373483cea8775 66ba791385717cc7 6c1373483cea8775	ok
+84ad9b49841fa42d daf8f67d09e54c1d 84ad9b49841fa42d	ok
+f2fdb8263d84a644 f2fdb8263d84a644 f2fdb8263d84a644	ok
+>>> journey\ntitle a b\nsection S
+5bd09701c5350360 5bd09701c5350360 5bd09701c5350360	ok
+>>> journey\nsection a b\nT: 1
+f4e2ef3eec5ab3ba d2187fe61f5151d4 f4e2ef3eec5ab3ba	ok
+>>> journey\nTask one: 5: Me
+d9e0199ff5fa2505 c279adee999cf6f7 d9e0199ff5fa2505	ok
+>>> journey\nT: 5: A, B
+7b1867b159a0beb9 8fc162a21b32b287 7b1867b159a0beb9	ok
+>>> journey\naccTitle: hi there\nT: 1
+67bd96c26ffc5a92 5460b099f80fe4cc 67bd96c26ffc5a92	ok
+>>> journey\naccDescr: hi there\nT: 1
+67bd96c26ffc5a92 5460b099f80fe4cc 67bd96c26ffc5a92	ok
+>>> journey\nT: 1 %% c\nU: 2
+f4adf236463dacba 7014b37588c773c8 f4adf236463dacba	ok
+>>> journey\nT: 1\n %% c\nU: 2
+c0d02c7432d7b2d3 cc2250e52e6c9e85 c0d02c7432d7b2d3	ok
+>>> journey\ntitle x\nsection y
+af63f54c86021707 af63f54c86021707 af63f54c86021707	ok
+>>> journey title x
+af63f54c86021707 af63f54c86021707 af63f54c86021707	ok
+>>> journey\nT: 1  \nU: 2
+c0d02c7432d7b2d3 cc2250e52e6c9e85 c0d02c7432d7b2d3	ok
+>>> journey\naccDescr {\na b\n}
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> journey\ntitle\nfoo\nsection\nbar\nT: 1
+67a0edf3e8fa4e73 0d9125b255b38795 67a0edf3e8fa4e73	ok
+>>> journey\ntitle\n\nfoo\nsection\n\nbar
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\ntitle \nT: 1\nsection \nU: 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\ntitle\nT: 1
+9fbd69fa3f0e7c10 9fbd69fa3f0e7c10 9fbd69fa3f0e7c10	ok
+>>> journey\ntitle\nsection A
+2a08a311477b491f 2a08a311477b491f 2a08a311477b491f	ok
+>>> journey\naccTitle:\nsection A\nT: 1
+67bd96c26ffc5a92 5460b099f80fe4cc 67bd96c26ffc5a92	ok
+>>> journey\naccDescr:\n\n  T: 1
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> journey\naccTitle :  \t\nx\naccDescr\t: y
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> journey\nA: 1  \n  B: 2\nC: 3\t\n\nD: 4
+34f942dac2a27629 d93201e67cf5351d 34f942dac2a27629	ok
+>>> journey  \ntitle x
+af63f54c86021707 af63f54c86021707 af63f54c86021707	ok
+>>> journey\nT: 5 %% note\nTask:%% x\nU: 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\nMake%% tea: 5\nM%%x: 1\nN %% y: 2
+7ff5c2d2a23c75f7 e33022e5d3cda8c9 7ff5c2d2a23c75f7	ok
+>>> journey\nT: 1;%% c\nU: 2; %% d\nV: 3
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\nT: 1\n%%\nU: 2\n%%%\nV: 3
+808f7c86f3ddf7f0 4a1de60374ac49e8 808f7c86f3ddf7f0	ok
+>>> journey\nsection A%%x\ntitle t%%y\nW: 1
+3e93936865b16c31 b272045c12980e23 3e93936865b16c31	ok
+>>> journey\n%x: 1\n%{y: 2\nT: 1;%z\nU: 50% done: 3\n%\nV: 4
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\naccDescr {\n%% kept\n}\n}%%x\nT: 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey planning: 5
+2517b5453f7e64c9 8fe4b979eccab723 2517b5453f7e64c9	ok
+>>> journey\ntitle a: b\nsection A: b\nMake tea # c: 5\nT: 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\nTitle X: 5\nSECTION s\nAccTitle : y\naccdescr: z\nJOURNEY: 3
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\njourney_x: 1\njourney-x: 2\njourneys: 3\njourney: 4\njourney1: 5
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\ntitles x: 1\nsections y: 2\naccTitleX: 3\naccDescr x: 4\ntitle\tx\nsection\ty
+51680b36e8ac1544 1eebf2e6ed07aa14 51680b36e8ac1544	ok
+>>> journey\nsection A #c\ntitle t # c\nT: 1 # c\nU # c\n# whole
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\nT:\nU: 1\nV::\nW: 1:\nX: :
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\nT: 5: A, B: C: D\n: 5\n:\n::x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\nT: 5;U: 2\n;\nV;W: 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\nT: #59; x\nMake #amp; tea: 5: #lt;b#gt;\nsection #quot;S#quot;\ntitle #35;1
+3596f5000dbbb3d9 2a8748cb3c72261d 3596f5000dbbb3d9	ok
+>>> journey\nstyle x:#f00;\nclassDef y:#f00; z\nT: style a:#b;c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\nT: <b class="x">y</b>: 1\nsection <span style="c">s</span>
+f4adf136463dab07 7014b67588c778e1 f4adf136463dab07	ok
+>>> journey\naccDescr {\n  a\n  b\n}\nT: 1
+67bd96c26ffc5a92 5460b099f80fe4cc 67bd96c26ffc5a92	ok
+>>> journey\naccDescr{x}title t\naccDescr\n{\n y \n}
+af63e94c860202a3 af63e94c860202a3 af63e94c860202a3	ok
+>>> journey\naccDescr {}\nT: 1\naccDescr { }
+67bd96c26ffc5a92 5460b099f80fe4cc 67bd96c26ffc5a92	ok
+>>> journey\naccTitle:
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\naccTitle: 
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\naccDescr:
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\naccDescr: x
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> journey\naccDescr {\nunclosed
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\naccDescr {
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\ntitle
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\nsection
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\nT:
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> journey\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> journey\ntitle\nfoo\nsection\nbar\nT: 5\n
+ab18ecb65aebffe7 88a3f28eeefa2001 ab18ecb65aebffe7	ok
+>>> journey\ntitle x\nT: 1\n\nU: 2
+2606f930857ebda9 f48d17e6d834d57b 2606f930857ebda9	ok
+>>> journey\naccTitle:\nx\naccDescr {\na\nb\n}\nT: 1
+67bd96c26ffc5a92 5460b099f80fe4cc 67bd96c26ffc5a92	ok
+>>> journey\nT: 1\n%%\nU: 2 \n V: 3
+808f7c86f3ddf7f0 4a1de60374ac49e8 808f7c86f3ddf7f0	ok
+>>> journey\nT: 1;\n%%x\nU: 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> ---\ntitle: T\n---\njourney\nT: 1
+ccfbae49cfc99a98 f2fa33cc7c8c1df2 ccfbae49cfc99a98	ok
+>>> %%{init: {"theme": "dark"}}%%\njourney\nT: 1
+67bd96c26ffc5a92 5460b099f80fe4cc 67bd96c26ffc5a92	ok
+>>> journey\nT: 1 %%{init: {}}%% x\nU: 2
+bc8bf92cf5e672c1 f9eac867403d8017 bc8bf92cf5e672c1	ok
+>>> journey\nMake %%{init: {}}%%tea: 5\nT%%{init: {}}%%: 1
+82ddcbe68ce99967 f576a1d04485a04f 82ddcbe68ce99967	ok
+>>> journey\n  %% c\ntitle x\n%% c\n\n%% c\nT: 1
+4bfc8c6f7dcbd2d4 669fdfe4d1da2c4e 4bfc8c6f7dcbd2d4	ok
+>>> %% c\n  journey\n%% d\n  section S
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> journey\nA: 0\nB:  \nC: 0x10\nD: 2rem\nE: -2\nF: 2.5\nG: 1e1\nH: Infinity\nI: 0b11\nJ: 5 5
+7320098269abd04b 5e72feb5878c510c 7320098269abd04b	ok
+>>> journey\nA: 7: X\nB: +3: Y\nC: .5\nD: 00012\nE: 5 %% c
+3dca6c8de32ebd5a ff3e724146d26440 3dca6c8de32ebd5a	ok
+>>> journey\nA: 5:\nB: 5: ,\nC: 5: x,,y\nD: 5:  b , a ,b\nE: 5: a: b: c\nF: 5::x
+f763ffd331823edf ccf43877ec318b67 f763ffd331823edf	ok
+>>> journey\nA: 1: Zed, zed, Äb, 10, 9, _x\nB: 2: zed
+640598b60c9728a8 53e486f1db0d74a2 640598b60c9728a8	ok
+>>> journey\nA: 1: x #amp; y, z\nsection #quot;S#quot;\n#lt;b#gt;: 2: y
+b4d5235f04eea934 ef3fcaec45645642 b4d5235f04eea934	ok
+>>> journey\nT0: 1\nsection A\nsection A\nT1: 2\nsection B\nsection A\nT2: 3\nsection C
+8d8b66d7bb266b2d 28effe3a0510e271 8d8b66d7bb266b2d	ok
+>>> journey\nsection  A \nT: 1\nsection A\nU: 2
+2c8f150000a4824b bcc7eea367970219 2c8f150000a4824b	ok
+>>> journey\nsection A@2\nsection A\nT: 1\nsection A%>#x\nU: 2
+545fa27b9ceafbb2 43ad3634009a7e54 545fa27b9ceafbb2	ok
+>>> journey\ntitle  a  \ntitle b: c\naccTitle:  x  \naccTitle: y\naccDescr: p  \naccDescr:  q
+580b0a9af325601c 580b0a9af325601c 580b0a9af325601c	ok
+>>> journey\naccDescr {\n   line one\n     line two\n\n  three  }\nT: 1
+67bd96c26ffc5a92 5460b099f80fe4cc 67bd96c26ffc5a92	ok
+>>> journey\naccDescr { one }accDescr: two\naccTitle: t
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> journey\naccDescr: one\naccDescr {\ntwo\n}
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> journey title t\nT: 1
+4f5e7dc8880105b8 fc4091734e64da92 4f5e7dc8880105b8	ok
+>>> journey\naccDescr { d }title t\naccDescr {x}section S\naccDescr {y}T: 1: A
+81e30e182269ebe6 0e0fa7f753bb7afc 81e30e182269ebe6	ok
+>>> ---\ntitle: Front\n---\njourney\nT: 1
+21082ecf04f1d683 ea99f5b49bd73345 21082ecf04f1d683	ok
+>>> ---\ntitle: Front\n---\njourney\ntitle In text\nT: 1
+c62a1df9144aec1e f8d332eb73cc8368 c62a1df9144aec1e	ok
+>>> ---\nconfig:\n  journey:\n    leftMargin: 10\n---\njourney\nT: 1
+67bd96c26ffc5a92 5460b099f80fe4cc 67bd96c26ffc5a92	ok
+>>> journey\nMake tea
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\nMake tea:\nGo: 5
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\nsection A: b\nT: 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\n: 5\nT: 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\nT: 5; U: 4
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\njourney\nT: 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\nA\nB: 1\nC\n;\nD: 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\ntitle\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\nT: 1\naccTitle:  
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\nT: 1\naccDescr:\n\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\nT: 1\naccDescr {\n  never closed
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\naccDescr {\n%% c\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\nMake tea # c: 5
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\nTask:%% x\nU: 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> journey\nA: 1: #lt;b#gt;, b, #35;1
+ebd7327be5a134cf 759251f5b8fefe01 ebd7327be5a134cf	ok
+>>> journey\ntitle Adding journey diagram functionality to mermaid
+f2fdb8263d84a644 f2fdb8263d84a644 f2fdb8263d84a644	ok
+>>> journey\naccDescr: A user journey for family shopping\ntitle Adding journey diagram functionality to mermaid\nsection Order from website
+f2fdb8263d84a644 f2fdb8263d84a644 f2fdb8263d84a644	ok
+>>> journey\naccDescr {\n        A user journey for\n        family shopping\n      }title Adding journey diagram functionality to mermaid\naccTitle: Adding acc journey diagram functionality to mermaid\nsection Order from website
+f2fdb8263d84a644 f2fdb8263d84a644 f2fdb8263d84a644	ok
+>>> journey\n    accTitle: The title\n    section Order from website
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> journey\ntitle Adding journey diagram functionality to mermaid\nsection Order from website
+f2fdb8263d84a644 f2fdb8263d84a644 f2fdb8263d84a644	ok
+>>> journey\ntitle Adding gantt diagram functionality to mermaid\nsection Line1<br>Line2<br/>Line3</br />Line4<br\t/>Line5
+d241628684a6c6d6 d241628684a6c6d6 d241628684a6c6d6	ok
+>>> journey\ntitle Adding journey diagram functionality to mermaid\nsection Documentation\nA task: 5: Alice, Bob, Charlie\nB task: 3:Bob, Charlie\nC task: 5\nD task: 5: Charlie, Alice\nE task: 5:\nsection Another section\nP task: 5:\nQ task: 5:\nR task: 5:
+35589c7f20db8a22 c0e76a2c9f614986 35589c7f20db8a22	ok
+>>> journey\n    title My working day\n    section Go to work\n      Make tea: 5: Me\n      Go upstairs: 3: Me\n      Do work: 1: Me, Cat\n    section Go home\n      Go downstairs: 5: Me\n      Sit down: 5: Me\n
+4ce484007c7ca8f7 9ea2cceaf5086d0d 4ce484007c7ca8f7	ok

@@ -223,6 +223,28 @@ kinds, shapes) over the parser kit of `packages/core/src/parser-kit` (`core/pars
 - **Shapes**: `kinds::SHAPE_GROUPS` (each v12 shape name and its aliases),
   `is_valid_shape`, `shape_group_head`.
 
+## Text output (`ascii.rs`)
+
+Mermaid 13 also draws each type with characters (`format: 'ascii'`, the package's
+`src/ascii.ts`). `Diagram::render_text` lays the model out in character cells
+(`RenderContext::for_text`: `ctx.units` is a cell profile, `ctx.measurer` counts terminal
+cells, `ctx.ascii` holds the resolved `ascii` options) and calls the type's
+`ascii(model, &ctx) -> Result<String>`.
+
+- `core::ascii` (`packages/core/src/ascii`): the `Canvas`, which joins line glyphs where they
+  meet; the glyph sets; grapheme widths; `draw_text`, `draw_box`, `draw_frame`; `snap_route` and
+  `repair_routes`, the router that takes a layout's edges around the boxes; `check_cell_work`.
+- `shared::ascii` (`packages/shared/src/ascii`): `cell_rect`, `draw_line_cells`, `tee`,
+  `box_form`, labels (`cell_label`, `text_of`, `write_centred`, `draw_edge_labels`), `outline_rows`,
+  chart bars, and `finish`, which trims the drawing and puts the title over it.
+- A layout both outputs share reads its lengths from `ctx.units`, never from `PX_BUILDER`, and
+  branches on `ctx.units.cells` only where the TypeScript does. Sequence, C4 and json keep a
+  table of lengths per profile; block and architecture have a grid of their own for text.
+- Styles are not ported (`ctx.styleCells`, `CellOwnership`, ANSI colours): the port writes the
+  plain text only.
+- Check with `OXMAID_TEXT13_TYPES=<type> OXMAID_TEXT_RESTATUS=1 cargo test --release --test
+  text13_conformance`, and hostile sources with `cargo test --test text13_hostile`.
+
 ## Not ported yet (core)
 
 - The extension hooks beyond the outline drawer (inline-box

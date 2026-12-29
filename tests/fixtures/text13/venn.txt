@@ -1,0 +1,521 @@
+a820852b584b8725 519520db84a93ae1 a820852b584b8725	ok
+40bf360e1b99c96b d1f1b728fbac3f0f 40bf360e1b99c96b	ok
+dfa641f626b188a8 e2dbde4c213882a4 dfa641f626b188a8	ok
+c40adc0605b152e1 2b9495a2c7c0e129 c40adc0605b152e1	ok
+a83fdc58f317bdc5 189dd1afb0c41e4d a83fdc58f317bdc5	ok
+390212eb10e34d74 9565efbc247749e0 390212eb10e34d74	ok
+6410671dda417b89 16daaca95cf7db61 6410671dda417b89	ok
+6410671dda417b89 16daaca95cf7db61 6410671dda417b89	ok
+1b8ea0e6d317b24a 6c68b636e7b289e6 1b8ea0e6d317b24a	ok
+16cec4cfbc722823 21c2f7f19956cbef 16cec4cfbc722823	ok
+16cec4cfbc722823 21c2f7f19956cbef 16cec4cfbc722823	ok
+6410671dda417b89 16daaca95cf7db61 6410671dda417b89	ok
+e5550aad292eeb03 be1f8807d07a8307 e5550aad292eeb03	ok
+6b3df2e0f92af2b5 3bab63adecf0b301 6b3df2e0f92af2b5	ok
+16cec4cfbc722823 21c2f7f19956cbef 16cec4cfbc722823	ok
+4fd86d9e3393319c 3e5803e84b5da1ac 4fd86d9e3393319c	ok
+858ba19a70138033 f5dabe62de27af43 858ba19a70138033	ok
+515c19dc6170508b 87c51eb30d5d67d7 515c19dc6170508b	ok
+1b8ea0e6d317b24a 6c68b636e7b289e6 1b8ea0e6d317b24a	ok
+6410671dda417b89 16daaca95cf7db61 6410671dda417b89	ok
+6c65fb266ffb06e9 39995fecdea45abd 6c65fb266ffb06e9	ok
+>>> venn-beta
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> venn-beta\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> venn-beta\n\n   \n\t\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> \n\n  venn-beta\n\n\nset A\n\n
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn\n  set A
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	gap
+>>> VENN-BETA\n  set A
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> venn-betax\n  set A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta-x\n  set A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta set A
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta title Hello\n  set A
+882818594c437887 785c15f2ed159497 882818594c437887	ok
+>>> venn-beta\n  venn-beta\n  set A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  SET A\n  Set B\n  UNION A,B\n  Text A x\n  STYLE A fill:red
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  set B\n  union a,B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set set-x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set settings\n  set unions\n  set texts\n  set styles
+d1ea57eb775cb5ca c26136340a837b4a d1ea57eb775cb5ca	ok
+>>> venn-beta\n  set a-text\n  set b-set
+c73b2f49666f691e c2104d3beca8352e c73b2f49666f691e	ok
+>>> venn-beta\n  set text-b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set Ä
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set "Ä"\n  set "a b"
+d7509993f3155bf4 cb15be2a5514fe58 d7509993f3155bf4	ok
+>>> venn-beta\n  set ""
+ad360732fe236361 f77efd54197d8605 ad360732fe236361	ok
+>>> venn-beta\n  set title
+0de9672b425ef035 04b583f1abae6d29 0de9672b425ef035	ok
+>>> venn-beta\n  set titlex\n  set titled
+899d560160912aa2 04e75d1d88d4f4c6 899d560160912aa2	ok
+>>> venn-beta\n  set venn-beta\n  set venn-betas
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set rgb\n  set rgba
+f281c45a5b490906 71a6fb77a4c325ce f281c45a5b490906	ok
+>>> venn-beta\n  set rgb(1,2,3)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set _a-b_1\n  set a--
+ce330a8706f7bca6 e3fd62fe4c29351a ce330a8706f7bca6	ok
+>>> venn-beta\n  set 1a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set -a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set #abc
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A:01\n  set B:0\n  set C:-1\n  set D:.5\n  set E:+2\n  set F:-.5\n  set G:+.25\n  set H:12.75
+c59cfd680368e5e4 0cf4561366278b2c c59cfd680368e5e4	ok
+>>> venn-beta\n  set A:1.
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A:1e3
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A:3:4
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A : 2\n  set B:\t3
+71372620b7e6ee99 ac0eed6800a70a05 71372620b7e6ee99	ok
+>>> venn-beta\n  set A:+
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A:1.2.3
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A:5\n  set B:5\n  union A,B:2.5
+9d92362b291b21df 7a5a4c711f641c3b 9d92362b291b21df	ok
+>>> venn-beta\n  set A:
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A:2["a"]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A[  spaced  ]
+77c821cc82031ed4 46205546b36291ac 77c821cc82031ed4	ok
+>>> venn-beta\n  set A[" q "]
+4f7ef3e21dc9b501 1587075aac27f725 4f7ef3e21dc9b501	ok
+>>> venn-beta\n  set A[""]
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta\n  set A[]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A[   ]
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta\n  set A["x"y"]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A[a"b]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A[a\nb]\n  set B["c\nd"]
+cfab151d9a99747f 9cbed87e759ba34b cfab151d9a99747f	ok
+>>> venn-beta\n  set A[l]:3\n  set B["m"]:4
+5ce8855adda1c5dd 22b8dfa3188a5e91 5ce8855adda1c5dd	ok
+>>> venn-beta\n  set A[abc\n  set B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A["abc\n  set B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A[a[b]]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A[a:b, c#d; e%f]
+2926aa302abf0266 8b7e6d6e953d72d2 2926aa302abf0266	ok
+>>> venn-beta\n  set A[a %% b]
+a05a779424896809 da76e80f4a0aaf2d a05a779424896809	ok
+>>> venn-beta\n  set A[%% x]\n  set B
+1ea8fcc965c48628 89d1b8f744e14810 1ea8fcc965c48628	ok
+>>> venn-beta\n  set A[a #35; b]\n  set B["c #amp; d"]
+2e5ff8caae5b7004 371101137d41c784 2e5ff8caae5b7004	ok
+>>> venn-beta\n  set A[<span class="x">a</span>]
+1841de09f0adf501 2b5be258e2b23725 1841de09f0adf501	gap
+>>> venn-beta\n  set A["<b id="i">b</b>"]
+e6311139194f8148 04f3eed754f5c750 e6311139194f8148	gap
+>>> venn-beta\n  set ["a"]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  set A:3
+4c969f335e38ebf5 d9769fe8163ac33d 4c969f335e38ebf5	ok
+>>> venn-beta\n  set A,B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  set B\n  union B,A
+6410671dda417b89 16daaca95cf7db61 6410671dda417b89	ok
+>>> venn-beta\n  set A\n  union A,A
+732a60c0c16c4111 4933f25f65ce1aed 732a60c0c16c4111	ok
+>>> venn-beta\n  set A\n  set B\n  union A , B\n  union A,\tB
+c84318d4f8e40040 6ac9cf7a9147022c c84318d4f8e40040	ok
+>>> venn-beta\n  set "A"\n  set B\n  union "A","B"
+6410671dda417b89 16daaca95cf7db61 6410671dda417b89	ok
+>>> venn-beta\n  set A\n  set B\n  union A,B\n  union A,B:1
+9ccd2a129699dfbc 33d2a83abd87ca38 9ccd2a129699dfbc	ok
+>>> venn-beta\n  set A\n  union A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  union A,Q
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  set B\n  union A,b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  set B\n  set C\n  set D\n  union A,B,C,D
+cc83d9dd33f19d7e 75c30e5cb390618e cc83d9dd33f19d7e	ok
+>>> venn-beta\n  set A\n  set B\n  union A,B,
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  set B\n  union A,B["ab"]:2
+99a29b288d4e32a1 05d1face870218ed 99a29b288d4e32a1	ok
+>>> venn-beta\n  text Z z1\n  text A,B x["l"]\n  text A 12\n  text A "s"\n  text A "s"[l]
+2319405c16aab00f 2319405c16aab00f 2319405c16aab00f	ok
+>>> venn-beta\n  set A\n  text Z z1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  text A
+cc69342a18232441 e5aec09ee0987785 cc69342a18232441	ok
+>>> venn-beta\n  set A\n  text A [l]
+cc690f2a1822e562 e5aea39ee098463e cc690f2a1822e562	ok
+>>> venn-beta\n  set A\n  text A 12[l]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n    text a1\n    text a2
+6bf4bb3d9a6e2659 28c5ee6c2686a475 6bf4bb3d9a6e2659	ok
+>>> venn-beta\n  set A\n  set B\n  union A,B\n    text ab
+d33e33cd2d1e2c9b 9a99bc2a1fa5c5af d33e33cd2d1e2c9b	ok
+>>> venn-beta\n  text a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta set A\n  text a
+cc69142a1822ede1 e5aea09ee0984125 cc69142a1822ede1	ok
+>>> venn-beta\n  set A\n    text a1\n\n   \n\t\n    text a2
+6bf4bb3d9a6e2659 28c5ee6c2686a475 6bf4bb3d9a6e2659	ok
+>>> venn-beta\n  set A\n    text a1\n  %% c\n%% d\n    text a2
+6bf4bb3d9a6e2659 28c5ee6c2686a475 6bf4bb3d9a6e2659	ok
+>>> venn-beta\n  set A\nx%% c\n  text a1
+797b1387035a1870 dffc01f7a2b694fc 797b1387035a1870	ok
+>>> venn-beta\n  set A\n%%\n  text a
+cc69142a1822ede1 e5aea09ee0984125 cc69142a1822ede1	ok
+>>> venn-beta\n  set A\n%%{-}\n  text a
+cc69142a1822ede1 e5aea09ee0984125 cc69142a1822ede1	ok
+>>> venn-beta\n  set A\n  %%{-}\n    text a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n%%{x}\n  text a
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta\n  set A\n    text a1\n  title T\n    text a2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  style A fill:red\n    text a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\nstyle A fill:red\n  text a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  text A x\n    text y
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  ;\n    text a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\nset A\n        text a1\n text a2\n\t text a3
+6cd93fa85fd88eb7 727de231970deac3 6cd93fa85fd88eb7	ok
+>>> venn-beta\n  set A\n    TEXT a1\n    Text a2
+6bf4bb3d9a6e2659 28c5ee6c2686a475 6bf4bb3d9a6e2659	ok
+>>> venn-beta\n  set A\n\ttext a1\n \t text a2
+6bf4bb3d9a6e2659 28c5ee6c2686a475 6bf4bb3d9a6e2659	ok
+>>> venn-beta\n  set A\n    textual
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n    text-x y
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n    text\n    text a1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n    text a1 %% c\n    text a2%% c\n    text%% c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n    text "q"\n    text 12\n    text x[l]\n    text "y"["m"]\n    text z a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\ntext a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A B\n    text a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n    text a
+cc69142a1822ede1 e5aea09ee0984125 cc69142a1822ede1	ok
+>>> venn-beta\n    text a\n  set A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  title  Hello  \n  set A
+882818594c437887 785c15f2ed159497 882818594c437887	ok
+>>> venn-beta\n  title "Team overlap"
+110cfe51d42939b7 110cfe51d42939b7 110cfe51d42939b7	ok
+>>> venn-beta\n  title\n  set A
+ee254b306ea75288 ee254b306ea75288 ee254b306ea75288	ok
+>>> venn-beta\n  title
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  title\n\n  set A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  title a;b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  title a#b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  title\tx
+af63f54c86021707 af63f54c86021707 af63f54c86021707	ok
+>>> venn-beta\n  TITLE x\n  Title y
+af63f44c86021554 af63f44c86021554 af63f44c86021554	ok
+>>> venn-beta\n  titlex
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  title x %% c
+a3ca5a4e73441aca a3ca5a4e73441aca a3ca5a4e73441aca	ok
+>>> venn-beta\n  title x%% c
+8533f2063420de48 8533f2063420de48 8533f2063420de48	ok
+>>> venn-beta\n  title a #35; b
+9cd7c209c4955a27 9cd7c209c4955a27 9cd7c209c4955a27	ok
+>>> venn-beta\n  title a\n  title b
+af63df4c8601f1a5 af63df4c8601f1a5 af63df4c8601f1a5	ok
+>>> venn-beta\n  set A title x
+caa03d28b0bc7ffb 92fbc7a24c896f7b caa03d28b0bc7ffb	ok
+>>> venn-beta\n  title a, b: c [d] "e"
+d3b017bdc4ac89a6 d3b017bdc4ac89a6 d3b017bdc4ac89a6	ok
+>>> venn-beta\n  set A%% c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set AB%% c
+bb6ebd3edb5e05d9 0e933c9fe75d1d95 bb6ebd3edb5e05d9	ok
+>>> venn-beta\n  set A %% c\n  set B
+1ea8fcc965c48628 89d1b8f744e14810 1ea8fcc965c48628	ok
+>>> venn-beta\n  set A}%% c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n%%\n  set B
+1ea8fcc965c48628 89d1b8f744e14810 1ea8fcc965c48628	ok
+>>> venn-beta\n  set A\nx%% c\n  set B
+1ea8fcc965c48628 89d1b8f744e14810 1ea8fcc965c48628	ok
+>>> venn-beta\n  set A:2%% c\n  set B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A[l]%% c
+96437b2d77c03f9e 6fcbf0ed8421106a 96437b2d77c03f9e	ok
+>>> venn-beta\n  set "A"%% c
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta\n  set A %%{-}\n  set B
+1ea8fcc965c48628 89d1b8f744e14810 1ea8fcc965c48628	ok
+>>> venn-beta\n  set A%%{-}\n  set B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A %%{x}\n  set B
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta %% c\n  set A
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta%% c\n  set A
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta\n  set A %%% c\n  set B
+1ea8fcc965c48628 89d1b8f744e14810 1ea8fcc965c48628	ok
+>>> venn-beta\n  set A\n  set B\n  union A,%% c\n  union A,B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A:%% c
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta\n  set A\n  style A fill:#f00, stroke:#123456, color:"red"
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta\n  set A\n  style A a:#123, b:#1234, c:#12345, d:#123456, e:#1234567, f:#12345678
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta\n  set A\n  style A fill:#12
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  style A fill:#123456789
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta\n  set A\n  style A fill:#ggg
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  style A font-size: 12px
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta\n  set A\n  style A fill: rgb(1, 2, 3), stroke:rgba( 1 ,2,3, 0.5 )
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta\n  set A\n  style A fill:RGB(1,2,3), stroke:Rgba(1,2,3,4)
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta\n  set A\n  style A fill:rgb(1,2)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  style A fill:rgba(1,2,3)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  style A fill:rgb(1,\n2,\n3)
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta\n  set A\n  style A fill:rgb(..,1.2.3,.)
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta\n  set A\n  style A fill:"#f00", color:"a b"
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta\n  set A\n  style A fill:#f00 #0f0 red 12 rgb(1,2,3)
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta\n  set A\n  style Q,A fill:red
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta\n  set A\n    text a1\n  style a1 color:red
+797b1387035a1870 dffc01f7a2b694fc 797b1387035a1870	ok
+>>> venn-beta\n  set A\n  style A fill:#f00;
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta\n  set A\n  style A fill:#f00; stroke:#000;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  style A fill:red;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  style A fill:#f00, color:#red;x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  style A stroke-width: 2.5, fill-opacity:.3, stroke:-1
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta\n  set A\n  style A fill:
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  style A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  style A "fill":red
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set "A b"\n  style "A b" fill:red
+630330008dec65fd 37dc8a758fc12091 630330008dec65fd	ok
+>>> venn-beta\n  set A;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  accTitle: x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  accDescr: x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  classDef x fill:red
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set AB
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\ntext a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set a#35;b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set "a#9829;b"
+197e4c0eaa800781 c416d78a5c8efa45 197e4c0eaa800781	ok
+>>> venn-beta\n  set A\n  text A x #35;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n    text a\n  set B\n
+cb93a704cc701d56 c399af80c81167da cb93a704cc701d56	ok
+>>> venn-beta\n  set A\n    text a\n
+cc69142a1822ede1 e5aea09ee0984125 cc69142a1822ede1	ok
+>>> venn-beta\n\n\n  set A\n\n\n  set B\n
+1ea8fcc965c48628 89d1b8f744e14810 1ea8fcc965c48628	ok
+>>> venn-beta\n  set A   \n  set B\t\n
+1ea8fcc965c48628 89d1b8f744e14810 1ea8fcc965c48628	ok
+>>> venn-beta\n  set A\n  @
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\\B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set {A}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set (A)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  set B\n  set C\n  set D\n  union A,B\n  union B,C\n  union C,D\n  union A,D\n  union A,B,C,D:1
+56c5d53726e92a74 67963cf0ce1f08ec 56c5d53726e92a74	ok
+>>> venn-beta\n  set A   set B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta   set A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta \n  set A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  title a b\n  set A
+e8a63549f18885f0 0a3030136b148778 e8a63549f18885f0	ok
+>>> venn-beta\n  title x\n  set A
+caa03d28b0bc7ffb 92fbc7a24c896f7b caa03d28b0bc7ffb	ok
+>>> venn-beta\n  set A[a b]\n  set B["c d"]
+2baf5efe5865dd40 d65c34b6becec2f8 2baf5efe5865dd40	ok
+>>> venn-beta\n  set "a b"
+2fa1c320a23edb79 4e5f7329ff88a8bd 2fa1c320a23edb79	ok
+>>> venn-beta\n  set A\n%% c set B\n  set C
+3947fffe1a2d3846 7872b07bf66f7e1a 3947fffe1a2d3846	ok
+>>> venn-beta\n  set A %% c set B\n  set C
+3947fffe1a2d3846 7872b07bf66f7e1a 3947fffe1a2d3846	ok
+>>> venn-beta\n  set A%% c set B\n  set C
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n   text a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  text a b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A %% c\n  set B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A   %% c   set B\n  set C
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  style A fill:rgb(1, 2,3)
+8b1d8b98f5d46931 921e885af8731c15 8b1d8b98f5d46931	ok
+>>> venn-beta\n  set A: 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set "#35;x"\n  set "b"\n  union "b","#35;x"
+b1e1ffe40921df1b 6be5c36158157fe7 b1e1ffe40921df1b	ok
+>>> venn-beta\n  set A B\n  set C\n  union ,\n  set D
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  union A\n  union A,Q\n  set B\n  union A,B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  union A,Q set ;\n  set B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set "A\n  set B\n  set C:x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set C[]\n  set D\n  set A[abc
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> set A\n  set B
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> venn-beta\n  venn-beta\n  set A\n  set B,C
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\nset A\ntext A\ntext A t1[x] y\ntext 12\nset B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\nset A\nstyle A\nstyle A fill red\nstyle A fill:, color:red\nstyle A fill:red,\nset B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\nset A:\nset B:x\nset C:1.\nset D:1e3\nset E
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\nset Ä\nset A;\nset @B\nset C
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\nset A set B set ; set C\nunion A,Q union B\nset D
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\nset A\nset\nunion A\nset B[]\ntext Z\nstyle B fill\nset C
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\nset A\ntitle T\n  text a1\nset B\n  text\n  text b1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\nset A\n: 3\n, B\nset B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\nset ["a"]\nset A["a"] ["b"]\nset B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\nset A\nset B\nunion A,\nunion ,B\nunion A,B,\nunion A,B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\nset A\ntext A 12[l]\ntext A, t1\ntext A 12\nset B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\nset A\n@@@\nset B ~~ set C\n{x}\nset D
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\nset A%% c\nset B\nunion B,%% c\nset C
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\ntitle\nset A\ntitle a;b\ntitle x#y\nset B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-betax\nset A\nset B,
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\nset A: set Ä\nset B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\nset A B set : union A text A\nset C
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\nset A[] set "B\nset C
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  union A,Q\n    text t1\n  set B\n    text t2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n  set A\n  union A\n    text t1\n  set B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n          title foo bar\n          set A\n          set B\n          union A,B\n      
+50adab48c069a074 48b2695a0dfcf7b8 50adab48c069a074	ok
+>>> venn-beta\n          set A["Alpha"]\n          set B["Beta"]\n          union A,B["AB"]\n      
+01b43580f05ab9a7 99ed13b751433c3f 01b43580f05ab9a7	ok
+>>> venn-beta\n          set A[Alpha]\n          set B[Beta]\n          union A,B[AB]\n      
+01b43580f05ab9a7 99ed13b751433c3f 01b43580f05ab9a7	ok
+>>> venn-beta\n          set A:20\n          set B:12\n          union A,B:3\n      
+be3500b2bb50b764 e51c5c644f28d074 be3500b2bb50b764	ok
+>>> venn-beta\n          title foo bar\n          set A["Alpha"]:20\n          set B["Beta"]:12\n          set C["Gamma"]:30\n          union A,B["AB"]:5.3\n          union C,A,B:1\n      
+485de2ae18a19ece 1027fd2d859c91ba 485de2ae18a19ece	ok
+>>> venn-beta\n          set A\n            text A1["foo bar"]\n          set B\n            text B1["hello, world"]\n          union A,B\n            text AB1["shared note"]\n      
+e85b95df0d6b5106 ac7bf572716ac006 e85b95df0d6b5106	ok
+>>> venn-beta\n          set A["Frontend"]\n            text A1\n            text A2\n          set B["Backend"]\n            text B1\n          union A,B["APIs"]\n      
+687ba29ff1d05192 caf6e285cff5aeaa 687ba29ff1d05192	ok
+>>> venn-beta\n          set A\n          set B\n          union A,B\n          style A fill:#ff6b6b\n      
+6410671dda417b89 16daaca95cf7db61 6410671dda417b89	ok
+>>> venn-beta\n          set A\n          set B\n          union A,B\n          style A,B color:#333\n      
+6410671dda417b89 16daaca95cf7db61 6410671dda417b89	ok
+>>> venn-beta\n          set A\n            text A1["React"]\n          style A1 color:red\n      
+32fb80ef3f289535 6f20a9fe1aefba19 32fb80ef3f289535	ok
+>>> venn-beta\n          set A\n          set B\n          union A,B\n          style A fill:#ff6b6b, color:#333\n      
+6410671dda417b89 16daaca95cf7db61 6410671dda417b89	ok
+>>> venn-beta\n          set A\n          set B\n          style A fill:rgb(255, 0, 128)\n          style B fill:rgba(255, 0, 128, 0.5)\n      
+1ea8fcc965c48628 89d1b8f744e14810 1ea8fcc965c48628	ok
+>>> venn-beta\n          set A["Frontend"]:20\n            text A1["React"]\n          set B["Backend"]:12\n          union A,B["Shared"]:3\n            text AB1["OpenAPI"]\n          style A fill:#ff6b6b\n          style A,B color:#333\n          style A1 color:red\n      
+53df2520f5e16698 fbbf49cc630d7dd0 53df2520f5e16698	ok
+>>> venn-beta\n        set A,B\n    
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n        union A\n    
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n        set Foo\n        union Foo,Buz\n    
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> venn-beta\n        set "Foo Bar"\n        set Buz\n        union "Foo Bar",Buz\n    
+d871d92d9f5d8576 10cdedb2147c9512 d871d92d9f5d8576	ok
+>>> venn-beta\n  title What makes a good feature\n  set Desirable\n  set Feasible\n  set Viable\n  union Desirable,Feasible["Buildable"]\n  union Feasible,Viable["Sustainable"]\n  union Desirable,Viable["Marketable"]\n  union Desirable,Feasible,Viable["Ship it"]\n
+733aea17cb433d59 983208cd966be515 733aea17cb433d59	ok
+>>> ---\nconfig:\n  theme: default\n  look: classic\n---\nvenn-beta\n  title What makes a good feature\n  set Desirable\n  set Feasible\n  set Viable\n  union Desirable,Feasible["Buildable"]\n  union Feasible,Viable["Sustainable"]\n  union Desirable,Viable["Marketable"]\n  union Desirable,Feasible,Viable["Ship it"]\n
+733aea17cb433d59 983208cd966be515 733aea17cb433d59	ok
+>>> venn-beta\n  title "Team overlap"\n  set Frontend\n  set Backend\n  union Frontend,Backend["APIs"]\n
+a25fdb553b6d4e1c 5702ac060a172584 a25fdb553b6d4e1c	ok
+>>> venn-beta\n  set A["Alpha"]\n  set B["Beta"]\n  union A,B["AB"]\n
+01b43580f05ab9a7 99ed13b751433c3f 01b43580f05ab9a7	ok
+>>> venn-beta\n  set Desirable\n  set Feasible\n  set Viable\n  union Desirable,Feasible,Viable["Innovation"]\n
+adaa3bcdce45e68e 0b2c667d89556112 adaa3bcdce45e68e	ok
+>>> venn-beta\n  set A["Alpha"]:20\n  set B["Beta"]:12\n  union A,B["AB"]:3\n
+b9ebe2a7173de76a 7fa27eec6d22cbf2 b9ebe2a7173de76a	ok
+>>> venn-beta\n  set A["Frontend"]\n    text A1["React"]\n    text A2["Design Systems"]\n  set B["Backend"]\n    text B1["API"]\n  union A,B["Shared"]\n    text AB1["OpenAPI"]\n
+bbcbfe7dbaf40417 bb946c32eeaadd6b bbcbfe7dbaf40417	ok
+>>> venn-beta\n  set A["Alpha"]:20\n    text A1["React"]\n    text A2["Design Systems"]\n  set B["Beta"]:12\n  union A,B["AB"]:3\n  style A fill:#ff6b6b\n  style A,B color:#333\n  style A1 color:red\n
+a662c6e72fdb2e90 86e5d0acaad20284 a662c6e72fdb2e90	ok

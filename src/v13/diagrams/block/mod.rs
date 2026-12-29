@@ -8,6 +8,7 @@
 //! caps) are Mermaid 13's. The layout (`src/layout/*.ts`, `src/shapes/*.ts`) is in [`layout`]
 //! and [`shapes`], the render (`src/render/*.ts`, `src/styles.ts`) in [`render`].
 
+mod ascii;
 #[rustfmt::skip]
 #[allow(clippy::all)]
 mod generated;
@@ -27,6 +28,7 @@ use crate::v13::core::theme::DiagramTable;
 use crate::v13::shared::parser::rule::escape_id;
 use crate::Result;
 
+pub(crate) use ascii::ascii;
 pub(crate) use render::render;
 
 /// The block theme table (`theme/table.ts`).

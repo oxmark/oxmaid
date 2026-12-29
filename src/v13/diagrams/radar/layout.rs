@@ -118,6 +118,9 @@ pub(super) struct RadarLayout {
     pub font_legend: f64,
     pub font_title: f64,
     pub bounds: Rect,
+    /// The scale's ends.
+    pub min: f64,
+    pub max: f64,
 }
 
 struct Frame {
@@ -161,7 +164,7 @@ fn closed_round_curve(points: &[Point], tension: f64) -> Vec<Segment> {
 }
 
 /// `relativeRadius`.
-fn relative_radius(value: f64, min: f64, max: f64, radius: f64) -> f64 {
+pub(super) fn relative_radius(value: f64, min: f64, max: f64, radius: f64) -> f64 {
     if !matches!(
         max.partial_cmp(&min),
         Some(std::cmp::Ordering::Less | std::cmp::Ordering::Greater)
@@ -465,6 +468,8 @@ pub(super) fn layout(model: &RadarModel, ctx: &RenderContext<'_>) -> RadarLayout
     }
     RadarLayout {
         center,
+        min,
+        max,
         polygon,
         rings,
         spokes,

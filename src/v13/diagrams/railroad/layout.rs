@@ -11,6 +11,7 @@ use std::collections::HashMap;
 use super::{Node, NodeKind, RailroadModel, Rule};
 use crate::v13::core::config::{ConfigExt, Value};
 use crate::v13::core::pipeline::RenderContext;
+use crate::v13::core::svg::escape::js_round;
 use crate::v13::core::svg::style::{check_css_color, check_font_family, js_trim};
 use crate::v13::core::text::{
     decode_entities, label_source, layout_label, FontKey, LabelOptions, Markup, MeasuredLabel,
@@ -20,17 +21,55 @@ use crate::v13::shared::layout::Rect;
 // metrics.ts
 const TERMINAL_CORNER_RADIUS: f64 = 10.0;
 pub(crate) const SPECIAL_DASH: [f64; 2] = [5.0, 3.0];
-const NAME_GAP: f64 = 20.0;
-const DEFINITION_GAP: f64 = 20.0;
-const END_GAP: f64 = 10.0;
-const MIN_BASELINE: f64 = 20.0;
-const MIN_RULE_HEIGHT: f64 = 40.0;
 const EMPTY_WIDTH: f64 = 200.0;
 const EMPTY_HEIGHT: f64 = 100.0;
 const NORMAL_WEIGHT: f64 = 400.0;
 const BOLD_WEIGHT: f64 = 700.0;
 const ON_LINE: f64 = 1e-6;
 const MAX_LENGTH: f64 = 1e4;
+
+/// `RailroadMetrics`: the lengths no option sets.
+#[derive(Clone, Copy)]
+struct Metrics {
+    name_gap: f64,
+    definition_gap: f64,
+    end_gap: f64,
+    min_baseline: f64,
+    min_rule_height: f64,
+}
+
+/// `RAILROAD_METRICS`.
+const PX_METRICS: Metrics = Metrics {
+    name_gap: 20.0,
+    definition_gap: 20.0,
+    end_gap: 10.0,
+    min_baseline: 20.0,
+    min_rule_height: 40.0,
+};
+
+/// `RAILROAD_CELL_METRICS`.
+const CELL_METRICS: Metrics = Metrics {
+    name_gap: 1.0,
+    definition_gap: 2.0,
+    end_gap: 2.0,
+    min_baseline: 0.0,
+    min_rule_height: 0.0,
+};
+
+/// The rows kept between a choice's main track and the tracks beside it, in cells.
+const CELL_MAIN_CLEARANCE: f64 = 2.0;
+
+/// `RAILROAD_CELL_LENGTHS`.
+fn cell_lengths(roomy: bool) -> Lengths {
+    Lengths {
+        padding: if roomy { 2.0 } else { 1.0 },
+        vertical_separation: 1.0,
+        horizontal_separation: 2.0,
+        arc_radius: 1.0,
+        marker_radius: 0.0,
+        stroke_width: 0.0,
+    }
+}
 
 /// `RAILROAD_COLOUR_KEYS`: the config key and the theme variable it beats.
 pub(crate) const COLOUR_KEYS: [(&str, &str); 11] = [
@@ -310,7 +349,11 @@ fn plain_text(label: &MeasuredLabel) -> String {
 
 /// `layoutRailroad`.
 pub(crate) fn layout<'m>(model: &'m RailroadModel, ctx: &RenderContext<'_>) -> Layout<'m> {
-    let config = config_of(ctx);
+    let mut config = config_of(ctx);
+    let cells = ctx.units.cells;
+    if cells {
+        config.lengths = cell_lengths(ctx.ascii.roomy);
+    }
     let o = config.lengths;
     let text = FontKey {
         family: config
@@ -342,7 +385,13 @@ pub(crate) fn layout<'m>(model: &'m RailroadModel, ctx: &RenderContext<'_>) -> L
     let placer = Placer {
         o,
         ctx,
-        line_height: ctx.measurer.metrics(&text).line_height,
+        m: if cells { CELL_METRICS } else { PX_METRICS },
+        // In cells a text takes the row of its track, whatever its font.
+        line_height: if cells {
+            0.0
+        } else {
+            ctx.measurer.metrics(&text).line_height
+        },
         font: text,
         rule_font,
         widths: RefCell::new(HashMap::new()),
@@ -484,6 +533,7 @@ fn visit_rule(rule: &RuleLayout<'_>, b: &mut BoxUnion, half: f64) {
 
 struct Placer<'c> {
     o: Lengths,
+    m: Metrics,
     ctx: &'c RenderContext<'c>,
     font: FontKey,
     rule_font: FontKey,
@@ -526,12 +576,88 @@ fn on_side(d: f64) -> i8 {
     }
 }
 
+/// `cellText`: controls and line separators as spaces.
+pub(super) fn cell_text(text: &str) -> String {
+    let blank = |c: char| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}');
+    text.replace(blank, " ")
+}
+
+/// `pxGuard`: makes room for the arcs on either side of a choice's main track; gives the
+/// track.
+fn px_guard(items: &[Expr<'_>], tops: &mut [f64], side: &[i8], centre: f64, r: f64) -> f64 {
+    let mut near_above = f64::INFINITY;
+    let mut near_below = f64::INFINITY;
+    for (i, it) in items.iter().enumerate() {
+        let d = (tops[i] + it.up - centre).abs();
+        if side[i] < 0 {
+            near_above = js_min(near_above, d);
+        } else if side[i] > 0 {
+            near_below = js_min(near_below, d);
+        }
+    }
+    let raise = if near_above < 2.0 * r {
+        2.0 * r - near_above
+    } else {
+        0.0
+    };
+    let lower = if near_below < 2.0 * r {
+        2.0 * r - near_below
+    } else {
+        0.0
+    };
+    let main = centre + raise;
+    for (i, it) in items.iter().enumerate() {
+        if side[i] == 0 {
+            tops[i] = main - it.up;
+        } else if side[i] > 0 {
+            tops[i] = tops[i] + raise + lower;
+        }
+    }
+    main
+}
+
+/// `cellGuard`: the same in whole cells.
+fn cell_guard(items: &[Expr<'_>], tops: &mut [f64], side: &[i8], centre: f64) -> f64 {
+    let mut main = if side.contains(&0) {
+        js_round(centre)
+    } else {
+        centre.ceil()
+    };
+    let mut above = f64::NEG_INFINITY;
+    for (i, it) in items.iter().enumerate() {
+        if side[i] < 0 {
+            above = js_max(above, tops[i] + it.up + it.down);
+        }
+    }
+    let raise = js_max(0.0, above + CELL_MAIN_CLEARANCE - main);
+    main += raise;
+    let mut below = f64::INFINITY;
+    for (i, it) in items.iter().enumerate() {
+        if side[i] == 0 {
+            tops[i] = main - it.up;
+        } else if side[i] > 0 {
+            tops[i] += raise;
+            below = js_min(below, tops[i]);
+        }
+    }
+    let lower = js_max(0.0, main + CELL_MAIN_CLEARANCE - below);
+    for (top, _) in tops.iter_mut().zip(side).filter(|(_, &s)| s > 0) {
+        *top += lower;
+    }
+    main
+}
+
 impl Placer<'_> {
     fn width(&self, text: &str) -> f64 {
         if let Some(&w) = self.widths.borrow().get(text) {
             return w;
         }
-        let w = self.ctx.measurer.width(text, &self.font, 0);
+        let w = if self.ctx.units.cells {
+            // One column more: a box is drawn from cell to cell.
+            self.ctx.measurer.width(&cell_text(text), &self.font, 0) + 1.0
+        } else {
+            self.ctx.measurer.width(text, &self.font, 0)
+        };
         self.widths.borrow_mut().insert(text.to_string(), w);
         w
     }
@@ -543,14 +669,20 @@ impl Placer<'_> {
             ..
         } = self.o;
         let name = format!("{} =", rule.name);
-        let name_width = self.ctx.measurer.width(&name, &self.rule_font, 0);
-        let marker_x = name_width + NAME_GAP;
-        let def_x = marker_x + DEFINITION_GAP;
+        let cells = self.ctx.units.cells;
+        let shown = if cells {
+            cell_text(&name)
+        } else {
+            name.clone()
+        };
+        let name_width = self.ctx.measurer.width(&shown, &self.rule_font, 0);
+        let marker_x = name_width + self.m.name_gap;
+        let def_x = marker_x + self.m.definition_gap;
         let def = self.expression(&rule.definition);
-        let baseline = js_max(MIN_BASELINE, def.up);
+        let baseline = js_max(self.m.min_baseline, def.up);
         let def_y = baseline - def.up;
         let def_end = def_x + def.width;
-        let end_x = def_end + END_GAP;
+        let end_x = def_end + self.m.end_gap;
         let vm = self.ctx.measurer.metrics(&self.rule_font);
         let label = PlacedText {
             text: name,
@@ -588,7 +720,10 @@ impl Placer<'_> {
                 .line_to(end_x - m_r, baseline)
                 .done(),
             width: end_x + m_r,
-            height: js_max(MIN_RULE_HEIGHT, def_y + def_h + 2.0 * padding),
+            height: js_max(
+                self.m.min_rule_height,
+                def_y + def_h + if cells { 1.0 } else { 2.0 * padding },
+            ),
         }
     }
 
@@ -655,7 +790,7 @@ impl Placer<'_> {
     }
 
     fn text_size(&self, node: &Node, text: &str) -> (f64, f64) {
-        if node.kind == NodeKind::Terminal {
+        if node.kind == NodeKind::Terminal && !self.ctx.units.cells {
             if is_blank_text(text) {
                 return (0.0, 0.0);
             }
@@ -688,7 +823,7 @@ impl Placer<'_> {
         } else {
             plain_text(&label)
         };
-        let drawn = (text, formatted.then_some(label));
+        let drawn = (text, (formatted && !self.ctx.units.cells).then_some(label));
         self.leaf(node, &written, 0.0, true, Some(drawn))
     }
 
@@ -742,35 +877,11 @@ impl Placer<'_> {
             .enumerate()
             .map(|(i, it)| on_side(tops[i] + it.up - centre))
             .collect();
-        // pxGuard.
-        let mut near_above = f64::INFINITY;
-        let mut near_below = f64::INFINITY;
-        for (i, it) in items.iter().enumerate() {
-            let d = (tops[i] + it.up - centre).abs();
-            if side[i] < 0 {
-                near_above = js_min(near_above, d);
-            } else if side[i] > 0 {
-                near_below = js_min(near_below, d);
-            }
-        }
-        let raise = if near_above < 2.0 * r {
-            2.0 * r - near_above
+        centre = if self.ctx.units.cells {
+            cell_guard(&items, &mut tops, &side, centre)
         } else {
-            0.0
+            px_guard(&items, &mut tops, &side, centre, r)
         };
-        let lower = if near_below < 2.0 * r {
-            2.0 * r - near_below
-        } else {
-            0.0
-        };
-        centre += raise;
-        for (i, it) in items.iter().enumerate() {
-            if side[i] == 0 {
-                tops[i] = centre - it.up;
-            } else if side[i] > 0 {
-                tops[i] = tops[i] + raise + lower;
-            }
-        }
         let mut bottom: f64 = 0.0;
         for (i, it) in items.iter().enumerate() {
             bottom = js_max(bottom, tops[i] + it.height());

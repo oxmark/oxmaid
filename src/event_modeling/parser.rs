@@ -9,6 +9,11 @@ use super::{
 
 /// Parses a Mermaid Event Modeling diagram.
 pub fn parse(src: &str) -> Result<EventModeling> {
+    parse_with_keywords(src).map(|(diagram, _)| diagram)
+}
+
+/// [`parse`], with the entity type keyword each frame is written with.
+pub(crate) fn parse_with_keywords(src: &str) -> Result<(EventModeling, Vec<String>)> {
     let src = src.replace("\r\n", "\n").replace('\r', "\n");
     let parts = source::split(&src);
     let config = DiagramConfig::from_source(
@@ -25,7 +30,11 @@ pub fn parse(src: &str) -> Result<EventModeling> {
         title: config.title.clone(),
         config,
     };
-    let mut parser = Parser { src: &src, pos: 0 };
+    let mut parser = Parser {
+        src: &src,
+        pos: 0,
+        keywords: Vec::new(),
+    };
     let Some(header) = parts.lines.first() else {
         return Err(parser.error("expected an eventmodeling diagram header"));
     };
@@ -72,7 +81,10 @@ pub fn parse(src: &str) -> Result<EventModeling> {
             }
         }
     }
-    Ok(diagram)
+    Ok((
+        diagram,
+        parser.keywords.into_iter().map(str::to_owned).collect(),
+    ))
 }
 
 fn raw_offset(src: &str, line: usize, column: usize) -> usize {
@@ -91,6 +103,8 @@ fn raw_offset(src: &str, line: usize, column: usize) -> usize {
 struct Parser<'a> {
     src: &'a str,
     pos: usize,
+    /// Each frame's entity type, as written.
+    keywords: Vec<&'a str>,
 }
 
 impl<'a> Parser<'a> {
@@ -223,9 +237,12 @@ impl<'a> Parser<'a> {
     fn entity_type(&mut self) -> Result<EntityType> {
         self.skip()?;
         let start = self.pos;
-        self.word()
+        let word = self.word();
+        let kind = word
             .and_then(entity_type)
-            .ok_or_else(|| self.error_at(start, "expected an entity type"))
+            .ok_or_else(|| self.error_at(start, "expected an entity type"))?;
+        self.keywords.extend(word);
+        Ok(kind)
     }
 
     fn data_format(&mut self) -> Result<Option<DataFormat>> {

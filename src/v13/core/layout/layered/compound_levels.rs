@@ -178,7 +178,7 @@ fn assign_edge(c: &mut Compound, ei: usize, a_path: &mut Vec<usize>, b_path: &mu
     }
     if a == b {
         // Unlabelled edges between a group and its own member, in px (#405, #415).
-        if label_w > 0.0 {
+        if c.opt.grid || label_w > 0.0 {
             c.stray.push(ei);
             return;
         }
