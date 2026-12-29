@@ -1,0 +1,544 @@
+3fdfd2223e0a44cc 283b3aea39230d69 7c0cb2a52bdf7aee	ok
+a483f64376d46702 1e8a68f3e08c205c a483f64376d46702	ok
+13a98ffbc1b38402 a500253b14cf3086 13a98ffbc1b38402	ok
+81facff041653366 560799392fb484a2 81facff041653366	ok
+bff3e08586ba6029 6f8be84499472381 bff3e08586ba6029	ok
+62c38a61f6591471 23d8641452606721 b521ea053420e169	ok
+dd48cf7abd7a6600 275b614e764af3fa dd48cf7abd7a6600	ok
+05ced9b712a6f395 e4390000a31dae91 7ba8fb0099cc405b	ok
+328e04842ca75ac1 3c8f251e5e41a115 328e04842ca75ac1	ok
+873b38742c31bac8 08237ae79291353c 873b38742c31bac8	ok
+8e4b94b4771a0251 865b131abfe27241 8e4b94b4771a0251	ok
+ebcfc88ec064c21b c4084b6da01e6bab ebcfc88ec064c21b	ok
+6726a16cd6fd563e c957bf3b40616848 6726a16cd6fd563e	ok
+fa3a5c376697792f 6138ea41ecb01dd7 cb56dd6ad2e0f807	ok
+8220402d499a01a3 b69910be38b2a851 8220402d499a01a3	ok
+22f89410e82b9f84 de2043a3c7dd077b 22f89410e82b9f84	ok
+d85749de2f2ae0d7 5b134f8b6408f13b 2a63eaa1d9cb1c70	ok
+36ea3bb1c0aaa418 41e352f0614a9f97 36ea3bb1c0aaa418	ok
+554b2595cc5c610a 0cec77735fc01d87 554b2595cc5c610a	ok
+0b8419a2f84744b5 8706a6bc46a13b6d 0b8419a2f84744b5	ok
+7585402f875a967a 7a60a9976efd0af0 7585402f875a967a	ok
+686cc56e72040810 214db5b1e303e69d 686cc56e72040810	ok
+08def2613bd32a14 df629d80f857f8ac 08def2613bd32a14	ok
+266114dbd8aac931 d6af0400f261a453 266114dbd8aac931	ok
+29f659b91e736492 37432005ba95c328 29f659b91e736492	ok
+9d1c811629eadacc 56509a34a3e92e56 986cd3445314cb63	ok
+62c2afc543eb35ea 99c95d2cde419116 ec3d036c8c04c6a8	ok
+c9e7188079be7129 f58e3ec782d2a907 1d28f9023a6b13ea	ok
+04cd3800e92a5ae4 9903a15f2e0ad30e 04cd3800e92a5ae4	ok
+1725385bf4c8b596 4ef4c9bdf5ebb910 1725385bf4c8b596	ok
+8093117fcfeec5fd 50e93cc7d1f27070 8093117fcfeec5fd	ok
+8093117fcfeec5fd 50e93cc7d1f27070 8093117fcfeec5fd	ok
+c3947ddd760501fe 7e1a0bc8208d2970 3aedf3dc5e61f453	ok
+c3a4a0e4d33a988f a10250287c13898b 3dd179d6b107b36d	ok
+1e081a4b89a3a734 f82753924e59a3f8 1e081a4b89a3a734	ok
+f8dbe47e132e5dad 3940a0366009a189 92501e5d016ae17c	ok
+e362990e3cfeb3ba 37ae720c29f86750 e362990e3cfeb3ba	ok
+868fbf2b0a88f363 0e55f5a7b04480d3 868fbf2b0a88f363	ok
+3a44bdaad6312fb7 9d17974d641ca201 3a44bdaad6312fb7	ok
+3a44bdaad6312fb7 9d17974d641ca201 3a44bdaad6312fb7	ok
+3a44bdaad6312fb7 9d17974d641ca201 3a44bdaad6312fb7	ok
+3a44bdaad6312fb7 9d17974d641ca201 3a44bdaad6312fb7	ok
+262d950b3a196ba9 25ff1bd75f2cb335 262d950b3a196ba9	ok
+262d950b3a196ba9 25ff1bd75f2cb335 262d950b3a196ba9	ok
+262d950b3a196ba9 25ff1bd75f2cb335 262d950b3a196ba9	ok
+262d950b3a196ba9 25ff1bd75f2cb335 262d950b3a196ba9	ok
+c19edd50e1d5ea9f 2f7a6c5c26cad58f c19edd50e1d5ea9f	ok
+c19edd50e1d5ea9f 2f7a6c5c26cad58f c19edd50e1d5ea9f	ok
+c19edd50e1d5ea9f 2f7a6c5c26cad58f c19edd50e1d5ea9f	ok
+c19edd50e1d5ea9f 2f7a6c5c26cad58f c19edd50e1d5ea9f	ok
+db688905a928d6a3 c8604563ab3d7c63 31c209ff7f27d0ab	ok
+db688905a928d6a3 c8604563ab3d7c63 31c209ff7f27d0ab	ok
+db688905a928d6a3 c8604563ab3d7c63 31c209ff7f27d0ab	ok
+db688905a928d6a3 c8604563ab3d7c63 31c209ff7f27d0ab	ok
+caba0a3a6cd3bf69 cb517d4ff3f5780b caba0a3a6cd3bf69	ok
+caba0a3a6cd3bf69 cb517d4ff3f5780b caba0a3a6cd3bf69	ok
+caba0a3a6cd3bf69 cb517d4ff3f5780b caba0a3a6cd3bf69	ok
+caba0a3a6cd3bf69 cb517d4ff3f5780b caba0a3a6cd3bf69	ok
+>>> block
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block-beta\n  a
+e443dbbd1c8dde80 539777d6e316ab2e e443dbbd1c8dde80	ok
+>>> block-betax\n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block-beta-x\n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> blockchain\n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> Block\n  a
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> \n\n  block\n\n  a\n\n
+e443dbbd1c8dde80 539777d6e316ab2e e443dbbd1c8dde80	ok
+>>> block a b c
+466d19db6fe5bb2b 67af9d037e07b79f 466d19db6fe5bb2b	ok
+>>> block:\n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  block-beta\n    a\n  end
+7dda9b3bb35c323e aafd92e1d3167f16 7dda9b3bb35c323e	ok
+>>> block   \t \n  a
+e443dbbd1c8dde80 539777d6e316ab2e e443dbbd1c8dde80	ok
+>>> block\n  columns 2 a b c
+bf767ee8efe39aeb d722b62cdfade7ab bf767ee8efe39aeb	ok
+>>> block\n  a["A"] b["B"] --> c space:2 d:2
+14919edc653cd7b1 7bbe27fb144fd7b1 14919edc653cd7b1	ok
+>>> block\n  a\n\n\n   \n\t\n  b
+1da87a04dde6b84c 99a129a026225968 1da87a04dde6b84c	ok
+>>> block\n  a; b, c. d| e& f% g# h
+b08c05047cc7b8e8 cd26c461042cc998 b08c05047cc7b8e8	ok
+>>> block\n  ä öö 日本 été 😀
+27e2465c5918fdcf b1ca93c7dace0ddf 27e2465c5918fdcf	ok
+>>> block\n  a"b"c a'b
+04914e14f5bba11b be95dde7adaeedc3 04914e14f5bba11b	ok
+>>> block\n  a/b c\\d
+07d0ae8554858358 1aef83b5ecdedd9c 07d0ae8554858358	ok
+>>> block\n  a %% c
+8848b905617f0831 c56a21b6ca1873f5 8848b905617f0831	ok
+>>> block\n  a%%c
+293f962d02008513 eb158c2fdc6a4dcb 293f962d02008513	ok
+>>> block\n  title Hello
+49926d9a8ce8f25f 4d8dbc3004aab13f 49926d9a8ce8f25f	ok
+>>> block\n  a ~~~ b
+7e6645805308a522 dddfc222ad36c634 7e6645805308a522	ok
+>>> block\n  x--x\n  o--o
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a -->|x| b
+b5b59ffd42719b3e 3117fa198582d028 b5b59ffd42719b3e	ok
+>>> block\n  blocks spaces ends columnsx classes styles defaults accTitles
+64c36c96893cd38f 37e3dd3b75bc4d8f cd2317d33eb99f5f	ok
+>>> block\n  ablock aend aspace
+20f38bccf33d419c 3670cb9a04dcbb00 20f38bccf33d419c	ok
+>>> block\n  1 2a a2 _a
+4fc7710082923d74 18fc92a88b76eac8 4fc7710082923d74	ok
+>>> block\n  a = b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a: b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a } b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a < b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a - b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a["x"]
+a871edc8621e0b07 ea344bdc07c11c5f a871edc8621e0b07	ok
+>>> block\n  a[""]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a["x\\"y"]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a["`md`"]
+722340c93ba6d27e d892c8dc67789592 722340c93ba6d27e	gap
+>>> block\n  a["`m`d`"]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a["`md
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a[x]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a[ "x" ]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a["x\n  y\n"]
+671d5b90bbdc72a6 3b10c8a98850a3ac 671d5b90bbdc72a6	ok
+>>> block\n  a["x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a["x"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a("x"]\n  b{{"x")\n  c(("x"]
+ba254a8cb0152c5f e413f4bba33005c7 ba254a8cb0152c5f	ok
+>>> block\n  a("x")
+171a336ad85a521f ea344bdc07c11c5f 171a336ad85a521f	ok
+>>> block\n  a(["x"])
+171a336ad85a521f ea344bdc07c11c5f 171a336ad85a521f	ok
+>>> block\n  a[["x"]]
+8962a43a4b3675cb 7c7e9f2393a70e67 8962a43a4b3675cb	ok
+>>> block\n  a[("x")]
+dbd2888214792697 f2189f342b8f8ddf dbd2888214792697	ok
+>>> block\n  a(("x"))
+171a336ad85a521f ea344bdc07c11c5f 171a336ad85a521f	ok
+>>> block\n  a((("x")))
+a871edc8621e0b07 ea344bdc07c11c5f a871edc8621e0b07	ok
+>>> block\n  a>"x"]
+a871edc8621e0b07 ea344bdc07c11c5f a871edc8621e0b07	ok
+>>> block\n  a{"x"}
+d739456e6c75d1c7 e5a4c6d14ee0212f d739456e6c75d1c7	ok
+>>> block\n  a{{"x"}}
+db784be092e2d2dd 929ab819551acd71 db784be092e2d2dd	ok
+>>> block\n  a[/"x"/]
+a871edc8621e0b07 ea344bdc07c11c5f a871edc8621e0b07	ok
+>>> block\n  a[\\"x"\\]
+a871edc8621e0b07 ea344bdc07c11c5f a871edc8621e0b07	ok
+>>> block\n  a[/"x"\\]
+a871edc8621e0b07 ea344bdc07c11c5f a871edc8621e0b07	ok
+>>> block\n  a[\\"x"/]
+a871edc8621e0b07 ea344bdc07c11c5f a871edc8621e0b07	ok
+>>> block\n  a[|"x"]
+a871edc8621e0b07 ea344bdc07c11c5f a871edc8621e0b07	ok
+>>> block\n  a(-"x"-)\n  b-)"x"(-
+a6e31aa1356a652d 72b279109ae86319 a6e31aa1356a652d	ok
+>>> block\n  a)))"x")))
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a)"x")
+a871edc8621e0b07 ea344bdc07c11c5f a871edc8621e0b07	ok
+>>> block\n  a["x"]>
+a871edc8621e0b07 ea344bdc07c11c5f a871edc8621e0b07	ok
+>>> block\n  a("x"(((\n  b("x")]\n  c("x"])\n  d("x"]]\n  e("x"((\n  f("x"}}
+b7492723b58ad99d dc8a8fb422eda761 b7492723b58ad99d	ok
+>>> block\n  ["x"]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a["x"]:3 b
+fd9482dbe0bc8b6f 79173776fedccbcf fd9482dbe0bc8b6f	ok
+>>> block\n  a[😀]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  accTitle: hi there\n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  accTitle  :  hi\n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  accTitle:
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  accDescr: hi\n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  accDescr { x\n  y }\n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  accDescr {\n  x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  accTitle hi
+b8809998aa33c6ad 67e018ebb865a38d b8809998aa33c6ad	ok
+>>> ---\ntitle: Hello\n---\nblock\n  a
+e443dbbd1c8dde80 539777d6e316ab2e e443dbbd1c8dde80	ok
+>>> block\n  columns auto\n  a
+e443dbbd1c8dde80 539777d6e316ab2e e443dbbd1c8dde80	ok
+>>> block\n  columns autox
+f6033ff7e1d1d91b 2eb45d7ef2bad893 f6033ff7e1d1d91b	ok
+>>> block\n  columns 03 a
+e443dbbd1c8dde80 539777d6e316ab2e e443dbbd1c8dde80	ok
+>>> block\n  columns -1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  Columns 3
+7e5afe9eb291ad67 838a833d0fad3c7f 7e5afe9eb291ad67	ok
+>>> block\n  columns\n  3 a
+e443dbbd1c8dde80 539777d6e316ab2e e443dbbd1c8dde80	ok
+>>> block\n  columns 0\n  a
+e443dbbd1c8dde80 539777d6e316ab2e e443dbbd1c8dde80	ok
+>>> block\n  columns 2\n  a b\n  columns 3
+1da87a04dde6b84c 99a129a026225968 1da87a04dde6b84c	ok
+>>> block\n  columns 3a
+e443dbbd1c8dde80 539777d6e316ab2e e443dbbd1c8dde80	ok
+>>> block\n  columns
+25e11f36c6db8d6c 442fbb671f297832 25e11f36c6db8d6c	ok
+>>> block\n  columns3
+2103834f3c027225 12e5a2f0549e4ac1 2103834f3c027225	ok
+>>> block\n  a:2 b
+601f430b4f3fe03a 3f30c136664580ac 601f430b4f3fe03a	ok
+>>> block\n  a:0
+e443dbbd1c8dde80 539777d6e316ab2e e443dbbd1c8dde80	ok
+>>> block\n  block:g["L"]:2\n    a\n  end
+433eedeb8000999a 969d544e572da5d1 433eedeb8000999a	ok
+>>> block\n  block:g:2["L"]\n    a\n  end
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a :2
+cd198ce6320e735e ffd223ac9704edba cd198ce6320e735e	ok
+>>> block\n  a:x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  block BL\n    a\n  end
+adadcc9aaa8d112e af0fb53abdece2b0 adadcc9aaa8d112e	ok
+>>> block\n  block:g\n    a\n  end
+7dda9b3bb35c323e aafd92e1d3167f16 7dda9b3bb35c323e	ok
+>>> block\n  block: g\n  end
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  block:a\n    block:b\n      c\n    end\n  end
+d7d9278623a29bae 9a4f56755b3d7554 d7d9278623a29bae	ok
+>>> block\n  a<["x"]>(right, left)
+1cbab42a7920c10c 929ab819551acd71 1cbab42a7920c10c	ok
+>>> block\n  a<["x"]>( right , left )
+1cbab42a7920c10c 929ab819551acd71 1cbab42a7920c10c	ok
+>>> block\n  a<["x"]>(rightx)
+1cbab42a7920c10c 929ab819551acd71 1cbab42a7920c10c	ok
+>>> block\n  a<["x"]>(x, y)\n  b<["x"]>(up,down)
+ebfdb422d49e95a6 5576810f263913e7 ebfdb422d49e95a6	ok
+>>> block\n  a<["x"]> (up)\n  b
+c9210dd066b23b1f d6fc66580de95822 c9210dd066b23b1f	ok
+>>> block\n  a<["x"]>(\n  up\n  ,\n  down\n  )\n  b
+7e8f258c44174dc9 27a6d359e12311c3 7e8f258c44174dc9	ok
+>>> block\n  a<["x"] >(up)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a<["x"]>()
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a<["x"]>(north)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a<["`x`"]>(up)
+9b0e9b9bd657430f 6912afac89b08a78 9b0e9b9bd657430f	gap
+>>> block\n  a<["x"]>(up
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a<[x]>(up)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a<["&nbsp;&nbsp;"]>(down)
+069e696e298923b9 5815e421eee4bc38 069e696e298923b9	ok
+>>> block\n  <["x"]>(up)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a --> b\n  a --- b\n  a --x b\n  a --o b\n  a <--> b\n  a ==> b\n  a === b\n  a ==x b\n  a -.-> b\n  a -.- b\n  a -..-> b\n  a .-> b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a-->b\n  a---b\n  a<-->b\n  a==>b
+22ad9e1a02270063 867e7d1a98237e31 22ad9e1a02270063	ok
+>>> block\n  a ------> b\n  a =====> b\n  a ----- b
+1cfbb78a2df0fd01 6cb56a7cbc66dabc 1cfbb78a2df0fd01	ok
+>>> block\n  a-->>b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a x--> b\n  a o--o b
+188964e979cf27a1 c9937f67fbf64ebc 188964e979cf27a1	ok
+>>> block\n  a -- "lbl" --> b
+67664304fcea1e9a a84df5edabafec10 67664304fcea1e9a	ok
+>>> block\n  a == "lbl" ==> b
+28425e6e38c5e0f6 a686c15abc1be920 28425e6e38c5e0f6	ok
+>>> block\n  a -. "lbl" .-> b
+39427e6acf6b8a46 d992105c8ce566c1 39427e6acf6b8a46	ok
+>>> block\n  a -- "`lbl`" --> b
+67664304fcea1e9a a84df5edabafec10 67664304fcea1e9a	gap
+>>> block\n  a -- "x\n  y" -->\n  b
+4c7ed46a13945071 52d48c3319209cc9 4c7ed46a13945071	ok
+>>> block\n  a -- b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a -- "x" b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a x-- "l" --> b\n  c <-- "l" --> d
+6bebaba4d85f2611 c95a32ac1b7ae3a1 6bebaba4d85f2611	ok
+>>> block\n  a --> b --> c
+cba33ce1d9d84837 281eaae8f2be1993 cba33ce1d9d84837	ok
+>>> block\n  a["A"] --> b("B")
+05c29492c1c17772 a2847cfdbe4e7f76 05c29492c1c17772	ok
+>>> block\n  block:g\n    x\n  end\n  a --> g
+8f4821cad73631ad 0a88bec5db3b2e48 8f4821cad73631ad	ok
+>>> block\n  a -->\n\n  b
+ea5f7676de058c32 de64f888beabb0f6 ea5f7676de058c32	ok
+>>> block\n  a == b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a -.... b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a -- .... b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  classDef c fill:#f00,stroke:#333;\n  a:::c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  classDef DEFAULT fill:red\n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  classDef DEFAULTS fill:red
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> block\n  classDef c fill:#f00; color:#fff\n  a
+e443dbbd1c8dde80 539777d6e316ab2e e443dbbd1c8dde80	ok
+>>> block\n  classDef a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  classDef
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  classDefx a
+0bd0d7c74a5c4921 95de9978128150bd 0bd0d7c74a5c4921	ok
+>>> block\n  classDef\n  c\n  fill:red
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> block\n  classDef #a fill:red
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  class a, b,c ,d e
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> block\n  class a,\n  b c
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> block\n  class a
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> block\n  class
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  class -a c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  class a, c
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> block\n  a\n  style a fill:#f9F,stroke:#333,stroke-width:4px
+e443dbbd1c8dde80 539777d6e316ab2e e443dbbd1c8dde80	ok
+>>> block\n  style a,b fill:red
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> block\n  style a
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> block\n  style a fill:#f00;stroke:#00f;
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> block\n  stylex a
+8d800d6233035683 2561b856bca0105b 8d800d6233035683	ok
+>>> block\n  block\n    a\n  end   \n\n  b
+063da9ec3c3abfd2 b167ef1be9d696e8 063da9ec3c3abfd2	ok
+>>> block\n  endx end-x end
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  space space:3 spaces space:x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  columns 3\n  space\n  a\n  space
+e443dbbd1c8dde80 539777d6e316ab2e e443dbbd1c8dde80	ok
+>>> block\n  default linkStyle interpolate defaultx
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> block\n  a\n  %% c\n  b
+1da87a04dde6b84c 99a129a026225968 1da87a04dde6b84c	ok
+>>> block\n  %%\n  a
+222b88eaf3338b5c 18f3e69f31df72d4 222b88eaf3338b5c	ok
+>>> block\n  a["x\n%% c\ny"]
+671d5b90bbdc72a6 3b10c8a98850a3ac 671d5b90bbdc72a6	ok
+>>> block\n  class a,\n%% c\n  b c
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> block\n  a%%{init: {}}%%b
+a32d2c97e3ead4fc d953d6c8b5af9780 a32d2c97e3ead4fc	ok
+>>> block\n  a["x%%{init: {}}%%y"]
+01040a6a5eaf7fac 2650ddf8d3fb172c 01040a6a5eaf7fac	ok
+>>> block\n  a %%{init\n  b
+e443dbbd1c8dde80 539777d6e316ab2e e443dbbd1c8dde80	ok
+>>> block\n  a\n  b["x\ny"]
+f32b8cf598ed0235 95c532ba4870568d f32b8cf598ed0235	ok
+>>> block\n  a["x\ny"]
+671d5b90bbdc72a6 3b10c8a98850a3ac 671d5b90bbdc72a6	ok
+>>> block\n  class a c\n  b
+7261f1955b0b4eb5 7dacc3123f5b29cd 7261f1955b0b4eb5	ok
+>>> block\n  a#35;b
+cd92e26b105c86ed 93efe4a3d936eb91 cd92e26b105c86ed	gap
+>>> block\n  a["x#35;y #amp; z"]
+f3c1a2ad8354b62b 696438d028148d23 f3c1a2ad8354b62b	ok
+>>> block\n  class a #35;c
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> block\n  a["<span style="c">x</span>"]
+15b22190152491af 77dd36e675d9569f 15b22190152491af	ok
+>>> block\n  a b c
+466d19db6fe5bb2b 67af9d037e07b79f 466d19db6fe5bb2b	ok
+>>> block a
+e443dbbd1c8dde80 539777d6e316ab2e e443dbbd1c8dde80	ok
+>>> block\n  a["x y"]
+c37feb51d10dc5ba f14b8797eaf67ff8 c37feb51d10dc5ba	ok
+>>> block\n  classDef c fill:red b\n  a
+e443dbbd1c8dde80 539777d6e316ab2e e443dbbd1c8dde80	ok
+>>> block\n  class a, b c
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> block\n  columns 3
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> block\n  a<["x"]>( up )
+9b0e9b9bd657430f 6912afac89b08a78 9b0e9b9bd657430f	ok
+>>> block\n  block a end b
+063da9ec3c3abfd2 b167ef1be9d696e8 063da9ec3c3abfd2	ok
+>>> block\n  a %% c\n  b
+1da87a04dde6b84c 99a129a026225968 1da87a04dde6b84c	gap
+>>> block\n  a --> b
+ea5f7676de058c32 de64f888beabb0f6 ea5f7676de058c32	ok
+>>> block\n  a b﻿c
+466d19db6fe5bb2b 67af9d037e07b79f 466d19db6fe5bb2b	ok
+>>> ---\ndescription: >-\n  A `space:100001` is cut to 100,000 cells, with one BLOCK_TRUNCATED warning\n  (D445, R-SEC-5). mermaid@12.2.0 kept every cell, and rejected a spacer over\n  16,777,214 cells (`Map maximum size exceeded`).\n---\nblock\n  columns 3\n  a space:100001 b\n
+8d4ae19e79996780 2f7e2187bb6579a0 8d4ae19e79996780	ok
+>>> block-beta\n          id\n      
+03252c7d73869482 cfb6e1fc927b9b06 03252c7d73869482	ok
+>>> block\n          id["A label"]\n          
+249f43046713a3ca 7506d053649387f4 249f43046713a3ca	ok
+>>> block\n          id["<b>Bold</b>"]\n          
+57186154066c415c 615fb66916116048 57186154066c415c	ok
+>>> block\n          id1\n          id2\n      
+e655854e1581ead6 6f8c4bb8d6ee3dbe e655854e1581ead6	ok
+>>> block\n          id1\n          id2\n          id3\n      
+6738b1c36ce59d32 1712a86c98964654 6738b1c36ce59d32	ok
+>>> block\n          id["A label"]\n          id2
+3eb9712f43e82a4f fc55addc8e53ce17 3eb9712f43e82a4f	ok
+>>> block\n          id1["first"]  -->   id2["second"]\n      
+336120371a059d4d 7800b6ba474696fd 336120371a059d4d	ok
+>>> block\n          id1["first"]  -- "a label" -->   id2["second"]\n      
+3929f07076ae5c56 3a23e79a81aaf668 3929f07076ae5c56	ok
+>>> block\n          columns 2\n          block1["Block 1"]\n      
+dd0295fa686f45f5 9a0b54723ea36651 dd0295fa686f45f5	ok
+>>> block\n          block1["Block 1"]\n      
+dd0295fa686f45f5 9a0b54723ea36651 dd0295fa686f45f5	ok
+>>> block\n          columns auto\n          block1["Block 1"]\n      
+dd0295fa686f45f5 9a0b54723ea36651 dd0295fa686f45f5	ok
+>>> block\n          columns 2\n          block1["Block 1"]\n          block2["Block 2"]\n        
+1ae2aa25dd822c3e a936eefe9ff4f336 1ae2aa25dd822c3e	ok
+>>> block\n          columns 1\n          block1["Block 1"]\n          block2["Block 2"]\n        
+799676958ffd202c 590a89ba8f3b898e 799676958ffd202c	ok
+>>> block\n          block\n            aBlock["ABlock"]\n            bBlock["BBlock"]\n          end\n        
+ed409d94197a9f4e 9cafc7221a642a98 ed409d94197a9f4e	ok
+>>> block\n          block\n            aBlock["ABlock"]\n            block\n              bBlock["BBlock"]\n            end\n          end\n        
+5d3122a0b4dcbc58 a32fb4d79cebab58 5d3122a0b4dcbc58	ok
+>>> block\n          block:compoundBlock["Compound block"]\n            columns 1\n            block2["Block 2"]\n          end\n        
+1fb6e962e489dcea 252e3eb7e10e2032 1fb6e962e489dcea	ok
+>>> block\n          columns 1\n          block1["Block 1"]\n\n          block\n            columns 2\n            block2["Block 2"]\n            block3["Block 3"]\n          end\n        
+a185dbf9951784ba 053aa90cf50fc078 a185dbf9951784ba	ok
+>>> block\n        columns 3\n        block1["Block 1"]\n        blockArrow<["&nbsp;&nbsp;&nbsp;"]>(right)\n        block2["Block 2"]
+5d66c8d1f4e0b760 0bba60b43a6bd4ee 5d66c8d1f4e0b760	ok
+>>> block\n        columns 1\n        A\n        blockArrow<["&nbsp;&nbsp;&nbsp;"]>(up, down)\n        block\n          columns 3\n            B\n            C\n            D\n        end
+497bf5ce378e4dc9 9272bf3a191f699f 497bf5ce378e4dc9	ok
+>>> block\n        columns 3\n        one["One Slot"]\n        two["Two slots"]:2\n        
+7bbd7862c890d3c0 be635ca53d84bd44 7bbd7862c890d3c0	ok
+>>> block\n        columns 3\n        space\n        middle["In the middle"]\n        space\n        
+a483f64376d46702 1e8a68f3e08c205c a483f64376d46702	ok
+>>> block\n        classDef black color:#ffffff, fill:#000000;\n\n        mc["Memcache"]\n        class mc black\n        
+9a3b4481f1e983da 87d4a485f1e19812 9a3b4481f1e983da	ok
+>>> block\ncolumns 1\n    B["A wide one in the middle"]\n  style B fill:#f9F,stroke:#333,stroke-width:4px\n        
+05d667f1f36c5e40 9c916b07bcd0dc94 05d667f1f36c5e40	ok
+>>> block-beta\n  columns 1\n  A:1\n  B:2\n  C:3\n  D:4\n  E:3\n  F:2\n  G:1
+de7c333d39208819 1b1189275969d5dd de7c333d39208819	ok
+>>> block\n__proto__
+99f0fd1dc29a0135 a8b5afcc8c9e57a9 99f0fd1dc29a0135	ok
+>>> block\nA; classDef __proto__ color:#ffffff,fill:#000000; class A __proto__
+1a94f57885bf455d 7dea1d7340895369 1a94f57885bf455d	ok
+>>> block\nconstructor
+ae4a3b3f81e1e9af d4058b5dc4dc4f2b ae4a3b3f81e1e9af	ok
+>>> block\nA; classDef constructor color:#ffffff,fill:#000000; class A constructor
+1a94f57885bf455d 7dea1d7340895369 1a94f57885bf455d	ok
+>>> block-beta\n      block:first\n        a\n      end\n      block:second\n        b\n      end\n      block:third\n        c\n      end\n    
+1a4688e94a98ff2b 14ee7246a1516d83 1a4688e94a98ff2b	ok
+>>> block-beta\n      a\n      b\n      block:group\n        c\n      end\n    
+bbbd590371484223 6e497a2a5b79a9c3 bbbd590371484223	ok
+>>> block-beta\n      block:outer\n        block:inner\n          a\n        end\n      end\n      block:sibling\n        b\n      end\n    
+3f32fecf7c981fcc 11a35c1befede8e8 3f32fecf7c981fcc	ok
+>>> block-beta\n      block:a1\n        block:a2\n          x\n        end\n      end\n      block:b1\n        block:b2\n          y\n        end\n      end\n    
+d3292d8ae614d484 e9ab9fcf9deebc88 d3292d8ae614d484	ok
+>>> block\ncolumns 1\n  db(("DB"))\n  blockArrowId6<["&nbsp;&nbsp;&nbsp;"]>(down)\n  block:ID\n    A\n    B["A wide one in the middle"]\n    C\n  end\n  space\n  D\n  ID --> D\n  C --> D\n  style B fill:#969,stroke:#333,stroke-width:4px\n
+f650222c634a9108 e4c35b6ca9fa66c7 e908a35494ca6fe1	ok
+>>> block\n  a b c\n
+466d19db6fe5bb2b 67af9d037e07b79f 466d19db6fe5bb2b	ok
+>>> block\n  columns 3\n  a b c d\n
+6debcd06a1b6e585 3b1bd19c479a5519 6debcd06a1b6e585	ok
+>>> block\n  columns 3\n  a["A label"] b:2 c:2 d\n
+31532d33bdc25df7 fc4d12ac704975d9 31532d33bdc25df7	ok
+>>> block\n    block\n      D\n    end\n    A["A: I am a wide one"]\n
+3cb29f6837fd1295 e932a442884cc1fd 3cb29f6837fd1295	ok
+>>> block\n  columns 3\n  a:3\n  block:group1:2\n    columns 2\n    h i j k\n  end\n  g\n  block:group2:3\n    %% columns auto (default)\n    l m n o p q r\n  end\n
+1e081a4b89a3a734 f82753924e59a3f8 1e081a4b89a3a734	ok
+>>> block\n  block\n    columns 1\n    a["A label"] b c d\n  end\n
+8c6a041bc9d8d425 925ea898dd60fb93 8c6a041bc9d8d425	ok
+>>> block\n    id1("This is the text in the box")\n
+917d5293a5f798f8 002e3395de857eaa 917d5293a5f798f8	ok
+>>> block\n    id1(["This is the text in the box"])\n
+917d5293a5f798f8 002e3395de857eaa 917d5293a5f798f8	ok
+>>> block\n    id1[["This is the text in the box"]]\n
+376a646d775bf3b8 83f13d74804c225e 376a646d775bf3b8	ok
+>>> block\n    id1[("Database")]\n
+30c6dbcf7f2c3492 5321264c6e2d6c46 30c6dbcf7f2c3492	ok
+>>> block\n    id1(("This is the text in the circle"))\n
+d9342b9dcd4e592d 09020e976f599d1b d9342b9dcd4e592d	ok
+>>> block\n  id1>"This is the text in the box"]\n
+bf41e83510125358 002e3395de857eaa bf41e83510125358	ok
+>>> block\n    id1{"This is the text in the box"}\n
+4c84571ea4e52e94 ca9c47ff0e6724c6 4c84571ea4e52e94	ok
+>>> block\n    id1{{"This is the text in the box"}}\n
+42ba82f710df1c4e c3daf11e0d8cf164 42ba82f710df1c4e	ok
+>>> block\n  id1[/"This is the text in the box"/]\n  id2[\\"This is the text in the box"\\]\n  A[/"Christmas"\\]\n  B[\\"Go shopping"/]\n
+a906df41d15726d9 80d0d2698c1f4d01 5a3eff5fedd5f12f	ok
+>>> block\n    id1((("This is the text in the circle")))\n
+cdb48f699e1bec47 09020e976f599d1b cdb48f699e1bec47	ok
+>>> block\n  blockArrowId<["Label"]>(right)\n  blockArrowId2<["Label"]>(left)\n  blockArrowId3<["Label"]>(up)\n  blockArrowId4<["Label"]>(down)\n  blockArrowId5<["Label"]>(x)\n  blockArrowId6<["Label"]>(y)\n  blockArrowId7<["Label"]>(x, down)\n
+54421cecb11f399a e95992671014948a c9317a6eefdf8850	ok
+>>> block\n  columns 3\n  a space b\n  c   d   e\n
+f07f6c7b63dd206e 6cbb1c350fa46692 f07f6c7b63dd206e	ok
+>>> block\n  ida space:3 idb idc\n
+14d035cb25de6cfe 616f0e76b1a9280a 145915f41e9686ba	ok
+>>> block\n  A space B\n  A-->B\n
+b4cc8f4dd176e5fe 42318ed44b796135 b4cc8f4dd176e5fe	ok
+>>> block\n  A space:2 B\n  A-- "X" -->B\n
+4e7c4e0f5c1900b8 78a0be59acdc6b01 4e7c4e0f5c1900b8	ok
+>>> block\ncolumns 1\n  db(("DB"))\n  blockArrowId6<["&nbsp;&nbsp;&nbsp;"]>(down)\n  block:ID\n    A\n    B["A wide one in the middle"]\n    C\n  end\n  space\n  D\n  ID --> D\n  C --> D\n  style B fill:#939,stroke:#333,stroke-width:4px\n
+f650222c634a9108 e4c35b6ca9fa66c7 e908a35494ca6fe1	ok
+>>> block\n  id1 space id2\n  id1("Start")-->id2("Stop")\n  style id1 fill:#636,stroke:#333,stroke-width:4px\n  style id2 fill:#bbf,stroke:#f66,stroke-width:2px,color:#fff,stroke-dasharray: 5 5\n
+f68c3ca95e6285ff 5f44a85160ff56d6 f68c3ca95e6285ff	ok
+>>> block\n  A space B\n  A-->B\n  classDef blue fill:#6e6ce6,stroke:#333,stroke-width:4px;\n  class A blue\n  style B fill:#bbf,stroke:#f66,stroke-width:2px,color:#fff,stroke-dasharray: 5 5\n
+b4cc8f4dd176e5fe 42318ed44b796135 b4cc8f4dd176e5fe	ok
+>>> block\n  columns 3\n  Frontend blockArrowId6<[" "]>(right) Backend\n  space:2 down<[" "]>(down)\n  Disk left<[" "]>(left) Database[("Database")]\n\n  classDef front fill:#696,stroke:#333;\n  classDef back fill:#969,stroke:#333;\n  class Frontend front\n  class Backend,Database back\n
+6824f15984079380 69f65af55a573dc8 6824f15984079380	ok
+>>> block\n  columns 3\n  Start(("Start")) space:2\n  down<[" "]>(down) space:2\n  Decision{{"Make Decision"}} right<["Yes"]>(right) Process1["Process A"]\n  downAgain<["No"]>(down) space r3<["Done"]>(down)\n  Process2["Process B"] r2<["Done"]>(right) End(("End"))\n\n  style Start fill:#969;\n  style End fill:#696;\n
+8093117fcfeec5fd 50e93cc7d1f27070 8093117fcfeec5fd	ok
+>>> block\n  A space B\n  A --> B\n
+b4cc8f4dd176e5fe 42318ed44b796135 b4cc8f4dd176e5fe	ok
+>>>   block\n    A\n    style A fill#969;\n
+e3a85f15cbc3f160 19dcbc52acda740e e3a85f15cbc3f160	ok
+>>> block\n  A\n  style A fill:#969,stroke:#333;\n\n
+e3a85f15cbc3f160 19dcbc52acda740e e3a85f15cbc3f160	ok

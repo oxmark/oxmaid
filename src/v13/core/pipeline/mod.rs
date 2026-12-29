@@ -10,11 +10,13 @@
 //! 4. the diagram's parser, whose model the [`crate::v13::Diagram`] keeps;
 //! 5. at render time, [`RenderContext::new`], then the diagram's layout and render.
 
+use crate::v13::core::ascii::AsciiOptions;
 use crate::v13::core::config::{ConfigExt, Map, Value};
-use crate::v13::core::embed::{Drawn, Embed};
+use crate::v13::core::embed::{Drawn, DrawnText, Embed};
+use crate::v13::core::layout::units::{cell_profile, UnitProfile, PX_PROFILE};
 use crate::v13::core::text::Measurer;
 use crate::v13::core::theme::{DiagramTable, Theme};
-use crate::{Error, ErrorKind, RenderOptions};
+use crate::{Error, ErrorKind, RenderOptions, TextCharset, TextOptions, TextPadding};
 
 /// `VERSION` of `mermaid-base`, written as `data-mermaid-version`.
 pub(crate) const VERSION: &str = "13.0.0";
@@ -66,9 +68,9 @@ pub(crate) fn check_source(src: &str, limits: &Limits) -> crate::Result<()> {
     Ok(())
 }
 
-/// `checkOutput`: the last step of every render, refusing an SVG over `maxOutputLength`
-/// (UTF-16 code units, as JavaScript counts them).
-pub(crate) fn check_output(svg: &str, limits: &Limits) -> crate::Result<()> {
+/// `checkOutput`: the last step of every render, refusing an SVG or a text (`what`) over
+/// `maxOutputLength` (UTF-16 code units, as JavaScript counts them).
+pub(crate) fn check_output(svg: &str, what: &str, limits: &Limits) -> crate::Result<()> {
     let max = limits.max_output_length;
     // A UTF-16 length never exceeds the UTF-8 one.
     if svg.len() <= max {
@@ -77,7 +79,7 @@ pub(crate) fn check_output(svg: &str, limits: &Limits) -> crate::Result<()> {
     let len = svg.encode_utf16().count();
     if len > max {
         return Err(limit_error(format!(
-            "The rendered SVG is {len} characters long, over the limit of {max}."
+            "The rendered {what} is {len} characters long, over the limit of {max}."
         )));
     }
     Ok(())
@@ -126,6 +128,12 @@ pub(crate) struct RenderContext<'a> {
     pub(crate) limits: Limits,
     /// `ctx.inline`: the inline links and images labels read (`LabelOptions::inline`).
     pub(crate) inline: crate::v13::core::text::InlineSpans,
+    /// `ctx.units`: px, or character cells for text output.
+    pub(crate) units: &'static UnitProfile,
+    /// The resolved `ascii` options of text output.
+    pub(crate) ascii: AsciiOptions,
+    /// `ctx.title`: the front matter's title, in text output.
+    pub(crate) title: Option<&'a str>,
 }
 
 impl<'a> RenderContext<'a> {
@@ -152,7 +160,65 @@ impl<'a> RenderContext<'a> {
             version: VERSION,
             limits: Limits::of(options),
             inline: crate::v13::core::text::InlineSpans::from_config(config),
+            units: &PX_PROFILE,
+            ascii: AsciiOptions::default(),
+            title: None,
         }
+    }
+
+    /// The context of a text render (`drawAscii`): laid out in cells, under `front matter`'s
+    /// `title`.
+    pub(crate) fn for_text(
+        config: &'a Map,
+        table: Option<&'static DiagramTable>,
+        options: &'a RenderOptions,
+        text: &TextOptions,
+        title: Option<&'a str>,
+    ) -> RenderContext<'a> {
+        let mut ctx = RenderContext::new(config, table, options);
+        // `missingFor`: a text render loads the theme `config.theme` names for its variables
+        // alone. Without any, it reads the lengths of the default theme.
+        if !matches!(config.at("themeVariables"), Some(Value::Obj(m)) if !m.is_empty()) {
+            ctx.theme = Theme::from_config(None, None, table);
+        }
+        let ascii = ascii_options(config, text);
+        RenderContext {
+            measurer: Measurer::cells(),
+            units: cell_profile(ascii.roomy),
+            inline: ctx.inline.clone().for_text(),
+            ascii,
+            title,
+            ..ctx
+        }
+    }
+
+    /// `ctx.availableWidth`: the columns text output has to fit.
+    pub(crate) fn available_width(&self) -> Option<f64> {
+        self.ascii.max_width.map(|w| w as f64)
+    }
+}
+
+/// `asciiOptions`: what the call asks for wins over the diagram's `ascii` section, key by key.
+fn ascii_options(config: &Map, text: &TextOptions) -> AsciiOptions {
+    let own = |key: &str| config.at(&format!("ascii.{key}"));
+    let is = |key: &str, value: &str| own(key).and_then(Value::as_str) == Some(value);
+    let max_width = match text.max_width {
+        Some(w) => Some(w as f64),
+        None => match own("maxWidth") {
+            Some(Value::Num(w)) => Some(*w),
+            _ => None,
+        },
+    };
+    AsciiOptions {
+        ascii: match text.charset {
+            Some(c) => c == TextCharset::Ascii,
+            None => is("charset", "ascii"),
+        },
+        roomy: match text.padding {
+            Some(p) => p == TextPadding::Roomy,
+            None => is("padding", "roomy"),
+        },
+        max_width: max_width.filter(|&w| w >= 1.0).map(|w| w.min(1e9) as i64),
     }
 }
 
@@ -161,7 +227,15 @@ impl RenderContext<'_> {
     pub(crate) fn embed(&self, id: &str) -> Option<&Drawn> {
         match self.embeds.get(id)? {
             Embed::Open(drawn) => Some(drawn),
-            Embed::Folded(_) => None,
+            Embed::Text(_) | Embed::Folded(_) => None,
+        }
+    }
+
+    /// The inner diagram of the open block `id`, in text output (`ctx.embedText`).
+    pub(crate) fn embed_text(&self, id: &str) -> Option<&DrawnText> {
+        match self.embeds.get(id)? {
+            Embed::Text(drawn) => Some(drawn),
+            Embed::Open(_) | Embed::Folded(_) => None,
         }
     }
 
@@ -169,7 +243,7 @@ impl RenderContext<'_> {
     pub(crate) fn folded_type(&self, id: &str) -> Option<&str> {
         match self.embeds.get(id)? {
             Embed::Folded(name) => Some(name),
-            Embed::Open(_) => None,
+            Embed::Open(_) | Embed::Text(_) => None,
         }
     }
 
@@ -203,10 +277,10 @@ mod output_limit_tests {
             max_output_length: 4,
             ..Limits::of(&RenderOptions::mermaid13())
         };
-        assert!(check_output("<sv>", &limits).is_ok());
+        assert!(check_output("<sv>", "SVG", &limits).is_ok());
         // Nine UTF-8 bytes, four UTF-16 code units.
-        assert!(check_output("ééé€", &limits).is_ok());
-        let err = check_output("<svg/>", &limits).unwrap_err();
+        assert!(check_output("ééé€", "SVG", &limits).is_ok());
+        let err = check_output("<svg/>", "SVG", &limits).unwrap_err();
         assert_eq!(err.kind(), ErrorKind::LimitExceeded);
         assert_eq!(
             err.message(),

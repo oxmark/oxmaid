@@ -5,6 +5,7 @@
 //! indentation-tree lexer and parser, `shared/src/parser/tree-{lexer,parser}.ts`) in [`parser`],
 //! the layout (`src/layout/*.ts`) in [`layout`], the render (`src/render/*.ts`) in [`render`].
 
+mod ascii;
 #[rustfmt::skip]
 #[allow(clippy::all)]
 mod generated;
@@ -15,6 +16,7 @@ mod render;
 use crate::v13::core::config::Plugin;
 use crate::v13::core::theme::DiagramTable;
 
+pub(crate) use ascii::ascii;
 pub(crate) use parser::parse;
 pub(crate) use render::render;
 

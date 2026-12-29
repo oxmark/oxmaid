@@ -76,7 +76,8 @@ fn layer_nodes(c: &mut Compound, q: usize, sized: bool) -> Vec<LNode> {
         } else {
             lnode(0.0, 0.0, NODE)
         };
-        let inset = node.pad_x;
+        // On the grid a group's ends may use its whole side off the corners, which it grows for.
+        let inset = if c.opt.grid { c.m.corner } else { node.pad_x };
         ln.span = if node.is_group {
             super::layered::jmin(
                 node.span,

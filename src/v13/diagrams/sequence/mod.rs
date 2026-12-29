@@ -1,12 +1,13 @@
 //! Sequence diagrams.
 //!
-//! Ports `@mermaid-js/diagram-sequence` (SVG output): `src/model.ts`, `src/plugin.ts` and
+//! Ports `@mermaid-js/diagram-sequence` : `src/model.ts`, `src/plugin.ts` and
 //! `src/theme/table.ts` here, the parser (`src/parser/*.ts`) in [`view`], [`lexer`],
 //! [`parser`] and [`normalise`], the layout (`src/layout/*.ts`) in [`layout`], the render
-//! (`src/render/*.ts`) in [`render`], [`symbols`] and [`arrows`]. The text output (`ascii`),
-//! the language facet and the editor support are not ported.
+//! (`src/render/*.ts`) in [`render`], [`symbols`] and [`arrows`]. The text output is in
+//! [`ascii`](mod@ascii). The language facet and the editor support are not ported.
 
 mod arrows;
+mod ascii;
 #[rustfmt::skip]
 #[allow(clippy::all)]
 mod generated;
@@ -21,6 +22,7 @@ mod view;
 use crate::v13::core::config::Plugin;
 use crate::v13::core::theme::DiagramTable;
 
+pub(crate) use ascii::ascii;
 pub(crate) use parser::parse;
 pub(crate) use render::render;
 

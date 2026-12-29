@@ -5,6 +5,7 @@
 //! (`src/layout/{layout,geometry,metrics,side}.ts`) in [`layout`], the render
 //! (`src/render/render.ts`) in [`render`].
 
+mod ascii;
 #[rustfmt::skip]
 #[allow(clippy::all)]
 mod generated;
@@ -14,6 +15,7 @@ mod render;
 
 use crate::v13::core::config::Plugin;
 
+pub(crate) use ascii::ascii;
 pub(crate) use parser::{is_ishikawa_header, parse};
 pub(crate) use render::render;
 

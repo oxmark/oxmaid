@@ -3,7 +3,8 @@
 //!
 //! `beta/{lexer,tokens}.ts` are in [`lexer`]; `beta/{parser,build}.ts` in [`parser`];
 //! `beta/{prepare,headers,legend,scene}.ts` in [`scene`]; `beta/{paint,style-keys,colour}.ts` in
-//! [`paint`]. The text output (`beta/cells.ts`) is not ported, and warnings are not reported.
+//! [`paint`]. Text output (`beta/cells.ts`) lays the same scene out in cells, for the drawing of
+//! the classic syntax. Warnings are not reported.
 
 mod lexer;
 mod paint;
@@ -201,11 +202,19 @@ pub(crate) fn render(model: &Model, ctx: &RenderContext<'_>) -> String {
     )
 }
 
+/// Draws a c4-beta diagram as text; it has no legend, whose swatches key colours.
+pub(crate) fn ascii(model: &Model, ctx: &RenderContext<'_>) -> Result<String> {
+    let scene = scene::layout(model, ctx);
+    super::ascii::draw(&scene.model, &scene.layout, ctx)
+}
+
 #[cfg(test)]
 mod tests {
     use crate::{render_with, RenderOptions};
 
     fn render(src: &str) -> crate::Result<String> {
+        // Text output takes the same source, or fails with a limit.
+        let _ = crate::render_text(src);
         render_with(src, &RenderOptions::default())
     }
 

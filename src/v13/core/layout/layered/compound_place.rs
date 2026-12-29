@@ -176,8 +176,14 @@ fn own_band(c: &Compound, f: &mut Fit, lnodes: &[LNode]) -> f64 {
         lnodes,
         local: &c.local,
         box_x: &box_x,
+        grid: c.opt.grid,
     };
-    let band_h = own_band_height(&labelled, band_top(group), c.own_gap_y, f.pad_top);
+    let band_h = own_band_height(
+        &labelled,
+        band_top(group, c.opt.grid),
+        c.own_gap_y,
+        f.pad_top,
+    );
     let mut widest = 0f64;
     for e in &labelled {
         widest = jmax(widest, e.label_w);
@@ -185,7 +191,11 @@ fn own_band(c: &Compound, f: &mut Fit, lnodes: &[LNode]) -> f64 {
     let crossing = top_border_crossings(&band, &f.dummies, c);
     let lines = rightmost_own_line(&band, &own);
     let right = clear_of(lines + c.own_gap_x, widest, &crossing, c.own_gap_x) + widest;
-    f.box_w = jmax(f.box_w, 2.0 * (right + group.pad_x) - f.content_w);
+    f.box_w = if c.opt.grid {
+        super::grid::widen(f.box_w, f.content_w, right)
+    } else {
+        jmax(f.box_w, 2.0 * (right + group.pad_x) - f.content_w)
+    };
     band_h
 }
 
@@ -201,10 +211,14 @@ fn fit_level(c: &mut Compound, q: usize) -> (Fit, super::compound::LaidRef) {
     let content_w = if vertical { size.width } else { size.height };
     let content_h = if vertical { size.height } else { size.width };
     let pad_top = group.map_or(0.0, |g| c.nodes[g].pad_top);
-    let box_w = jmax(
+    let mut box_w = jmax(
         content_w + 2.0 * group.map_or(0.0, |g| c.nodes[g].pad_x),
         group.map_or(0.0, |g| c.nodes[g].min_w),
     );
+    // On the grid a frame wider than its content (a long title) keeps the content centred.
+    if c.opt.grid && !c.order[q].items.is_empty() {
+        box_w = super::grid::centred(box_w, content_w);
+    }
     let mut f = Fit {
         q,
         group,
@@ -230,6 +244,9 @@ fn fit_level(c: &mut Compound, q: usize) -> (Fit, super::compound::LaidRef) {
     let band_h = band + c.opt.port_sep * if below { 1.0 } else { 0.0 };
     f.box_h = content_h + pad_top + band_h + group.map_or(0.0, |g| c.nodes[g].pad_bottom);
     f.off_x = (f.box_w - content_w) / 2.0;
+    if c.opt.grid {
+        f.off_x = super::grid::floor_to(f.off_x);
+    }
     f.off_y = pad_top + band_h;
     (f, laid_ref)
 }
@@ -281,11 +298,19 @@ fn straight_start(c: &Compound, port: &PortEdge) -> (f64, f64) {
             item.y + (inner.py - item.h / 2.0),
         );
     }
+    // On the grid, a line runs through the middle of a cell (D78).
+    let mid = |v: f64| {
+        if c.opt.grid {
+            super::grid::mid_cell(v)
+        } else {
+            v
+        }
+    };
     match port.side {
-        TOP => (item.x, item.y - item.h / 2.0),
-        BOTTOM => (item.x, item.y + item.h / 2.0),
-        LEFT => (item.x - item.w / 2.0, item.y),
-        _ => (item.x + item.w / 2.0, item.y),
+        TOP => (mid(item.x), item.y - item.h / 2.0),
+        BOTTOM => (mid(item.x), item.y + item.h / 2.0),
+        LEFT => (item.x - item.w / 2.0, mid(item.y)),
+        _ => (item.x + item.w / 2.0, mid(item.y)),
     }
 }
 

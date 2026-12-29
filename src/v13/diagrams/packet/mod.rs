@@ -4,6 +4,7 @@
 //! `src/theme/table.ts` here, the parser (`src/parser/*.ts`, `src/normalise.ts`) in [`parser`],
 //! the layout (`src/layout/*.ts`) in [`layout`], the render (`src/render/*.ts`) in [`render`].
 
+mod ascii;
 #[rustfmt::skip]
 #[allow(clippy::all)]
 mod generated;
@@ -15,6 +16,7 @@ use crate::v13::core::config::{ConfigExt, Map, Plugin};
 use crate::v13::core::theme::DiagramTable;
 use crate::v13::diagrams::chart_kit::raw_config_number;
 
+pub(crate) use ascii::ascii;
 pub(crate) use parser::parse;
 pub(crate) use render::render;
 

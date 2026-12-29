@@ -1,0 +1,347 @@
+1203ca9bf4327b6a a8f65ae059835365 1203ca9bf4327b6a	ok
+a3619ba5ceb9dbd6 245e1bbe4ad2c701 a3619ba5ceb9dbd6	ok
+ce708b0b8fcbb968 96ea5cb0d69350a3 ce708b0b8fcbb968	ok
+e85b041692c4aecf dfa4c7d17b58b2cd e85b041692c4aecf	ok
+7db4b230bc639150 5c7ecbbd93c0ac83 7db4b230bc639150	ok
+a3c4b32af12c32ce 91fafd1c807c9a9b a3c4b32af12c32ce	ok
+b588ea9440585bc6 6acaf6db782ddb2b b588ea9440585bc6	ok
+40c57e1d45e2bfee 045cce30afb77718 40c57e1d45e2bfee	ok
+054519f068628150 5e5ff024eb25385b 054519f068628150	ok
+40c57e1d45e2bfee 045cce30afb77718 40c57e1d45e2bfee	ok
+d3cafeca7ad8391a 9534e023b6affa62 d3cafeca7ad8391a	ok
+>>> kanban
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	gap
+>>> kanban\n   \n\n  
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	gap
+>>> kanban a\n    b
+e1e9a4f041889574 cbf09244653b2c8d e1e9a4f041889574	ok
+>>> kanbanx\n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n    Kanban\n    KANBAN x\n    kanban-x\n    b kanban\n    kanban_b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n    kanban
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  Kanban board
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  kanbanCard\n    mykanban\n    todo[Kanban]
+9c68a0f6b6ffc0e2 f35fdaf339ef6f06 9c68a0f6b6ffc0e2	ok
+>>>   kanban\n  a
+aea0710c0a599cf2 e0fb45c015a7729f aea0710c0a599cf2	ok
+>>> kanban\n  ::icon(x)\n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  :::c\n  a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n    a\n  b
+e1e9a4f041889574 cbf09244653b2c8d e1e9a4f041889574	ok
+>>> kanban\n    a\n  b\n  c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n    a\n      b\n  c\n        d
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  b \n    c: d; e\n    f %% g\n    h"i"]j
+3d483407ba65b233 42b30521b9ab42de 3d483407ba65b233	ok
+>>> kanban\n  accTitle: x\n  accDescr: y\n  title z
+6683f7101558a651 a4e33289bb249a54 6683f7101558a651	ok
+>>> ---\ntitle: Board\n---\nkanban\n  a\n    b
+e1e9a4f041889574 cbf09244653b2c8d e1e9a4f041889574	ok
+>>> kanban\n  a[#59; #quot;x#quot;]\n    #amp; b\n    c["#lt;d"]\n    e@{ assigned: '#amp;' }
+eb7ee00f6741965f c7a6859e27a4c38e eb7ee00f6741965f	ok
+>>> kanban\n  style a:#f00;\n    b(style c:#f00;)\n    classDef d:#e;
+5659ed2f1ea290e8 04dd00504193d636 5659ed2f1ea290e8	gap
+>>> kanban\n  (-cl-)\n    a[x)\n    b(y]\n    c((z}}\n    d{{w((\n    e-)v)\n    f))u(-
+0b86b3504269f574 6dbac4c0f49880f1 0b86b3504269f574	ok
+>>> kanban\n  a[x(y)]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a[x}y]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a(x)y
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a(\n  The column\n)\n    b
+fee11551d86d4c86 a658b0f1ed530c1a fee11551d86d4c86	ok
+>>> kanban\n  a((b))\n    c))d((\n    e{{f}}\n    g)h(\n    i(-j-)\n    k-)l(-\n    m[n]\n    o(p)
+f254a870bf8d3680 751521a31649d9ad f254a870bf8d3680	ok
+>>> kanban\n  [Todo]\n    (card)\n    ((circle))
+07f77333ec5ed9b3 94911ee7be510c31 07f77333ec5ed9b3	ok
+>>> kanban\n  a(b}c)\n    d[e}}f]\n    g{{h}i}}\n    j(}\n    k)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a{b}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a}b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n    b{{c}\n    d{{e}}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  {x\n  y
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a@b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n    b@
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a["b `c` d"]\n    e["`md **x**`"]\n    f("g")\n    h(("i"))\n    j["k" l]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a["b\n c"]\n    d["`e\n f`"]\n    g[x "y" z]
+2f388421b0f0a0e2 e4ec56be382841b7 2f388421b0f0a0e2	ok
+>>> kanban\n  a["b]\n  c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a["`b"]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a["`b`c`"]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a["`b`\n  c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a[""]\n    b["``"]\n    c["`"]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n  ::icon(fa fa-book)\n  :::urgent large\n    b\n::icon(x)\n:::y
+e1e9a4f041889574 cbf09244653b2c8d e1e9a4f041889574	ok
+>>> kanban\n  a ::icon(x)\n    b:::c\n    d::icon(e)\n    :::\n    f
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n  ::ICON(x\n y)\n  ::icon()\n  :::  \n    b
+e1e9a4f041889574 cbf09244653b2c8d e1e9a4f041889574	ok
+>>> kanban\n  a\n  ::icon(never closed
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n  :::
+aea0710c0a599cf2 e0fb45c015a7729f aea0710c0a599cf2	gap
+>>> kanban\n  a\n  ::: x ::icon(y)\n  ::::z
+aea0710c0a599cf2 e0fb45c015a7729f aea0710c0a599cf2	ok
+>>> kanban\n  a(a) %% x\n    b %% c\n    %%\n    d\n%%\n\n    %%\ne
+15188d6c9e30fc6a 4c43344995db24e3 15188d6c9e30fc6a	ok
+>>> kanban\n  a[b] %%\n    c(d)%%e\n    f\n    %% g
+4e5c4373ed96f62b 9bcabf83ee2c0b52 4e5c4373ed96f62b	ok
+>>> kanban\n  todo\n    a[Card] %% c\n  %% d\n\n    b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n\n  %%\n   \n    b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n   \n\n    b\n  \n    c  \n\td\n\t\te
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n a\n　b\n ﻿c
+285e70c7702ee51b a2a53581cf23f21f 285e70c7702ee51b	ok
+>>> kanban\n  a  \n    b  \n\n\n    c\n\n
+da550ca39b79109b d0416b1b06ed0ef6 da550ca39b79109b	ok
+>>> kanban\n\ta\n\t\tb\n\t \tc
+da550ca39b79109b d0416b1b06ed0ef6 da550ca39b79109b	ok
+>>> kanban\n  a\n    b@{ ticket: MC-1, assigned: knsv, priority: 'High' }
+ad5116f03d3c0124 f9c16116f401fb5b ad5116f03d3c0124	ok
+>>> kanban\n  a\n    b@{ticket: MC-1}
+71e3afa2c5082b9c c80807460471fc5d 71e3afa2c5082b9c	ok
+>>> kanban\n  a\n    b@{}
+e1e9a4f041889574 cbf09244653b2c8d e1e9a4f041889574	ok
+>>> kanban\n  a\n    b@{\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n    b@{ 1 }
+e1e9a4f041889574 cbf09244653b2c8d e1e9a4f041889574	ok
+>>> kanban\n  a\n    b@{\n      ticket: MC-1\n      assigned: knsv\n    }\n    c
+b0ff369bec5fce87 750970a6fc78f5b2 b0ff369bec5fce87	ok
+>>> kanban\n  a\n    b@{\n\tticket: MC-1\n\t\tassigned: knsv\n}
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> kanban\n  a\n    b@{\n%% c\n      ticket: X\n    }
+69c06be95238eb36 eb9f2d94e3fd67cf 69c06be95238eb36	ok
+>>> kanban\n  a\n    b@{ label: '50%% done' }
+9075f87f0525ace3 b661d7adc751745a 9075f87f0525ace3	ok
+>>> kanban\n  a\n    b@{ label: "x", assigned: "y" }
+36b22e058d6514eb fcf71285e27a36f2 36b22e058d6514eb	ok
+>>> kanban\n  a\n    b@{ label: "x\n   y\n z" }
+121016ceb9b1a9cb 0886a39bc5d05c36 121016ceb9b1a9cb	ok
+>>> kanban\n  a\n    b@{ label: "x\n\n  \n y" }
+04295223b56194ab 10bbe384e455afb2 04295223b56194ab	ok
+>>> kanban\n  a\n    b@{ label: "x } y" }
+2561d5e71f3da2ce a990bf20ed803ae3 2561d5e71f3da2ce	ok
+>>> kanban\n  a\n    b@{ label: "x ^ y" }
+d84535c9cac1f91b 3ef2e761fc081526 d84535c9cac1f91b	ok
+>>> kanban\n  a\n    b@{ label: 'it''s' }
+0b69922d5b67203f e16907951565f99e 0b69922d5b67203f	ok
+>>> kanban\n  a\n    b@{ label: x^y }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n    b@{x: 1}@{y: 2}
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> kanban\n  a\n    b@{ x: 1 } extra
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n    b@{ x: 1 }[label]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n    b[label]@{ x: 1 }:::c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n    @{ ticket: x }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  @{ ticket: x }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n    b[old]@{ label: 'new' }
+22d7da7b069d3788 e86efb9e9abcbab1 22d7da7b069d3788	ok
+>>> kanban\n  a\n    b@{ shape: circle }
+e1e9a4f041889574 cbf09244653b2c8d e1e9a4f041889574	ok
+>>> kanban\n  a\n    b@{ shape: Rect }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n    b@{ shape: my_shape }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n    b@{ shape: 5 }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n    b@{ foo: bar }
+e1e9a4f041889574 cbf09244653b2c8d e1e9a4f041889574	ok
+>>> kanban\n  a\n    b@{ x: [ }
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> kanban\n  a\n    b@{ priority: 0 }\n    c@{ priority: [1, 2] }\n    d@{ priority: true }\n    e@{ priority: Medium }
+e8fa75a84fd99960 a382ea23e210b799 e8fa75a84fd99960	ok
+>>> kanban\n  a@{ ticket: T-1, priority: 'High', assigned: me, icon: star }\n    b
+e1e9a4f041889574 cbf09244653b2c8d e1e9a4f041889574	ok
+>>> kanban\n  a\n    b@{ x: 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n    b@{ x: "abc
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n    b@{ x: "abc\n  def\n  
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n    b@{ x: "
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a@{
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a@{\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n    b@{ label: "#quot;x#quot; #59;", ticket: #35; }
+b9197da3ef866eac 326b0de2fb03fea9 b9197da3ef866eac	ok
+>>> kanban\n  a b\n    c
+ae13e23c60f09f9d 85a724af4ef04908 ae13e23c60f09f9d	ok
+>>> kanban\n  a(b c)\n    d
+d931f5cbd218f8ee c10b1e4bdde3fefb d931f5cbd218f8ee	ok
+>>> kanban\n  a(b}c d)\n    e
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n  :::x y\n    b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n  ::: y\n    b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n  ::icon(a b)\n    c
+dbce7db5278a2c7f 404673d367e7183a dbce7db5278a2c7f	ok
+>>> kanban\n  a(b) %% c d\n    e
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n%% c d\n    e
+cdb795bd9113b619 1aa0b19ce8b559d0 cdb795bd9113b619	ok
+>>> kanban\n  a %% c\n    e
+c59d54e9550408ff 67628ec7d7ea0489 c59d54e9550408ff	gap
+>>> kanban\n  a["b c"]\n    d["`e f`"]
+ce50cf5b5c6ce9c0 3c84be1bd2624bbd ce50cf5b5c6ce9c0	ok
+>>> kanban\n   a\n   b \n    c
+285e70c7702ee51b a2a53581cf23f21f 285e70c7702ee51b	ok
+>>> kanban a
+aea0710c0a599cf2 e0fb45c015a7729f aea0710c0a599cf2	ok
+>>> kanban\n  a\n    b@{ x: 1 y: 2 }\n    c@{ label: "d e" }
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> kanban\n  a\n\n    b\n
+e1e9a4f041889574 cbf09244653b2c8d e1e9a4f041889574	ok
+>>> kanban\n  a\n\n    b(c\nd)
+765b64f65f9bbc71 aacb8a0ea86f72a4 765b64f65f9bbc71	ok
+>>> kanban\n  a(\n  x\n  )\n  ::icon(a\nb)\n  :::\n    c\n  \n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n  :::\n
+aea0710c0a599cf2 e0fb45c015a7729f aea0710c0a599cf2	ok
+>>> kanban\n  a\n    b@{\n      ticket: X\n      label: "y\n  z"\n    }\n
+a864c11a66b70c27 122614dd621e587a a864c11a66b70c27	ok
+>>> kanban\n  a\n%% c\n    b
+e1e9a4f041889574 cbf09244653b2c8d e1e9a4f041889574	ok
+>>> kanban\n  a\n%%{init:{}}%%\n    b
+e1e9a4f041889574 cbf09244653b2c8d e1e9a4f041889574	ok
+>>> kanban\n  a(b\n%% c\nd)
+48687621f2a50f4d 97e2689b12753e18 48687621f2a50f4d	ok
+>>> kanban\n  a\n  :::\n%% c\n    b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n    b@{ x: 1\n%% c\ny: 2 }
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> kanban\n  a %%{init: {\n  %%x "a": 1}}%%\n    b
+e1e9a4f041889574 cbf09244653b2c8d e1e9a4f041889574	gap
+>>> kanban\n  a %%{init: {}}%% b\n    c(d %%{init: {}}%% e)
+cb3bcaddbe26474d 2c8904c3db88f36c cb3bcaddbe26474d	ok
+>>> kanban\n  a(b\n%% c %%{init:\n{}}%% d\ne)
+829da9c7b74a19ba 9afc44812abe389b 829da9c7b74a19ba	gap
+>>> kanban\n  a\n  ::icon(a %%{init: {}}%% b)\n  :::c %%{init: {}}%% d
+aea0710c0a599cf2 e0fb45c015a7729f aea0710c0a599cf2	ok
+>>> kanban\n  a\n    b@{ x: 1 %%{init: {}}%% }
+e1e9a4f041889574 cbf09244653b2c8d e1e9a4f041889574	ok
+>>> ---\ntitle: t\n---\nkanban\n  a\n    b
+e1e9a4f041889574 cbf09244653b2c8d e1e9a4f041889574	ok
+>>> %%{init: {"theme": "forest"}}%%\nkanban\n  a
+aea0710c0a599cf2 e0fb45c015a7729f aea0710c0a599cf2	ok
+>>> kanban\n  docs\n    a\n  docs\n    b
+8066a82adc4d933d 2d53aeffaf0058db 8066a82adc4d933d	ok
+>>> kanban\n  a\n    b@{\n      hello\n    }
+e1e9a4f041889574 cbf09244653b2c8d e1e9a4f041889574	ok
+>>> kanban\n  a\n    b@{\n      - x\n    }
+e1e9a4f041889574 cbf09244653b2c8d e1e9a4f041889574	ok
+>>> kanban\n  a\n    b@{ shape: true }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n    b@{ shape: 0, label: '', ticket: false, assigned: 0, icon: null }
+e1e9a4f041889574 cbf09244653b2c8d e1e9a4f041889574	ok
+>>> kanban\n  a\n    b@{ label: [x, y], ticket: [1, 2], assigned: [me, you] }
+42b2aa6c0dda72e7 848ef88605eda012 42b2aa6c0dda72e7	ok
+>>> kanban\n  a\n    b@{ label: 5, ticket: 2038, icon: 3 }
+4d5caa5b7c068db0 8e2cafa337f17df5 4d5caa5b7c068db0	ok
+>>> kanban\n  a\n    b@{ x: 1, x: 2 }
+!SEMANTIC !SEMANTIC !SEMANTIC	ok
+>>> kanban\n  a\n    b@{\n      null\n    }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n  a\n    b@{\n      ticket: X # the ticket\n    }
+69c06be95238eb36 eb9f2d94e3fd67cf 69c06be95238eb36	ok
+>>> kanban\n  a\n    b@{ ticket: X, icon: star }\n    ::icon(moon)\n    :::hot
+69c06be95238eb36 eb9f2d94e3fd67cf 69c06be95238eb36	ok
+>>> kanban\n    a\n  b\n      c\n  d\n      e
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n    a\n  b\n  :::c
+e1e9a4f041889574 cbf09244653b2c8d e1e9a4f041889574	ok
+>>> kanban\n    root
+085666da14dd7a3b 855dffd4b694ae85 085666da14dd7a3b	ok
+>>> kanban\n    root\n      child1\n      child2\n 
+5dcddf6b04f88b66 09dd61191097dacc 5dcddf6b04f88b66	ok
+>>> kanban\n    (root)
+085666da14dd7a3b 855dffd4b694ae85 085666da14dd7a3b	ok
+>>> kanban\n    root\n      child1\n        leaf1\n      child2
+7a46d44ad0dea313 fe21c222604c8d1d 7a46d44ad0dea313	ok
+>>> kanban\n    section1\n    section2
+87709a8b9dc49d7c 7c6b5db4614caf14 87709a8b9dc49d7c	ok
+>>> kanban\n          root\n        fakeRoot\n    realRootWrongPlace
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> kanban\n    root[The root]\n      
+ed92cf167962a748 23b5ed438c3c3be2 ed92cf167962a748	ok
+>>> kanban\n    root\n      theId(child1)
+ca2d5cc490c715b0 f83af7f9993f7c86 ca2d5cc490c715b0	ok
+>>> kanban\nroot\n      theId(child1)
+ca2d5cc490c715b0 f83af7f9993f7c86 ca2d5cc490c715b0	ok
+>>> kanban\n    root[The root]\n    ::icon(bomb)\n    
+ed92cf167962a748 23b5ed438c3c3be2 ed92cf167962a748	ok
+>>> kanban\n    root[The root]\n    :::m-4 p-8\n    
+ed92cf167962a748 23b5ed438c3c3be2 ed92cf167962a748	ok
+>>> kanban\n    root[The root]\n    :::m-4 p-8\n    ::icon(bomb)\n    
+ed92cf167962a748 23b5ed438c3c3be2 ed92cf167962a748	ok
+>>> kanban\n    root[The root]\n    ::icon(bomb)\n    :::m-4 p-8\n    
+ed92cf167962a748 23b5ed438c3c3be2 ed92cf167962a748	ok
+>>> kanban\n    root["String containing []"]\n
+6319d68d5c83e374 fdd88d37002926f1 6319d68d5c83e374	ok
+>>> kanban\n    root["String containing []"]\n      child1["String containing ()"]\n
+0ce8a34c4d81861c e53b3f6135a8f539 0ce8a34c4d81861c	ok
+>>> kanban\n  root(Root)\n    Child(Child)\n    :::hot\n      a(a)\n      b[New Stuff]
+90cffe435479fb02 0ec9b9027b75e6e4 90cffe435479fb02	ok
+>>> kanban\n  root(Root)\n    Child(Child)\n      a(a)\n\n      b[New Stuff]
+90cffe435479fb02 0ec9b9027b75e6e4 90cffe435479fb02	ok
+>>> kanban\n  root(Root)\n    Child(Child)\n      a(a)\n\n      %% This is a comment\n      b[New Stuff]
+90cffe435479fb02 0ec9b9027b75e6e4 90cffe435479fb02	ok
+>>> kanban\n  root(Root)\n    Child(Child)\n      a(a) %% This is a comment\n      b[New Stuff]
+90cffe435479fb02 0ec9b9027b75e6e4 90cffe435479fb02	ok
+>>> kanban\nroot\n A\n \n\n B
+34abe569ecc11a0c 5e063dc5942292e2 34abe569ecc11a0c	ok
+>>> \n \nkanban\nroot\n A\n \n\n B
+34abe569ecc11a0c 5e063dc5942292e2 34abe569ecc11a0c	ok
+>>> \n\n\nkanban\nroot\n A\n \n\n B
+34abe569ecc11a0c 5e063dc5942292e2 34abe569ecc11a0c	ok
+>>> kanban\n        root@{ priority: high }\n    
+085666da14dd7a3b 855dffd4b694ae85 085666da14dd7a3b	ok
+>>> kanban\n        root@{ assigned: knsv }\n    
+085666da14dd7a3b 855dffd4b694ae85 085666da14dd7a3b	ok
+>>> kanban\n        root@{ icon: star }\n    
+085666da14dd7a3b 855dffd4b694ae85 085666da14dd7a3b	ok
+>>> kanban\n        root@{\n          icon: star\n          assigned: knsv\n        }\n    
+085666da14dd7a3b 855dffd4b694ae85 085666da14dd7a3b	ok
+>>> kanban\n        root@{ icon: star, assigned: knsv }\n    
+085666da14dd7a3b 855dffd4b694ae85 085666da14dd7a3b	ok
+>>> kanban\n        root@{ icon: star, label: 'fix things' }\n    
+7ee6780bdf13346f c3a165b95aa497ab 7ee6780bdf13346f	ok
+>>> kanban\n        root@{ ticket: MC-1234 }\n    
+085666da14dd7a3b 855dffd4b694ae85 085666da14dd7a3b	ok
+>>> kanban\n  column1[Column Title]\n    task1[Task Description]\n
+8f466e327ca113f2 42482509feb0432c 8f466e327ca113f2	ok
+>>> kanban\ntodo[Todo]\n  id3[Update Database Function]@{ ticket: MC-2037, assigned: 'knsv', priority: 'High' }\n
+024f08b603a6e0c1 74c074cfc2d6b66d 024f08b603a6e0c1	ok
+>>> ---\nconfig:\n  kanban:\n    ticketBaseUrl: 'https://mermaidchart.atlassian.net/browse/#TICKET#'\n---\nkanban\n  Todo\n    [Create Documentation]\n    docs[Create Blog about the new diagram]\n  [In progress]\n    id6[Create renderer so that it works in all cases. We also add some extra text here for testing purposes. And some more just for the extra flare.]\n  id9[Ready for deploy]\n    id8[Design grammar]@{ assigned: 'knsv' }\n  id10[Ready for test]\n    id4[Create parsing tests]@{ ticket: MC-2038, assigned: 'K.Sveidqvist', priority: 'High' }\n    id66[last item]@{ priority: 'Very Low', assigned: 'knsv' }\n  id11[Done]\n    id5[define getData]\n    id2[Title of diagram is more than 100 chars when user duplicates diagram with 100 char]@{ ticket: MC-2036, priority: 'Very High'}\n    id3[Update DB function]@{ ticket: MC-2037, assigned: knsv, priority: 'High' }\n\n  id12[Can't reproduce]\n    id3[Weird flickering in Firefox]\n
+52febf5d2df2122f 84053be7291da509 52febf5d2df2122f	ok

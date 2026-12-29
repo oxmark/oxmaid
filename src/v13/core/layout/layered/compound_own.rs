@@ -3,6 +3,7 @@
 //! band their labels sit in, and the helpers that place them.
 
 use super::compound::{CEdge, CNode, Compound, Level, TOP};
+use super::grid::{free_top, own_line_inset};
 use super::layered::{jmax, js_order, LNode};
 
 /// The left end of a run `w` long from `start` on, `gap` clear of every
@@ -48,7 +49,7 @@ pub(crate) fn endpoint_below(item: usize, e: &CEdge, out: bool) -> bool {
 }
 
 /// An edge between a group and one of its own members that runs down from
-/// the group's top into the member's top (#198): in px the labelled ones.
+/// the group's top into the member's top (#198): on the grid every one, in px the labelled ones.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct OwnEdge {
     pub ei: usize,
@@ -61,7 +62,13 @@ pub(crate) struct OwnEdge {
 }
 
 /// The edges between a group and its own member (`stray`), in that order.
-fn own_edges_of(stray: &[usize], edges: &[CEdge], depth: &[i32], pitch: f64) -> Vec<OwnEdge> {
+fn own_edges_of(
+    stray: &[usize],
+    edges: &[CEdge],
+    depth: &[i32],
+    grid: bool,
+    pitch: f64,
+) -> Vec<OwnEdge> {
     let mut out: Vec<OwnEdge> = Vec::with_capacity(stray.len());
     // Member → indices in `out`, in insertion order.
     let mut by_member: Vec<(usize, Vec<usize>)> = Vec::new();
@@ -81,6 +88,9 @@ fn own_edges_of(stray: &[usize], edges: &[CEdge], depth: &[i32], pitch: f64) -> 
             from_group,
             offset: 0.0,
         });
+        if grid {
+            continue;
+        }
         match by_member.iter_mut().find(|(m, _)| *m == member) {
             Some((_, lines)) => lines.push(i),
             None => by_member.push((member, vec![i])),
@@ -104,6 +114,7 @@ pub(crate) struct BandLevel<'a> {
     pub lnodes: &'a [LNode],
     pub local: &'a [i32],
     pub box_x: &'a dyn Fn(&LNode) -> f64,
+    pub grid: bool,
 }
 
 /// The height a band of `labelled` edges' labels adds below the group's top
@@ -120,6 +131,7 @@ pub(crate) fn own_band_height(labelled: &[&CEdge], top: f64, gap_y: f64, pad_top
 /// member's top.
 pub(crate) fn rightmost_own_line(b: &BandLevel, own: &[OwnEdge]) -> f64 {
     let nodes = b.nodes;
+    let c_grid = b.grid;
     let mut rightmost = f64::NEG_INFINITY;
     for o in own {
         let m = o.member;
@@ -138,7 +150,11 @@ pub(crate) fn rightmost_own_line(b: &BandLevel, own: &[OwnEdge]) -> f64 {
         } else {
             dx - nodes[d].w / 2.0 + x
         };
-        let line_x = mid + o.offset;
+        let line_x = if c_grid {
+            mid + nodes[m].w / 2.0 - own_line_inset(nodes[m].w)
+        } else {
+            mid + o.offset
+        };
         rightmost = jmax(rightmost, line_x);
     }
     rightmost
@@ -171,20 +187,27 @@ pub(crate) fn top_border_crossings(b: &BandLevel, dummies: &[i32], c: &Compound)
 /// Sets up the own-member edges: by group, with the gaps their labels keep.
 pub(crate) fn set_up_own_edges(c: &mut Compound) {
     let m = c.m;
-    c.own_edges = own_edges_of(&c.stray, &c.edges, &c.depth, m.port_pitch);
+    c.own_edges = own_edges_of(&c.stray, &c.edges, &c.depth, c.opt.grid, m.port_pitch);
     for (i, own) in c.own_edges.iter().enumerate() {
         match c.own_by_group.iter_mut().find(|(g, _)| *g == own.group) {
             Some((_, list)) => list.push(i),
             None => c.own_by_group.push((own.group, vec![i])),
         }
     }
-    c.own_gap_x = jmax(m.end_label_across, m.port_pitch / 2.0);
-    c.own_gap_y = m.loop_gap;
+    (c.own_gap_x, c.own_gap_y) = if c.opt.grid {
+        (0.5, 0.0)
+    } else {
+        (jmax(m.end_label_across, m.port_pitch / 2.0), m.loop_gap)
+    };
 }
 
-/// Where the band starts below the group's top.
-pub(crate) fn band_top(g: &CNode) -> f64 {
-    g.pad_top
+/// Where the band starts below the group's top: on the grid the title is on the border row.
+pub(crate) fn band_top(g: &CNode, grid: bool) -> f64 {
+    if grid {
+        1.0
+    } else {
+        g.pad_top
+    }
 }
 
 /// Where a line that wants to end at `want` on the top of `member` ends, so
@@ -227,6 +250,16 @@ pub(crate) fn place_own_edges(c: &mut Compound) {
         let group = &c.nodes[g];
         let member = &c.nodes[m];
         let top = member.y - member.h / 2.0;
+        if c.opt.grid {
+            let x = free_top(member, &c.edges, pitch);
+            let frame = group.y - group.h / 2.0 + 1.0;
+            c.edges[ei].route = if from_group {
+                vec![x, frame, 0.0, x, top, 0.0]
+            } else {
+                vec![x, top, 0.0, x, frame, 0.0]
+            };
+            continue;
+        }
         // Where the other edges of the member end on its top.
         taken.clear();
         for (oi, o) in c.edges.iter().enumerate() {
@@ -268,7 +301,7 @@ pub(crate) fn place_own_labels(c: &mut Compound) {
         for &o in &c.own_by_group[gi].1 {
             rightmost_line = jmax(rightmost_line, c.edges[c.own_edges[o].ei].route[0]);
         }
-        let mut y = group.y - group.h / 2.0 + band_top(group);
+        let mut y = group.y - group.h / 2.0 + band_top(group, c.opt.grid);
         for oi in 0..c.own_by_group[gi].1.len() {
             let ei = c.own_edges[c.own_by_group[gi].1[oi]].ei;
             let (label_w, label_h) = (c.edges[ei].label_w, c.edges[ei].label_h);

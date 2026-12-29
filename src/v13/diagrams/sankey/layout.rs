@@ -38,22 +38,22 @@ pub(super) enum LinkPaint {
 }
 
 /// `SankeyLayoutConfig`.
-struct Config {
+pub(super) struct Config {
     width: f64,
     height: f64,
     node_width: f64,
     node_padding: f64,
     align: Align,
     show_values: bool,
-    prefix: String,
-    suffix: String,
+    pub prefix: String,
+    pub suffix: String,
     outlined: bool,
     node_colors: Vec<(String, String)>,
     link_color: LinkPaint,
     use_max_width: bool,
 }
 
-fn config_of(ctx: &RenderContext<'_>) -> Config {
+pub(super) fn config_of(ctx: &RenderContext<'_>) -> Config {
     let c = ctx.config;
     let get = |k: &str| c.at(&format!("sankey.{k}"));
     let length = |k: &str, d: f64| {
@@ -135,6 +135,7 @@ pub(super) struct Label {
 }
 
 pub(super) struct NodeLayout {
+    pub layer: usize,
     pub x0: f64,
     pub x1: f64,
     pub y0: f64,
@@ -299,6 +300,7 @@ pub(super) fn layout(model: &SankeyModel, ctx: &RenderContext<'_>) -> SankeyLayo
                 c
             });
             NodeLayout {
+                layer: node.layer,
                 x0: node.x0,
                 x1: node.x1,
                 y0: node.y0,

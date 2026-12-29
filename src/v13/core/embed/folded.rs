@@ -65,6 +65,15 @@ impl Fold {
     }
 }
 
+/// `foldedCells`: the folded box in cells: the title rows, a divider and the type row, as wide as
+/// the wider label, with `pad` cells and a border cell round them.
+pub(crate) fn folded_cells(title: &MeasuredLabel, fold: &Fold, pad: (f64, f64)) -> Size {
+    Size {
+        width: js_max(title.width, fold.label.width) + 2.0 * (pad.0 + 1.0),
+        height: title.lines.len() as f64 + 2.0 + 2.0 * (pad.1 + 1.0),
+    }
+}
+
 /// `FoldedPaint`, its marks taking the frame's stroke.
 pub(crate) struct FoldedPaint<'a> {
     /// The frame: fill none, the host's border and width, the author's style.

@@ -6,7 +6,8 @@
 </h1>
 
 A Rust port of [Mermaid](https://mermaid.js.org), the text-to-diagram library.
-oxmaid turns Mermaid source into SVG without a browser, a DOM or JavaScript.
+oxmaid turns Mermaid source into SVG, or into [text](#text-output) for a
+terminal, without a browser, a DOM or JavaScript.
 
 **Documentation:** [oxmark.org](https://oxmark.org/rust/oxmaid), with a [migration guide from Mermaid](https://oxmark.org/migrate/mermaid). API reference on [docs.rs](https://docs.rs/oxmaid).
 
@@ -98,7 +99,12 @@ have the commands to rerun them.
 
 **Mermaid 13.** Mermaid 13.0.0 renders its own end-to-end test corpus in Node
 with `deterministic: true`, and oxmaid writes the same SVG, byte for byte, on
-all 2,617 cases (`tests/svg13_conformance.rs`).
+all 6,259 cases (`tests/svg13_conformance.rs`). The [text output](#text-output)
+is checked on more of Mermaid's sources, in both charsets, both paddings and a
+width to fit: 14,053 of 14,199 draw the same characters
+(`tests/text13_conformance.rs`). Of the 146 others, 144 are odd spellings that
+oxmaid's parsers read, or accept, otherwise than Mermaid 13's, so their SVG
+differs too, and 2 crash Mermaid 13.
 
 **Mermaid 12.** Each diagram type is checked against the SVGs that Mermaid
 12.4.1 renders in Chromium for its own end-to-end test corpus. A case is *byte-identical* when
@@ -167,6 +173,8 @@ flowchart LR
 ```
 
 - `oxmaid::render(src)` / `oxmaid::render_with(src, &RenderOptions)` return an SVG string.
+- `oxmaid::render_text(src)` / `oxmaid::render_text_with(src, &TextOptions, &RenderOptions)`
+  return the diagram [drawn as text](#text-output).
 - `oxmaid::parse_with(src, &RenderOptions)` returns a `Diagram` to render later.
   `oxmaid::parse(src)` returns Mermaid 12's typed model, for tools that need
   it: `to_svg` then draws it like Mermaid 12.
@@ -183,6 +191,35 @@ flowchart LR
 - Fonts, colours and spacing come from the diagram's configuration (front
   matter and `%%{init}%%` directives), as in Mermaid 13.
 - `RenderOptions::now` is the instant Gantt charts take as today.
+
+### Text output
+
+`oxmaid::render_text` draws any diagram type but ZenUML with characters, like
+Mermaid 13's `ascii` format: for a terminal, a log, a code comment or a plain
+text README.
+
+```rust
+let text = oxmaid::render_text("flowchart LR\n  A[Start] --> B{Ok?}\n  B -->|yes| C[End]")?;
+```
+
+```text
+┌───────┐      ┌──◇──┐           ┌─────┐
+│ Start ├─────►◇ Ok? ├─── yes ──►│ End │
+└───────┘      └──◇──┘           └─────┘
+```
+
+`TextOptions` sets what Mermaid 13's `ascii` configuration does. A field left at
+`None` follows the diagram's own configuration, then Mermaid's default:
+
+| Field | Values | Configuration |
+| --- | --- | --- |
+| `charset` | `Unicode` (default), or `Ascii` for `+--+` boxes and `->` arrows | `ascii.charset` |
+| `padding` | `Compact` (default) or `Roomy` | `ascii.padding` |
+| `max_width` | the columns to fit: the drawing gets narrower where its type allows it, and is never cropped | `ascii.maxWidth` |
+
+The text has no colours: Mermaid 13's ANSI styles are not ported. The limits of
+`RenderOptions` apply, and a drawing that needs more than Mermaid 13's 8,000,000
+cells, or 4,000,000 characters, fails with `ErrorKind::LimitExceeded`.
 
 ### Mermaid 12
 
@@ -224,6 +261,7 @@ Try it from the command line:
 cargo run --example render -- examples/diagrams/basic.mmd > basic.svg
 cargo run --example render -- examples/diagrams/sequence.mmd > sequence.svg
 cargo run --example render -- examples/diagrams/class.mmd > class.svg
+cargo run --example render -- --text examples/diagrams/basic.mmd
 ```
 
 ## Supported flowchart syntax
@@ -385,7 +423,7 @@ a parser and a renderer. Layout and text measurement are shared.
 
 ## Roadmap
 
-For the Mermaid 13 renderer: ZenUML and text output.
+For the Mermaid 13 renderer: ZenUML.
 For the Mermaid 12 one:
 
 1. Close the known gaps in the conformance table, type by type, and the

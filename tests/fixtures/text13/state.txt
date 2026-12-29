@@ -1,0 +1,459 @@
+31f4abad186f68f6 892158b4e4aa5fdd 31f4abad186f68f6	ok
+31f4abad186f68f6 892158b4e4aa5fdd 31f4abad186f68f6	ok
+31f4abad186f68f6 892158b4e4aa5fdd 31f4abad186f68f6	ok
+31f4abad186f68f6 892158b4e4aa5fdd 31f4abad186f68f6	ok
+c6a2d36a98aa1482 346ca6f25c47d23f c6a2d36a98aa1482	ok
+c6a2d36a98aa1482 346ca6f25c47d23f c6a2d36a98aa1482	ok
+c6a2d36a98aa1482 346ca6f25c47d23f c6a2d36a98aa1482	ok
+c6a2d36a98aa1482 346ca6f25c47d23f c6a2d36a98aa1482	ok
+53105d1629dcf41c f46f116b9a73399f 53105d1629dcf41c	ok
+53105d1629dcf41c f46f116b9a73399f 53105d1629dcf41c	ok
+53105d1629dcf41c f46f116b9a73399f 53105d1629dcf41c	ok
+53105d1629dcf41c f46f116b9a73399f 53105d1629dcf41c	ok
+91470e5d8b8fe163 fefd51cd42a1dee0 91470e5d8b8fe163	ok
+93a2ff85ea8ef5ce 5325c4bc8470a5dd 93a2ff85ea8ef5ce	ok
+fdc2038347947686 9c5917a0652ccf8c fdc2038347947686	ok
+24ded6fd53d060b6 2cf89a16ca3bf248 24ded6fd53d060b6	ok
+1332935b1bdbb293 24ecbf7a94a8a73a 1332935b1bdbb293	ok
+12b79236967e9a4a 8f2004f48700c6c5 12b79236967e9a4a	ok
+24a2d6932e5d32e5 8bd04a963a7af52a 24a2d6932e5d32e5	ok
+1e756458178bd331 38cd92c7f6a51dbf 1e756458178bd331	ok
+31f4abad186f68f6 892158b4e4aa5fdd 31f4abad186f68f6	ok
+5a073e5b12d45fc8 82f2e640d44f1f2a 5a073e5b12d45fc8	ok
+c6a2d36a98aa1482 346ca6f25c47d23f c6a2d36a98aa1482	ok
+e116cf63e9484301 b84fa5b59c55b974 e116cf63e9484301	ok
+4924006f93c6a4cf 5cce17bd99f17baf 4924006f93c6a4cf	ok
+3a263e49456f322c 3a7bcb1018ad611c 3a263e49456f322c	ok
+3aed1e231c55e416 8602c35065037314 3aed1e231c55e416	ok
+3aed1e231c55e416 8602c35065037314 3aed1e231c55e416	ok
+3aed1e231c55e416 8602c35065037314 3aed1e231c55e416	ok
+3aed1e231c55e416 8602c35065037314 3aed1e231c55e416	ok
+31f4abad186f68f6 892158b4e4aa5fdd 31f4abad186f68f6	ok
+31f4abad186f68f6 892158b4e4aa5fdd 31f4abad186f68f6	ok
+3aed1e231c55e416 8602c35065037314 3aed1e231c55e416	ok
+f2d85eb120247c2e e88c3f4214491c68 f2d85eb120247c2e	ok
+34e1efb5c2edc4d1 89735bb4a294462f 34e1efb5c2edc4d1	ok
+464777a2b60a8b31 ae962b244c774a59 464777a2b60a8b31	ok
+ec48c9093f69d6df 344e3e0f2d2e4b97 ec48c9093f69d6df	ok
+a81ad851bafd718f 0dad72a60aca80fd a81ad851bafd718f	ok
+78011334d7063348 d1fc7e813f5ceb6d 78011334d7063348	ok
+1fd835230d63d19c 4ab656092af99f8d 1fd835230d63d19c	ok
+df9192762df98ffd 29e084d96fbf54c5 df9192762df98ffd	ok
+61a6dd34d1e4844c 5d54602a26e64308 61a6dd34d1e4844c	ok
+31f4abad186f68f6 892158b4e4aa5fdd 31f4abad186f68f6	ok
+24a2d6932e5d32e5 8bd04a963a7af52a 24a2d6932e5d32e5	ok
+2522dc95dd9d092a d8a90b4f34f860cd 2522dc95dd9d092a	ok
+2522dc95dd9d092a d8a90b4f34f860cd 2522dc95dd9d092a	ok
+2522dc95dd9d092a d8a90b4f34f860cd 2522dc95dd9d092a	ok
+2522dc95dd9d092a d8a90b4f34f860cd 2522dc95dd9d092a	ok
+ef4206e2cf9ae318 dae093582404c248 ef4206e2cf9ae318	ok
+ef4206e2cf9ae318 dae093582404c248 ef4206e2cf9ae318	ok
+72e3bd3d8cd7ba03 f3b9d35b935594f0 72e3bd3d8cd7ba03	ok
+72e3bd3d8cd7ba03 f3b9d35b935594f0 72e3bd3d8cd7ba03	ok
+72e3bd3d8cd7ba03 f3b9d35b935594f0 72e3bd3d8cd7ba03	ok
+72e3bd3d8cd7ba03 f3b9d35b935594f0 72e3bd3d8cd7ba03	ok
+35a5c907a7b81a58 8bcc04dc40e81309 35a5c907a7b81a58	ok
+35a5c907a7b81a58 8bcc04dc40e81309 35a5c907a7b81a58	ok
+35a5c907a7b81a58 8bcc04dc40e81309 35a5c907a7b81a58	ok
+35a5c907a7b81a58 8bcc04dc40e81309 35a5c907a7b81a58	ok
+35a5c907a7b81a58 8bcc04dc40e81309 35a5c907a7b81a58	ok
+35a5c907a7b81a58 8bcc04dc40e81309 35a5c907a7b81a58	ok
+2a0b131609dcdf01 b66e4d88eff8105b 2a0b131609dcdf01	ok
+2a0b131609dcdf01 b66e4d88eff8105b 2a0b131609dcdf01	ok
+2a0b131609dcdf01 b66e4d88eff8105b 2a0b131609dcdf01	ok
+2a0b131609dcdf01 b66e4d88eff8105b 2a0b131609dcdf01	ok
+a94fc29d0f19966d c0e8d0fa9486fee1 a94fc29d0f19966d	ok
+a94fc29d0f19966d c0e8d0fa9486fee1 a94fc29d0f19966d	ok
+df9192762df98ffd 29e084d96fbf54c5 df9192762df98ffd	ok
+784e9e2115ac671d b7677116dd2739a1 784e9e2115ac671d	ok
+ce36464588979028 ccf3b000cc03bba3 ce36464588979028	ok
+a94fc29d0f19966d c0e8d0fa9486fee1 a94fc29d0f19966d	ok
+2f410c63c76447f3 408be6603c4fe6bc 2f410c63c76447f3	ok
+2f410c63c76447f3 408be6603c4fe6bc 2f410c63c76447f3	ok
+2f410c63c76447f3 408be6603c4fe6bc 2f410c63c76447f3	ok
+2f410c63c76447f3 408be6603c4fe6bc 2f410c63c76447f3	ok
+2f410c63c76447f3 408be6603c4fe6bc 2f410c63c76447f3	ok
+2f410c63c76447f3 408be6603c4fe6bc 2f410c63c76447f3	ok
+a94fc29d0f19966d c0e8d0fa9486fee1 a94fc29d0f19966d	ok
+912832d632b5027f a18573aa5932a7e4 912832d632b5027f	ok
+912832d632b5027f a18573aa5932a7e4 912832d632b5027f	ok
+912832d632b5027f a18573aa5932a7e4 912832d632b5027f	ok
+912832d632b5027f a18573aa5932a7e4 912832d632b5027f	ok
+e0e78bc4e9df17f3 d6ade16a29ec0d44 e0e78bc4e9df17f3	ok
+e0e78bc4e9df17f3 d6ade16a29ec0d44 e0e78bc4e9df17f3	ok
+e0e78bc4e9df17f3 d6ade16a29ec0d44 e0e78bc4e9df17f3	ok
+e0e78bc4e9df17f3 d6ade16a29ec0d44 e0e78bc4e9df17f3	ok
+3bcb81dd5189dea9 36dcf0f35e62f6a5 3bcb81dd5189dea9	ok
+fe0acaf1ecea6ebb 8a83df7a2b0e95a1 fe0acaf1ecea6ebb	ok
+256b4093733f06a8 c2b91ff622b6b1c0 256b4093733f06a8	ok
+330b4eb093d9e702 4163df680a9d23bd 330b4eb093d9e702	ok
+2517330956af519b e0d05f50e69f9990 2517330956af519b	ok
+a12ac405183231d4 f9bb8c9b313a8cf5 a12ac405183231d4	ok
+a12ac405183231d4 f9bb8c9b313a8cf5 a12ac405183231d4	ok
+a12ac405183231d4 f9bb8c9b313a8cf5 a12ac405183231d4	ok
+a12ac405183231d4 f9bb8c9b313a8cf5 a12ac405183231d4	ok
+8380d4b33d94ff48 e3ba3c7497f03fba 8380d4b33d94ff48	ok
+8380d4b33d94ff48 e3ba3c7497f03fba 8380d4b33d94ff48	ok
+8380d4b33d94ff48 e3ba3c7497f03fba 8380d4b33d94ff48	ok
+8380d4b33d94ff48 e3ba3c7497f03fba 8380d4b33d94ff48	ok
+d1d1f0c78c59920f 4889f971e21eadb7 d1d1f0c78c59920f	ok
+d1d1f0c78c59920f 4889f971e21eadb7 d1d1f0c78c59920f	ok
+d1d1f0c78c59920f 4889f971e21eadb7 d1d1f0c78c59920f	ok
+d1d1f0c78c59920f 4889f971e21eadb7 d1d1f0c78c59920f	ok
+2bfa14ee56f74f0d ddfddb0291055dfa 2bfa14ee56f74f0d	ok
+2bfa14ee56f74f0d ddfddb0291055dfa 2bfa14ee56f74f0d	ok
+2bfa14ee56f74f0d ddfddb0291055dfa 2bfa14ee56f74f0d	ok
+2bfa14ee56f74f0d ddfddb0291055dfa 2bfa14ee56f74f0d	ok
+91470e5d8b8fe163 fefd51cd42a1dee0 91470e5d8b8fe163	ok
+a5dfff15f1682e62 c655c09d52ad9812 a5dfff15f1682e62	ok
+b8656d752655b14e faea761d89504927 b8656d752655b14e	ok
+93a2ff85ea8ef5ce 5325c4bc8470a5dd 93a2ff85ea8ef5ce	ok
+fdc2038347947686 9c5917a0652ccf8c fdc2038347947686	ok
+063b508498b1f2c7 8c1a407a94436893 063b508498b1f2c7	ok
+20c6b70e32271f75 d27ec554abe74b4a 20c6b70e32271f75	ok
+1332935b1bdbb293 24ecbf7a94a8a73a 1332935b1bdbb293	ok
+12b79236967e9a4a 8f2004f48700c6c5 12b79236967e9a4a	ok
+e8249c89c20d8fd1 e8249c89c20d8fd1 e8249c89c20d8fd1	ok
+1e756458178bd331 38cd92c7f6a51dbf 1e756458178bd331	ok
+3aed1e231c55e416 8602c35065037314 3aed1e231c55e416	ok
+31f4abad186f68f6 892158b4e4aa5fdd 31f4abad186f68f6	ok
+5a073e5b12d45fc8 82f2e640d44f1f2a 5a073e5b12d45fc8	ok
+e64e3b6d129336cd 056b065c424b02b6 e64e3b6d129336cd	ok
+f2d85eb120247c2e e88c3f4214491c68 f2d85eb120247c2e	ok
+e116cf63e9484301 b84fa5b59c55b974 e116cf63e9484301	ok
+34e1efb5c2edc4d1 89735bb4a294462f 34e1efb5c2edc4d1	ok
+464777a2b60a8b31 ae962b244c774a59 464777a2b60a8b31	ok
+4924006f93c6a4cf 5cce17bd99f17baf 4924006f93c6a4cf	ok
+a12ac405183231d4 f9bb8c9b313a8cf5 a12ac405183231d4	ok
+72f1c246d78d4a32 fd474b0f12cc2db3 72f1c246d78d4a32	ok
+df9192762df98ffd 29e084d96fbf54c5 df9192762df98ffd	ok
+61a6dd34d1e4844c 5d54602a26e64308 61a6dd34d1e4844c	ok
+3a263e49456f322c 3a7bcb1018ad611c 3a263e49456f322c	ok
+d3400712462dacd0 b47a53244cf3576a d3400712462dacd0	ok
+31f4abad186f68f6 892158b4e4aa5fdd 31f4abad186f68f6	ok
+31f4abad186f68f6 892158b4e4aa5fdd 31f4abad186f68f6	ok
+61f5fad179c61de2 43e9de2c8d3db465 61f5fad179c61de2	ok
+4edae3e7e4631241 d5dd91b711c655b1 4edae3e7e4631241	ok
+081b2ff1f3a3bc0e 47e7e898b54b6b1a 081b2ff1f3a3bc0e	ok
+1abc8123a64792d9 0e2d77d88b9eb6d7 1abc8123a64792d9	ok
+89e7953a0bd1a348 3ce2ffe36e050a0d 89e7953a0bd1a348	ok
+a466ee1b4540a9fe 7d04653b78a65022 a466ee1b4540a9fe	ok
+0c600ff97ee351e5 727151b73667c0e3 0c600ff97ee351e5	ok
+3c0e33605fa187b3 d8c48457248439cf 3c0e33605fa187b3	ok
+24ded6fd53d060b6 2cf89a16ca3bf248 24ded6fd53d060b6	ok
+c6a2d36a98aa1482 346ca6f25c47d23f c6a2d36a98aa1482	ok
+ec48c9093f69d6df 344e3e0f2d2e4b97 ec48c9093f69d6df	ok
+a81ad851bafd718f 0dad72a60aca80fd a81ad851bafd718f	ok
+22697c145fef5bed 8a97f3d99c7394d6 22697c145fef5bed	ok
+>>> stateDiagram-v2\n  A --> B : go\n  note left of A\n  x\n  end note\n
+f97aa251da3e2f16 00d78a5b06b750cd f97aa251da3e2f16	ok
+>>> stateDiagram-v2\n  A --> B\n  B --> C
+fdb54245ee2cdeef 5a4c24f3d9d9dd57 fdb54245ee2cdeef	ok
+>>> \n\n  \nstateDiagram-v2\n  A
+e3a85f15cbc3f160 33f28e6229c1c548 e3a85f15cbc3f160	ok
+>>> STATEDIAGRAM-V2\n  STATE A {\n  B\n  }\n  NOTE LEFT OF A : hi\n
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> stateDiagram-v2\n  A : a #colon; b #35; c\n  #x; --> B\n
+7e580819db4732f2 1001958103b091aa 7e580819db4732f2	ok
+>>> stateDiagram-v2\n  note left of A : one #semi; two\n
+036540bf392622fd 9f3924f422810e10 036540bf392622fd	ok
+>>> stateDiagram-v2\n  A --> B\n  # a comment\n  state C { \n # x\n D }\n
+801172f467e8b7d1 0e729e25070b5b1c 801172f467e8b7d1	ok
+>>> stateDiagram-v2\n  A %% c\n  B%%d\n  state E as F%%g\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> stateDiagram-v2\n  note left of A%%c\n  t\n  end note\n
+0e991a4e6aeca931 0a9a1c3f5d01e392 0e991a4e6aeca931	ok
+>>> stateDiagram-v2\n  style A fill:#f00;\n  classDef c fill:#0f0;stroke:#00f;\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> stateDiagram-v2\n  A : mystyle:#1 here;\n
+5f2fac5018d401e4 04ed3bdf9dd5d65c 5f2fac5018d401e4	ok
+>>> stateDiagram-v2\n  A --> B : direction TB then direction LR\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> stateDiagram-v2\n  direction\n  RL\n  A\n
+e3a85f15cbc3f160 33f28e6229c1c548 e3a85f15cbc3f160	ok
+>>> stateDiagram-v2\n  state A {\n    direction BT\n    B\n  }\n
+6c377b1acaf2d38c ded4f05643162965 6c377b1acaf2d38c	ok
+>>> stateDiagram-v2\n  state f <<fork>>\n  state j [[join]]\n  state c <<choice>> x <<fork>>\n
+47e63606bacb8d3b ebe01affd8e854df 47e63606bacb8d3b	ok
+>>> stateDiagram-v2\n  state "long desc" as L\n  state "x" as Y {\n  Z\n  }\n  state Q {\n  }\n
+566b9578fa32d363 343a11361ee4ecdd 566b9578fa32d363	ok
+>>> stateDiagram-v2\n  state a b {\n  }\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> stateDiagram-v2\n  note "floating" as N1\n  note "assume" as N2\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> stateDiagram-v2\n  note "never closed
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> stateDiagram-v2\n  state "never closed
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> stateDiagram-v2\n  scale 350 width\n  A\n
+e3a85f15cbc3f160 33f28e6229c1c548 e3a85f15cbc3f160	ok
+>>> stateDiagram-v2\n  scale 350\n  A\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> stateDiagram-v2\n  accTitle:\n  accDescr: d\n  accDescr {\n  multi\n  line\n  }\n  A
+e3a85f15cbc3f160 33f28e6229c1c548 e3a85f15cbc3f160	ok
+>>> stateDiagram-v2\n  accTitle: t
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> stateDiagram-v2\n  class a,b , c,  d x\n  class a,\n  classDef default fill:red\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> stateDiagram-v2\n  style a,b fill:red\n  style a\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> stateDiagram-v2\n  A:::c --> B:::d\n  A ::x\n  - x\n  C : a:b::c\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> stateDiagram-v2\n  state A {\n  B\n  --\n  C\n  -- \n  }\n  --\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> stateDiagram-v2\n  state A {\n  B {\n  }\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> stateDiagram-v2\n  click A href "x"\n  default\n  "unclosed\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> stateDiagram-v2\n  hide empty description\n  hide empty descriptions\n
+80dc059e4071da79 c4eb0176b6022f43 80dc059e4071da79	ok
+>>> stateDiagram-v2\n  A --> B direction LR\n  C : x y\n
+4574eb87f8971be1 a8b8be2f2a65d756 4574eb87f8971be1	ok
+>>> stateDiagram-v2\n  note right of A\n  a\n  \n  END NOTE\n  note left of B\n  x end note\n  end notes\n  end note\n
+c145926e27f7d5b8 9f4a8222e3f0dfba c145926e27f7d5b8	ok
+>>> stateDiagram-v2\n  note left of A :t\n  note left of A\n  : spaced\n
+04fdd1aa1784f626 011cbe0a25e3d6ee 04fdd1aa1784f626	ok
+>>> stateDiagram\nA %%{init: {\n  %%x "a": 1}}%%\nB
+5da250ab89122374 bd5bbc4118d53ade 5da250ab89122374	ok
+>>> stateDiagram\nA : x %%{init: {"a":"style"}}%% :#y;
+a9e659bb79ae1c18 7af1de02b23f55ec a9e659bb79ae1c18	ok
+>>> stateDiagram-v2\n        state valid { X }
+6e63e0474e853717 4ac8d66639fa2082 6e63e0474e853717	ok
+>>> stateDiagram-v2\n        state invalid syntax { Y }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> stateDiagram-v2\n        state invalid syntax with more than 2 words { Z }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> stateDiagram-v2\n        state "Small State 1" as namedState1
+c2d5eb4213926b4a 7f3bcd057cca01c2 c2d5eb4213926b4a	ok
+>>> stateDiagram-v2\n        namedState1 : Small State 1
+c2d5eb4213926b4a 7f3bcd057cca01c2 c2d5eb4213926b4a	ok
+>>> stateDiagram-v2\n        namedState1:Small State 1
+c2d5eb4213926b4a 7f3bcd057cca01c2 c2d5eb4213926b4a	ok
+>>> stateDiagram-v2\n      assemble\n      assemblies\n      state assemble\n      state assemblies\n      
+ffd92bf081bfc0fd f3073f80cc84da0b ffd92bf081bfc0fd	ok
+>>> stateDiagram-v2\n      state "as" as as\n      
+b18cee7652aa7b15 658a4c4336a14435 b18cee7652aa7b15	ok
+>>> stateDiagram-v2\n        state "Small State 1" as namedState1\n        %% Notice that this is named "Big State 1" with an "as"\n        state "Big State 1" as bigState1 {\n            bigState1InternalState\n        }\n        namedState1 --> bigState1: should point to \\nBig State 1 container\n\n        state "Small State 2" as namedState2\n        %% Notice that bigState2 does not have a name; no "as"\n        state bigState2 {\n            bigState2InternalState\n        }\n        namedState2 --> bigState2: should point to \\nbigState2 container
+51e5a863345cf20f b8fdf0ee2021eb06 51e5a863345cf20f	ok
+>>> stateDiagram-v2\n        state "Big State 1" as bigState1 {\n            state "inner state 1" as inner1\n            inner2: inner state 2\n            inner1 --> inner2\n        }
+cc84e99f961149be 7814e287fd44351d cc84e99f961149be	ok
+>>> stateDiagram-v2\n        locked --> pending : recoverable error (ex: timeout)
+ce1939125cfe4ba5 562be3fdd56f6d11 ce1939125cfe4ba5	ok
+>>> stateDiagram-v2\n        A --> B : info: key: value
+a353d15136a5f16a 07a5874aa858e3d2 a353d15136a5f16a	ok
+>>> stateDiagram-v2\n        myState : status: active
+db44267de093d4a7 e363dc4ced00b497 db44267de093d4a7	ok
+>>> stateDiagram-v2\n      State1\n      note right of State1\n        this sentence contains send note inside the note text\n      end note\n      State1 --> State2
+f9baa8b3ba161b00 686ba2c77bcd2abb f9baa8b3ba161b00	ok
+>>> stateDiagram-v2\n      State1\n      note right of State1\n        this sentence contains end note as part of the note text\n      end note\n      State1 --> State2
+515eb2190c74477b 50a32e3219a8a699 515eb2190c74477b	ok
+>>> stateDiagram-v2\n classDef exampleClass background:#bbb;
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> stateDiagram-v2\n classDef exampleClass background:#bbb, font-weight:bold, font-style:italic;
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> stateDiagram-v2\n classDef exampleStyleClass background:#bbb,border:1.5px solid red;
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> stateDiagram-v2\n classDef exampleStyleClass background:  #bbb,border:1.5px solid red;
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> stateDiagram-v2\n classDef __proto__ background:#bbb,border:1.5px solid red;\n classDef constructor background:#bbb,border:1.5px solid red;
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> stateDiagram-v2\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> stateDiagram-v2\n\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> stateDiagram-v2\n        id1\n        style id1 background:#bbb
+937bee9ce947ee33 a4ac96698fc5b14b 937bee9ce947ee33	ok
+>>> stateDiagram-v2\n        id1\n        id2\n        style id1,id2 background:#bbb
+44b4a82efcf2ecf6 36d29ba6855939d6 44b4a82efcf2ecf6	ok
+>>> stateDiagram-v2\n        id1\n        id2\n        style id1,id2 background:#bbb, font-weight:bold, font-style:italic;
+44b4a82efcf2ecf6 36d29ba6855939d6 44b4a82efcf2ecf6	ok
+>>> stateDiagram-v2\n      [*] --> Boot\n      state Boot {\n        [*] --> Firmware\n        state Kernel {\n          [*] --> Scheduler\n          state Drivers {\n            [*] --> Probe\n          }\n        }\n      }\n      Boot --> Running\n      state Running {\n        [*] --> Serving\n      }\n    
+5f0f6f01f6f67af0 6b1b977d63e6931e 5f0f6f01f6f67af0	ok
+>>> stateDiagram-v2\n      state Outer {\n        [*] --> Inner\n        Inner --> Done\n      }\n    
+586155fa9cf78886 74df87f8ece0e03d 586155fa9cf78886	ok
+>>> stateDiagram-v2\n      state Active {\n        [*] --> NumLockOff\n        --\n        [*] --> CapsLockOff\n        --\n        [*] --> ScrollLockOff\n      }\n    
+1244f61bc6c22fb9 5b3d7b25e2bedcbd 1244f61bc6c22fb9	ok
+>>> stateDiagram-v2\n      state First {\n        [*] --> A\n      }\n      state Second {\n        [*] --> B\n      }\n    
+80b5e893020c54f0 fd83bc0aa274b3eb 80b5e893020c54f0	ok
+>>> stateDiagram-v2\n      state First {\n        [*] --> A\n        --\n        [*] --> C\n      }\n      state Second {\n        [*] --> B\n      }\n    
+ce305ea5031f9d23 626368fda6900eea ce305ea5031f9d23	ok
+>>> stateDiagram-v2\n      classDef pinned fill:#111827,stroke:#F59E0B\n      state Active {\n        [*] --> A\n        --\n        [*] --> B\n      }\n      class Active pinned\n    
+bff26bf8ab713d8e ab5b91df7c3961c4 bff26bf8ab713d8e	ok
+>>> stateDiagram-v2\n      state First {\n        [*] --> A\n        --\n        [*] --> B\n      }\n      state Second {\n        [*] --> C\n        --\n        [*] --> D\n      }\n    
+664b21f0c55c1005 1392aa25da916c30 664b21f0c55c1005	ok
+>>> stateDiagram-v2\n      classDef pinned fill:#111827,stroke:#F59E0B\n      state First {\n        [*] --> A\n      }\n      state Second {\n        [*] --> B\n      }\n      state Third {\n        [*] --> C\n      }\n      class Second pinned\n    
+309745ad775313fe 2c4edc59948627ae 309745ad775313fe	ok
+>>> stateDiagram-v2\n      state First {\n        [*] --> A\n      }\n      state Second {\n        [*] --> B\n      }\n      style Second fill:#111827\n    
+80b5e893020c54f0 fd83bc0aa274b3eb 80b5e893020c54f0	ok
+>>> stateDiagram-v2\n      [*] --> Loop\n      state Loop {\n        [*] --> Spin\n      }\n      Loop --> Loop\n      Loop --> Exit\n      state Exit {\n        [*] --> Bye\n      }\n    
+57c4dd22d00e04f4 33f493c818d8c574 57c4dd22d00e04f4	ok
+>>> \n      stateDiagram-v2\n      [*] --> State1\n      State1 --> [*]\n      
+31f4abad186f68f6 892158b4e4aa5fdd 31f4abad186f68f6	ok
+>>> stateDiagram-v2\n\n      State1 : this is another string\n      [*] --> State1\n      State1 --> [*]\n      
+27461ef05e1f29c2 17427d6e33451ca5 27461ef05e1f29c2	ok
+>>> stateDiagram-v2\n\n      accDescr: a simple description of the diagram\n      State1 : this is another string\n      [*] --> State1\n      State1 --> [*]\n      
+27461ef05e1f29c2 17427d6e33451ca5 27461ef05e1f29c2	ok
+>>> stateDiagram-v2\n\n      accTitle: a simple title of the diagram\n      State1 : this is another string\n      [*] --> State1\n      State1 --> [*]\n      
+27461ef05e1f29c2 17427d6e33451ca5 27461ef05e1f29c2	ok
+>>> stateDiagram-v2\n\n      [*] --> State1\n      State1 --> [*]\n      State1 : this is a string\n      State1 : this is another string\n\n      State1 --> State2\n      State2 --> [*]\n      
+c577f36e1236cd71 88d36f222a8b67a7 c577f36e1236cd71	ok
+>>> stateDiagram-v2\n\n      hide empty description\n      [*] --> State1\n      State1 --> [*]\n      State1 : this is a string\n      State1 : this is another string\n\n      State1 --> State2\n      State2 --> [*]\n      
+c577f36e1236cd71 88d36f222a8b67a7 c577f36e1236cd71	ok
+>>> stateDiagram-v2\n      assemble\n      state assemble\n      
+7a90b2be53b26481 7ce28e84fdfbdce1 7a90b2be53b26481	ok
+>>> stateDiagram-v2\n      assemblies\n      state assemblies\n      
+9499bd857a443e29 6b041667b6aa842d 9499bd857a443e29	ok
+>>> \n          stateDiagram-v2\n          [*] --> State1\n          State1 --> State2 : Transition 1\n          State1 --> State3 : Transition 2\n          State1 --> State4 : Transition 3\n          State1 --> [*]\n        
+6d1d302164e4ed2b e0e4ec5d7cfb094a 6d1d302164e4ed2b	ok
+>>> stateDiagram-v2\n\n      scale 350 width\n      [*] --> State1\n      State1 --> [*]\n      State1 : this is a string with - in it\n      State1 : this is another string\n\n      State1 --> State2\n      State2 --> [*]\n      
+0aa6830a56e41c94 f0b7f6610b3c573f 0aa6830a56e41c94	ok
+>>> stateDiagram-v2\n\n      scale 350 width\n      [*] --> State1 : This is the description with - in it\n      State1 --> [*]\n      
+e2acdcf6b3e3d608 46dcb06ac24df3af e2acdcf6b3e3d608	ok
+>>> stateDiagram-v2\n\n      scale 350 width\n      [*] --> State1 : This is the description +-!\n      State1 --> [*]\n      
+24dbd7fc1c890ce8 96b0f92b955eabaf 24dbd7fc1c890ce8	ok
+>>> stateDiagram-v2\n\n      state Configuring {\n        [*] --> NewValueSelection\n        NewValueSelection --> NewValuePreview : EvNewValue\n        NewValuePreview --> NewValueSelection : EvNewValueRejected\n        NewValuePreview --> NewValueSelection : EvNewValueSaved1\n      }\n      
+4ba5d823c4415efc fb0a0d39d113f6ef 4ba5d823c4415efc	ok
+>>> stateDiagram-v2\n\n      state Configuring {\n        [*] --> NewValueSelection\n        NewValueSelection --> NewValuePreview : EvNewValue\n        NewValuePreview --> NewValueSelection : EvNewValueRejected\n        NewValuePreview --> NewValueSelection : EvNewValueSaved\n\n        state NewValuePreview {\n          State1 --> State2\n        }\n      }\n      
+91f77194a64ae8b6 48a7d6b8c29ede1c 91f77194a64ae8b6	ok
+>>> stateDiagram-v2\n\n      scale 350 width\n      [*] --> NotShooting\n\n      state NotShooting {\n        [*] --> Idle\n        Idle --> Configuring : EvConfig\n        Configuring --> Idle : EvConfig\n      }\n\n      state Configuring {\n        [*] --> NewValueSelection\n        NewValueSelection --> NewValuePreview : EvNewValue\n        NewValuePreview --> NewValueSelection : EvNewValueRejected\n        NewValuePreview --> NewValueSelection : EvNewValueSaved\n\n        state NewValuePreview {\n          State1 --> State2\n        }\n      }\n      
+cb0f4272291ff91e d826ee7df82dbc42 cb0f4272291ff91e	ok
+>>> stateDiagram-v2\n\n      state "Long state description" as state1\n      
+ef51c3a11d92c976 a10efe5d1572ac76 ef51c3a11d92c976	ok
+>>> stateDiagram-v2\n      state "Not Shooting State" as NotShooting {\n        state "Idle mode" as Idle\n        state "Configuring mode" as Configuring\n        [*] --> Idle\n        Idle --> Configuring : EvConfig\n        Configuring --> Idle : EvConfig\n      }\n      
+38bbe253fadd9047 2e7a10cee45cf7a3 38bbe253fadd9047	ok
+>>> stateDiagram-v2\n\n      scale 600 width\n\n      [*] --> State1\n      State1 --> State2 : Succeeded\n      State1 --> [*] : Aborted\n      State2 --> State3 : Succeeded\n      State2 --> [*] : Aborted\n      state State3 {\n        state "Accumulate Enough Data\nLong State Name" as long1\n        long1 : Just a test\n        [*] --> long1\n        long1 --> long1 : New Data\n        long1 --> ProcessData : Enough Data\n      }\n      State3 --> State3 : Failed\n      State3 --> [*] : Succeeded / Save Result\n      State3 --> [*] : Aborted\n      
+9f53ec3ded84c47f f45757c18905299a 9f53ec3ded84c47f	ok
+>>> stateDiagram-v2\n\n      state fork_state <<fork>>\n      [*] --> fork_state\n      fork_state --> State2\n      fork_state --> State3\n\n      state join_state <<join>>\n      State2 --> join_state\n      State3 --> join_state\n      join_state --> State4\n      State4 --> [*]\n      
+a12ac405183231d4 f9bb8c9b313a8cf5 a12ac405183231d4	ok
+>>> stateDiagram-v2\n\n      [*] --> Active\n\n      state Active {\n        [*] --> NumLockOff\n        NumLockOff --> NumLockOn : EvNumLockPressed\n        NumLockOn --> NumLockOff : EvNumLockPressed\n        --\n        [*] --> CapsLockOff\n        CapsLockOff --> CapsLockOn : EvCapsLockPressed\n        CapsLockOn --> CapsLockOff : EvCapsLockPressed\n        --\n        [*] --> ScrollLockOff\n        ScrollLockOff --> ScrollLockOn : EvCapsLockPressed\n        ScrollLockOn --> ScrollLockOff : EvCapsLockPressed\n      }\n      
+a81ad851bafd718f 0dad72a60aca80fd a81ad851bafd718f	ok
+>>> stateDiagram-v2\n\n      [*] --> Active\n\n      state Active {\n        [*] --> NumLockOff\n        --\n        [*] --> CapsLockOff\n        --\n        [*] --> ScrollLockOff\n      }\n      
+49f1e9c3798d266b faec88c551cfb12b 49f1e9c3798d266b	ok
+>>> stateDiagram-v2\n\n    //     [*] -up-> First\n    //     First -right-> Second\n    //     Second --> Third\n    //     Third -left-> Last\n    //   
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> stateDiagram-v2\n\n      [*] --> Active\n      Active --> Inactive\n\n      note left of Active : this is a short<br/>note\n\n      note right of Inactive\n      A note can also\n      be defined on\n      several lines\n      end note\n      
+91383e40b2f1e671 2db8fb43389c88e2 91383e40b2f1e671	ok
+>>> stateDiagram-v2\n      State1\n      note right of State1\n      Line1<br>Line2<br/>Line3<br />Line4<br\t/>Line5\n      end note\n      
+93a2ff85ea8ef5ce 5325c4bc8470a5dd 93a2ff85ea8ef5ce	ok
+>>> stateDiagram-v2\n      foo: bar\n      note "This is a floating note" as N1\n      
+a133933cd3804d52 c21e41eaed1ffbe2 a133933cd3804d52	ok
+>>> stateDiagram-v2\n      state foo\n      note "This is a floating note" as N1\n      
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> stateDiagram-v2\n      [*] --> NotShooting\n\n      state "Not Shooting State" as NotShooting {\n        state "Idle mode" as Idle\n        state "Configuring mode" as Configuring\n        [*] --> Idle\n        Idle --> Configuring : EvConfig\n        Configuring --> Idle : EvConfig\n      }\n\n      note right of NotShooting : This is a note on a composite state\n      
+e5d351a8ca62164e 90abbe8c5a7b861a e5d351a8ca62164e	ok
+>>> \n          stateDiagram-v2\n            state Active {\n              Idle\n            }\n            Inactive --> Idle: ACT\n            Active --> Active: LOG\n        
+0c600ff97ee351e5 727151b73667c0e3 0c600ff97ee351e5	ok
+>>> \n        stateDiagram\n          [*] --> Still\n          Still --> [*]\n        
+f6b2f4736ab15000 182401250d23a2a5 f6b2f4736ab15000	ok
+>>> \n        stateDiagram\n          direction LR\n          [*] --> Still\n          Still --> [*]\n        
+68784b984e9575f2 6fd80a819e6c719a 68784b984e9575f2	ok
+>>> \n      stateDiagram\n        [*] --> State1\n        State1 --> [*]\n      
+31f4abad186f68f6 892158b4e4aa5fdd 31f4abad186f68f6	ok
+>>> stateDiagram\n\n          State1 : this is another string\n          [*] --> State1\n          State1 --> [*]\n      
+27461ef05e1f29c2 17427d6e33451ca5 27461ef05e1f29c2	ok
+>>> stateDiagram\n\n          accDescr: a simple description of the diagram\n          State1 : this is another string\n          [*] --> State1\n          State1 --> [*]\n      
+27461ef05e1f29c2 17427d6e33451ca5 27461ef05e1f29c2	ok
+>>> stateDiagram\n\n          accDescr {\n             a simple description of the diagram\n            using multiple lines\n          }\n          State1 : this is another string\n          [*] --> State1\n          State1 --> [*]\n      
+27461ef05e1f29c2 17427d6e33451ca5 27461ef05e1f29c2	ok
+>>> stateDiagram\n\n          accTitle: a simple title of the diagram\n          State1 : this is another string\n          [*] --> State1\n          State1 --> [*]\n      
+27461ef05e1f29c2 17427d6e33451ca5 27461ef05e1f29c2	ok
+>>> stateDiagram\n\n        [*] --> State1\n        State1 --> [*]\n        State1 : this is a string\n        State1 : this is another string\n\n        State1 --> State2\n        State2 --> [*]\n      
+c577f36e1236cd71 88d36f222a8b67a7 c577f36e1236cd71	ok
+>>> stateDiagram\n\n        hide empty description\n        [*] --> State1\n        State1 --> [*]\n        State1 : this is a string\n        State1 : this is another string\n\n        State1 --> State2\n        State2 --> [*]\n      
+c577f36e1236cd71 88d36f222a8b67a7 c577f36e1236cd71	ok
+>>> stateDiagram\n      assemble\n      state assemble\n      
+7a90b2be53b26481 7ce28e84fdfbdce1 7a90b2be53b26481	ok
+>>> stateDiagram\n      assemblies\n      state assemblies\n      
+9499bd857a443e29 6b041667b6aa842d 9499bd857a443e29	ok
+>>> stateDiagram\n      state "as" as as\n      
+b18cee7652aa7b15 658a4c4336a14435 b18cee7652aa7b15	ok
+>>> stateDiagram\n\n        scale 350 width\n        [*] --> State1\n        State1 --> [*]\n        State1 : this is a string with - in it\n        State1 : this is another string\n\n        State1 --> State2\n        State2 --> [*]\n      
+0aa6830a56e41c94 f0b7f6610b3c573f 0aa6830a56e41c94	ok
+>>> stateDiagram\n\n        scale 350 width\n        [*] --> State1 : This is the description with - in it\n        State1 --> [*]\n      
+e2acdcf6b3e3d608 46dcb06ac24df3af e2acdcf6b3e3d608	ok
+>>> stateDiagram\n\n        scale 350 width\n        [*] --> State1 : This is the description +-!\n        State1 --> [*]\n      
+24dbd7fc1c890ce8 96b0f92b955eabaf 24dbd7fc1c890ce8	ok
+>>> stateDiagram\n\n        state Configuring {\n          [*] --> NewValueSelection\n          NewValueSelection --> NewValuePreview : EvNewValue\n          NewValuePreview --> NewValueSelection : EvNewValueRejected\n          NewValuePreview --> NewValueSelection : EvNewValueSaved1\n        }\n      
+4ba5d823c4415efc fb0a0d39d113f6ef 4ba5d823c4415efc	ok
+>>> stateDiagram\n\n        state Configuring {\n          [*] --> NewValueSelection\n          NewValueSelection --> NewValuePreview : EvNewValue\n          NewValuePreview --> NewValueSelection : EvNewValueRejected\n          NewValuePreview --> NewValueSelection : EvNewValueSaved\n\n          state NewValuePreview {\n          State1 --> State2\n          }\n        }\n      
+91f77194a64ae8b6 48a7d6b8c29ede1c 91f77194a64ae8b6	ok
+>>> stateDiagram\n\n        scale 350 width\n        [*] --> NotShooting\n\n        state NotShooting {\n          [*] --> Idle\n          Idle --> Configuring : EvConfig\n          Configuring --> Idle : EvConfig\n        }\n\n        state Configuring {\n          [*] --> NewValueSelection\n          NewValueSelection --> NewValuePreview : EvNewValue\n          NewValuePreview --> NewValueSelection : EvNewValueRejected\n          NewValuePreview --> NewValueSelection : EvNewValueSaved\n\n          state NewValuePreview {\n          State1 --> State2\n          }\n        }\n      
+cb0f4272291ff91e d826ee7df82dbc42 cb0f4272291ff91e	ok
+>>> stateDiagram\n\n        state "Long state description" as state1\n        
+ef51c3a11d92c976 a10efe5d1572ac76 ef51c3a11d92c976	ok
+>>> stateDiagram\n      state "Not Shooting State" as NotShooting {\n        state "Idle mode" as Idle\n        state "Configuring mode" as Configuring\n        [*] --> Idle\n        Idle --> Configuring : EvConfig\n        Configuring --> Idle : EvConfig\n      }\n        
+38bbe253fadd9047 2e7a10cee45cf7a3 38bbe253fadd9047	ok
+>>> stateDiagram\n\n        scale 600 width\n\n        [*] --> State1\n        State1 --> State2 : Succeeded\n        State1 --> [*] : Aborted\n        State2 --> State3 : Succeeded\n        State2 --> [*] : Aborted\n        state State3 {\n          state "Accumulate Enough Data\nLong State Name" as long1\n          long1 : Just a test\n          [*] --> long1\n          long1 --> long1 : New Data\n          long1 --> ProcessData : Enough Data\n        }\n        State3 --> State3 : Failed\n        State3 --> [*] : Succeeded / Save Result\n        State3 --> [*] : Aborted\n      
+9f53ec3ded84c47f f45757c18905299a 9f53ec3ded84c47f	ok
+>>> stateDiagram\n\n        state fork_state <<fork>>\n        [*] --> fork_state\n        fork_state --> State2\n        fork_state --> State3\n\n        state join_state <<join>>\n        State2 --> join_state\n        State3 --> join_state\n        join_state --> State4\n        State4 --> [*]\n      
+a12ac405183231d4 f9bb8c9b313a8cf5 a12ac405183231d4	ok
+>>> stateDiagram\n\n        [*] --> Active\n\n        state Active {\n          [*] --> NumLockOff\n          NumLockOff --> NumLockOn : EvNumLockPressed\n          NumLockOn --> NumLockOff : EvNumLockPressed\n          --\n          [*] --> CapsLockOff\n          CapsLockOff --> CapsLockOn : EvCapsLockPressed\n          CapsLockOn --> CapsLockOff : EvCapsLockPressed\n          --\n          [*] --> ScrollLockOff\n          ScrollLockOff --> ScrollLockOn : EvCapsLockPressed\n          ScrollLockOn --> ScrollLockOff : EvCapsLockPressed\n        }\n      
+a81ad851bafd718f 0dad72a60aca80fd a81ad851bafd718f	ok
+>>> stateDiagram\n\n        [*] --> Active\n\n        state Active {\n          [*] --> NumLockOff\n          --\n          [*] --> CapsLockOff\n          --\n          [*] --> ScrollLockOff\n        }\n      
+49f1e9c3798d266b faec88c551cfb12b 49f1e9c3798d266b	ok
+>>> stateDiagram\n\n    //     [*] -up-> First\n    //     First -right-> Second\n    //     Second --> Third\n    //     Third -left-> Last\n    //   
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> stateDiagram\n\n        [*] --> Active\n        Active --> Inactive\n\n        note left of Active : this is a short<br/>note\n\n        note right of Inactive\n          A note can also\n          be defined on\n          several lines\n        end note\n      
+91383e40b2f1e671 2db8fb43389c88e2 91383e40b2f1e671	ok
+>>> stateDiagram\n        State1\n        note right of State1\n          Line1<br>Line2<br/>Line3<br />Line4<br\t/>Line5\n        end note\n      
+93a2ff85ea8ef5ce 5325c4bc8470a5dd 93a2ff85ea8ef5ce	ok
+>>> stateDiagram\n        foo: bar\n        note "This is a floating note" as N1\n      
+a133933cd3804d52 c21e41eaed1ffbe2 a133933cd3804d52	ok
+>>> stateDiagram\n\n        state foo\n        note "This is a floating note" as N1\n      
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> stateDiagram\n\n        [*] --> NotShooting\n\n        state "Not Shooting State" as NotShooting {\n          state "Idle mode" as Idle\n          state "Configuring mode" as Configuring\n          [*] --> Idle\n          Idle --> Configuring : EvConfig\n          Configuring --> Idle : EvConfig\n        }\n\n        note right of NotShooting : This is a note on a composite state\n      
+e5d351a8ca62164e 90abbe8c5a7b861a e5d351a8ca62164e	ok
+>>> stateDiagram\n\n      [*] --> "Order Submitted"\n      if "Payment Accepted" then\n        -->[yes] "Pack products"\n        --> "Send parcel"\n        -right-> (*)\n      else\n        ->[no] "Send error message"\n        -->[Cancel Order] [*]\n      endif\n        }\n\n        note right of NotShooting : This is a note on a composite state\n      
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> stateDiagram-v2\n    [*] --> Active\n    Active --> Idle\n    note right of Active\n      A note\n    end note\n  
+8cc961983b774b26 43b5c3550fe5916c 8cc961983b774b26	ok
+>>> \n  stateDiagram-v2\n  state Composite {\n    A --> B\n  }\n  note right of Composite : hello\n  
+4fe423898ad5d5a7 d4bf5e08feb7271d 4fe423898ad5d5a7	ok
+>>> stateDiagram
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> stateDiagram\nState1\nState2
+9bf1453c4b7bedb2 e053163cde5a7192 9bf1453c4b7bedb2	ok
+>>> ---\ntitle: Simple sample\n---\nstateDiagram-v2\n    [*] --> Still\n    Still --> [*]\n\n    Still --> Moving\n    Moving --> Still\n    Moving --> Crash\n    Crash --> [*]\n
+fc93fd8e875874ed 5c8770ac5047d176 fc93fd8e875874ed	ok
+>>> stateDiagram\n    [*] --> Still\n    Still --> [*]\n\n    Still --> Moving\n    Moving --> Still\n    Moving --> Crash\n    Crash --> [*]\n
+91470e5d8b8fe163 fefd51cd42a1dee0 91470e5d8b8fe163	ok
+>>> stateDiagram-v2\n  [*] --> Draft\n  Draft --> Submitted : submit\n  state Review {\n    [*] --> Screening\n    Screening --> Decision\n  }\n  Submitted --> Review\n  Review --> Published : approved\n  Review --> Draft : rejected\n  Published --> [*]\n
+92d146337ba6c061 6a6dc06e86b4f313 92d146337ba6c061	ok
+>>> ---\nconfig:\n  theme: default\n  look: classic\n  layout: dagre\n---\nstateDiagram-v2\n  [*] --> Draft\n  Draft --> Submitted : submit\n  state Review {\n    [*] --> Screening\n    Screening --> Decision\n  }\n  Submitted --> Review\n  Review --> Published : approved\n  Review --> Draft : rejected\n  Published --> [*]\n
+92d146337ba6c061 6a6dc06e86b4f313 92d146337ba6c061	ok
+>>> stateDiagram-v2\n    stateId\n
+6877143058b21ab3 48ec6d1c515f3a87 6877143058b21ab3	ok
+>>> stateDiagram-v2\n    state "This is a state description" as s2\n
+545c365f8ddb3e55 d7c87cd60129f369 545c365f8ddb3e55	ok
+>>> stateDiagram-v2\n    s2 : This is a state description\n
+545c365f8ddb3e55 d7c87cd60129f369 545c365f8ddb3e55	ok
+>>> stateDiagram-v2\n    s1 --> s2\n
+21e5358dc7483fbe a8fed47bb619eec2 21e5358dc7483fbe	ok
+>>> stateDiagram-v2\n    s1 --> s2: A transition\n
+a7c93133c71b2e70 a960fe4dc9a1efe0 a7c93133c71b2e70	ok
+>>> stateDiagram-v2\n    [*] --> s1\n    s1 --> [*]\n
+06dcdf5fefa8b67a cb62ec2d8e32a5e5 06dcdf5fefa8b67a	ok
+>>> stateDiagram-v2\n    [*] --> First\n    state First {\n        [*] --> second\n        second --> [*]\n    }\n\n    [*] --> NamedComposite\n    NamedComposite: Another Composite\n    state NamedComposite {\n        [*] --> namedSimple\n        namedSimple --> [*]\n        namedSimple: Another simple\n    }\n
+b58ee6210660fde0 ec1983ddce591f0c b58ee6210660fde0	ok
+>>> stateDiagram-v2\n    [*] --> First\n\n    state First {\n        [*] --> Second\n\n        state Second {\n            [*] --> second\n            second --> Third\n\n            state Third {\n                [*] --> third\n                third --> [*]\n            }\n        }\n    }\n
+9148c44175da2eca 884bb1072b0b27bf 9148c44175da2eca	ok
+>>> stateDiagram-v2\n    [*] --> First\n    First --> Second\n    First --> Third\n\n    state First {\n        [*] --> fir\n        fir --> [*]\n    }\n    state Second {\n        [*] --> sec\n        sec --> [*]\n    }\n    state Third {\n        [*] --> thi\n        thi --> [*]\n    }\n
+81f9cecf9427be1c 5f54059d863e3282 81f9cecf9427be1c	ok
+>>> stateDiagram-v2\n    state if_state <<choice>>\n    [*] --> IsPositive\n    IsPositive --> if_state\n    if_state --> False: if n < 0\n    if_state --> True : if n >= 0\n
+7c7e2f5c0f1c5524 7207113fcb8caaeb 7c7e2f5c0f1c5524	ok
+>>>    stateDiagram-v2\n    state fork_state <<fork>>\n      [*] --> fork_state\n      fork_state --> State2\n      fork_state --> State3\n\n      state join_state <<join>>\n      State2 --> join_state\n      State3 --> join_state\n      join_state --> State4\n      State4 --> [*]\n
+a12ac405183231d4 f9bb8c9b313a8cf5 a12ac405183231d4	ok
+>>>     stateDiagram-v2\n        State1: The state with a note\n        note right of State1\n            Important information! You can write\n            notes.\n        end note\n        State1 --> State2\n        note left of State2 : This is the note to the left.\n
+10d53b082b79e1e1 08de960d5c7dc905 10d53b082b79e1e1	ok
+>>> stateDiagram-v2\n    [*] --> Active\n\n    state Active {\n        [*] --> NumLockOff\n        NumLockOff --> NumLockOn : EvNumLockPressed\n        NumLockOn --> NumLockOff : EvNumLockPressed\n        --\n        [*] --> CapsLockOff\n        CapsLockOff --> CapsLockOn : EvCapsLockPressed\n        CapsLockOn --> CapsLockOff : EvCapsLockPressed\n        --\n        [*] --> ScrollLockOff\n        ScrollLockOff --> ScrollLockOn : EvScrollLockPressed\n        ScrollLockOn --> ScrollLockOff : EvScrollLockPressed\n    }\n
+c368a25dfcbeae2b 8d0287e8d68870ad c368a25dfcbeae2b	ok
+>>> stateDiagram\n    direction LR\n    [*] --> A\n    A --> B\n    B --> C\n    state B {\n      direction LR\n      a --> b\n    }\n    B --> D\n
+4bc97f8bff6887cc dfa80e53f2cb044e 4bc97f8bff6887cc	ok
+>>> stateDiagram-v2\n    [*] --> Still\n    Still --> [*]\n%% this is a comment\n    Still --> Moving\n    Moving --> Still %% another comment\n    Moving --> Crash\n    Crash --> [*]\n
+91470e5d8b8fe163 fefd51cd42a1dee0 91470e5d8b8fe163	ok
+>>>    stateDiagram\n   direction TB\n\n   accTitle: This is the accessible title\n   accDescr: This is an accessible description\n\n   classDef notMoving fill:white\n   classDef movement font-style:italic\n   classDef badBadEvent fill:#f00,color:white,font-weight:bold,stroke-width:2px,stroke:yellow\n\n   [*]--> Still\n   Still --> [*]\n   Still --> Moving\n   Moving --> Still\n   Moving --> Crash\n   Crash --> [*]\n\n   class Still notMoving\n   class Moving, Crash movement\n   class Crash badBadEvent\n   class end badBadEvent\n
+91470e5d8b8fe163 fefd51cd42a1dee0 91470e5d8b8fe163	ok
+>>> stateDiagram\n   direction TB\n\n   accTitle: This is the accessible title\n   accDescr: This is an accessible description\n\n   classDef notMoving fill:white\n   classDef movement font-style:italic;\n   classDef badBadEvent fill:#f00,color:white,font-weight:bold,stroke-width:2px,stroke:yellow\n\n   [*] --> Still:::notMoving\n   Still --> [*]\n   Still --> Moving:::movement\n   Moving --> Still\n   Moving --> Crash:::movement\n   Crash:::badBadEvent --> [*]\n
+91470e5d8b8fe163 fefd51cd42a1dee0 91470e5d8b8fe163	ok
+>>> stateDiagram\n    classDef yourState font-style:italic,font-weight:bold,fill:white\n\n    yswsii: Your state with spaces in it\n    [*] --> yswsii:::yourState\n    [*] --> SomeOtherState\n    SomeOtherState --> YetAnotherState\n    yswsii --> YetAnotherState\n    YetAnotherState --> [*]\n
+eb4bcf4b9a2816f4 e879de1774f01dcd eb4bcf4b9a2816f4	ok

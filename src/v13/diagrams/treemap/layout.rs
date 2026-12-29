@@ -9,7 +9,7 @@ use super::format::ValueFormat;
 use super::tiles::{tile_treemap, Tile};
 use super::TreemapModel;
 use crate::v13::core::config::value::Value;
-use crate::v13::core::config::ConfigExt;
+use crate::v13::core::config::{ConfigExt, Map};
 use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::svg::escape::js_round;
 use crate::v13::core::svg::style::{is_js_space, js_trim};
@@ -131,6 +131,7 @@ pub(super) struct Text {
 /// A section or a leaf.
 pub(super) struct Item {
     pub node: usize,
+    pub value: f64,
     /// v12's `section<i>` or `leaf<i>` index.
     pub index: usize,
     pub bbox: Rect,
@@ -659,6 +660,17 @@ fn grow(r: &Rect, by: f64) -> Rect {
 }
 
 /// `layoutTreemap`.
+/// `treemapValueOptions`: the values' format, and whether they show.
+pub(super) fn value_options(config: &Map) -> (ValueFormat, bool) {
+    let format = match config.at("treemap.valueFormat") {
+        Some(Value::Str(s)) if !s.is_empty() => ValueFormat::new(s),
+        _ => ValueFormat::new(","),
+    };
+    let shown = !matches!(config.at("treemap.showValues"), Some(Value::Bool(false)));
+    (format, shown)
+}
+
+/// `layoutTreemap`.
 pub(super) fn layout(model: &TreemapModel, ctx: &RenderContext<'_>) -> Layout {
     let c = ctx.config;
     let n = |key: &str, d: f64| config_range(c, &format!("treemap.{key}"), d, 0.0, f64::INFINITY);
@@ -666,11 +678,7 @@ pub(super) fn layout(model: &TreemapModel, ctx: &RenderContext<'_>) -> Layout {
     let node_height = n("nodeHeight", 40.0);
     let padding = n("padding", 10.0);
     let diagram_padding = n("diagramPadding", 8.0);
-    let value_format = match c.at("treemap.valueFormat") {
-        Some(Value::Str(s)) if !s.is_empty() => s.clone(),
-        _ => ",".to_string(),
-    };
-    let show_values = !matches!(c.at("treemap.showValues"), Some(Value::Bool(false)));
+    let (format, show_values) = value_options(c);
     let width = if node_width != 0.0 {
         node_width * CANVAS_SCALE
     } else {
@@ -699,7 +707,7 @@ pub(super) fn layout(model: &TreemapModel, ctx: &RenderContext<'_>) -> Layout {
         m: &ctx.measurer,
         always: matches!(c.at("markdownAlwaysOn"), Some(Value::Bool(true))),
         show_values,
-        format: ValueFormat::new(&value_format),
+        format,
         class_fonts,
         band: 0.0,
     };
@@ -788,6 +796,7 @@ pub(super) fn layout(model: &TreemapModel, ctx: &RenderContext<'_>) -> Layout {
         });
         sections.push(Item {
             node: k,
+            value: t.value,
             index,
             fill: fills.slot(&node.name),
             label_color: labels.slot(&node.name),
@@ -807,6 +816,7 @@ pub(super) fn layout(model: &TreemapModel, ctx: &RenderContext<'_>) -> Layout {
         let (label, value_text) = fit_leaf(&frame, t, model, &bbox, fit, &family);
         leaves.push(Item {
             node: k,
+            value: t.value,
             index,
             fill: fills.slot(color_key),
             label_color: labels.slot(&node.name),

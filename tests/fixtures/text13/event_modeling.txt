@@ -1,0 +1,524 @@
+277f4dbdf8826616 e6938895453687fb 277f4dbdf8826616	ok
+07be0d4fe7a65ab2 92cbabf6ad1347f7 07be0d4fe7a65ab2	ok
+b04c456d4ad492ee 5d0ef3d93153450d b04c456d4ad492ee	ok
+f188cb77ab878eec ce071cd8a0f64cfd f188cb77ab878eec	ok
+02b16f09f1384aa9 bda92220938d0e33 02b16f09f1384aa9	ok
+233525bec40d0ea7 da50190dff8e13aa 233525bec40d0ea7	ok
+>>> eventmodeling
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> eventmodeling   
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> eventmodelingX\ntf 01 evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling-beta\ntf 01 evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling{\ntf 01 evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling%% c\ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> \n\n   eventmodeling\ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> EventModeling\ntf 01 evt A
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> eventmodeling tf 01 evt A tf 02 evt B
+e1a315f34d83db05 b85cae23efde2425 e1a315f34d83db05	ok
+>>> eventmodeling\ttf\t01\tevt\tA
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling title My Model\ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	gap
+>>> eventmodeling\ntitle My Model\ntf 01 evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\n  title My Model\ntf 01 evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A title Foo
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	gap
+>>> eventmodeling\ntf 01 evt A\ttitle\tFoo bar
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	gap
+>>> eventmodeling title
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	gap
+>>> eventmodeling title \ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	gap
+>>> eventmodeling\ntf 01 evt titleBar
+!SYNTAX !SYNTAX !SYNTAX	gap
+>>> eventmodeling\ntf 01 evt A\ntitleBar
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling titled
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling title A %% c\ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	gap
+>>> eventmodeling title %%c
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	gap
+>>> eventmodeling title: A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling accTitle: T\ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	gap
+>>> eventmodeling\naccTitle: T\ntf 01 evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling accTitle \t : T
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	gap
+>>> eventmodeling accTitle T
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling accTitle: T %% c
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	gap
+>>> eventmodeling accTitle:
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	gap
+>>> eventmodeling accDescr: D\ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	gap
+>>> eventmodeling accDescr: D %%c
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	gap
+>>> eventmodeling accDescr {\n  line one\n  line two\n}\ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	gap
+>>> eventmodeling accDescr\n{ x }\ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	gap
+>>> eventmodeling accDescr {\n  line one\ntf 01 evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling accDescr {\n accDescr {\n accDescr {\ntf 01 evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling accDescr D
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\naccDescr: D
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A accTitle: T accDescr: D
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	gap
+>>> eventmodeling\ntf 01 evt text
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt data
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt tf01\ntf 02 cmd evtA\ntf 03 ui dataX
+cadb39aa5d86a750 fbc7e70cd348e5eb cadb39aa5d86a750	ok
+>>> eventmodeling\nTF 01 EVT A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\nTf 01 Evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt _a_1
+9205bdba1ac19d88 2833270c7403697c 9205bdba1ac19d88	ok
+>>> eventmodeling\ntf 01 evt A123
+2537fcce7fd9b301 99310b97d3a4bb01 2537fcce7fd9b301	ok
+>>> eventmodeling\ntf 01 evt Café
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt my-event
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt 1abc
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 0 evt A\ntf 00 evt B\ntf 01 evt C
+cd71ca909086c260 a072ce99693dc380 cd71ca909086c260	ok
+>>> eventmodeling\ntf 1234 evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01abc evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 1 evt A
+0881975e45a4b3f7 679efd3836334437 0881975e45a4b3f7	ok
+>>> eventmodeling\ntf evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 ui A\ntf 02 cmd B\ntf 03 evt C\ntf 04 rmo D\ntf 05 pcr E
+87d6f99b456be3e7 1e57958866a44840 87d6f99b456be3e7	ok
+>>> eventmodeling\ntimeframe 01 ui A\ntimeframe 02 command B\ntimeframe 03 event C\ntimeframe 04 readmodel D\ntimeframe 05 processor E
+158cd735c4d63a87 a635c48c4e1c5be2 158cd735c4d63a87	ok
+>>> eventmodeling\ntf 01 evt A\nrf 02 evt B\nresetframe 03 cmd C
+a6407f3c99f0a410 7ac66d0af601609c a6407f3c99f0a410	ok
+>>> eventmodeling\ntf 01 evt ns.A\ntf 02 cmd a.b.c
+a2a377a928825387 5b555eb3eae7f93a a2a377a928825387	ok
+>>> eventmodeling\ntf 01 evt a..b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt a.
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt .a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt a . b
+c834e141433cb425 2503ec55f837e0d1 c834e141433cb425	ok
+>>> eventmodeling\ntf 01 cmd A\ntf 02 evt B ->> 01
+9ce7c7290818381c b024cdaef03ba65d 9ce7c7290818381c	ok
+>>> eventmodeling\ntf 01 cmd A\ntf 02 cmd B\ntf 03 evt C ->> 01 ->> 02
+503c72d738cea0a0 f33c7fa8cfd8186d 503c72d738cea0a0	ok
+>>> eventmodeling\ntf 01 cmd A\ntf 02 evt B->>01
+9ce7c7290818381c b024cdaef03ba65d 9ce7c7290818381c	ok
+>>> eventmodeling\ntf 01 cmd A\ntf 02 evt B -> 01
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 cmd A\ntf 02 evt B -->> 01
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 cmd A\ntf 02 evt B - >> 01
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A ->> 02\ntf 02 cmd B
+cfd52fb8628d91e0 3f0ccbc108a0a79f cfd52fb8628d91e0	ok
+>>> eventmodeling\ntf 01 evt A [[D]]\ndata D {\n  a: 1\n}
+d07dfda0eec5c61d 81a94e9c4dc16997 d07dfda0eec5c61d	ok
+>>> eventmodeling\ntf 01 evt A [[ D ]]
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling\ntf 01 evt A [D]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A ]]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 cmd A\ntf 02 evt B ->> 01 [[D]] { x }
+09661076c622db16 db097a40c1a13f3d 09661076c622db16	ok
+>>> eventmodeling\ntf 01 cmd A { a: 1 }
+5023e40cf8ac34aa a19039608d8be0aa 5023e40cf8ac34aa	ok
+>>> eventmodeling\ntf 01 cmd A {}
+b94e1bc1122ab824 393641c7a617f530 b94e1bc1122ab824	ok
+>>> eventmodeling\ntf 01 evt A { a } tf 02 evt B { b }
+5dfeffecf52a0ad5 342419054c77079b 5dfeffecf52a0ad5	ok
+>>> eventmodeling\ntf 01 cmd A { a: { b: 1 } }
+324fac66abb89580 966d6e395528a894 324fac66abb89580	ok
+>>> eventmodeling\ntf 01 cmd A "some text"
+41a29cc2f5d95db3 0b7fbfeb04c901fd 41a29cc2f5d95db3	ok
+>>> eventmodeling\ntf 01 cmd A 'some text'
+41a29cc2f5d95db3 0b7fbfeb04c901fd 41a29cc2f5d95db3	ok
+>>> eventmodeling\ntf 01 cmd A "x" tf 02 evt B "y"
+5799495e0c19b6e2 328d04ff22675988 5799495e0c19b6e2	ok
+>>> eventmodeling\ntf 01 cmd A "x\ntf 02 evt B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 cmd A 'x\ntf 02 evt B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 cmd A { a\ntf 02 evt B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 cmd A { { { {
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 cmd A """"""
+e0de31eaaac66352 5ff89cd99eaa2626 e0de31eaaac66352	ok
+>>> eventmodeling\ntf 01 cmd A `json` { "a": 1 }
+ffacfa74b585a35c 7e1cabed003d2aec ffacfa74b585a35c	ok
+>>> eventmodeling\ntf 01 cmd A `jsobj` {a}\ntf 02 cmd B `figma` {b}\ntf 03 cmd C `salt` {c}\ntf 04 cmd D `uri` "d"\ntf 05 cmd E `md` "e"\ntf 06 cmd F `html` "f"\ntf 07 cmd G `text` "g"
+0eb7992abd8a84fe 70879ae4db4b5252 0eb7992abd8a84fe	ok
+>>> eventmodeling\ntf 01 cmd A `xml` { a }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 cmd A { a   b }
+!SYNTAX !SYNTAX !SYNTAX	gap
+>>> eventmodeling\ntf 01 cmd A " a   b "
+!SYNTAX !SYNTAX !SYNTAX	gap
+>>> eventmodeling\ntf 01 cmd A { a \n b }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 cmd A { <a href="x">link</a> }
+e6802a24b6af9043 4680110dc218c2f3 e6802a24b6af9043	gap
+>>> eventmodeling\ntf 01 cmd A { a #amp; b #59; }
+789b4f872b018e30 365e3e8ab78e3110 789b4f872b018e30	gap
+>>> eventmodeling\ntf 01 cmd A { a %% b }
+feac1c4d30d73369 3cff68e183aa1825 feac1c4d30d73369	ok
+>>> eventmodeling\ndata D {\n  a: 1\n}\ntf 01 evt A [[D]]
+d07dfda0eec5c61d 81a94e9c4dc16997 d07dfda0eec5c61d	ok
+>>> eventmodeling\ndata D\n{\n  a: 1\n}
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> eventmodeling\ndata D {\n}
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> eventmodeling\ndata D { \t\n  a\n}
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> eventmodeling\ndata D { a\n  b\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ndata D {\n}\ntf 01 evt A\n}\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	gap
+>>> eventmodeling\ndata D {\n  a\n}x\n}\ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling\ndata D {\n  a\n}
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> eventmodeling\ndata D {\n  a\n} tf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling\ndata D {\n  a\n  }\ntf 01 evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ndata D {\n  a\ntf 01 evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ndata D {\n{\n{\n{\ntf 01 evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ndata D `json` {\n  "a": 1\n}
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> eventmodeling\ndata D {\n  a: {\n    b: 1\n  }\n}\ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling\ndata D {\n  a\n}\ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling\ndata D {   a }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A\nnote 01 {\n  hello\n}
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling\ntf 01 evt A\nnote 01 { hello }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\nentity Cart\nentity ns.Cart
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> eventmodeling\ntf 01 evt A\ngwt 01 given evt A when cmd B then evt C
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling\ntf 01 evt A\ngwt 01 given evt A evt B then rmo C ui D
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling\n%% comment\ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling\ntf 01 evt A %% trailing\ntf 02 evt B
+e1a315f34d83db05 b85cae23efde2425 e1a315f34d83db05	ok
+>>> eventmodeling\ntf 01 evt A%%x
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling\n/* c */ tf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling\n/*\n tf 00 evt X\n*/\ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling\ntf 01 evt A /* c\ntf 02 evt B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\n/* a\n/* b\n/* c\ntf 01 evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\n/*/ tf 01 evt A */
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> eventmodeling\n/** c **/ tf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling\n// c\ntf 01 evt A // d
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling\ntf 01 evt A / B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A %%{init: {}}%%\ntf 02 evt B
+e1a315f34d83db05 b85cae23efde2425 e1a315f34d83db05	ok
+>>> eventmodeling\ntf 01 evt A %%{init: {}\ntf 02 evt B
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	gap
+>>> %%{init: {"theme": "dark"}}%%\neventmodeling\ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling\n%%{init: {}\ntf 01 evt A
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	gap
+>>> ---\ntitle: FM\n---\neventmodeling\ntf 01 evt A
+48544b9854041a34 5a57bc7c0b40a824 48544b9854041a34	ok
+>>> eventmodeling\n---\na: 1\n---\ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	gap
+>>> eventmodeling\n---\ntf 01 evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\n--- x\ntf 01 evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A # B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt @A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt 😀
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A: B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A } B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A, B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A(B)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling tf 01 evt A tf 02 evt B
+e1a315f34d83db05 b85cae23efde2425 e1a315f34d83db05	ok
+>>> eventmodeling tf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling﻿tf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	gap
+>>> eventmodelingtf 01 evt Atf 02 evt B
+e1a315f34d83db05 b85cae23efde2425 e1a315f34d83db05	ok
+>>> eventmodeling\ntf 01 evt A\ntf 02 evt B\n
+e1a315f34d83db05 b85cae23efde2425 e1a315f34d83db05	ok
+>>> eventmodeling\ntf 01 evt A\n
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling\n\n\n   \n\ttf 01 evt A\n\n
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling title A tf 01 evt B
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	gap
+>>> eventmodeling title A\ntf 01 evt B
+9c26886d88beb20e 95c5b0f59c296caa 9c26886d88beb20e	gap
+>>> eventmodeling\ntf 01 evt A %% a b\ntf 02 evt B
+e1a315f34d83db05 b85cae23efde2425 e1a315f34d83db05	ok
+>>> eventmodeling\n/* a b */ tf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling\ntf 01 evt A // a b\ntf 02 evt B
+e1a315f34d83db05 b85cae23efde2425 e1a315f34d83db05	ok
+>>> eventmodeling accTitle: a b\ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	gap
+>>> eventmodeling accDescr { a }\ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	gap
+>>> eventmodeling\ndata D {\n  a b\n}
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> eventmodeling title A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A title B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\n%%  %%01--- x
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> eventmodeling\n %%    %% c\n title tf01tf
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\n%%   %% c\n -&gt;&gt;-&gt;&gt;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\n%% a %% b %%%% c % %% d\ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> %%{init: {}}%%\n%% c\neventmodeling\n%% d\ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling\n%% a %%{init: {}}%% b\ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling\n---\n---\ntf 01 evt A\n---\ntf 02 evt B
+bf1bc3b4b47e838f 075550bba125f1ff bf1bc3b4b47e838f	gap
+>>> eventmodeling\n---\na: 1\n---x\n---\ntf 01 evt A
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	gap
+>>> eventmodeling\n---\n---x\n---y\ntf 01 evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A\ndata D {\n  a\n}\n
+e22a631f944528a3 137f88e9d91728fb e22a631f944528a3	ok
+>>> eventmodeling\ntitle ignored\ntf 01 ui CartScreen\ntf 02 cmd AddItem ->> 01 { productId: 7 }\ntf 03 evt ItemAdded ->> 02 [[ItemAddedData]]\nrf 04 rmo Cart.Items ->> 03\n\ndata ItemAddedData {\n  productId: 7\n}\nnote 02 {\n  A note\n}\ngwt 03 given evt ItemAdded when cmd AddItem then evt ItemAdded
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 ui UI\ntf 02 cmd Command\ntf 01 evt Event
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 ui UI\ntf 02 cmd Command\nrf 01 evt Event
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> ---\ntitle: T\n---\neventmodeling\ntf 01 ui UI\ntf 01 evt Event
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\n  tf 01 ui UI\n  %% This comment occupies a source line.\n  rf 01 evt Event
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 7 ui A\ntf 7 cmd B\ntf 7 evt C
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 ui UI\ntf 02 cmd A ->> 01 ->> 01\ntf 02 cmd B ->> 01\nrf 03 evt E\ntf 04 ui F\ntf 04 ui G
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A\ngwt 01 given evt A when evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A\ngwt 01 when evt A then evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A\ngwt 01 given evt then evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A\ngwt 01 given evt Ns.A then evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A [[D]]\ndata D { x: 1 }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A\nnote 01 { x }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A [[D\ntf 02 evt B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A [[D.E]]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A ->>\ntf 02 evt B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A\ntf 02 evt B ->> A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A\neventmodeling\ntf 02 evt B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A `json` {\n  a: 1\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A `json`\ntf 02 evt B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A `yaml` { a: 1 }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\nentity\ntf 01 evt A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 A\ntf 02 evt B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt cmd
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ndata {\n  a\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A\ntf 02 evt B [[D]] ->> 01
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A { a } [[D]]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A\nnote A {\n  x\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A\ntf A evt B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\n    tf 01 ui UI\n    tf 02 cmd RunAction\n    tf 03 evt ActionExecuted
+67cc8a95bdc1a28f e0c1b0f3770c5d30 67cc8a95bdc1a28f	ok
+>>> eventmodeling\n    tf 01 cmd AddItem { productId: 7 }\n    tf 02 evt ItemAdded { productId: 7 }
+a8f57dc65db555c6 3630a7b8b3ffeaa5 a8f57dc65db555c6	ok
+>>> eventmodeling\n    tf 01 cmd AddItem\n    tf 02 evt ItemAdded [[ItemAddedData]]\n\ndata ItemAddedData\n{\n  productId: 7\n}
+3e880e3a256fda57 77dee76864039e9e 3e880e3a256fda57	ok
+>>> eventmodeling\n    tf 01 ui CartUI\n    tf 02 cmd Inventory.AddItem\n    tf 03 evt Inventory.ItemAdded
+626388d15e43c887 923344eebf12fc7c 626388d15e43c887	ok
+>>> eventmodeling\n    tf 01 ui CartUI\n    tf 02 cmd AddItem\n    tf 03 cmd RemoveItem\n    tf 04 evt ItemChanged ->> 02 ->> 03
+1389083e03a61409 bacbb3d5db4f6c61 1389083e03a61409	ok
+>>> eventmodeling\n    rf 01 ui CartUI\n    rf 02 cmd AddItem\n    rf 03 evt ItemAdded
+9212e6f3cce1a51f f344e3479f5fd767 9212e6f3cce1a51f	ok
+>>> eventmodeling\n      tf 09 ui PreviousDiagram
+9991ae9d61ea95e8 f97509d09eefa104 9991ae9d61ea95e8	ok
+>>> eventmodeling\n        tf 01 ui UI\n        tf 02 cmd Command\n        rf 01 evt Event
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\n        tf 01 ui UI\n        %% This comment occupies a source line.\n        rf 01 evt Event
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\n      tf 01 ui UI\n      tf 02 cmd Command\n      tf 03 evt Event\n      rf 04 rmo ReadModel ->> 03\n      rf 05 ui OtherUI
+d115cd2d3df118dc 67eba35ba3ff7155 d115cd2d3df118dc	ok
+>>> eventmodeling\n    tf 01 ui UI\n    tf 02 ui UI2\n    tf 03 cmd Command\n    tf 04 command Command2\n    tf 05 evt Event\n    tf 06 event Event2\n    tf 07 pcr Processor\n    tf 08 processor Processor2\n    tf 09 rmo ReadModel\n    tf 10 readmodel ReadModel2
+cd103f20e221e898 079a3e081e8a5433 cd103f20e221e898	ok
+>>> eventmodeling\n  tf 01 evt Start\n\n    
+796c0e5a3a31b98c 17abeac80959d968 796c0e5a3a31b98c	ok
+>>> eventmodeling\ntf 01 cmd UpdateCartCommand\ntf 02 evt CartUpdatedEvent ->> 01 `jsobj`{ a: b }\ntf 03 rmo CartItemsReadModel ->> 02 [[CartItemsReadModel03]]\ntf 04 evt ProductDescriptionUpdatedEvent ->> 01 `jsobj`{ a: { c: d } }\ntf 05 evt ProductTitleUpdatedEvent ->> 01 { "a": { "c": true } }\ntf 06 evt ProductCountIncrementedEvent ->> 01 `json`" { "a": { "c": true } } "\n\ndata CartItemsReadModel03 {\n  { a: b }\n}\n\ndata NotAssignedData02 `jsobj` {\n  { a: {\n    d: true\n  }}\n}\n\ndata AnotherNotAssignedData06 {\n  a: 'abc'\n}\n\nnote 02 `md` {\n    # head 1\n    this is markdown note\n}\n\nnote 05 {\n  This is whatever <b>you</b> want\n  On multiple lines\n}\n\ngwt 01\n  given\n    evt CartUpdatedEvent\n    evt CartUpdatedEvent\n  when\n    evt ProductDescriptionUpdatedEvent\n    evt ProductTitleUpdatedEvent\n  then\n    evt ProductTitleUpdatedEvent\n\n\ngwt 03\n  given\n    evt CartUpdatedEvent\n    evt ProductTitleUpdatedEvent\n  then\n    evt ProductTitleUpdatedEvent\n    evt CartUpdatedEvent\n
+a43cd98ea4caf115 4298d701d20a5935 a43cd98ea4caf115	ok
+>>> eventmodeling\ntimeframe 01 event Start\n\n  
+96efcb36f4d419cd dc721d89cd4c7925 96efcb36f4d419cd	ok
+>>> eventmodeling\n\ntimeframe 02 ui UI\ntf 01 evt Product.PriceChanged\ntf 03 evt Cart.ItemAdded\n\n  
+6a22b6a1b55618f6 773ff21586bf3e45 6a22b6a1b55618f6	ok
+>>> eventmodeling\n\ntf 02 ui UI\nresetframe 01 evt Product.PriceChanged\ntf 03 evt Cart.ItemAdded\n\n  
+f612e8910e9d54ff abed0f9a76e403d0 f612e8910e9d54ff	ok
+>>> eventmodeling\ntf 01 evt Start\ntf 02 evt End\nrf 03 readmodel ReadModel01 ->> 01 ->> 02 { a: true }\nrf 04 rmo ReadModel02 ->> 01 ->> 02\n  
+a730a9fd4e96f321 1843bc7b9c5db928 a730a9fd4e96f321	ok
+>>> eventmodeling\n\ntf 01 ui ShopUI\ntf 02 cmd AddItemToCart\ntf 03 evt ItemAdded\ntf 04 rmo CartView ->> 03\ntf 05 ui CheckoutUI\ntf 06 cmd PlaceOrder\ntf 07 evt OrderPlaced\ntf 08 rmo OrderStatus ->> 07\n
+0f521b9fa69a4280 492fe027213669e7 0f521b9fa69a4280	ok
+>>> eventmodeling\n\ntf 01 ui CartUI\ntf 02 cmd AddItem [[AddItem01]]\ntf 03 evt ItemAdded [[ItemAdded]]\n\nrf 04 evt Warehouse.StockChanged\ntf 05 pcr StockProcessor\ntf 06 cmd UpdateAvailability\ntf 07 evt Shop.AvailabilityUpdated\n\ndata AddItem01 {\n  sku: 'SHIRT-M'\n  quantity: 2\n}\n\ndata ItemAdded {\n  sku: string\n  quantity: number\n}\n
+e99174bc9bc6287c ad7ef4467cfcae47 e99174bc9bc6287c	ok
+>>> eventmodeling\n    tf 01 evt Start\n    tf 02 evt End\n    rf 03 readmodel ReadModel01 ->> 01 ->> 02 { a: true }\n    rf 04 rmo ReadModel02 ->> 01 ->> 02
+a730a9fd4e96f321 1843bc7b9c5db928 a730a9fd4e96f321	ok
+>>> eventmodeling\n\ntf 01 ui CartUI\ntf 02 cmd AddItem\ntf 03 evt ItemAdded\n
+2a3300193c835c92 98823cd6329b7c41 2a3300193c835c92	ok
+>>> eventmodeling\n\ntf 01 ui CartUI\ntf 02 cmd AddItem { description: string }\ntf 03 evt ItemAdded { description: string }\n
+a7fd370f36dd9dfc 5229d78a3d5c1b2d a7fd370f36dd9dfc	ok
+>>> eventmodeling\n\ntimeframe 01 ui CartUI\ntimeframe 02 command AddItem { description: string }\ntimeframe 03 event ItemAdded { description: string }\n
+bfec6b257dd1fee4 30f794d79737eb81 bfec6b257dd1fee4	ok
+>>> eventmodeling\n\ntf 01 ui CartUI\ntf 02 cmd AddItem [[AddItem01]]\ntf 03 evt ItemAdded [[ItemAdded]]\ntf 04 cmd AddItem [[AddItem02]]\ntf 05 evt ItemAdded [[ItemAdded]]\n\ndata AddItem01 {\n  description: 'john'\n  image: 'avatar_john'\n  price: 20.4\n}\n\ndata AddItem02 {\n  description: 'jack'\n  image: 'avatar_jack'\n  price: 12.5\n}\n\ndata ItemAdded {\n  description: string\n  image: string\n  price: number\n}\n
+3e4b6ef011b7d045 ec37393ab41f3510 3e4b6ef011b7d045	ok
+>>> eventmodeling\n\ntimeframe 01 ui CartUI\ntimeframe 02 command AddItem [[AddItem01]]\ntimeframe 03 event ItemAdded [[ItemAdded]]\ntimeframe 04 command AddItem [[AddItem02]]\ntimeframe 05 event ItemAdded [[ItemAdded]]\n\ndata AddItem01 {\n  description: 'john'\n  image: 'avatar_john'\n  price: 20.4\n}\n\ndata AddItem02 {\n  description: 'jack'\n  image: 'avatar_jack'\n  price: 12.5\n}\n\ndata ItemAdded {\n  description: string\n  image: string\n  price: number\n}\n
+08f6d80166f54571 9d74b4231b1effa4 08f6d80166f54571	ok
+>>> eventmodeling\n\ntf 01 ui CartUI\ntf 02 cmd AddItem\ntf 03 evt ItemAdded\n\nrf 04 evt External.InventoryChanged\ntf 05 pcr InventoryProcessor\ntf 06 cmd ChangeInventory\ntf 07 evt Cart.InventoryChanged\n
+0423178dae13b7b2 9c1da289a24c1bf7 0423178dae13b7b2	ok
+>>> eventmodeling\n\ntimeframe 01 ui CartUI\ntimeframe 02 command AddItem\ntimeframe 03 event ItemAdded\n\nresetframe 04 event External.InventoryChanged\ntimeframe 05 processor InventoryProcessor\ntimeframe 06 command ChangeInventory\ntimeframe 07 event Cart.InventoryChanged\n
+091b1c89725175dc 0b95492be7a3cc5b 091b1c89725175dc	ok
+>>> eventmodeling\n\ntf 01 evt ItemAdded\ntf 02 ui OtherUI\nrf 03 rmo CartItems ->> 01\n
+826a0f58e5feb533 eddf4324fdabc38c 826a0f58e5feb533	ok
+>>> eventmodeling\n\nrf 02 evt CartCreated\nrf 03 evt ItemAdded\nrf 04 evt ItemRemoved\nrf 05 evt CartCleared\ntf 01 rmo CartUI ->> 02 ->> 03 ->> 04 ->> 05\n
+2fd90fdb278a6d6f 26b7a5e0da46224d 2fd90fdb278a6d6f	ok
+>>> eventmodeling\n\ntf 03 evt ItemAdded\ntf 02 rmo CartItems\ntf 04 ui CartUI\n
+013d8550d1442d13 2ae14ec966a9b1fe 013d8550d1442d13	ok
+>>> eventmodeling\n\ntf 03 evt External.InventoryChanged\ntf 02 pcr InventoryProcessor\ntf 04 cmd ChangeInventory\ntf 05 evt Cart.InventoryChanged\n
+7de8be418837b7b1 b176b404f521910d 7de8be418837b7b1	ok
+>>> eventmodeling\n\nrf 01 evt Inventory.InventoryChanged\nrf 02 evt External.InventoryChanged\n
+3dbd1fe352d802a8 d58b3e7f6a624f64 3dbd1fe352d802a8	ok
+>>> eventmodeling\ntf 01 evt text\ntf 02 cmd Ok\ntf 03 rmo data\ntf 04 evt Fine
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 ui A\ntf 02 cmd B\ntf 01 evt C\nrf 02 rmo D\ntf 03 evt E
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 ui A\ntf 01 evt\ntf 02 cmd B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A-B\ntf 02 cmd C\ntf 03 evt D@E\ntf 04 rmo F
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt Café\ntf 02 cmd B\ntf 03 evt Größe
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 A\ntf 02 evt B\ntf 03 C\ntf 04 cmd D
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf evt A\ntf 02 evt B\nrf cmd C
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntitle My model\ntf 01 ui A\naccTitle: Model\ntf 02 cmd B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\nTF 01 evt A\ntf 02 evt B\ntf 03 EVT C
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 ui A\ntf 02 cmd B ->>\ntf 03 evt C ->> X\ntf 04 rmo D ->> 03
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A [[D\ntf 02 cmd B\ntf 03 evt C [[\ntf 04 rmo E
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A [[D]]\ndata D { x }\nnote 01 { y }\ntf 02 cmd B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A `json` {\n  a: 1\n}\ntf 02 cmd B\ntf 03 evt C `md`
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A\ngwt 01 when evt A then evt A\ngwt 01 given evt A then\ntf 02 cmd B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A `yaml` { a }\ntf 02 cmd B\ndata D `csv` {\n  x\n}\ntf 03 evt C
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A { a\ntf 02 cmd B "b\ntf 03 rmo C
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A\ntf 02 evt B [[D]] ->> 01\ntf 03 cmd C { a } [[D]]\ntf 04 rmo E
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A\neventmodeling\ntf 02 cmd B.\ntf 03 evt C
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 1234 evt A\ntf 02 cmd B\nnote 5678 {\n  x\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A\nnote A {\n  x\n}\nentity\ntf 02 cmd B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A\ntf 02 cmd text\ntf 03 rmo B#\ntf 01 ui C\ntf 04 evt D
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodelingX\ntf 01 evt A\ntf 02 cmd evt\ntf 03 evt B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling tf 01 evt text tf 02 cmd Ok tf 03 evt data tf 04 evt Fine
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 ui A\ntf 02 cmd note\ntf 03 evt C ->> 01
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt\ntf 01 evt A\ntf 02 cmd B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling tf 01 evt A ->> tf 02 cmd B ->> 01\ntf 03 evt C
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt tf 02 evt\ntf 03 cmd C
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A {\n  "a": 1\n}\ntf 02 cmd B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntf 01 evt A\ngwt 01 given evt A\ntf 02 cmd B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> eventmodeling\ntitleBar\ntf 01 evt A\naccDescription\ntf 02 cmd B
+!SYNTAX !SYNTAX !SYNTAX	ok

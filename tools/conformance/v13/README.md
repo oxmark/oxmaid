@@ -41,6 +41,23 @@ OXMAID_SVG13_TYPES=pie OXMAID_CONFORMANCE_OUT=/tmp/ox cargo test --release --tes
 TZ=UTC node tools/conformance/v13/render.mjs case.mmd > expected.svg
 ```
 
+## Text output
+
+`text-oracle.mjs` draws the same cases with `format: 'ascii'` and writes
+`tests/fixtures/text13/<type>.txt`, which `tests/text13_conformance.rs` checks.
+Each case is drawn three times: with the defaults, with the `ascii` charset and
+`roomy` padding, and with `maxWidth: 60`. The files also hold cases of their own,
+collected from the Mermaid 13.0.0 repository's specs and docs. A `gap` there is a
+source whose SVG differs from Mermaid 13's as well.
+
+```sh
+node text-oracle.mjs              # every type
+node text-oracle.mjs flowchart    # one type
+OXMAID_TEXT_RESTATUS=1 cargo test --release --test text13_conformance
+```
+
+`graphemes.mjs` writes the grapheme table of `src/v13/core/ascii/generated.rs`.
+
 The TypeScript sources the port follows are in the Mermaid repository at
 the tag `mermaid@13.0.0` (`git clone --depth 1 --branch mermaid@13.0.0
 https://github.com/mermaid-js/mermaid`): `packages/core`, `packages/shared`

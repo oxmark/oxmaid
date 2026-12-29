@@ -1,7 +1,7 @@
 //! Measures a usecase model and lays it out.
 //!
 //! Ports `src/config.ts` (`usecaseLayoutConfig`, `fontWeight`), `src/layout/prepare.ts`,
-//! `sizing.ts` and `metrics.ts` (the px profile), `layout.ts`, `notes.ts` (`placeNotes`),
+//! `sizing.ts`, `src/ascii/sizing.ts` and `metrics.ts`, `layout.ts`, `notes.ts` (`placeNotes`),
 //! `clip.ts` (`clipToOvals`), `actor-ends.ts` and `curve.ts` of `@mermaid-js/diagram-usecase`.
 
 use std::collections::HashMap;
@@ -12,10 +12,10 @@ use crate::v13::core::config::value::{Map, Value};
 use crate::v13::core::layout::layered;
 use crate::v13::core::layout::title_ladder::layout_titles;
 use crate::v13::core::layout::types::{
-    Dir, EdgeCurve, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode, LayoutSpacing,
+    Dir, EdgeCurve, EdgeRouting, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode, LayoutSpacing,
     LayoutWarning, RoutePoint, Sides4, Size,
 };
-use crate::v13::core::layout::units::PX_BUILDER;
+use crate::v13::core::layout::units::UnitProfile;
 use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::svg::declarations::{check_style, join_style, CheckedStyle};
 use crate::v13::core::svg::escape::js_max;
@@ -26,7 +26,9 @@ use crate::v13::core::text::{
 };
 use crate::v13::plugins::jsnum::string_to_number;
 use crate::v13::shared::config::readers::numeric_value;
-use crate::v13::shared::layout::graph::{clip_segment, grown_box, labelled_edge};
+use crate::v13::shared::layout::graph::{
+    clip_segment, graph_spacing, grown_box, labelled_edge, sideways,
+};
 use crate::v13::shared::layout::pin::{with_config_pins, with_placement_keys};
 use crate::v13::shared::layout::symbol_end::{ends_on_symbols, rect_polygon};
 use crate::v13::shared::svg::route::{curve_routing, resolve_curve};
@@ -61,6 +63,88 @@ const TAB_MIN: f64 = 80.0;
 const TITLE_WRAP: f64 = 200.0;
 /// `PX.edgeFontSize`.
 const EDGE_FONT_SIZE: f64 = 10.0;
+
+/// `Sizing`: the lengths a usecase diagram is measured with, in px or in cells.
+struct Sizing {
+    quotes: (&'static str, &'static str),
+    wrap: f64,
+    min_width: f64,
+    title_wrap: f64,
+    cell_wrap: f64,
+    glyph: (f64, f64),
+    label_gap: f64,
+    stereotype_gap: f64,
+    actor_pad: f64,
+    oval_pad: (f64, f64),
+    rect_pad: (f64, f64),
+    business_gap: f64,
+    min_block_height: f64,
+    note_pad: (f64, f64),
+    json_pad: (f64, f64),
+    /// The rule between a JSON table's title and rows and its columns' divider.
+    json_rule: f64,
+    /// Whether a package's title is a tab.
+    tabs: bool,
+    /// The boundary's padding, and over a title.
+    frame: (f64, f64),
+}
+
+/// A length set to other than its default (`UsecaseLayoutConfig.set`).
+fn authored(value: f64, default: f64) -> Option<f64> {
+    (value != default).then_some(value)
+}
+
+impl Sizing {
+    fn new(config: &UsecaseConfig, units: &UnitProfile, ascii: bool) -> Sizing {
+        let b = &units.builder;
+        if units.cells {
+            // Inside a border cell on each side.
+            let pad = (1.0 + b.node_pad.0, 1.0 + b.node_pad.1);
+            return Sizing {
+                quotes: if ascii { ("<<", ">>") } else { ("«", "»") },
+                wrap: authored(config.wrapping_width, 120.0)
+                    .map_or(b.wrap_width, |px| units.x_from_px(px, 1.0)),
+                min_width: authored(config.min_node_width, 120.0)
+                    .map_or(0.0, |px| units.x_from_px(px, 0.0)),
+                title_wrap: f64::INFINITY,
+                cell_wrap: b.wrap_width,
+                glyph: (3.0, 3.0),
+                label_gap: 0.0,
+                stereotype_gap: 0.0,
+                actor_pad: 0.0,
+                oval_pad: pad,
+                rect_pad: pad,
+                business_gap: 0.0,
+                min_block_height: 1.0,
+                note_pad: pad,
+                json_pad: b.node_pad,
+                json_rule: 1.0,
+                tabs: false,
+                frame: (b.group_pad, b.title_pad),
+            };
+        }
+        Sizing {
+            quotes: ("«", "»"),
+            wrap: config.wrapping_width,
+            min_width: config.min_node_width,
+            title_wrap: TITLE_WRAP,
+            cell_wrap: CELL_WRAP,
+            glyph: (GLYPH_WIDTH, GLYPH_HEIGHT),
+            label_gap: LABEL_GAP,
+            stereotype_gap: STEREOTYPE_GAP,
+            actor_pad: ACTOR_PAD,
+            oval_pad: (OVAL_INSET, OVAL_INSET),
+            rect_pad: b.node_pad,
+            business_gap: BUSINESS_GAP,
+            min_block_height: 0.0,
+            note_pad: (NOTE_PAD, NOTE_PAD),
+            json_pad: (CELL_PAD_X, CELL_PAD_Y),
+            json_rule: 0.0,
+            tabs: true,
+            frame: (BOUNDARY_PAD, BOUNDARY_PAD),
+        }
+    }
+}
 
 /// A config font: `family` unset means the theme's.
 #[derive(Debug, Clone)]
@@ -291,6 +375,8 @@ pub(crate) struct Prepared {
     pub layout: LayoutModel,
     /// Model id → model index, for actors, use cases and JSON tables.
     pub index_of: HashMap<String, usize>,
+    /// The graph the engine laid out.
+    pub graph: LayoutGraph,
 }
 
 /// `styleCache` with `default` first.
@@ -392,7 +478,7 @@ impl Measure<'_, '_> {
             LabelOptions {
                 markup,
                 style: bits,
-                keep_words: true,
+                keep_words: !self.ctx.units.cells,
                 inline: Some(&self.ctx.inline),
             },
         )
@@ -449,8 +535,12 @@ pub(crate) fn layout(model: &UsecaseModel, ctx: &RenderContext<'_>) -> Prepared 
         list: Vec::new(),
         index: HashMap::new(),
     };
-    let wrap = config.wrapping_width;
-    let min_width = config.min_node_width;
+    let units = ctx.units;
+    let builder = &units.builder;
+    let sizing = Sizing::new(&config, units, ctx.ascii.ascii);
+    let quoted = |t: &str| format!("{}{t}{}", sizing.quotes.0, sizing.quotes.1);
+    let wrap = sizing.wrap;
+    let min_width = sizing.min_width;
     let boundary_of: HashMap<&str, usize> = uc
         .boundaries
         .iter()
@@ -475,7 +565,7 @@ pub(crate) fn layout(model: &UsecaseModel, ctx: &RenderContext<'_>) -> Prepared 
             let stereo = |font: &FontKey, s: &CheckedStyle| {
                 n.stereotype
                     .as_ref()
-                    .map(|t| m.label(&format!("«{t}»"), font, wrap, s, None))
+                    .map(|t| m.label(&quoted(t), font, wrap, s, None))
             };
             let view = match &n.kind {
                 NodeKind::Actor(_) => {
@@ -484,19 +574,20 @@ pub(crate) fn layout(model: &UsecaseModel, ctx: &RenderContext<'_>) -> Prepared 
                     let font = m.font(&actor_font, s);
                     let label = m.label(&n.label.text, &font, wrap, s, kind_of);
                     let stereotype = stereo(&font, s);
-                    let glyph_top = ACTOR_PAD;
-                    let stereotype_top = glyph_top + GLYPH_HEIGHT + LABEL_GAP;
+                    let pad = sizing.actor_pad;
+                    let glyph_top = pad;
+                    let stereotype_top = glyph_top + sizing.glyph.1 + sizing.label_gap;
                     let label_top = stereotype_top
                         + stereotype
                             .as_ref()
-                            .map_or(0.0, |s| s.height + STEREOTYPE_GAP);
+                            .map_or(0.0, |s| s.height + sizing.stereotype_gap);
                     NodeView {
                         node: i,
                         width: js_max(
-                            js_max(GLYPH_WIDTH, label.width),
+                            js_max(sizing.glyph.0, label.width),
                             stereotype.as_ref().map_or(0.0, |s| s.width),
-                        ) + 2.0 * ACTOR_PAD,
-                        height: label_top + label.height + ACTOR_PAD,
+                        ) + 2.0 * pad,
+                        height: label_top + label.height + pad,
                         style: st,
                         font,
                         parent: parent_of(&n.boundary),
@@ -518,7 +609,7 @@ pub(crate) fn layout(model: &UsecaseModel, ctx: &RenderContext<'_>) -> Prepared 
                     let stereotype = stereo(&font, s);
                     let business = ellipse && n.business;
                     let stereotype_gap = if stereotype.is_some() && business {
-                        BUSINESS_GAP
+                        sizing.business_gap
                     } else {
                         0.0
                     };
@@ -531,12 +622,12 @@ pub(crate) fn layout(model: &UsecaseModel, ctx: &RenderContext<'_>) -> Prepared 
                             js_max(label.width, stereotype.as_ref().map_or(0.0, |s| s.width)),
                             min_width,
                         ),
-                        height: js_max(lines, 0.0),
+                        height: js_max(lines, sizing.min_block_height),
                     };
                     let (px, py) = if ellipse {
-                        (OVAL_INSET, OVAL_INSET)
+                        sizing.oval_pad
                     } else {
-                        PX_BUILDER.node_pad
+                        sizing.rect_pad
                     };
                     NodeView {
                         node: i,
@@ -564,8 +655,8 @@ pub(crate) fn layout(model: &UsecaseModel, ctx: &RenderContext<'_>) -> Prepared 
                     let label = m.label(&n.label.text, &font, wrap, s, kind_of);
                     NodeView {
                         node: i,
-                        width: js_max(label.width, min_width) + 2.0 * NOTE_PAD,
-                        height: label.height + 2.0 * NOTE_PAD,
+                        width: js_max(label.width, min_width) + 2.0 * sizing.note_pad.0,
+                        height: label.height + 2.0 * sizing.note_pad.1,
                         style: st,
                         font,
                         parent: None,
@@ -581,25 +672,28 @@ pub(crate) fn layout(model: &UsecaseModel, ctx: &RenderContext<'_>) -> Prepared 
                         .iter()
                         .map(|r| {
                             (
-                                m.label(&r.key, &font, CELL_WRAP, s, None),
-                                m.label(&r.value, &font, CELL_WRAP, s, None),
+                                m.label(&r.key, &font, sizing.cell_wrap, s, None),
+                                m.label(&r.value, &font, sizing.cell_wrap, s, None),
                             )
                         })
                         .collect();
+                    let (pad_x, pad_y) = sizing.json_pad;
+                    let rule = sizing.json_rule;
                     let (mut keys, mut values) = (0.0, 0.0);
                     for (k, v) in &cells {
                         keys = js_max(keys, k.width);
                         values = js_max(values, v.width);
                     }
-                    let key_width = keys + 2.0 * CELL_PAD_X;
-                    let title_width = js_max(title.width, min_width) + 2.0 * CELL_PAD_X;
-                    let inner = js_max(title_width, key_width + values + 2.0 * CELL_PAD_X);
-                    let title_height = title.height + 2.0 * CELL_PAD_Y;
-                    let mut top = JSON_BORDER + title_height;
+                    let key_width = keys + 2.0 * pad_x;
+                    let title_width = js_max(title.width, min_width) + 2.0 * pad_x;
+                    let inner = js_max(title_width, key_width + rule + values + 2.0 * pad_x);
+                    let title_height = title.height + 2.0 * pad_y;
+                    let mut top =
+                        JSON_BORDER + title_height + if cells.is_empty() { 0.0 } else { rule };
                     let rows = cells
                         .into_iter()
                         .map(|(key, value)| {
-                            let height = js_max(key.height, value.height) + 2.0 * CELL_PAD_Y;
+                            let height = js_max(key.height, value.height) + 2.0 * pad_y;
                             let v = JsonRowView {
                                 key,
                                 value,
@@ -621,7 +715,7 @@ pub(crate) fn layout(model: &UsecaseModel, ctx: &RenderContext<'_>) -> Prepared 
                             title,
                             title_height,
                             key_width,
-                            value_width: inner - key_width,
+                            value_width: inner - key_width - rule,
                             rows,
                         },
                     }
@@ -638,8 +732,14 @@ pub(crate) fn layout(model: &UsecaseModel, ctx: &RenderContext<'_>) -> Prepared 
             let st = styles.of(&b.style.classes, &b.style.declarations);
             let s = &styles.list[st];
             let font = m.font(&base, s);
-            let label = m.label(&b.label.text, &font, TITLE_WRAP, s, Some(b.label.markdown));
-            let tab = b.package.then(|| Size {
+            let label = m.label(
+                &b.label.text,
+                &font,
+                sizing.title_wrap,
+                s,
+                Some(b.label.markdown),
+            );
+            let tab = (b.package && sizing.tabs).then(|| Size {
                 width: js_max(TAB_MIN, label.width + TAB_WIDTH_PAD),
                 height: label.height + TAB_PAD,
             });
@@ -670,16 +770,16 @@ pub(crate) fn layout(model: &UsecaseModel, ctx: &RenderContext<'_>) -> Prepared 
         let font = m.font(&edge_font, sty);
         let label = match r.kind {
             RelationshipKind::Include => {
-                Some(m.label("«include»", &font, PX_BUILDER.edge_wrap, sty, None))
+                Some(m.label(&quoted("include"), &font, builder.edge_wrap, sty, None))
             }
             RelationshipKind::Extend => {
-                Some(m.label("«extend»", &font, PX_BUILDER.edge_wrap, sty, None))
+                Some(m.label(&quoted("extend"), &font, builder.edge_wrap, sty, None))
             }
             RelationshipKind::Association => r
                 .label
                 .as_ref()
                 .filter(|l| !l.text.is_empty())
-                .map(|l| m.label(&l.text, &font, PX_BUILDER.edge_wrap, sty, Some(l.markdown))),
+                .map(|l| m.label(&l.text, &font, builder.edge_wrap, sty, Some(l.markdown))),
             RelationshipKind::Generalization => None,
         };
         let (start, end) = match r.kind {
@@ -729,7 +829,7 @@ pub(crate) fn layout(model: &UsecaseModel, ctx: &RenderContext<'_>) -> Prepared 
         crate::flowchart::Direction::LeftRight => Dir::LR,
         crate::flowchart::Direction::RightLeft => Dir::RL,
     };
-    let across = matches!(direction, Dir::LR | Dir::RL);
+    let across = sideways(direction);
     let mut graph = LayoutGraph {
         direction,
         nodes: nodes
@@ -748,8 +848,7 @@ pub(crate) fn layout(model: &UsecaseModel, ctx: &RenderContext<'_>) -> Prepared 
                     }
                     .to_string(),
                 ),
-                span: v
-                    .is_oval()
+                span: (v.is_oval() && !units.cells)
                     .then_some(if across { v.height } else { v.width } / 2.0),
                 ..Default::default()
             })
@@ -762,10 +861,14 @@ pub(crate) fn layout(model: &UsecaseModel, ctx: &RenderContext<'_>) -> Prepared 
                 LayoutGroup {
                     id: model.boundary_ast[i].clone(),
                     padding: Sides4 {
-                        top: BOUNDARY_PAD,
-                        right: BOUNDARY_PAD,
-                        bottom: BOUNDARY_PAD,
-                        left: BOUNDARY_PAD,
+                        top: if titled {
+                            sizing.frame.1
+                        } else {
+                            sizing.frame.0
+                        },
+                        right: sizing.frame.0,
+                        bottom: sizing.frame.0,
+                        left: sizing.frame.0,
                     },
                     title: match g.tab {
                         Some(t) => Some(t),
@@ -785,7 +888,7 @@ pub(crate) fn layout(model: &UsecaseModel, ctx: &RenderContext<'_>) -> Prepared 
                     .relation
                     .map_or(1.0, |r| uc.relationships[r].min_len as f64);
                 labelled_edge(
-                    &PX_BUILDER,
+                    builder,
                     &e.id,
                     &e.source,
                     &e.target,
@@ -800,13 +903,24 @@ pub(crate) fn layout(model: &UsecaseModel, ctx: &RenderContext<'_>) -> Prepared 
         spacing: LayoutSpacing {
             node: config.node_spacing,
             rank: config.rank_spacing,
-            edge: PX_BUILDER.spacing.2,
+            edge: builder.spacing.2,
         },
         diagram_padding: Some(config.diagram_padding),
-        head_room: Some(PX_BUILDER.head_room),
+        head_room: Some(builder.head_room),
         routing: Some(curve_routing(curve)),
+        metrics: Some(units.engine),
+        grid: units.grid,
         ..Default::default()
     };
+    if units.cells {
+        let px = |key: &str| match key {
+            "nodeSpacing" => authored(config.node_spacing, 50.0),
+            _ => authored(config.rank_spacing, 50.0),
+        };
+        (graph.spacing, graph.turned_spacing) = graph_spacing(units, direction, px, 0.0);
+        graph.diagram_padding = Some(builder.diagram_padding);
+        graph.routing = Some(EdgeRouting::Stepped);
+    }
     let ids_by_name: HashMap<&str, &str> = nodes
         .iter()
         .filter(|(_, v)| !matches!(v.kind, ViewKind::Note { .. }))
@@ -839,7 +953,7 @@ pub(crate) fn layout(model: &UsecaseModel, ctx: &RenderContext<'_>) -> Prepared 
     // The graph is well formed (unique, prefixed ids, finite sizes): the engine's input check
     // never fails on it, and an empty drawing stands in if it ever did.
     let engine = |g: &LayoutGraph| -> LayoutModel {
-        if let Some(m) = crate::v13::layout::plugin_layout(ctx.config, g) {
+        if let Some(m) = crate::v13::layout::plugin_layout(ctx, g) {
             return m;
         }
         let run = |g: &LayoutGraph, _w: &mut Vec<LayoutWarning>| layered::layered(g);
@@ -882,44 +996,9 @@ pub(crate) fn layout(model: &UsecaseModel, ctx: &RenderContext<'_>) -> Prepared 
             }
         }
     }
-    clip_to_ovals(&mut laid, &edges, &nodes);
-    // `endsOnActors`.
-    let ends = ends_of(&edges);
-    let measured: HashMap<&str, Size> = graph
-        .nodes
-        .iter()
-        .map(|n| {
-            (
-                n.id.as_str(),
-                Size {
-                    width: n.width,
-                    height: n.height,
-                },
-            )
-        })
-        .collect();
-    let actors: HashMap<&str, bool> = nodes
-        .iter()
-        .map(|(id, v)| (id.as_str(), matches!(v.kind, ViewKind::Actor { .. })))
-        .collect();
-    ends_on_symbols(
-        &mut laid,
-        |id| ends.get(id).map(|(s, t)| (s.to_string(), t.to_string())),
-        |id, b| {
-            if actors.get(id) != Some(&true) {
-                return None;
-            }
-            let size = *measured.get(id)?;
-            let frame = grown_box(
-                size,
-                Some(Size {
-                    width: b.width,
-                    height: b.height,
-                }),
-            );
-            (frame.dx != 0.0 || frame.dy != 0.0).then(|| rect_polygon(size.width, size.height))
-        },
-    );
+    if !units.cells {
+        clip_to_outlines(&mut laid, &graph, &edges, &nodes);
+    }
     Prepared {
         config,
         curve,
@@ -930,6 +1009,7 @@ pub(crate) fn layout(model: &UsecaseModel, ctx: &RenderContext<'_>) -> Prepared 
         title,
         layout: laid,
         index_of: index_of.iter().map(|(k, v)| (k.to_string(), *v)).collect(),
+        graph,
     }
 }
 
@@ -1152,4 +1232,51 @@ fn clip_to_ovals(model: &mut LayoutModel, edges: &[EdgeView], nodes: &[(String, 
         }
         edge.points = points;
     }
+}
+
+/// `clipToOvals` and `endsOnActors`.
+fn clip_to_outlines(
+    laid: &mut LayoutModel,
+    graph: &LayoutGraph,
+    edges: &[EdgeView],
+    nodes: &[(String, NodeView)],
+) {
+    clip_to_ovals(laid, edges, nodes);
+    // `endsOnActors`.
+    let ends = ends_of(edges);
+    let measured: HashMap<&str, Size> = graph
+        .nodes
+        .iter()
+        .map(|n| {
+            (
+                n.id.as_str(),
+                Size {
+                    width: n.width,
+                    height: n.height,
+                },
+            )
+        })
+        .collect();
+    let actors: HashMap<&str, bool> = nodes
+        .iter()
+        .map(|(id, v)| (id.as_str(), matches!(v.kind, ViewKind::Actor { .. })))
+        .collect();
+    ends_on_symbols(
+        laid,
+        |id| ends.get(id).map(|(s, t)| (s.to_string(), t.to_string())),
+        |id, b| {
+            if actors.get(id) != Some(&true) {
+                return None;
+            }
+            let size = *measured.get(id)?;
+            let frame = grown_box(
+                size,
+                Some(Size {
+                    width: b.width,
+                    height: b.height,
+                }),
+            );
+            (frame.dx != 0.0 || frame.dy != 0.0).then(|| rect_polygon(size.width, size.height))
+        },
+    );
 }

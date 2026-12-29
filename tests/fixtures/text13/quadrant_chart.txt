@@ -1,0 +1,398 @@
+01b7b81e8c71c81b 689ac2fba91e7314 01b7b81e8c71c81b	ok
+ddfeb19fb3f934f0 04c436ad398e63c5 ddfeb19fb3f934f0	ok
+3878e016c2e0233f 241f2bd2673c806a 3878e016c2e0233f	ok
+49c4d6e1d4ba6ffa fe67e4f8f84984b9 49c4d6e1d4ba6ffa	ok
+ddfeb19fb3f934f0 04c436ad398e63c5 ddfeb19fb3f934f0	ok
+7beac5d4191df8ff 7b2befc829c21b52 7beac5d4191df8ff	ok
+01b7b81e8c71c81b 689ac2fba91e7314 01b7b81e8c71c81b	ok
+01b7b81e8c71c81b 689ac2fba91e7314 01b7b81e8c71c81b	ok
+a0cdbc135833a42c fe56cbf0c1ef5f69 a0cdbc135833a42c	ok
+01b7b81e8c71c81b 689ac2fba91e7314 01b7b81e8c71c81b	ok
+7f69eaf1f5cc19b1 e85d06b22c529144 7f69eaf1f5cc19b1	ok
+4af4a81a29a5a011 ef3e527838766d28 4af4a81a29a5a011	ok
+a0cdbc135833a42c fe56cbf0c1ef5f69 a0cdbc135833a42c	ok
+a0cdbc135833a42c fe56cbf0c1ef5f69 a0cdbc135833a42c	ok
+>>> quadrantChart\nquadrant-1 a\nquadrant-1 b\ntitle t1\ntitle t2\nquadrant-4 d\nquadrant-4 e\n
+f95ee63aea8aaa35 741ae2c64b4e2918 f95ee63aea8aaa35	ok
+>>> quadrantChart\nx-axis A --> B\nx-axis C\ny-axis D\ny-axis E --> F\n
+99e9a19585cb72fb 27ca00fcd551c586 99e9a19585cb72fb	ok
+>>> quadrantChart\nx-axis A --> B\nx-axis C -->\ny-axis D -->\n
+8483115a8626a204 7de25dd905fe06bd 8483115a8626a204	ok
+>>> quadrantChart\nx-axis a ---> b\ny-axis c ------> d\n
+a9c2772654ec2881 d87bab451afa8f64 a9c2772654ec2881	ok
+>>> quadrantChart\nP:::c1: [0.1, 0.2]\nQ:::nope: [0.3, 0.4]\nR:::c2: [0.5, 0.6] radius: 3\nclassDef c1 color: #ff0000, radius: 9\nclassDef c2 stroke-color: #00f, stroke-width: 2px\nclassDef c1 radius: 6\n
+88cb312211cacf1e 6f1955d4f88503dd 88cb312211cacf1e	ok
+>>> quadrantChart\nclassDef a,b color: #f00\nclassDef my-class radius: 3\nclassDef x:y radius: 4\nclassDef 中文 radius: 5\nP:::my: [0.1, 0.1]\n
+c66752dc516f69e6 fc39c76642a67529 c66752dc516f69e6	ok
+>>> quadrantChart\nclassDef constructor radius: 3\nMicrosoft:::constructor: [0.75, 0.75]\n
+593b1fc58d9eacea 9d944754bf72f981 593b1fc58d9eacea	ok
+>>> quadrantChart\nclassDef c  radius: 3\n
+3878e016c2e0233f 241f2bd2673c806a 3878e016c2e0233f	ok
+>>> quadrantChart\nP: [0.1, 0.2] radius: 10, color: #ff0000, stroke-color: #ff00ff, stroke-width: 10px\n
+c66afadc5172bd35 fc362f6642a33d0a c66afadc5172bd35	ok
+>>> quadrantChart\nP: [0.1, 0.2]   radius :10 ,color:#abc ,  stroke-color :  00ff00,stroke-width:  3px\n
+c66afadc5172bd35 fc362f6642a33d0a c66afadc5172bd35	ok
+>>> quadrantChart\nP: [0.1, 0.2] color: ff0000, stroke-color: abc\n
+c66afadc5172bd35 fc362f6642a33d0a c66afadc5172bd35	ok
+>>> quadrantChart\nP: [0.1, 0.2] radius: 3, radius: 4\n
+c66afadc5172bd35 fc362f6642a33d0a c66afadc5172bd35	ok
+>>> quadrantChart\nP: [0.1, 0.2] radius: 10: 3\n
+c66afadc5172bd35 fc362f6642a33d0a c66afadc5172bd35	ok
+>>> quadrantChart\nP: [0.1, 0.2] radius: f\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [0.1, 0.2] radius: 1 2\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [0.1, 0.2] color: ffaa\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [0.1, 0.2] stroke-color: #f677779\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [0.1, 0.2] stroke-width: 30\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [0.1, 0.2] fill: #ff0000\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [0.1, 0.2] color\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [0.1, 0.2]\t\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [0.1, 0.2] radius: x, color: y\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nA: [0.5, 0.5] constructor: 5\nB: [0.2, 0.3] toString: 1, radius: 4\nC: [0.7, 0.1] valueOf: 2\nD: [0.4, 0.6] __proto__: 3\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nclassDef a constructor: 5\nclassDef b toString: 1\nclassDef c valueOf: 2\nclassDef d __proto__: 3\nP:::b: [0.5, 0.5]\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nclassDef c fill:#ff0000\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [0.1, 0.2] stroke-width: 1.5px\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [0.1, 0.2] radius: 50%\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nquadrant-1 "`**bold** text`"\nquadrant-2 "`md`" tail\nx-axis "`low`" --> "`high`"\n"`**P**`": [0.5, 0.5]\n
+8294620ede6755d2 90a73c38f6bafd16 8294620ede6755d2	ok
+>>> quadrantChart\nquadrant-2 "a" b\nquadrant-3 "a"b\nquadrant-4 x"" y\n
+2e652dbda40d9d8c a629e81fda2b5f8d 2e652dbda40d9d8c	ok
+>>> quadrantChart\nquadrant-1 "a" "b"\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nquadrant-1 ""\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nquadrant-1 " "\n
+3878e016c2e0233f 241f2bd2673c806a 3878e016c2e0233f	ok
+>>> quadrantChart\nquadrant-1 "a: b<br>c"\n"x: y": [0.1, 0.1]\n
+caca2215240b78dd 5529cf8dc1bb0210 caca2215240b78dd	ok
+>>> quadrantChart\nquadrant-1 "open\nquadrant-2 b\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\naccTitle: The title \naccDescr: The description\n
+3878e016c2e0233f 241f2bd2673c806a 3878e016c2e0233f	ok
+>>> quadrantChart\naccDescr {\n  first line\n    second line\n}\nquadrant-1 a\n
+f480607cb6fb6d92 509cf68c5e219caf f480607cb6fb6d92	ok
+>>> quadrantChart\naccDescr {}quadrant-1 a\n
+f480607cb6fb6d92 509cf68c5e219caf f480607cb6fb6d92	ok
+>>> quadrantChart\nquadrant-1 a accDescr {} b\n
+3560fe9e715d82d8 74429fb478cd6f11 3560fe9e715d82d8	ok
+>>> quadrantChart\naccDescr {\n  open\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nquadrant-1 a #amp; b\ntitle #quot;x#quot;\nP#35;: [0.1, 0.1]\n
+9b6b9c4b5a4292ec a9e0134130547439 9b6b9c4b5a4292ec	ok
+>>> ---\ntitle: From front matter\n---\nquadrantChart\nquadrant-1 a\n
+4b2f25c60ff20c38 c1d577cfc74ffdf5 4b2f25c60ff20c38	ok
+>>> ---\ntitle: From front matter\n---\nquadrantChart\ntitle In text\n
+fb6ac96a45a6018b 9a743c52bf58be16 fb6ac96a45a6018b	ok
+>>> quadrantChart; quadrant-1 a; quadrant-2 b;title t; c\n
+7ca3a314c1a0fe13 11c9642cd4bc46fa 7ca3a314c1a0fe13	ok
+>>> quadrantChart\ntitle a; b --> c\naccTitle: x; y\n
+790f3fb444ba5fe4 45abad83163672e9 790f3fb444ba5fe4	ok
+>>> quadrantChart\ntitle\nquadrant-1 a\n
+f480607cb6fb6d92 509cf68c5e219caf f480607cb6fb6d92	ok
+>>> quadrantChart\nA: [0, 1]\nB: [1, 0]\nC: [0.000, 0.999]\nD: [0x5, 0.5]\nE: [0a5, 0b1]\n
+f746bb9797cd9082 555eba6f057c96ab f746bb9797cd9082	ok
+>>> quadrantChart\nA: [0.1, 0.1]\nA: [0.2, 0.2]\nB: [0.3, 0.3]\nA: [0.4, 0.4]\n
+0bd9350a2d36d0d2 13367c1d865246d1 0bd9350a2d36d0d2	ok
+>>> quadrantChart\nName with spaces: [0.1, 0.2]\np.q: [0.2, 0.3]\nx=y+z*w: [0.3, 0.4]\na_b-c: [0.4, 0.5]\n#1 & $2: [0.5, 0.6]\n
+a79528e07fd98d14 541a5482ac488b8e a79528e07fd98d14	ok
+>>> quadrantChart\nP:\n[0.1,\n0.2]\n
+c66afadc5172bd35 fc362f6642a33d0a c66afadc5172bd35	ok
+>>> quadrantChart\nP:::c1: [0.1, 0.2] radius: 4\nclassDef c1 radius: 2, color: #123456\n
+c66afadc5172bd35 fc362f6642a33d0a c66afadc5172bd35	ok
+>>> quadrantChart\nquadrant-1 A %%{x}\nquadrant-2 B\n
+bc45dcdd6da8d1f2 ab7428c7c55de00f bc45dcdd6da8d1f2	ok
+>>> quadrantChart\nquadrant-1 A %%{x}
+bc45dcdd6da8d1f2 ab7428c7c55de00f bc45dcdd6da8d1f2	ok
+>>> quadrantChart\ntitle 分析象限图\nquadrant-1 🚀 Growth\nx-axis Café --> Größe\nprodukt-é: [0.5, 0.5]\n
+1180f191e3de2848 308884806146856c 1180f191e3de2848	ok
+>>> quadrantChart\n\n\n\tquadrant-1 a\t\n  \n\t\tP: [0.1, 0.1]\n
+c9e599c1c4ce5c0d b1705bbb25e9ed72 c9e599c1c4ce5c0d	ok
+>>> quadrantChart\nquadrant-1 a-b - c\n
+b3a3cd777308e2b7 f5aa21cf05f20a0a b3a3cd777308e2b7	ok
+>>> quadrantChart x-axis A --> B\nquadrant-1 q\n
+c03bd5cf6552dec9 b1d98e2b4fc00b34 c03bd5cf6552dec9	ok
+>>> quadrantChart
+3878e016c2e0233f 241f2bd2673c806a 3878e016c2e0233f	ok
+>>> quadrantChart\nquadrant-1\nquadrant-2 b\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nx-axis\ny-axis --> b\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nquadrant-1 -a\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [0.5]\nQ: [0.1, 0.2]\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [2, 0.5]\nQ: [0.5, 1.5]\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nquadrant-5 x\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nclassDef  c color: #f00\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nclassDef c\nclassDef\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nclassDef a_b color: #f00\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nquadrantChart\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nquadrant-1 Q: x\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nquadrant-1 a(b)\nquadrant-2 c\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nx-axis a --> b --> c\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\na x-axis b: [0.5, 0.5]\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP::: c: [0.1, 0.2]\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nquadrant-1 A%% c\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nquadrant-1\nP: [2, 0]\nclassDef c\nx-axis a --> b --> c\nquadrant-2 ok\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [0.1, 0.2] radius: 10, color: #ff0000, stroke-color: #ff00ff, stroke-width: 10px
+c66afadc5172bd35 fc362f6642a33d0a c66afadc5172bd35	ok
+>>> quadrantChart\nclassDef c radius: 10, color: #ff0000, stroke-color: #ff00ff, stroke-width: 10px
+3878e016c2e0233f 241f2bd2673c806a 3878e016c2e0233f	ok
+>>> quadrantChart\nP: [0.1, 0.2] test_name: value
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nclassDef c test_name: value
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [0.1, 0.2] radius: f
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nclassDef c radius: f
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [0.1, 0.2] color: ffaa
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nclassDef c color: ffaa
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [0.1, 0.2] stroke-color: #f677779
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nclassDef c stroke-color: #f677779
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [0.1, 0.2] stroke-width: 30
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nclassDef c stroke-width: 30
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nx-axis a ---> b\ny-axis  c  --  d
+19be8e673cfd43b5 46e82009157df45e 19be8e673cfd43b5	ok
+>>> quadrantChart\nx-axis Low - --> High
+bc56c95a1e23cd1c 3ecdaed76878f2c9 bc56c95a1e23cd1c	ok
+>>> quadrantChart\nx-axis Low -- --> High
+9bf562214889beed 20e144da0f9e7640 9bf562214889beed	ok
+>>> quadrantChart\ny-axis a - -->b
+532f899d579dc801 13902e2b042bf444 532f899d579dc801	ok
+>>> quadrantChart\nx-axis a -   --> b
+e38f057d79bdc393 6e0970528e2e5f12 e38f057d79bdc393	ok
+>>> quadrantChart\nP:::#12;x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nquadrant-1 a\n%% c
+f480607cb6fb6d92 509cf68c5e219caf f480607cb6fb6d92	ok
+>>> quadrantChart\nX-AXIS A\nY-Axis B\nQUADRANT-2 C\nquadrant-3 D\nQuadrant-4 E\nTITLE T
+d9f0dd5f468f4e10 97a6165360967df1 d9f0dd5f468f4e10	ok
+>>> quadrantChart\nquadrant-5 x\nquadrant- y\nx-axisy-axis
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\naccTitle : t\naccDescr:d\naccDescr {\n  two\n  lines\n}\nquadrant-1 a
+f480607cb6fb6d92 509cf68c5e219caf f480607cb6fb6d92	ok
+>>> quadrantChart\naccDescr {
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\naccDescr {\nopen
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\naccTitle
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\naccTitle:
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\ntitle
+3878e016c2e0233f 241f2bd2673c806a 3878e016c2e0233f	ok
+>>> quadrantChart\ntitle\n
+3878e016c2e0233f 241f2bd2673c806a 3878e016c2e0233f	ok
+>>> quadrantChart\nquadrant-1 "open
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nquadrant-1 "`md **b**`"\nquadrant-2 "`open
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nquadrant-1 "`a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nquadrant-1 "`a`b`"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP:::
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP:::\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [0.1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [0.1,
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [0.1, 0.2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [0.1 , 0.2 ]   \nQ :  [ 1 ,1 ]
+6b89d56dbb45829b 6429a85e6eb1367c 6b89d56dbb45829b	ok
+>>> quadrantChart\nP: [1, 1] radius: 10, color: #ff0000, stroke-color: #00ff00, stroke-width: 2px
+12c67dce7b1fb52c 2ae0b4ed73067373 12c67dce7b1fb52c	ok
+>>> quadrantChart\nP:::cls: [0, 0]\nclassDef cls color:#fff, radius : 3
+0333903c43f75ea2 e37c5678e49546ed 0333903c43f75ea2	ok
+>>> quadrantChart\na + b, c = d == e * f # g _ h . i & j - k 12 ; l ! m $ n % o ' p ` q ? r \\ s / t
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\né 中文 😀 Ünïcödé x y　z
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\né%% c\nA
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nA\n%%\nB
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nA %%{-\nB
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nA}%% c\nB
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nA}%%{-\nB
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nAB
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nAB
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nx-axis a #quot; b --> c#9829;é\nquadrant-1 "#amp; #35;"\ntitle #y; t
+7def476f4c0f70c7 3d0a2431a476cf98 7def476f4c0f70c7	ok
+>>> quadrantChart\nP#y;: [0.1, 0.2]\nclassDef c color: #ff0000;\nquadrant-2 x;y;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nquadrant-1 <b class="x">y</b>
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> %%{init: {"quadrantChart": {"chartWidth": 400}}}%%\nquadrantChart\nquadrant-1 a
+f480607cb6fb6d92 509cf68c5e219caf f480607cb6fb6d92	ok
+>>> ---\ntitle: front\n---\nquadrantChart\nquadrant-1 a
+61827b6fa8432593 2451bb6354a34ab6 61827b6fa8432593	ok
+>>> \n\n   quadrantChart\nquadrant-1 a
+f480607cb6fb6d92 509cf68c5e219caf f480607cb6fb6d92	ok
+>>> quadrantChart 
+3878e016c2e0233f 241f2bd2673c806a 3878e016c2e0233f	ok
+>>> quadrantChart\tx
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChartx-axis a
+b1e415323b8843ea 60c4c5b62f45e773 b1e415323b8843ea	gap
+>>> quadrantChart\nquadrantChart\nquadrantChart
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\n\t x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\n;;\n\n;
+3878e016c2e0233f 241f2bd2673c806a 3878e016c2e0233f	ok
+>>> quadrantChart\ntitle a b
+ff7dfe0d3824039e 4e2a2b6dd1158ed3 ff7dfe0d3824039e	ok
+>>> quadrantChart\nP: [0 5, 0.1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nP: [0.1, 0.2]
+c66afadc5172bd35 fc362f6642a33d0a c66afadc5172bd35	ok
+>>> quadrantChart\nquadrant-1 a b
+6690a2cb9e706eda cf2dc9605cb7a183 6690a2cb9e706eda	ok
+>>> quadrantChart\naccTitle: a b
+3878e016c2e0233f 241f2bd2673c806a 3878e016c2e0233f	ok
+>>> quadrantChart\nx-axis a --> b\nP: [0.1,\n0.2]\n%%\nB\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\ntitle t\nquadrant-1 "a\nb"\n
+2ea4dbd75fa59a7a fcd3a1f4947756db 2ea4dbd75fa59a7a	ok
+>>> quadrantChart\nquadrant-1 a\n%% c\n%%\nb
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrant-1 do
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> quadrantChart\nx-axis urgent --> not urgent
+e70215a139a812c0 9cb779fb1be2b0ed e70215a139a812c0	ok
+>>> quadrantChart\n       x-AxIs         Urgent     -->        Not Urgent    \n
+cabe92b8a3f79160 05d4be272425224d cabe92b8a3f79160	ok
+>>> quadrantChart\n       x-AxIs         "Urgent(* +=[❤"     -->        "Not Urgent (* +=[❤"\n    
+a65045ba6a0df878 e729408a3239033b a65045ba6a0df878	ok
+>>> quadrantChart\n       x-AxIs         "Urgent(* +=[❤"
+c5cb8312700e1034 b5f977964cc40571 c5cb8312700e1034	ok
+>>> quadrantChart\n       x-AxIs         "Urgent(* +=[❤"  --> 
+5ecf26a7950bf3ab 6a4f1e6757ffb241 5ecf26a7950bf3ab	ok
+>>> quadrantChart\ny-axis urgent --> not urgent
+dafb2752e3a5fc24 7606dfb7f78e136b dafb2752e3a5fc24	ok
+>>> quadrantChart\n       y-AxIs         Urgent     -->        Not Urgent    \n
+8bb9d93139f37684 0ea45629aedd844b 8bb9d93139f37684	ok
+>>> quadrantChart\n       Y-AxIs         "Urgent(* +=[❤"     -->        "Not Urgent (* +=[❤"\n    
+2ec782fd8934b4d0 43ae1e4d09c2c70d 2ec782fd8934b4d0	ok
+>>> quadrantChart\n       y-AxIs         "Urgent(* +=[❤"
+c5cb8312700e1034 b5f977964cc40571 c5cb8312700e1034	ok
+>>> quadrantChart\n       y-AxIs         "Urgent(* +=[❤"  --> 
+5ecf26a7950bf3ab 6a4f1e6757ffb241 5ecf26a7950bf3ab	ok
+>>> quadrantChart\nquadrant-1 Plan
+eec10871db0aaba8 08c6c1e8464baadd eec10871db0aaba8	ok
+>>> QuadRantChart   \n     QuaDrant-1 Plan    
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> QuadRantChart   \n     QuaDrant-1 "Plan(* +=[❤"
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> quadrantChart\nquadrant-2 do
+b6c5a91f243400b1 1f43fb10a952fbb8 b6c5a91f243400b1	ok
+>>> QuadRantChart   \n     QuaDrant-2 Do    
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> QuadRantChart   \n     QuaDrant-2 "Do(* +=[❤"
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> quadrantChart\nquadrant-3 delegate
+fd9f4871a745f628 9f6aa3e9512699d5 fd9f4871a745f628	ok
+>>> QuadRantChart   \n     QuaDrant-3 Delegate    
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> QuadRantChart   \n     QuaDrant-3 "Delegate(* +=[❤"
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> quadrantChart\nquadrant-4 delete
+d2c5c169a80b75e1 ff00005dd0b8242c d2c5c169a80b75e1	ok
+>>> QuadRantChart   \n     QuaDrant-4 Delete    
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> QuadRantChart   \n     QuaDrant-4 "Delete(* +=[❤"
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> quadrantChart\ntitle this is title
+d01ac101effa31e3 d3014e8fb857b16e d01ac101effa31e3	ok
+>>> QuadRantChart   \n     TiTle this Is title    
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> QuadRantChart   \n     title "this is title (* +=[❤"
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> quadrantChart\npoint1: [0.1, 0.4]
+c5edee522f56a69e c1b48f927154c9d7 c5edee522f56a69e	ok
+>>> QuadRantChart   \n     Point1      : [0.1, 0.4]   
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> QuadRantChart   \n     "Point1 : (* +=[❤": [1, 0]   
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> QuadRantChart   \n     Point1 : [1.2, 0.4]   
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> quadrantChart\n      title Analytics and Business Intelligence Platforms\n      x-axis "Completeness of Vision ❤" --> "x-axis-2"\n      y-axis Ability to Execute --> "y-axis-2"\n      quadrant-1 Leaders\n      quadrant-2 Challengers\n      quadrant-3 Niche\n      quadrant-4 Visionaries\n      Microsoft: [0.75, 0.75]\n      Salesforce: [0.55, 0.60]\n      IBM: [0.51, 0.40]\n      Incorta: [0.20, 0.30]
+e80bfaa3fe7e9b73 735dc869a4fa0f84 e80bfaa3fe7e9b73	ok
+>>> quadrantChart\n      title Analytics and Business Intelligence Platforms\n      x-axis "Completeness of Vision ❤" --> "x-axis-2"\n      y-axis Ability to Execute --> "y-axis-2"\n      quadrant-1 Leaders\n      quadrant-2 Challengers\n      quadrant-3 Niche\n      quadrant-4 Visionaries\n      Microsoft: [0.75, 0.75] radius: 10\n      Salesforce: [0.55, 0.60] radius: 10, color: #ff0000\n      IBM: [0.51, 0.40] radius: 10, color: #ff0000, stroke-color: #ff00ff\n      Incorta: [0.20, 0.30] radius: 10 ,color: #ff0000 ,stroke-color: #ff00ff ,stroke-width: 10px
+e80bfaa3fe7e9b73 735dc869a4fa0f84 e80bfaa3fe7e9b73	ok
+>>> quadrantChart\n      title Analytics and Business Intelligence Platforms\n      x-axis "Completeness of Vision ❤" --> "x-axis-2"\n      y-axis Ability to Execute --> "y-axis-2"\n      quadrant-1 Leaders\n      quadrant-2 Challengers\n      quadrant-3 Niche\n      quadrant-4 Visionaries\n      Microsoft: [0.75, 0.75] stroke-color: #ff00ff ,stroke-width: 10px, color: #ff0000, radius: 10\n      Salesforce:::class1: [0.55, 0.60] radius: 10, color: #ff0000\n      IBM: [0.51, 0.40] stroke-color: #ff00ff ,stroke-width: 10px\n      Incorta: [0.20, 0.30] stroke-width: 10px
+e80bfaa3fe7e9b73 735dc869a4fa0f84 e80bfaa3fe7e9b73	ok
+>>> quadrantChart\n    classDef constructor fill:#ff0000\n    Microsoft:::constructor: [0.75, 0.75]\n    
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> quadrantChart\nquadrant-1 需要扩展
+efe298b57c4e8c1e 53b213be7d2c7ceb efe298b57c4e8c1e	ok
+>>> quadrantChart\nquadrant-2 需要推广\nquadrant-3 重新评估\nquadrant-4 可以改进
+adae0f99a6761fe6 6d0945a4edcf4d3b adae0f99a6761fe6	ok
+>>> quadrantChart\nx-axis 低覆盖率 --> 高覆盖率
+71abdab8b0cda596 bac8898c00e1ceaf 71abdab8b0cda596	ok
+>>> quadrantChart\ny-axis 低参与度 --> 高参与度
+71e9e195f470f3a8 e6c2ad9802069e8b 71e9e195f470f3a8	ok
+>>> quadrantChart\n产品A: [0.3, 0.6]
+ac6ed2c5889f6e16 9e55f7ee74c5b1e5 ac6ed2c5889f6e16	ok
+>>> quadrantChart\ntitle 分析象限图\nx-axis 低覆盖率 --> 高覆盖率\ny-axis 低参与度 --> 高参与度\nquadrant-1 需要扩展\nquadrant-2 需要推广\nquadrant-3 重新评估\nquadrant-4 可以改进\n产品A: [0.3, 0.6]\n产品B: [0.45, 0.23]
+f2ccd2cc40864968 3419ebced5d9cf79 f2ccd2cc40864968	ok
+>>> quadrantChart\nquadrant-1 拡張が必要\nx-axis 低い --> 高い
+09053e9531bd805e 695255df6d2bc9d9 09053e9531bd805e	ok
+>>> quadrantChart\nx-axis 낮음 --> 높음
+ff14a31544bd1855 825dbd2c693a356c ff14a31544bd1855	ok
+>>> quadrantChart\nquadrant-2 🚀Growth
+81cf3e92edbd6200 4aa3d7fc6e20a89d 81cf3e92edbd6200	ok
+>>> quadrantChart\nx-axis Café --> Größe
+3e65b15f45c93f0c 98d0997f23251953 3e65b15f45c93f0c	ok
+>>> quadrantChart\nquadrant-1 catégoría\nquadrant-2 naïve
+a3e09f7c279901e1 7f44cdb4c5ad7692 a3e09f7c279901e1	ok
+>>> quadrantChart\n    title Reach and engagement of campaigns\n    x-axis Low Reach --> High Reach\n    y-axis Low Engagement --> High Engagement\n    quadrant-1 We should expand\n    quadrant-2 Need to promote\n    quadrant-3 Re-evaluate\n    quadrant-4 May be improved\n    Campaign A: [0.3, 0.6]\n    Campaign B: [0.45, 0.23]\n    Campaign C: [0.57, 0.69]\n    Campaign D: [0.78, 0.34]\n    Campaign E: [0.40, 0.34]\n    Campaign F: [0.35, 0.78]\n
+a0cdbc135833a42c fe56cbf0c1ef5f69 a0cdbc135833a42c	ok
+>>> ---\nconfig:\n  quadrantChart:\n    chartWidth: 400\n    chartHeight: 400\n  themeVariables:\n    quadrant1TextFill: "ff0000"\n---\nquadrantChart\n  x-axis Urgent --> Not Urgent\n  y-axis Not Important --> "Important ❤"\n  quadrant-1 Plan\n  quadrant-2 Do\n  quadrant-3 Delegate\n  quadrant-4 Delete\n
+d081f5dfead6ea82 c7a8610a25c518db d081f5dfead6ea82	ok
+>>> quadrantChart\n  title Reach and engagement of campaigns\n  x-axis Low Reach --> High Reach\n  y-axis Low Engagement --> High Engagement\n  quadrant-1 We should expand\n  quadrant-2 Need to promote\n  quadrant-3 Re-evaluate\n  quadrant-4 May be improved\n  Campaign A: [0.9, 0.0] radius: 12\n  Campaign B:::class1: [0.8, 0.1] color: #ff3300, radius: 10\n  Campaign C: [0.7, 0.2] radius: 25, color: #00ff33, stroke-color: #10f0f0\n  Campaign D: [0.6, 0.3] radius: 15, stroke-color: #00ff0f, stroke-width: 5px ,color: #ff33f0\n  Campaign E:::class2: [0.5, 0.4]\n  Campaign F:::class3: [0.4, 0.5] color: #0000ff\n  classDef class1 color: #109060\n  classDef class2 color: #908342, radius : 10, stroke-color: #310085, stroke-width: 10px\n  classDef class3 color: #f00fff, radius : 10\n
+d2c3d98492eea760 9a510bd9e9e4f02a d2c3d98492eea760	ok

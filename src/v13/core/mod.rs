@@ -11,6 +11,7 @@
 //!
 //! - [`layout`]: the graph layout engines (layered, tree, compass, line hops).
 
+pub(crate) mod ascii;
 pub(crate) mod config;
 pub(crate) mod embed;
 pub(crate) mod layout;

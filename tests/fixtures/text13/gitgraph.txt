@@ -1,0 +1,453 @@
+97affbb12df45318 8fc6d720c7fe6dcd 5d56c8534305ef08	ok
+5f67571ed9e64561 75fb70b4df85dee8 1bba2a9f594242a1	ok
+eb9090fa9426e7ef ef5fe5606727ffd4 5e835db75521a7f3	ok
+1fe7a2cadde40c49 f15fca98434a2bc6 be24b21e29d6d165	ok
+efb5e8debd6bde66 dc691a980dfef5d4 c2d696a8acebf1a2	ok
+737bb7d2ac3adfc8 48db01703c472c6c 6ba8a2d5849f66b6	ok
+1823d24f4ec0cb25 daeb9d8cc9f27500 3c1ddfc90e12c22f	ok
+7641908612d07a30 23ba2c3483fb04b5 7641908612d07a30	ok
+99b495ab21eac244 5ce58868760c9df3 b6ff512ee54b442c	ok
+d81a50c91efad57a 401e6e229eb98dad 41f28b8eca708aa2	ok
+4c143735fd38fd7d e78162a6a04decfe b598ce7a9e22d5cd	ok
+85c8d64b6b333e82 9d4d0573f2313993 30eae172286e4c9c	ok
+4557093878c15ad6 55d75a501f8e687b 18038b02bbf98c66	ok
+d35e87c13202e24a 7b3f4534722b3322 35bf552a6a947ac0	ok
+1bb8c5f9e0b9d135 b6f7187fcf2f7303 6213fb1fdecfdcdf	ok
+47ac787c7dff1503 a9a282a234355f0b 50a7f8a475b2c839	ok
+e2e2441f060e1107 0d05c73f62cf1d49 612f755eeba03015	ok
+398bfa5c0d5aed7f 615c5be40db91125 0ce31e313af47861	ok
+7de08132245e1bc9 bf640160e8c5b8ef 05932bb0fafc3303	ok
+54467a53083db4b8 9e294068a1c3b3bc 989ed0535aefccb8	ok
+18959053c78cd02c 88d3a2104b7dffbc d0598ebee9eca226	ok
+456fa3492efa9a78 b88a950eb6baab67 456fa3492efa9a78	ok
+ee343fb0047106cc 22f11de66d0114fe 0ad73d4c23a6fde0	ok
+76f97fb42f0d7e34 a3a3883f2a09014f e89a19bf4de7bf9a	ok
+ba58d021b5aed207 8b4102bfcf002fce 1f651a36f9c96931	ok
+153cb1e18657bd5d 01a82889ec210116 0fbd3b39f3ab5c0b	ok
+2d0dbbe49a6d482b c08ca89eedd28f64 68eb730ff6a9b95d	ok
+e40808cb0845deb9 cccca3f731d209ae ef869b84aa41ab79	ok
+b7660356b19f5ce7 40d1c809da0344e3 29d7e0f4348ed8f1	ok
+fad654e17570c0d5 d844efef76e5efc2 55d8a8db48ee085d	ok
+8ea2a3fbafcc02eb 3d5d0725ddd753b6 2d0f3da920c3311b	ok
+f716b8e0a42f3e8d 47736d01dde92da0 f19f4e58adcb285b	ok
+52e360f6867fdb91 8b88d8be15617c82 782a490063f1310d	ok
+52e360f6867fdb91 8b88d8be15617c82 782a490063f1310d	ok
+6435b8f8d321ad59 7b084ddfbf1d3272 d47030b088aca201	ok
+e08856bd2b50a48c 0536b48abcc3d4e8 52decedca4924128	ok
+e08856bd2b50a48c 0536b48abcc3d4e8 52decedca4924128	ok
+a973b2c67180e0f8 145ccb3c8512cc6a fdaeae9f4bc1e2c6	ok
+9c9d293984f06b8c eb9db639b0d5fc88 149b56fe32219006	ok
+aabe1f7ede36160c 7dbbc3b867681672 57d312fbd694fa10	ok
+9cac0afb56b2a578 9ddbd6bf3c10c425 6a8d0dc8813d58c6	ok
+fd9a5673ac04c16c 7bfee0146cd7e426 81e2716af2c1b9d0	ok
+19bf3821c9f63ebc 1a0309414eb26dab 5c981a8bddad2af4	ok
+db200c9e9b469b52 0445e7a57ca3fac5 b24f1e0443c3920a	ok
+d9910ff7d4446ec5 9943d5edcdfc1bee 18266dd442f13bd1	ok
+76fdf8a705e3f2fa 66810dbfa6961463 d8efb599a6751060	ok
+e50b9275aa928456 9d477597a148c2da 7a50bf25216d9b92	ok
+703554cca4b950c9 75e050077d6422bb b958d3dd547fe009	ok
+32b992a70b69f25e 543929c45964c5f3 32b992a70b69f25e	ok
+430c3d0397141fe1 b9676bddc98160e1 6732f2605305af13	ok
+c0fef2a8636a9500 89d3efcd1de546a7 28bd2b1b342b71ee	ok
+79bfde07497e8435 3db9c3576c3de827 30009a9873233b2b	ok
+48e774680efce2c1 afd30865a2ea155f db98d2f9b43d3033	ok
+86a0f603ce6ba6e3 6a94be2cf3ce9aa9 e8098964564bb065	ok
+2a883a964059e970 7aaa5f732bfe0182 1d2e6992c29aa858	ok
+b26888155b482548 be9d19c526c30e88 10fd15168412ab5c	ok
+1230fd40faac1c11 0204955ce1547656 590c6762b6514cfb	ok
+74d82a9c8d29a19c df576794e1cd8263 74d82a9c8d29a19c	ok
+76c214c7157874e5 5f8a39673a9363d2 cbc80c18c343b843	ok
+d6f5b2e16370176d a558c9c458e2d69c 169ed07f88385105	ok
+06d8c2e1e6037319 4b5acd0e7a6e2b51 b11b039e43fc3487	ok
+9dcc2f797a089733 ce46cd92434348ba 1b42b62c98c7152b	ok
+b48cdb49d441ba09 4305eecc3eff3212 5928875b2b521dc1	ok
+f178d44f90fdda04 3f5763e61726586c 4bf0feebc613a72c	ok
+06d8c2e1e6037319 4b5acd0e7a6e2b51 b11b039e43fc3487	ok
+737bb7d2ac3adfc8 48db01703c472c6c 6ba8a2d5849f66b6	ok
+3d521294d9946aa2 f0569db263bb805e ec58f3ada6ae28b8	ok
+170c8cf6d0e80082 555c1022f44bcb62 5019e6e97a47dc5a	ok
+ea62d225755557c6 fc2999ea2ad0a124 b34454a8e447cd7a	ok
+1d2655ce4543f72c c8b9f76235c35e32 9b42b82a9cc9838e	ok
+fd9a5673ac04c16c 7bfee0146cd7e426 81e2716af2c1b9d0	ok
+fd9a5673ac04c16c 7bfee0146cd7e426 81e2716af2c1b9d0	ok
+828016d1b95cf9bd eb912dd48586fd1b b1ca00e01df6476f	ok
+63582b4eefbe38e6 4c412643f5c92c45 3754e539f2ae0df4	ok
+fd9a5673ac04c16c 7bfee0146cd7e426 81e2716af2c1b9d0	ok
+3b5dae227009374a 73985f4e7e67257b 3b5dae227009374a	ok
+fd9a5673ac04c16c 7bfee0146cd7e426 81e2716af2c1b9d0	ok
+fd9a5673ac04c16c 7bfee0146cd7e426 81e2716af2c1b9d0	ok
+fd9a5673ac04c16c 7bfee0146cd7e426 81e2716af2c1b9d0	ok
+c0fef2a8636a9500 89d3efcd1de546a7 28bd2b1b342b71ee	ok
+c0fef2a8636a9500 89d3efcd1de546a7 28bd2b1b342b71ee	ok
+f6342ee6e702f85d 3e3d7c133d2ea322 d1b99627ba7e6465	ok
+f6342ee6e702f85d 3e3d7c133d2ea322 d1b99627ba7e6465	ok
+62232b307c40716e 50134815fc2cd18e 26772c3eaf2b57bc	ok
+62232b307c40716e 50134815fc2cd18e 26772c3eaf2b57bc	ok
+bde8c65fafefcb36 4c17a1ee9173c4f4 24bd4f109b3d2abe	ok
+f01518f25df5993b 0edec38075cfe1ec 6992a73619429bfb	ok
+bde8c65fafefcb36 4c17a1ee9173c4f4 24bd4f109b3d2abe	ok
+75116ccc03cdc44c adf7848ba80b2d02 dc37a364d656a9a8	ok
+75116ccc03cdc44c adf7848ba80b2d02 dc37a364d656a9a8	ok
+7754b888da72bc15 d28a5a40e8e24fe8 aa446cf6c6d2f87d	ok
+7754b888da72bc15 d28a5a40e8e24fe8 aa446cf6c6d2f87d	ok
+5e2d44116b77f995 d63039788a826dcb ff4273f2c790968f	ok
+f32e3e4571ed6c17 96bce9600ed2b1d6 4ded1b8d9922170f	ok
+8b9ec26035dfaa2c c3c522575981c68e 25c476ef9a38d8c2	ok
+f28e52ae2f041625 185d2e80a51a7910 2314e48bc6ac1171	ok
+f03144527b1edc3d dc3344788bcfaa36 4d11aa80694e204d	ok
+32b992a70b69f25e 543929c45964c5f3 32b992a70b69f25e	ok
+ab38a03f668a59d9 f2a7541e09fdbf01 a6aaca60de611873	ok
+373c80aaed4173c7 7ba602efc421b99e 39d5455ecdd737f7	ok
+222166baffa6d451 d0cbd58e54212032 56897e0707b00613	ok
+432f272210d50ad8 ccb67ed0a415c2d8 836ef9a0be918cde	ok
+90d40cdda163d935 99cc12ed9ea01e26 debfe0a722de4401	ok
+9c93f9f04f61146b 9d007771a890bf6b 8db6c67954de4159	ok
+fca9f2a489d350de 1600c98efe850182 5af356aaa77320de	ok
+a843d3a5e4583752 af897605999bfea9 ee69d9a22c27e51e	ok
+a843d3a5e4583752 af897605999bfea9 ee69d9a22c27e51e	ok
+a843d3a5e4583752 af897605999bfea9 ee69d9a22c27e51e	ok
+a843d3a5e4583752 af897605999bfea9 ee69d9a22c27e51e	ok
+a843d3a5e4583752 af897605999bfea9 ee69d9a22c27e51e	ok
+a843d3a5e4583752 af897605999bfea9 ee69d9a22c27e51e	ok
+2562e76cdde90801 0f08605bbf80acfa 6d0764063810a875	ok
+2562e76cdde90801 0f08605bbf80acfa 6d0764063810a875	ok
+2562e76cdde90801 0f08605bbf80acfa 6d0764063810a875	ok
+2562e76cdde90801 0f08605bbf80acfa 6d0764063810a875	ok
+2562e76cdde90801 0f08605bbf80acfa 6d0764063810a875	ok
+2562e76cdde90801 0f08605bbf80acfa 6d0764063810a875	ok
+9641af9d3b8f8140 d1fe0b5dfcbbeb43 67c5a21045ceee90	ok
+9641af9d3b8f8140 d1fe0b5dfcbbeb43 67c5a21045ceee90	ok
+9641af9d3b8f8140 d1fe0b5dfcbbeb43 67c5a21045ceee90	ok
+9641af9d3b8f8140 d1fe0b5dfcbbeb43 67c5a21045ceee90	ok
+9641af9d3b8f8140 d1fe0b5dfcbbeb43 67c5a21045ceee90	ok
+9641af9d3b8f8140 d1fe0b5dfcbbeb43 67c5a21045ceee90	ok
+d774fa94b0c3e5fe 60cb027e8954ca1a 42109c79b5b2ae32	ok
+d774fa94b0c3e5fe 60cb027e8954ca1a 42109c79b5b2ae32	ok
+d774fa94b0c3e5fe 60cb027e8954ca1a 42109c79b5b2ae32	ok
+d774fa94b0c3e5fe 60cb027e8954ca1a 42109c79b5b2ae32	ok
+d774fa94b0c3e5fe 60cb027e8954ca1a 42109c79b5b2ae32	ok
+d774fa94b0c3e5fe 60cb027e8954ca1a 42109c79b5b2ae32	ok
+04beb68bb1d1888a 155302751cd2f4cc 44b397e0a7bd3ee6	ok
+04beb68bb1d1888a 155302751cd2f4cc 44b397e0a7bd3ee6	ok
+04beb68bb1d1888a 155302751cd2f4cc 44b397e0a7bd3ee6	ok
+04beb68bb1d1888a 155302751cd2f4cc 44b397e0a7bd3ee6	ok
+04beb68bb1d1888a 155302751cd2f4cc 44b397e0a7bd3ee6	ok
+04beb68bb1d1888a 155302751cd2f4cc 44b397e0a7bd3ee6	ok
+>>> gitGraph\ncommit\nbranch main
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit\nbranch a\nbranch a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit\ncheckout nope
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit\nbranch a\nmerge a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit\nbranch a\ncommit\ncheckout main\nmerge main
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\nbranch a\ncommit\ncheckout main\nmerge a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit\nmerge nope
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\nbranch a\ncheckout main\ncommit\nmerge a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit\nbranch a\ncheckout main\nmerge a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit id:"A"\nbranch a\ncommit\ncheckout main\nmerge a id:"A"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit\ncherry-pick
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit\ncherry-pick id:"nope"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit id:"A"\nbranch a\ncommit id:"B"\ncheckout main\ncommit id:"C"\nmerge a id:"M"\nbranch b\ncommit\ncherry-pick id:"M" parent:"B2"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit id:"A"\nbranch a\ncommit id:"B"\ncheckout main\ncommit id:"C"\nmerge a id:"M"\nbranch b\ncommit\ncherry-pick id:"M"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit id:"A"\ncherry-pick id:"A"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\nbranch b\ncheckout main\ncommit id:"A"\ncheckout b\ncherry-pick id:"A"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit id:"A"\nbranch a\ncommit\ncherry-pick id:"A" parent:"Z"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\nbranch "quoted name"\ncommit\ncheckout "main"\nmerge "quoted name"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit\nbranch title
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit\nbranch commit
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit\nbranch LR\nbranch NORMAL
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit\nbranch\ncommit
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit\nmerge
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit id:"a" oops:"x"\ncommit
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit id:"1" commit id:"2"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit\ncheckout x\nbranch a order:x\nmerge y\ncommit
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit id "a"\ncommit tag "b"\ncommit
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\ncommit type:OTHER\ncommit\ncherry-pick id:"x" msg:"y"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph:\n commit\n
+5f369e4c9278d17d 68316e3feb2d88e4 5f369e4c9278d17d	ok
+>>> gitGraph TB:\ncommit\n
+a55bc9d685c692a5 92be51e2dc72b0e6 a55bc9d685c692a5	ok
+>>> gitGraph BT:\ncommit\n
+a55bc9d685c692a5 92be51e2dc72b0e6 a55bc9d685c692a5	ok
+>>> gitGraph:\nbranch new\ncheckout new\n
+45daba453e8334c2 45daba453e8334c2 45daba453e8334c2	ok
+>>> gitGraph:\nbranch new\nswitch new\n
+45daba453e8334c2 45daba453e8334c2 45daba453e8334c2	ok
+>>> gitGraph:\nbranch new\ncheckout new\ncommit\ncommit\n
+69f088a30a87d2a9 f8b50397d3ce2d56 e593063e588e8149	ok
+>>> gitGraph:\ncommit "a commit"\n
+5f369e4c9278d17d 68316e3feb2d88e4 5f369e4c9278d17d	ok
+>>> gitGraph:\ncommit\ncommit\nbranch newbranch\ncheckout newbranch\ncommit\nreset main\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph:\ncommit\ncommit\nbranch newbranch\ncheckout newbranch\ncommit\nreset main^\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph:\ncommit\nbranch newbranch\ncheckout newbranch\ncommit\ncommit\ncheckout main\nmerge newbranch\n
+9b4b91111365413b 5f20748566eab8d2 1d78c0853753fc4f	ok
+>>> gitGraph:\ncommit\nbranch newbranch\ncheckout newbranch\ncommit\ncommit\nmerge main\n
+651bd1530db28c83 7a4eb44182b4d6bc 96bf26f897871533	ok
+>>> gitGraph:\ncommit\nbranch newbranch\ncheckout newbranch\ncommit\ncommit\ncheckout main\ncommit\nmerge newbranch\n
+8de17acb489b38da 89b16015ff1fd86a 8f08f9b79b4f90fe	ok
+>>> gitGraph:\ncommit\nbranch newbranch\ncheckout newbranch\ncommit\ncommit\ncheckout main\ncommit\nmerge newbranch\ncommit\ncheckout newbranch\nmerge main\n
+47a2729e763660a2 ce60083390572573 ab9ddb9d4ed13bf4	ok
+>>> gitGraph:\ncommit\nbranch b1\ncheckout b1\ncommit\ncommit\nbranch b2\n
+775fb3c3472a4188 c1e558c01fefe003 1a27dd770dcd37cc	ok
+>>> gitGraph:\n        commit\n        
+5f369e4c9278d17d 68316e3feb2d88e4 5f369e4c9278d17d	ok
+>>> gitGraph:\n        commit id:"1111"\n        
+d3778b1c8422400a 1ae7cecf32d425b5 d3778b1c8422400a	ok
+>>> gitGraph:\n        commit tag:"test"\n        
+7e9a37ec18a20937 be5c61950212dbb8 7e9a37ec18a20937	ok
+>>> gitGraph:\n        commit type: HIGHLIGHT\n        
+9dcdc7df7ad63ce6 28a3389a148ee7c7 9dcdc7df7ad63ce6	ok
+>>> gitGraph:\n        commit type: REVERSE\n        
+11ff304837fef419 b8b4457013947b04 11ff304837fef419	ok
+>>> gitGraph:\n        commit type: NORMAL\n        
+5f369e4c9278d17d 68316e3feb2d88e4 5f369e4c9278d17d	ok
+>>> gitGraph:\n        commit "test commit"\n        
+5f369e4c9278d17d 68316e3feb2d88e4 5f369e4c9278d17d	ok
+>>> gitGraph:\n        commit msg: "test commit"\n        
+5f369e4c9278d17d 68316e3feb2d88e4 5f369e4c9278d17d	ok
+>>> gitGraph:\n        commit id:"1111" tag: "test tag"\n        
+c8be2c2ff55d770e 5e2bbe574c25a6ff c8be2c2ff55d770e	ok
+>>> gitGraph:\n        commit type:HIGHLIGHT tag: "test tag"\n        
+61a141415d8c0c42 3b007bbe0f1dc6a9 61a141415d8c0c42	ok
+>>> gitGraph:\n        commit tag: "test tag" type:HIGHLIGHT\n        
+61a141415d8c0c42 3b007bbe0f1dc6a9 61a141415d8c0c42	ok
+>>> gitGraph:\n        commit id:"1111" type:REVERSE tag: "test tag"\n        
+6364a0342c94e0ea 87d7be5dac4f429f 6364a0342c94e0ea	ok
+>>> gitGraph:\n        commit id:"1111" type:REVERSE tag: "test tag" msg:"test msg"\n        
+6364a0342c94e0ea 87d7be5dac4f429f 6364a0342c94e0ea	ok
+>>> gitGraph:\n        commit type:REVERSE tag: "test tag" msg: "test msg" id: "1111"\n\n        
+6364a0342c94e0ea 87d7be5dac4f429f 6364a0342c94e0ea	ok
+>>> gitGraph:\n        commit  tag: "test tag" msg:"test msg" id:"1111" type:REVERSE\n        
+6364a0342c94e0ea 87d7be5dac4f429f 6364a0342c94e0ea	ok
+>>> gitGraph:\n        commit msg:"test msg" id:"1111" type:REVERSE tag: "test tag"\n        
+6364a0342c94e0ea 87d7be5dac4f429f 6364a0342c94e0ea	ok
+>>> gitGraph:\n        commit\n        commit\n        commit\n        
+6c4e179d13ae74cd 9b8faeaeea3ff3bc 5ac322a55b0d9f3d	ok
+>>> gitGraph:\n        commit\n        branch testBranch\n        
+2a7933323cb59341 675c3d7435069ed0 2a7933323cb59341	ok
+>>> gitGraph:\n        commit\n        branch "branch"\n        checkout "branch"\n        commit\n        checkout main\n        merge "branch"\n        
+11b2c904b5005caf a38e5585adbd3b63 03d2ecfeb7384d35	ok
+>>> gitGraph:\n        commit\n        branch azAZ_-./test\n        
+3db97179b42f8be6 ba84a66097d84423 3db97179b42f8be6	ok
+>>> gitGraph:\n        commit\n        %% branch names starting with numbers are not recommended, but are supported by git\n        branch 1.0.1\n        
+78363cd022fbe25b 5f9052d8c6ccd58c 78363cd022fbe25b	ok
+>>> gitGraph:\n        commit\n        %% branch names starting with numbers are not recommended, but are supported by git\n        branch branch01\n        branch checkout02\n        branch cherry-pick03\n        branch branch/example-branch\n        branch merge/test_merge\n        %% single character branch name\n        branch A\n        
+30251aa5fbc8ed69 34a45caf919e1d8a 30251aa5fbc8ed69	ok
+>>> gitGraph:\n        commit\n        branch testBranch\n        checkout testBranch\n        
+2a7933323cb59341 675c3d7435069ed0 2a7933323cb59341	ok
+>>> gitGraph:\n        commit\n        branch test1 order: 3\n        branch test2 order: 2\n        branch test3 order: 1\n        
+0e1574d6c41f5bf7 9bc2c0ecff1cc354 0e1574d6c41f5bf7	ok
+>>> gitGraph:\n        commit\n        branch test1 order: 1\n        branch test2\n        branch test3\n        
+a05a27d9d82f092d f21db6eb835e44ce a05a27d9d82f092d	ok
+>>> gitGraph:\n        commit\n        branch testBranch\n        checkout testBranch\n        commit\n        
+48393f8e4838e5d3 cb8cea4a5e32236a 27c551371d87d617	ok
+>>> gitGraph:\n        commit\n        branch testBranch\n        checkout testBranch\n        commit\n        commit\n        checkout main\n        merge testBranch\n        
+2619c39874b59731 eb96b4c966bc12ec 57635f675a8bf975	ok
+>>> gitGraph:\n        commit\n        branch testBranch\n        switch testBranch\n        
+2a7933323cb59341 675c3d7435069ed0 2a7933323cb59341	ok
+>>> gitGraph:\n        commit\n        branch testBranch\n        switch testBranch\n        commit\n        
+48393f8e4838e5d3 cb8cea4a5e32236a 27c551371d87d617	ok
+>>> gitGraph:\n        commit\n        branch testBranch\n        switch testBranch\n        commit\n        commit\n        switch main\n        merge testBranch\n        
+2619c39874b59731 eb96b4c966bc12ec 57635f675a8bf975	ok
+>>> gitGraph:\n        commit\n        branch testBranch\n        checkout testBranch\n        commit\n        checkout main\n        merge testBranch tag: "merge-tag"\n        
+3963fa08d25c0848 2e0b2dae9849d2fc abcddf4a2080295e	ok
+>>> gitGraph:\n          commit\n          branch testBranch\n          checkout testBranch\n          commit\n          checkout main\n          %% Merge Tag and ID\n          merge testBranch tag: "merge-tag" id: "2-222"\n          branch testBranch2\n          checkout testBranch2\n          commit\n          checkout main\n          %% Merge ID and Tag (reverse order)\n          merge testBranch2 id: "4-444" tag: "merge-tag2" type:HIGHLIGHT\n          branch testBranch3\n          checkout testBranch3\n          commit\n          checkout main\n          %% just Merge ID\n          merge testBranch3 id: "6-666"\n        
+83cd9bb9d0df2ef7 1239eea4446b6ca2 00bbfc9da8e9247d	ok
+>>> gitGraph\n        commit id: "ZERO"\n        branch develop\n        commit id:"A"\n        checkout main\n        cherry-pick id:"A"\n        
+dd46ac47eb3714c4 d726d82aab958473 586264532bfca81e	ok
+>>> gitGraph\n        commit id: "ZERO"\n        branch develop\n        commit id:"A"\n        checkout main\n        cherry-pick id:"A" tag:"MyTag"\n        
+c2c2dc1a2943b212 e8144ee037725221 99294ad8e55563d0	ok
+>>> gitGraph\n        commit id: "ZERO"\n        branch develop\n        commit id:"A"\n        checkout main\n        cherry-pick id:"A" tag:""\n        
+51cdd0fb7a0b1f5a 313ac4efaae2134d adfba5dcd2d1db40	ok
+>>> gitGraph\n        commit id: "ZERO"\n        branch feature\n        branch release\n        checkout feature\n        commit id: "A"\n        commit id: "B"\n        checkout main\n        merge feature id: "M"\n        checkout release\n        cherry-pick id: "M" parent:"B"\n        
+f716b8e0a42f3e8d 47736d01dde92da0 f19f4e58adcb285b	ok
+>>> gitGraph\n        commit id: "ZERO"\n        branch feature\n        branch release\n        checkout feature\n        commit id: "A"\n        commit id: "B"\n        checkout main\n        merge feature id: "M"\n        checkout release\n        cherry-pick id: "M" parent:"ZERO" tag: "v1.0"\n        
+3f300caac434f92c 7390fc1269596e19 f41591f7d43250ea	ok
+>>> gitGraph\n        commit id: "ZERO"\n        branch feature\n        branch release\n        checkout feature\n        commit id: "A"\n        commit id: "B"\n        checkout main\n        merge feature id: "M"\n        checkout release\n        commit id: "C"\n        cherry-pick id: "M" tag: "v2.1:ZERO" parent:"ZERO"\n        commit id: "D"\n        
+9277e76527bbe567 a0822192391183d4 44c69e3d4e5539e3	ok
+>>> gitGraph\n        commit id: "ZERO"\n        branch feature\n        branch release\n        checkout feature\n        commit id: "A"\n        commit id: "B"\n        checkout main\n        merge feature id: "M"\n        checkout release\n        commit id: "C"\n        cherry-pick id:"M" parent: "ZERO" tag:""\n        commit id: "D"\n        cherry-pick id:"M" tag:"" parent: "B"\n        
+a956a48867200d2d cc760d466cc35abd 2be03dd0fa5baa8f	ok
+>>> gitGraph\n        commit id: "ZERO"\n        branch feature\n        branch release\n        checkout feature\n        commit id: "A"\n        commit id: "B"\n        checkout main\n        merge feature id: "M"\n        checkout release\n        commit id: "C"\n        cherry-pick id:"M"\n        
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\n        commit id: "ZERO"\n        branch feature\n        branch release\n        checkout feature\n        commit id: "A"\n        commit id: "B"\n        checkout main\n        merge feature id: "M"\n        checkout release\n        commit id: "C"\n        cherry-pick id:"M" parent: "A"\n        
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\n        commit\n        branch testBranch\n        commit\n        branch main\n        commit\n        checkout main\n        merge testBranch\n        
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\n        commit\n        branch testBranch\n        commit\n        branch testBranch\n        commit\n        checkout main\n        merge testBranch\n        
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\n        commit\n        checkout testBranch\n        commit\n        branch testBranch\n        commit\n        checkout main\n        merge testBranch\n        
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\n        merge testBranch\n        commit\n        checkout testBranch\n        commit\n        branch testBranch\n        commit\n        checkout main\n        merge testBranch\n        
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\n        commit\n        merge testBranch\n        commit\n        checkout testBranch\n        commit\n        branch testBranch\n        commit\n        checkout main\n        merge testBranch\n        
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\n        commit\n        branch testBranch\n        merge testBranch\n        
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\n        commit id: "1-111"\n        branch testBranch\n        commit id: "2-222"\n        commit id: "3-333"\n        checkout main\n        merge testBranch id: "1-111"\n        
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\n        commit\n        branch testBranch\n        checkout main\n        merge testBranch\n        
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\n        branch test1\n\n        checkout main\n        commit\n        merge test1\n        
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph:\n          accTitle: This is a title\n          accDescr: This is a description\n        commit\n        
+5f369e4c9278d17d 68316e3feb2d88e4 5f369e4c9278d17d	ok
+>>> gitGraph:\n          accTitle: This is a title\n          accDescr {\n            This is a description\n            using multiple lines\n          }\n        commit\n        
+5f369e4c9278d17d 68316e3feb2d88e4 5f369e4c9278d17d	ok
+>>> gitGraph\n        commit id:"__proto__"\n        branch __proto__\n        checkout __proto__\n        commit\n        checkout main\n        merge __proto__\n        
+bdaa284b7d6ed3d7 5b066dc89f64d8b7 a2ddd0dc8be3c26d	ok
+>>> gitGraph\n        commit id:"constructor"\n        branch constructor\n        checkout constructor\n        commit\n        checkout main\n        merge constructor\n        
+6c9de679224fb605 b73b995605ea5ba1 d200c2ff070fcef3	ok
+>>> gitGraph\n     commit id:"initial commit"\n     commit id:"work on first release"\n     commit id:"design freeze from here"\n     branch v1-rc\n     checkout v1-rc\n     commit id:"bugfix 1"\n     commit id:"bigfix 2" tag:"v1.0.1"\n     branch FORK-v1.0-MDR\n     checkout FORK-v1.0-MDR\n     commit id:"working on MDR"\n     checkout v1-rc\n     commit id:"minor design changes for MDR" tag:"v1.0.2"\n     checkout FORK-v1.0-MDR\n     merge v1-rc\n     checkout main\n     commit id:"new feature for v1.1…"\n     checkout FORK-v1.0-MDR\n     commit id:"working on MDR"\n     commit id:"finishing MDR"\n     branch v1.0-MDR\n     checkout v1.0-MDR\n     commit id:"brush up release" tag:"v1.0.2-MDR"\n     checkout v1-rc\n     commit id:"bugfix without MDR"\n     checkout main\n     commit id:"work on v1.1"\n  
+317d4468fe163251 630cf010054b21d8 6c1e76c9a19076d5	ok
+>>> gitGraph\n  commit\n
+5f369e4c9278d17d 68316e3feb2d88e4 5f369e4c9278d17d	ok
+>>> gitGraph\n  commit\n  commit\n  commit\n
+6c4e179d13ae74cd 9b8faeaeea3ff3bc 5ac322a55b0d9f3d	ok
+>>> gitGraph\n  commit id:"1" msg:"Fix bug" tag:"v1.2" type:NORMAL\n
+10b692c043e7e6cc 03650a817cbcde03 10b692c043e7e6cc	ok
+>>> gitGraph\n  commit msg:"Fix issue #123: Handle errors"\n
+5f369e4c9278d17d 68316e3feb2d88e4 5f369e4c9278d17d	ok
+>>> gitGraph\n  commit msg:"Initial release"\n
+5f369e4c9278d17d 68316e3feb2d88e4 5f369e4c9278d17d	ok
+>>> gitGraph\n  commit id:"2" msg:"Malformed commit" oops:"ignored"\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\n  commit type:NORMAL\n  commit type:REVERSE\n
+07426f4b118d2e97 4930f07f56de40c4 54148925e116d497	ok
+>>> gitGraph\n commit\n commit\n branch master\n
+bd2998fb889f4f15 34411f67a6f8b26a 431eaa483820a2c5	ok
+>>> gitGraph\n commit\n branch 1.0.1\n
+78363cd022fbe25b 5f9052d8c6ccd58c 78363cd022fbe25b	ok
+>>> gitGraph\n commit\n  branch feature order:1\n
+9f43d86b2769f621 7929ddeb243f6f8a 9f43d86b2769f621	ok
+>>> gitGraph\n  branch feature/test-branch\n
+a7491c73b406c9b2 a7491c73b406c9b2 a7491c73b406c9b2	ok
+>>> gitGraph\n  branch my-feature_branch\n
+e1c53428ff13535a e1c53428ff13535a e1c53428ff13535a	ok
+>>> gitGraph\n  branch feature\n
+52fd1714f5589662 52fd1714f5589662 52fd1714f5589662	ok
+>>> gitGraph\n merge master\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\n  merge feature id:"m1" tag:"release" type:HIGHLIGHT\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\n  merge feature\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\n  merge feature random:"ignored"\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\n commit id:"1"\n branch develop\n branch fun\n checkout develop\n
+d19139225bc4565b 148fe9d9ff4f0cc6 d19139225bc4565b	ok
+>>> gitGraph\n  checkout hotfix-123\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\n  checkout release-2021\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\n commit id:"123" commit id:"321" cherry-pick id:"123"\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\n  cherry-pick id:"123" tag:"urgent" parent:"100"\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\n  accTitle: Accessible Graph\n  commit\n
+5f369e4c9278d17d 68316e3feb2d88e4 5f369e4c9278d17d	ok
+>>> gitGraph\n  accDescr {\n    Detailed description\n    across multiple lines\n  }\n  commit\n
+5f369e4c9278d17d 68316e3feb2d88e4 5f369e4c9278d17d	ok
+>>> \n        gitGraph TB:\n        accTitle: Complex Example\n        commit id:"init" type:NORMAL\n        branch feature\n        commit id:"feat1" msg:"Add feature"\n        checkout main\n        merge feature tag:"v1.0"\n        cherry-pick id:"feat1" tag:"critical fix"\n      
+ab6eb3f56829983a 0f16ae74c1dc83f4 78241513a4334f6c	ok
+>>> gitGraph\n  commit unknown:"oops"\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> gitGraph\n  branch feature order:xyz\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> ---\ntitle: Example Git diagram\n---\ngitGraph\n   commit\n   commit\n   branch develop\n   checkout develop\n   commit\n   commit\n   checkout main\n   merge develop\n   commit\n   commit\n
+aa80cf73e1a7e13f d7ad9d2e3e9b7f20 acfa151d204b590d	ok
+>>>     gitGraph\n       commit\n       commit\n       commit\n
+6c4e179d13ae74cd 9b8faeaeea3ff3bc 5ac322a55b0d9f3d	ok
+>>>     gitGraph\n       commit id: "Alpha"\n       commit id: "Beta"\n       commit id: "Gamma"\n
+ae1b3479ef719649 63995e1430f5feca cbf2f1bb2bb859f9	ok
+>>>     gitGraph\n       commit id: "Normal"\n       commit\n       commit id: "Reverse" type: REVERSE\n       commit\n       commit id: "Highlight" type: HIGHLIGHT\n       commit\n
+29c630cbebd757fe 1bf23e65f03ccd1f a54e7fc1477d685c	ok
+>>>     gitGraph\n       commit\n       commit id: "Normal" tag: "v1.0.0"\n       commit\n       commit id: "Reverse" type: REVERSE tag: "RC_1"\n       commit\n       commit id: "Highlight" type: HIGHLIGHT tag: "8.8.4"\n       commit\n
+021171f02b3f1ca0 912584f39d7d98bf c6c88994f70d15c2	ok
+>>>     gitGraph\n       commit\n       commit\n       branch develop\n       commit\n       commit\n       commit\n
+4c6b7c61ff229375 40d077f07c09f38a 447e2fbb4630665d	ok
+>>>     gitGraph\n       commit\n       commit\n       branch develop\n       commit\n       commit\n       commit\n       checkout main\n       commit\n       commit\n
+d161ffe79cd69d91 7862b2e71131f1ef f17c74a7b89d8d8b	ok
+>>>     gitGraph\n       commit\n       commit\n       branch develop\n       commit\n       commit\n       commit\n       checkout main\n       commit\n       commit\n       merge develop\n       commit\n       commit\n
+9c9806d6ab9ceb7b da1f9f4245adaa27 2095e0b91ada8f09	ok
+>>>     gitGraph\n       commit id: "1"\n       commit id: "2"\n       branch nice_feature\n       checkout nice_feature\n       commit id: "3"\n       checkout main\n       commit id: "4"\n       checkout nice_feature\n       branch very_nice_feature\n       checkout very_nice_feature\n       commit id: "5"\n       checkout main\n       commit id: "6"\n       checkout nice_feature\n       commit id: "7"\n       checkout main\n       merge nice_feature id: "customID" tag: "customTag" type: REVERSE\n       checkout very_nice_feature\n       commit id: "8"\n       checkout main\n       commit id: "9"\n
+1823d24f4ec0cb25 daeb9d8cc9f27500 3c1ddfc90e12c22f	ok
+>>>     gitGraph\n        commit id: "ZERO"\n        branch develop\n        branch release\n        commit id:"A"\n        checkout main\n        commit id:"ONE"\n        checkout develop\n        commit id:"B"\n        checkout main\n        merge develop id:"MERGE"\n        commit id:"TWO"\n        checkout release\n        cherry-pick id:"MERGE" parent:"B"\n        commit id:"THREE"\n        checkout develop\n        commit id:"C"\n
+d15eeaaba5488bc2 668c504c60eca125 41f0527a4c80270a	ok
+>>> ---\nconfig:\n  logLevel: 'debug'\n  theme: 'base'\n  gitGraph:\n    showBranches: false\n---\n      gitGraph\n        commit\n        branch hotfix\n        checkout hotfix\n        commit\n        branch develop\n        checkout develop\n        commit id:"ash" tag:"abc"\n        branch featureB\n        checkout featureB\n        commit type:HIGHLIGHT\n        checkout main\n        checkout hotfix\n        commit type:NORMAL\n        checkout develop\n        commit type:REVERSE\n        checkout featureB\n        commit\n        checkout main\n        merge hotfix\n        checkout featureB\n        commit\n        checkout develop\n        branch featureA\n        commit\n        checkout develop\n        merge hotfix\n        checkout featureA\n        commit\n        checkout featureB\n        commit\n        checkout develop\n        merge featureA\n        branch release\n        checkout release\n        commit\n        checkout main\n        commit\n        checkout release\n        merge main\n        checkout develop\n        merge release\n
+ec2ea914ec0a8ed2 db3ef0d1a83dc94e f85153f78b0c9eb4	ok
+>>> ---\nconfig:\n  logLevel: 'debug'\n  theme: 'base'\n  gitGraph:\n    rotateCommitLabel: true\n---\ngitGraph\n  commit id: "feat(api): ..."\n  commit id: "a"\n  commit id: "b"\n  commit id: "fix(client): .extra long label.."\n  branch c2\n  commit id: "feat(modules): ..."\n  commit id: "test(client): ..."\n  checkout main\n  commit id: "fix(api): ..."\n  commit id: "ci: ..."\n  branch b1\n  commit\n  branch b2\n  commit\n
+33d947896a1e5dd7 6fb24c2c8f58dbff a8161128507ad56d	ok
+>>> ---\nconfig:\n  logLevel: 'debug'\n  theme: 'base'\n  gitGraph:\n    rotateCommitLabel: false\n---\ngitGraph\n  commit id: "feat(api): ..."\n  commit id: "a"\n  commit id: "b"\n  commit id: "fix(client): .extra long label.."\n  branch c2\n  commit id: "feat(modules): ..."\n  commit id: "test(client): ..."\n  checkout main\n  commit id: "fix(api): ..."\n  commit id: "ci: ..."\n  branch b1\n  commit\n  branch b2\n  commit\n
+33d947896a1e5dd7 6fb24c2c8f58dbff a8161128507ad56d	ok
+>>> ---\nconfig:\n  logLevel: 'debug'\n  theme: 'base'\n  gitGraph:\n    showBranches: false\n    showCommitLabel: false\n---\n      gitGraph\n        commit\n        branch hotfix\n        checkout hotfix\n        commit\n        branch develop\n        checkout develop\n        commit id:"ash"\n        branch featureB\n        checkout featureB\n        commit type:HIGHLIGHT\n        checkout main\n        checkout hotfix\n        commit type:NORMAL\n        checkout develop\n        commit type:REVERSE\n        checkout featureB\n        commit\n        checkout main\n        merge hotfix\n        checkout featureB\n        commit\n        checkout develop\n        branch featureA\n        commit\n        checkout develop\n        merge hotfix\n        checkout featureA\n        commit\n        checkout featureB\n        commit\n        checkout develop\n        merge featureA\n        branch release\n        checkout release\n        commit\n        checkout main\n        commit\n        checkout release\n        merge main\n        checkout develop\n        merge release\n
+f5bff70a4df35ba8 4238e7c08c69b61c b5af1f31a020da3e	ok
+>>> ---\nconfig:\n  logLevel: 'debug'\n  theme: 'base'\n  gitGraph:\n    showBranches: true\n    showCommitLabel: true\n    mainBranchName: 'MetroLine1'\n---\n      gitGraph\n        commit id:"NewYork"\n        commit id:"Dallas"\n        branch MetroLine2\n        commit id:"LosAngeles"\n        commit id:"Chicago"\n        commit id:"Houston"\n        branch MetroLine3\n        commit id:"Phoenix"\n        commit type: HIGHLIGHT id:"Denver"\n        commit id:"Boston"\n        checkout MetroLine1\n        commit id:"Atlanta"\n        merge MetroLine3\n        commit id:"Miami"\n        commit id:"Washington"\n        merge MetroLine2 tag:"MY JUNCTION"\n        commit id:"Boston"\n        commit id:"Detroit"\n        commit type:REVERSE id:"SanFrancisco"\n
+b65386929533f6d4 d84cc06c70ab0a6e 45c26af6057d8306	ok
+>>> ---\nconfig:\n  logLevel: 'debug'\n  theme: 'base'\n  gitGraph:\n    showBranches: true\n    showCommitLabel: true\n---\n      gitGraph\n      commit\n      branch test1 order: 3\n      branch test2 order: 2\n      branch test3 order: 1\n\n
+0e1574d6c41f5bf7 9bc2c0ecff1cc354 0e1574d6c41f5bf7	ok
+>>> ---\nconfig:\n  logLevel: 'debug'\n  theme: 'base'\n  gitGraph:\n    showBranches: true\n    showCommitLabel: true\n    mainBranchOrder: 2\n---\n      gitGraph\n      commit\n      branch test1 order: 3\n      branch test2\n      branch test3\n      branch test4 order: 1\n\n
+cfababf804687ae1 25bc1dd9ebcb4f5a cfababf804687ae1	ok
+>>>     gitGraph LR:\n       commit\n       commit\n       branch develop\n       commit\n       commit\n       checkout main\n       commit\n       commit\n       merge develop\n       commit\n       commit\n
+0631cee60b4483c8 68948448d7abdf5c 1d5fd0b72a75e4de	ok
+>>>     gitGraph TB:\n       commit\n       commit\n       branch develop\n       commit\n       commit\n       checkout main\n       commit\n       commit\n       merge develop\n       commit\n       commit\n
+b07fa2e860a7e088 1af6751ae760dc24 fe67ec67021f7e56	ok
+>>>     gitGraph BT:\n       commit\n       commit\n       branch develop\n       commit\n       commit\n       checkout main\n       commit\n       commit\n       merge develop\n       commit\n       commit\n
+bb3cf6e7f3cef012 e79af4dd9aa3dd18 ae7424d3ed31476a	ok
+>>> ---\nconfig:\n  gitGraph:\n    parallelCommits: false\n---\ngitGraph:\n  commit\n  branch develop\n  commit\n  commit\n  checkout main\n  commit\n  commit\n
+b38a14ce5563231b 88220e7e9e9afb25 e0c6727892d292a9	ok
+>>> ---\nconfig:\n  gitGraph:\n    parallelCommits: true\n---\ngitGraph:\n  commit\n  branch develop\n  commit\n  commit\n  checkout main\n  commit\n  commit\n
+b38a14ce5563231b 88220e7e9e9afb25 e0c6727892d292a9	ok
+>>> ---\nconfig:\n  logLevel: 'debug'\n  theme: 'base'\n---\n      gitGraph\n        commit\n        branch hotfix\n        checkout hotfix\n        commit\n        branch develop\n        checkout develop\n        commit id:"ash" tag:"abc"\n        branch featureB\n        checkout featureB\n        commit type:HIGHLIGHT\n        checkout main\n        checkout hotfix\n        commit type:NORMAL\n        checkout develop\n        commit type:REVERSE\n        checkout featureB\n        commit\n        checkout main\n        merge hotfix\n        checkout featureB\n        commit\n        checkout develop\n        branch featureA\n        commit\n        checkout develop\n        merge hotfix\n        checkout featureA\n        commit\n        checkout featureB\n        commit\n        checkout develop\n        merge featureA\n        branch release\n        checkout release\n        commit\n        checkout main\n        commit\n        checkout release\n        merge main\n        checkout develop\n        merge release\n
+ec2ea914ec0a8ed2 db3ef0d1a83dc94e f85153f78b0c9eb4	ok
+>>> ---\nconfig:\n  logLevel: 'debug'\n  theme: 'forest'\n---\n      gitGraph\n        commit\n        branch hotfix\n        checkout hotfix\n        commit\n        branch develop\n        checkout develop\n        commit id:"ash" tag:"abc"\n        branch featureB\n        checkout featureB\n        commit type:HIGHLIGHT\n        checkout main\n        checkout hotfix\n        commit type:NORMAL\n        checkout develop\n        commit type:REVERSE\n        checkout featureB\n        commit\n        checkout main\n        merge hotfix\n        checkout featureB\n        commit\n        checkout develop\n        branch featureA\n        commit\n        checkout develop\n        merge hotfix\n        checkout featureA\n        commit\n        checkout featureB\n        commit\n        checkout develop\n        merge featureA\n        branch release\n        checkout release\n        commit\n        checkout main\n        commit\n        checkout release\n        merge main\n        checkout develop\n        merge release\n
+ec2ea914ec0a8ed2 db3ef0d1a83dc94e f85153f78b0c9eb4	ok
+>>> ---\nconfig:\n  logLevel: 'debug'\n  theme: 'default'\n---\n      gitGraph\n        commit type:HIGHLIGHT\n        branch hotfix\n        checkout hotfix\n        commit\n        branch develop\n        checkout develop\n        commit id:"ash" tag:"abc"\n        branch featureB\n        checkout featureB\n        commit type:HIGHLIGHT\n        checkout main\n        checkout hotfix\n        commit type:NORMAL\n        checkout develop\n        commit type:REVERSE\n        checkout featureB\n        commit\n        checkout main\n        merge hotfix\n        checkout featureB\n        commit\n        checkout develop\n        branch featureA\n        commit\n        checkout develop\n        merge hotfix\n        checkout featureA\n        commit\n        checkout featureB\n        commit\n        checkout develop\n        merge featureA\n        branch release\n        checkout release\n        commit\n        checkout main\n        commit\n        checkout release\n        merge main\n        checkout develop\n        merge release\n
+1cce35645dbf2227 1e0880d903ca477f 90ff77e53051af63	ok
+>>> ---\nconfig:\n  logLevel: 'debug'\n  theme: 'dark'\n---\n      gitGraph\n        commit\n        branch hotfix\n        checkout hotfix\n        commit\n        branch develop\n        checkout develop\n        commit id:"ash" tag:"abc"\n        branch featureB\n        checkout featureB\n        commit type:HIGHLIGHT\n        checkout main\n        checkout hotfix\n        commit type:NORMAL\n        checkout develop\n        commit type:REVERSE\n        checkout featureB\n        commit\n        checkout main\n        merge hotfix\n        checkout featureB\n        commit\n        checkout develop\n        branch featureA\n        commit\n        checkout develop\n        merge hotfix\n        checkout featureA\n        commit\n        checkout featureB\n        commit\n        checkout develop\n        merge featureA\n        branch release\n        checkout release\n        commit\n        checkout main\n        commit\n        checkout release\n        merge main\n        checkout develop\n        merge release\n
+ec2ea914ec0a8ed2 db3ef0d1a83dc94e f85153f78b0c9eb4	ok
+>>> ---\nconfig:\n  logLevel: 'debug'\n  theme: 'neutral'\n---\n      gitGraph\n        commit\n        branch hotfix\n        checkout hotfix\n        commit\n        branch develop\n        checkout develop\n        commit id:"ash" tag:"abc"\n        branch featureB\n        checkout featureB\n        commit type:HIGHLIGHT\n        checkout main\n        checkout hotfix\n        commit type:NORMAL\n        checkout develop\n        commit type:REVERSE\n        checkout featureB\n        commit\n        checkout main\n        merge hotfix\n        checkout featureB\n        commit\n        checkout develop\n        branch featureA\n        commit\n        checkout develop\n        merge hotfix\n        checkout featureA\n        commit\n        checkout featureB\n        commit\n        checkout develop\n        merge featureA\n        branch release\n        checkout release\n        commit\n        checkout main\n        commit\n        checkout release\n        merge main\n        checkout develop\n        merge release\n
+ec2ea914ec0a8ed2 db3ef0d1a83dc94e f85153f78b0c9eb4	ok
+>>> ---\nconfig:\n  logLevel: 'debug'\n  theme: 'default'\n---\n       gitGraph\n       commit\n       branch develop\n       commit tag:"v1.0.0"\n       commit\n       checkout main\n       commit type: HIGHLIGHT\n       commit\n       merge develop\n       commit\n       branch featureA\n       commit\n
+bbf2466e56a4788d ce2af4e46c4a49f3 1c433343682e3849	ok
+>>> ---\nconfig:\n  logLevel: 'debug'\n  theme: 'default'\n  themeVariables:\n      'git0': '#ff0000'\n      'git1': '#00ff00'\n      'git2': '#0000ff'\n      'git3': '#ff00ff'\n      'git4': '#00ffff'\n      'git5': '#ffff00'\n      'git6': '#ff00ff'\n      'git7': '#00ffff'\n---\n       gitGraph\n       commit\n       branch develop\n       commit tag:"v1.0.0"\n       commit\n       checkout main\n       commit type: HIGHLIGHT\n       commit\n       merge develop\n       commit\n       branch featureA\n       commit\n\n
+bbf2466e56a4788d ce2af4e46c4a49f3 1c433343682e3849	ok
+>>> ---\nconfig:\n  logLevel: 'debug'\n  theme: 'default'\n  themeVariables:\n    'gitBranchLabel0': '#ffffff'\n    'gitBranchLabel1': '#ffffff'\n    'gitBranchLabel2': '#ffffff'\n    'gitBranchLabel3': '#ffffff'\n    'gitBranchLabel4': '#ffffff'\n    'gitBranchLabel5': '#ffffff'\n    'gitBranchLabel6': '#ffffff'\n    'gitBranchLabel7': '#ffffff'\n    'gitBranchLabel8': '#ffffff'\n    'gitBranchLabel9': '#ffffff'\n---\n  gitGraph\n    checkout main\n    branch branch1\n    branch branch2\n    branch branch3\n    branch branch4\n    branch branch5\n    branch branch6\n    branch branch7\n    branch branch8\n    branch branch9\n    checkout branch1\n    commit\n
+01102f3c59eca4b6 ad68260176e02943 01102f3c59eca4b6	ok
+>>> ---\nconfig:\n  logLevel: 'debug'\n  theme: 'default'\n  themeVariables:\n    commitLabelColor: '#ff0000'\n    commitLabelBackground: '#00ff00'\n---\n       gitGraph\n       commit\n       branch develop\n       commit tag:"v1.0.0"\n       commit\n       checkout main\n       commit type: HIGHLIGHT\n       commit\n       merge develop\n       commit\n       branch featureA\n       commit\n\n
+bbf2466e56a4788d ce2af4e46c4a49f3 1c433343682e3849	ok
+>>> ---\nconfig:\n  logLevel: 'debug'\n  theme: 'default'\n  themeVariables:\n    commitLabelColor: '#ff0000'\n    commitLabelBackground: '#00ff00'\n    commitLabelFontSize: '16px'\n---\n       gitGraph\n       commit\n       branch develop\n       commit tag:"v1.0.0"\n       commit\n       checkout main\n       commit type: HIGHLIGHT\n       commit\n       merge develop\n       commit\n       branch featureA\n       commit\n\n
+bbf2466e56a4788d ce2af4e46c4a49f3 1c433343682e3849	ok
+>>> ---\nconfig:\n  logLevel: 'debug'\n  theme: 'default'\n  themeVariables:\n    commitLabelColor: '#ff0000'\n    commitLabelBackground: '#00ff00'\n    tagLabelFontSize: '16px'\n---\n       gitGraph\n       commit\n       branch develop\n       commit tag:"v1.0.0"\n       commit\n       checkout main\n       commit type: HIGHLIGHT\n       commit\n       merge develop\n       commit\n       branch featureA\n       commit\n\n
+bbf2466e56a4788d ce2af4e46c4a49f3 1c433343682e3849	ok
+>>> ---\nconfig:\n  logLevel: 'debug'\n  theme: 'default'\n  themeVariables:\n    tagLabelColor: '#ff0000'\n    tagLabelBackground: '#00ff00'\n    tagLabelBorder: '#0000ff'\n---\n       gitGraph\n       commit\n       branch develop\n       commit tag:"v1.0.0"\n       commit\n       checkout main\n       commit type: HIGHLIGHT\n       commit\n       merge develop\n       commit\n       branch featureA\n       commit\n\n
+bbf2466e56a4788d ce2af4e46c4a49f3 1c433343682e3849	ok
+>>> ---\nconfig:\n  logLevel: 'debug'\n  theme: 'default'\n  themeVariables:\n    'gitInv0': '#ff0000'\n---\n       gitGraph\n       commit\n       branch develop\n       commit tag:"v1.0.0"\n       commit\n       checkout main\n       commit type: HIGHLIGHT\n       commit\n       merge develop\n       commit\n       branch featureA\n       commit\n\n
+bbf2466e56a4788d ce2af4e46c4a49f3 1c433343682e3849	ok

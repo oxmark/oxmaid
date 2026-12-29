@@ -110,7 +110,7 @@ fn options_of(config: &Map) -> Options {
 }
 
 /// `pieSum`: the sum, scaled down by the largest value when it overflows.
-fn pie_sum(values: impl Iterator<Item = f64> + Clone) -> (f64, f64) {
+pub(super) fn pie_sum(values: impl Iterator<Item = f64> + Clone) -> (f64, f64) {
     let mut sum = 0.0;
     let mut largest = 0.0;
     for v in values.clone() {

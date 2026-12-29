@@ -6,6 +6,7 @@
 //! [`tiles`], the layout (`src/layout/{layout,text,metrics}.ts`) in [`layout`], the value
 //! format (`src/format/*.ts`) in [`format`], the render (`src/render/*.ts`) in [`render`].
 
+mod ascii;
 mod format;
 #[rustfmt::skip]
 #[allow(clippy::all)]
@@ -18,6 +19,7 @@ mod tiles;
 use crate::v13::core::config::Plugin;
 use crate::v13::core::theme::DiagramTable;
 
+pub(crate) use ascii::ascii;
 pub(crate) use parser::parse;
 pub(crate) use render::render;
 

@@ -5,6 +5,7 @@
 //! ([`crate::v13::shared::parser::flow`]), the render (`src/render/*.ts`) in [`nesting`],
 //! [`shapes`], [`prepare`], [`render`], [`step`] and [`assets`].
 
+mod ascii;
 mod assets;
 pub(crate) mod document;
 #[rustfmt::skip]
@@ -25,6 +26,7 @@ use crate::v13::core::preprocess::Preprocessed;
 use crate::v13::core::theme::DiagramTable;
 use crate::Result;
 
+pub(crate) use ascii::ascii;
 pub(crate) use parser::FlowModel;
 
 /// Whether the header is a bare `swimlane` (`detectFlowchart`'s `SWIMLANE`).

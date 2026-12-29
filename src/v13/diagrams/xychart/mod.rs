@@ -5,6 +5,7 @@
 //! layout (`src/layout/*.ts`) in [`layout`] and its collision avoidance (`layout/clear.ts`) in
 //! [`clear`], the render (`src/render/*.ts`) in [`render`].
 
+mod ascii;
 mod clear;
 #[rustfmt::skip]
 #[allow(clippy::all)]
@@ -16,6 +17,7 @@ mod render;
 use crate::v13::core::config::Plugin;
 use crate::v13::core::theme::DiagramTable;
 
+pub(crate) use ascii::ascii;
 pub(crate) use parser::parse;
 pub(crate) use render::render;
 

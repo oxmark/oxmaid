@@ -925,6 +925,7 @@ fn text_of(t: &TextNode, arrow: bool) -> QuadrantText {
     QuadrantText {
         text: js_trim(&text).to_string(),
         markdown: t.markdown,
+        trailing_arrow: arrow,
     }
 }
 

@@ -1,8 +1,8 @@
 //! The five C4 shapes as the layout sees them: which one an element is drawn as, its size round
 //! its text, and its outline as rectangles and ellipses, which relations are clipped to.
 //!
-//! Ports `packages/diagram-c4/src/layout/shapes.ts` (the SVG side: a person is always a figure;
-//! the cell profile's `person-box` is not ported).
+//! Ports `packages/diagram-c4/src/layout/shapes.ts`. A person is a figure, or, laid out for
+//! text output, a box ([`Form::PersonBox`]).
 
 use crate::v13::core::svg::escape::{js_max, js_min};
 use crate::v13::shared::layout::graph::clip_segment;
@@ -14,7 +14,8 @@ use super::layout::M;
 use super::{kind_parts, Element};
 
 /// The shape an element is drawn as (`C4ShapeId`), and the outline forms the router knows of
-/// beside them: a boundary's `frame` and a boundary header (`header`).
+/// beside them: a person boxed for text output, a boundary's `frame` and a boundary header
+/// (`header`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Form {
     Person,
@@ -22,6 +23,7 @@ pub(crate) enum Form {
     Cyl,
     HCyl,
     FrRect,
+    PersonBox,
     Frame,
     Header,
 }
@@ -101,6 +103,32 @@ pub(crate) struct PersonParts {
     pub body: Rect,
 }
 
+impl Form {
+    /// `outlineForm`: the outline an element of this shape has.
+    pub(crate) fn outline(self, cells: bool) -> Form {
+        if cells && self == Form::Person {
+            Form::PersonBox
+        } else {
+            self
+        }
+    }
+}
+
+/// `personParts` of a boxed person.
+fn boxed_person_parts(b: &Rect) -> PersonParts {
+    PersonParts {
+        cx: b.x + b.width / 2.0,
+        cy: b.y + M::PERSON_HEAD_CENTRE,
+        r: M::PERSON_HEAD_RADIUS,
+        body: Rect {
+            x: b.x,
+            y: b.y + M::PERSON_HEAD,
+            width: b.width,
+            height: b.height - M::PERSON_HEAD,
+        },
+    }
+}
+
 /// `personParts` (as a figure).
 pub(crate) fn person_parts(b: &Rect) -> PersonParts {
     let r = person_head(b.width);
@@ -175,6 +203,8 @@ pub(crate) struct Size {
 pub(crate) struct ShapeRoom {
     pub pad: f64,
     pub least: f64,
+    /// A person is drawn as a figure.
+    pub figure: bool,
     pub cylinder: PadXY,
     pub queue: PadXY,
     pub subroutine: PadXY,
@@ -185,6 +215,12 @@ pub(crate) fn shape_size(shape: Form, tw: f64, th: f64, room: &ShapeRoom) -> Siz
     let w = js_max(room.least, tw + 2.0 * room.pad);
     let h = th + 2.0 * room.pad;
     match shape {
+        Form::Person if !room.figure => Size {
+            w,
+            h: h + M::PERSON_HEAD,
+            dx: 0.0,
+            dy: M::PERSON_HEAD / 2.0,
+        },
         Form::Person => {
             let (ph, dy) = person_size(w, h);
             Size {
@@ -305,8 +341,12 @@ fn pieces_of(o: &Outline) -> Pieces {
     let (x, y, w, h) = (o.x, o.y, o.width, o.height);
     let mut out = Pieces::new();
     match o.form {
-        Form::Person => {
-            let p = person_parts(&o.rect());
+        Form::Person | Form::PersonBox => {
+            let p = if o.form == Form::Person {
+                person_parts(&o.rect())
+            } else {
+                boxed_person_parts(&o.rect())
+            };
             let b = p.body;
             rounded_pieces(&mut out, b.x, b.y, b.width, b.height, M::SHAPE_RADIUS);
             out.push(Piece::Ellipse {

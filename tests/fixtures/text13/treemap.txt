@@ -1,0 +1,546 @@
+bf0da6a4a3c87d96 1a46ed2873496dce bf0da6a4a3c87d96	ok
+a1d08d924516f60d e414934de5cdc75d a1d08d924516f60d	ok
+c86bb4c762479b81 6660e6e30325cbbd c86bb4c762479b81	ok
+3a8e0e03b12662f5 30746adc4c23263b 3a8e0e03b12662f5	ok
+ee2728218eb6493e 38f90c6f10150186 ee2728218eb6493e	ok
+ee2728218eb6493e 38f90c6f10150186 ee2728218eb6493e	ok
+ee7b8183b62bc9b6 b4059299f5f245d6 ee7b8183b62bc9b6	ok
+56fbe165fe98f9e5 ad9d5bb3bb6321c5 56fbe165fe98f9e5	ok
+33dbfee503da0ffb 575b04e327c8ce9d 33dbfee503da0ffb	ok
+ddd815e0c31a5a91 4e2031729e757745 ddd815e0c31a5a91	ok
+1ae70edc74216d64 d35a592d4b22d53c 1ae70edc74216d64	ok
+1329b03832e266fc c06f177456d5d5d6 1329b03832e266fc	ok
+78d3eff9fb44e87e 6a22d9d86a226eda 78d3eff9fb44e87e	ok
+a11e6ac55584ddad 0fa9432f48099c5b a11e6ac55584ddad	ok
+3ef21d98a5fae712 524bb926407a35fa 3ef21d98a5fae712	ok
+dc185caeb4b755fe a428210300fb5e2e dc185caeb4b755fe	ok
+ee2728218eb6493e 38f90c6f10150186 ee2728218eb6493e	ok
+7246efa39ea92267 1b97cfdd784b5b49 7246efa39ea92267	ok
+ee2728218eb6493e 38f90c6f10150186 ee2728218eb6493e	ok
+ee2728218eb6493e 38f90c6f10150186 ee2728218eb6493e	ok
+1cde5f4a223e4f84 3c67655cd826ae88 1cde5f4a223e4f84	ok
+7246efa39ea92267 1b97cfdd784b5b49 7246efa39ea92267	ok
+ee2728218eb6493e 38f90c6f10150186 ee2728218eb6493e	ok
+7d9ba4a989e52ec5 7664c198dc87cce3 7d9ba4a989e52ec5	ok
+e316a2c09bdc7f54 298243b07e639dd8 e316a2c09bdc7f54	ok
+584af10445d136e8 a6c3f38801671fc6 584af10445d136e8	ok
+>>> treemap-beta\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> treemap-beta
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> treemapx\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap-betax\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap-\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap2\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> Treemap\n"a": 1
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> treemap "a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\t"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap %% c\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap%%c\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap \n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\ntreemap\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>>    treemap\n  "a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> \n\n  \ntreemap\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\n"r" "s"
+a3ee9a66e05a01c0 a3ee9a66e05a01c0 a3ee9a66e05a01c0	ok
+>>> treemap\n"a":1,"b":2
+db82d3bed43ca783 6f71e7c4b33e97d7 db82d3bed43ca783	ok
+>>> treemap\n"a": 1 "b": 2
+db82d3bed43ca783 6f71e7c4b33e97d7 db82d3bed43ca783	ok
+>>> treemap\n"a", 1\n"b" ,2\n"c" , 3
+58b6d4b8bbdb4661 8c87056e9928450d 58b6d4b8bbdb4661	ok
+>>> treemap\n"a"   :   1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\n"a"\t:\t1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\n"a":1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\n"a": 1:::big\nclassDef big fill:red
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\n"a": 1 :::big
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"s":::big\n  "a": 1
+90e3f1767be3403f dcb47542dd1b431f 90e3f1767be3403f	ok
+>>> treemap\n"s" ::: big
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"s":::cls-x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"s":::undefined\n  "a": 1
+90e3f1767be3403f dcb47542dd1b431f 90e3f1767be3403f	ok
+>>> treemap\n"a":: 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a"::::b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"r" \n  "a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"r" \n"b": 2
+91bc3649608574ad 11f07473e96390e1 91bc3649608574ad	ok
+>>> treemap\n"r"\t\n  "a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"r" %% c\n  "a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"r" %% c\n"b": 2
+91bc3649608574ad 11f07473e96390e1 91bc3649608574ad	ok
+>>> treemap\n"a": 1%% c\n"b": 2
+db82d3bed43ca783 6f71e7c4b33e97d7 db82d3bed43ca783	ok
+>>> treemap\n"a": 1 %%\n"b": 2
+db82d3bed43ca783 6f71e7c4b33e97d7 db82d3bed43ca783	ok
+>>> treemap\n"a": 1 % x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"r"\n  %% c\n  "a": 1
+4bd623939971971c 28dd393ab3d8eb68 4bd623939971971c	ok
+>>> treemap\n"r"\n%% c\n  "a": 1
+4bd623939971971c 28dd393ab3d8eb68 4bd623939971971c	ok
+>>> treemap\n"a": 1 %% "x\n"b": 2
+db82d3bed43ca783 6f71e7c4b33e97d7 db82d3bed43ca783	ok
+>>> treemap\n"r"\n\n  "a": 1
+4bd623939971971c 28dd393ab3d8eb68 4bd623939971971c	ok
+>>> treemap\n"r"\n   \n  "a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"r"\n\t\t\n  "a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a": 1   
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a": 1\n\n  \n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a": 01
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\n"a": 1.
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\n"a": 1,
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\n"a": 1,000
+f2007729ea88190f cdaa4541e08cd76b f2007729ea88190f	ok
+>>> treemap\n"a": 1,2,3
+f5f7806ff2a1d242 f1252519e05b9d8a f5f7806ff2a1d242	ok
+>>> treemap\n"a": 1_000
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\n"a": 1.2.3
+df38fdad541387c7 9a49b7005770e273 df38fdad541387c7	ok
+>>> treemap\n"a": .
+98bdcaf14799c2e7 98bdcaf14799c2e7 98bdcaf14799c2e7	ok
+>>> treemap\n"a": .5
+b6ab31ce21f0ab1d 48b8a797688e28b5 b6ab31ce21f0ab1d	ok
+>>> treemap\n"a": -1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a": 1e3
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a": 123.45
+d2655c6b417e8ab3 de77a039ddc5c2db d2655c6b417e8ab3	ok
+>>> treemap\n"a": +1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a": 0
+98bdcaf14799c2e7 98bdcaf14799c2e7 98bdcaf14799c2e7	ok
+>>> treemap\n"a": 0000
+98bdcaf14799c2e7 98bdcaf14799c2e7 98bdcaf14799c2e7	ok
+>>> treemap\n"a": ,
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a": _
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a": _1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a": ,5
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a": 1_2.3,4
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\n"a": 0x1F
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a": Infinity
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a": NaN
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n12
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a": 1,000:::c1
+f2007729ea88190f cdaa4541e08cd76b f2007729ea88190f	ok
+>>> treemap\n'a': 1\n'b'
+55e4585b4f17ccac 175caaaee7b22578 55e4585b4f17ccac	ok
+>>> treemap\n"it's": 1\n'say "hi"': 2
+641a569be56b4349 f66b175ccd5d098d 641a569be56b4349	ok
+>>> treemap\n"a\nb": 1\n"c\n\n  d"
+33815db9217ac7f9 e941a0beed7e0079 33815db9217ac7f9	ok
+>>> treemap\n"a\\"b": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a\\\\": 1
+20f007cd8a6133a3 3e13855ff8064b8f 20f007cd8a6133a3	ok
+>>> treemap\n"": 1\n''
+bb87602dd0400ab9 f0d35677e32a62c1 bb87602dd0400ab9	ok
+>>> treemap\n"<b>bold</b> &amp; <br/>": 1
+45e0924909db3839 fde8ee67f17b0bc9 45e0924909db3839	ok
+>>> treemap\n"<span class="x">y</span>": 1
+08968287ff93ffdd 22e7193b99492481 08968287ff93ffdd	gap
+>>> treemap\n"a: 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n'a: 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a": 1\n"b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"Ünïcødé 🚀 中文": 1
+16071c43220b8222 336b31dd98a32582 16071c43220b8222	ok
+>>> treemap\n"a %% b": 1
+b1b3f17348fb2ae1 d1688bc1cca933f9 b1b3f17348fb2ae1	ok
+>>> treemap\nabc: 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\nüber: 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a #amp; b #9829;": 1\n"#quot;x#quot;"
+73dd178e1093000a c40f610d54fdde4a 73dd178e1093000a	gap
+>>> treemap\n"a#x;": 1
+2cf8f1670bf6e775 103b31c5f1d5ade1 2cf8f1670bf6e775	ok
+>>> treemap\n"r"\n\t"a": 1\n\t\t"b": 2
+7f4abd92de6b90ca cc62360a2256e2d2 7f4abd92de6b90ca	ok
+>>> treemap\n"r"\n \t "a": 1
+4bd623939971971c 28dd393ab3d8eb68 4bd623939971971c	ok
+>>> treemap\n"r"\n    "s"\n        "a": 1\n  "b": 2
+e9e83c6daec0bf9e 25baa7bd0893b738 e9e83c6daec0bf9e	ok
+>>> treemap\n"a": 1\n  "b": 2
+db82d3bed43ca783 6f71e7c4b33e97d7 db82d3bed43ca783	ok
+>>> treemap\n"Root1"\n"Root2"
+5fdb744e3457a4eb 5fdb744e3457a4eb 5fdb744e3457a4eb	ok
+>>> treemap\n"r"\n  "a": 1\n  "a": 2\n"r"
+bdab51c522351a96 ef1641dc111e45c2 bdab51c522351a96	ok
+>>> treemap\n"a"\n "b"\n  "c"\n   "d"\n    "e": 1
+26907108567f4e1f 15f90336699aad47 26907108567f4e1f	ok
+>>> treemap\n\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> treemap\nclassDef big fill:red;\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\nclassDef big fill:red\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\nclassDef big fill:red\n"a": 1:::big
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\n"a": 1:::big\nclassDef big fill:red;
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\nclassDef big fill:red\nclassDef big stroke:blue\n"a": 1:::big
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\nclassDef c fill:red\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\nclassDef big\n"a": 1
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> treemap\n"a": 1\nclassDef big
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\nclassDef big;\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\nclassDef big\n\n  "a": 1
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> treemap\nclassDef big fill:red\\,blue,stroke:#f00\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\nclassDef big fill:red;stroke:blue;\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\nclassDef big fill:#ff0000;\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\nclassDef big fill:#f00, color:#fff;\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\nclassDef\tbig\tfill:red\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\n  classDef big fill:red\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\nclassDef 1big fill:red\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\nclassDef _b fill:red\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\nclassDef big-x fill:red\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\nclassDefbig fill:red\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\nclassDef\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\nclassDef big fill:red %% c\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\nclassDef\nbig fill:red\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\nclassDef big   \n   fill:red;\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\n"a": 1 classDef big fill:red
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\nstyle a fill:#f00;\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\ntitle My Treemap\n"a": 1
+754df66de3370c6b f87db5faeb86050f 754df66de3370c6b	ok
+>>> treemap\ntitle\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\ntitle \n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\ntitleX\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\ntitle T %% c\n"a": 1
+aab146991577e741 a55c05bc083da5a5 aab146991577e741	ok
+>>> treemap\n"a": 1\ntitle Late
+c422790b636b494f 1f8d6544b7652c93 c422790b636b494f	ok
+>>> treemap\ntitle A\ntitle B\n"a": 1
+eb18197b57e08bb3 a6bb43ffca613617 eb18197b57e08bb3	ok
+>>> treemap title T\n"a": 1
+aab146991577e741 a55c05bc083da5a5 aab146991577e741	ok
+>>> treemap\n  title T\n  "a": 1
+aab146991577e741 a55c05bc083da5a5 aab146991577e741	ok
+>>> treemap\ntitle\tT\n"a": 1
+aab146991577e741 a55c05bc083da5a5 aab146991577e741	ok
+>>> treemap\n"a": 1 title T
+aab146991577e741 a55c05bc083da5a5 aab146991577e741	ok
+>>> treemap\ntitle 50% %\n"a": 1
+91b8f576dd72ca32 567d6f1a6456fcc6 91b8f576dd72ca32	ok
+>>> treemap\naccTitle: Accessible\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\naccTitle : Accessible\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\naccTitle Accessible\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\naccTitle: A %% c\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\naccDescr: Description\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\naccDescr {\n  line one\n  line two\n}\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\naccDescr { one line }\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\naccDescr\n{ x }\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\naccDescr {\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\naccDescr {\naccDescr {\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\naccDescr\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n  accDescr: d\n  "a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\naccDescr { a %% b }\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\n"a" accTitle: x
+98bdcaf14799c2e7 98bdcaf14799c2e7 98bdcaf14799c2e7	ok
+>>> treemap\naccDescrX\naccTitleY
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> ---\ntitle: Front\n---\ntreemap\n"a": 1
+96b12f3b2aba0912 151385dd0a202e26 96b12f3b2aba0912	ok
+>>> ---\nconfig:\n  treemap:\n    valueFormat: "$0,0"\n---\ntreemap-beta\n"a": 1000
+47a046345ef17415 794b00045bf423d9 47a046345ef17415	ok
+>>> %%{init: {"theme": "forest"}}%%\ntreemap\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\n"a": 1 %%{ x }%%\n"b": 2
+db82d3bed43ca783 6f71e7c4b33e97d7 db82d3bed43ca783	ok
+>>> treemap\n"a": 1 %%{ x }%%y\n"b": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n%%{ never closed\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\n%%{init: {\n"a": 1
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> treemap\n---\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a": 1;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n{"a": 1}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a": 1 @ "b": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a": 1\n"b": 2
+db82d3bed43ca783 6f71e7c4b33e97d7 db82d3bed43ca783	ok
+>>> treemap\n "a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n﻿"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap "a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a": 1 "b": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"a b": 1
+908f862c3326d8ff 1842eb9fdee2f0e3 908f862c3326d8ff	ok
+>>> treemap\n"a": 1 %% c d\n"b": 2
+db82d3bed43ca783 6f71e7c4b33e97d7 db82d3bed43ca783	ok
+>>> treemap\ntitle a b\n"a": 1
+efa5d3e83ce7b3fa 829d3c7e5b98dcee efa5d3e83ce7b3fa	ok
+>>> treemap\naccDescr {\na b\n}\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\naccDescr { x }\n"a": 1
+15e0803e7a470b1b 9a79a2f7e28e69df 15e0803e7a470b1b	ok
+>>> treemap\nclassDef big fill:red "a": 1
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> treemap\nclassDef big fill:red "a": 1
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> treemap\n"a": 1\n %% c\n"b": 2
+db82d3bed43ca783 6f71e7c4b33e97d7 db82d3bed43ca783	gap
+>>> ---\ntitle: Front\n---\ntreemap-beta\ntitle Budget\naccTitle: Budget chart\naccDescr {\n  Two sections\n}\n"Costs":::warn\n    "Rent", 1,200.50\n    "Food": 300 :::cheap\n  %% between\n"Income"\n\t"Salary": 3_000\nclassDef warn fill:#f00,color:#fff;\nclassDef cheap stroke:blue\\,green
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A"\n: 1
+fbed693e09803f3b b17b2c4bd593767f fbed693e09803f3b	ok
+>>> treemap\n"a": 1_000\n"b": 1,2,3\n"c": .\n"d": 1,000
+7bf62c93c43b7251 2fac217ced06f9f1 7bf62c93c43b7251	ok
+>>> treemap\n"a": 01\n"b": 1.\n"c": 1,
+b86023ee49771858 c9602aa3bbbf54c0 b86023ee49771858	ok
+>>> treemap\ntitle  A   b \n"a": 1\naccTitle: T\naccDescr {\n  x\n   y }\ntitle B
+eb18197b57e08bb3 a6bb43ffca613617 eb18197b57e08bb3	ok
+>>> treemap\ntitle A\ntitle
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> treemap\n  "a"  :  1:::hot\n"b":::cold
+55e4585b4f17ccac 175caaaee7b22578 55e4585b4f17ccac	ok
+>>> ---\ntitle: Front\n---\ntreemap\ntitle In text\n"a": 1
+b255f6c7bd2cf9df ab9643408a67d7c3 b255f6c7bd2cf9df	ok
+>>> treemap\n"s"\n  "a": 9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999\n  "b": 5\n"c": 3
+854d56359f596dfd 4bcd5aca214713ad 854d56359f596dfd	ok
+>>> treemap\n"s"\n  "a": 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\n  "b": 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\n  "c": 1\n"t"\n  "d": 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+4501e6fbc88581c6 e55200d924d01586 4501e6fbc88581c6	ok
+>>> treemap\n"s"\n  "a": 0\n  "b": 0\n"t"\n  "u"\n    "c": 0
+0a86520e3259ef72 0a86520e3259ef72 0a86520e3259ef72	ok
+>>> treemap\n"s"\n"t"\n  "u"\n  "a": 4\n"b": 2
+8c338198b50ed970 3fe5edd9a50dfebc 8c338198b50ed970	ok
+>>> treemap\n"A section whose name is far too long for its header band"\n  "A leaf whose label cannot fit at any size it may take": 1\n  "Big": 400\n"&amp; #9829; <b>tags</b>": 30
+15b8a5b5bc042254 3de7f4bf504dd8c6 15b8a5b5bc042254	gap
+>>> treemap-beta\n"Section 1"\n    "Leaf 1.1": 12\n    "Section 1.2":::cls\n      "Leaf 1.2.1": 12:::leafc\n"Section 2"\n    "Leaf 2.1": 20\n    "Leaf 2.2": 25\nclassDef cls fill:#ff0000,stroke:#00ff00,color:#0000ff\nclassDef leafc fill:#ffff00,stroke-width:4px,color:red,font-weight:bold
+00cf40caef5e56a7 f9bf4a380f0c86d5 00cf40caef5e56a7	ok
+>>> ---\ntitle: Front matter title\n---\ntreemap\ntitle Budget\naccTitle: Budget by team\naccDescr: Spend per team and project\n"Team"\n  "Alpha": 30\n  "Beta": 10
+0615748d791d152b b5790f513939ef6b 0615748d791d152b	ok
+>>> ---\ntitle: Front matter title\n---\ntreemap\n"Team"\n  "Alpha": 30
+360e64213e8a1acc e168e1acbeba2ac8 360e64213e8a1acc	ok
+>>> treemap\n"a": 10\n"b": 20\n"S"\n  "c": 5
+5b9459ba85a859c1 72ac1b8b1dc0206f 5b9459ba85a859c1	ok
+>>> treemap\n"<script>alert(1)</script>"\n  "&lt;b&gt; &amp; ' x": 3:::evil\n  "]]> --> <!--": 2\nclassDef evil fill:url(javascript:alert(1)),stroke:expression(alert(1)),color:#f00,background:url(x)
+73fb82ddd5c7df8a 53557e3e64e88eba 73fb82ddd5c7df8a	ok
+>>> treemap\n"A"\n  "x": 1\n"B"\n  "y": 2\n"A"\n  "z": 3
+0cf420982f57571e 6c83fc930d5afcde 0cf420982f57571e	ok
+>>> treemap\n"Team 0"\n  "a0": 10\n"Team 1"\n  "a1": 10\n"Team 2"\n  "a2": 10\n"Team 3"\n  "a3": 10\n"Team 4"\n  "a4": 10\n"Team 5"\n  "a5": 10\n"Team 6"\n  "a6": 10\n"Team 7"\n  "a7": 10\n"Team 8"\n  "a8": 10\n"Team 9"\n  "a9": 10\n"Team 10"\n  "a10": 10\n"Team 11"\n  "a11": 10\n"Team 12"\n  "a12": 10\n"Team 13"\n  "a13": 10
+fb33bfac63436e0a ed59df2895ebee4e fb33bfac63436e0a	ok
+>>> treemap\n"Root"\n    "Branch 1"\n        "Leaf 1.1": 10\n        "Leaf 1.2": 15\n    "Branch 2"\n        "Leaf 2.1": 20\n        "Leaf 2.2": 25\n        "Leaf 2.3": 30
+c00d4deb9e3d9009 9b4485ad11ab7297 c00d4deb9e3d9009	ok
+>>> treemap\n"Root 1"\n"Root 2"
+3c0af4608b8b62a1 3c0af4608b8b62a1 3c0af4608b8b62a1	ok
+>>> treemap\n"Root"\n  "Level 1"\n    "Level 2"\n      "Leaf 1": 10\n    "Level 2 again"\n      "Leaf 2": 20
+33ee25819a77defb e69cc95e0a8f54bd 33ee25819a77defb	ok
+>>> treemap\n"Root"
+b4683179c90adfac b4683179c90adfac b4683179c90adfac	ok
+>>> treemap\n"Root"\n  "Child1" , 100\n  "Child2" : 200\n
+ebb4862427f14246 00453b0a71ca0076 ebb4862427f14246	ok
+>>> treemap\n"My Section"
+2049869efc9cd905 2049869efc9cd905 2049869efc9cd905	ok
+>>> treemap\n"Item" : 123.45
+02c1a0e7bb133b67 da60f64922702c67 02c1a0e7bb133b67	ok
+>>> treemap\ntitle My Treemap Diagram\n"Root"\n  "Child": 100
+9b34d3da72b3ddc6 bb716e00c8b63926 9b34d3da72b3ddc6	ok
+>>> treemap\naccTitle: Accessible Title\n"Root"\n  "Child": 100
+cbc642d97ecb5b9b 09e0a6f223d486c3 cbc642d97ecb5b9b	ok
+>>> treemap\naccDescr: This is an accessible description\n"Root"\n  "Child": 100
+cbc642d97ecb5b9b 09e0a6f223d486c3 cbc642d97ecb5b9b	ok
+>>> treemap\ntitle My Treemap Diagram\naccTitle: Accessible Title\naccDescr: This is an accessible description\n"Root"\n  "Child": 100
+9b34d3da72b3ddc6 bb716e00c8b63926 9b34d3da72b3ddc6	ok
+>>> treemap\nclassDef myClass fill:red;
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> treemap\nclassDef myClass fill:red
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> treemap\nclassDef complexClass fill:blue stroke:#ff0000 stroke-width:2px
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> treemap\nclass myNode myClass
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\nclass myNode myClass;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"My Section":::sectionClass
+2049869efc9cd905 2049869efc9cd905 2049869efc9cd905	ok
+>>> treemap\n"My Leaf" : 100:::leafClass
+06975850597756a2 24687e92750de42e 06975850597756a2	ok
+>>> ---\nconfig:\n  treemap:\n    valueFormat: '$0,0'\n---\ntreemap-beta\n"Monthly Budget"\n    "Housing"\n        "Rent": 1400\n        "Utilities": 220\n        "Internet": 60\n    "Food"\n        "Groceries": 480\n        "Dining out": 180\n    "Transport"\n        "Car payment": 320\n        "Fuel": 140\n    "Savings"\n        "Emergency fund": 300\n        "Retirement": 400
+faa5729c678511bb 90160357e5923b5f faa5729c678511bb	ok
+>>> treemap-beta\n"Storage Used"\n    "Media":::warning\n        "Videos": 120\n        "Photos": 80\n        "Music": 25\n    "Documents"\n        "Work": 35\n        "Personal": 15\n    "Apps": 60\n    "System": 40\n\nclassDef warning fill:#f96,stroke:#333;
+8ab90adb873f33f1 083294e12ebbf1e3 8ab90adb873f33f1	ok
+>>> treemap-beta\n"Section 1"\n    "Leaf 1.1": 12\n    "Leaf 1.2": 8\n"Section 2"\n    "Leaf 2.1": 20
+38b6bed9d1340552 4254254149f8f55a 38b6bed9d1340552	ok
+>>> treemap-beta\n"Category A"\n    "Item A1": 10\n    "Item A2": 20\n"Category B"\n    "Item B1": 15\n    "Item B2": 25\n
+ee2728218eb6493e 38f90c6f10150186 ee2728218eb6493e	ok
+>>> treemap-beta\n"Products"\n    "Electronics"\n        "Phones": 50\n        "Computers": 30\n        "Accessories": 20\n    "Clothing"\n        "Men's": 40\n        "Women's": 40\n
+d615633f0030232b b94ed9135ec709d1 d615633f0030232b	ok
+>>> treemap-beta\n"Section 1"\n    "Leaf 1.1": 12\n    "Section 1.2":::class1\n      "Leaf 1.2.1": 12\n"Section 2"\n    "Leaf 2.1": 20:::class1\n    "Leaf 2.2": 25\n    "Leaf 2.3": 12\n\nclassDef class1 fill:red,color:blue,stroke:#FFD600;\n
+7246efa39ea92267 1b97cfdd784b5b49 7246efa39ea92267	ok
+>>> treemap-beta\n"Main"\n    "A": 20\n    "B":::important\n        "B1": 10\n        "B2": 15\n    "C": 5\n\nclassDef important fill:#f96,stroke:#333,stroke-width:2px;\n
+7d9ba4a989e52ec5 7664c198dc87cce3 7d9ba4a989e52ec5	ok
+>>> ---\nconfig:\n    theme: 'forest'\n---\ntreemap-beta\n"Category A"\n    "Item A1": 10\n    "Item A2": 20\n"Category B"\n    "Item B1": 15\n    "Item B2": 25\n
+ee2728218eb6493e 38f90c6f10150186 ee2728218eb6493e	ok
+>>> ---\nconfig:\n  treemap:\n    diagramPadding: 200\n---\ntreemap-beta\n"Category A"\n    "Item A1": 10\n    "Item A2": 20\n"Category B"\n    "Item B1": 15\n    "Item B2": 25\n
+ee2728218eb6493e 38f90c6f10150186 ee2728218eb6493e	ok
+>>> ---\nconfig:\n  treemap:\n    valueFormat: '$0,0'\n---\ntreemap-beta\n"Budget"\n    "Operations"\n        "Salaries": 700000\n        "Equipment": 200000\n        "Supplies": 100000\n    "Marketing"\n        "Advertising": 400000\n        "Events": 100000\n
+ddd815e0c31a5a91 4e2031729e757745 ddd815e0c31a5a91	ok
+>>> ---\nconfig:\n  treemap:\n    valueFormat: '$.1%'\n---\ntreemap-beta\n"Market Share"\n    "Company A": 0.35\n    "Company B": 0.25\n    "Company C": 0.15\n    "Others": 0.25\n
+1d160cc183703ecc cd381aac6e3ed89c 1d160cc183703ecc	ok
+>>> treemap\n"A"\n  B: 1\n  "C": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A"\n  "x":\n  "y": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A": 1;\n"B": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A": -1\n"B": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A" :::cls\n"B": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A"::: cls\n"B": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\nclassDef c fill:red\n"B": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A" \n  "b": 1\n"C": 3
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A"\n  "x": 1 %% note\n  "y": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A"\n   \n  "b": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A"\n  "b": 1 
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A": 1\n"B": 2\n"abc: 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\naccTitle My title\n"A": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\naccDescr {\n"A": 1\n"B": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A": 1\ntreemap\n"B": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A": 1e3\n"B": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\nclass myNode myClass\n"B": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n100\n"B": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\nclassDef ab fill:red;stroke:blue\n"B": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A": 10 apples\n"B": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A": 1\n: 5\n"B": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A": 1\n@\n"B": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemapx\n"A": 1\n"B": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A": 1 {\n"B": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"Root"\n  a: 1\n  "b": 2\n  c: 3\n  "d": 4\n  e: 5
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"Root"\n  "a":\n  "b": 2\n  "c": \n"Other"\n  "d": 4
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A" \n  "a": 1\n"B"\n  "b": 1 \n  "c": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\nclassDef x color:red\n"A"\n  "a": -1\n  "b": 2:::hot
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A": 1\n@\n"B": 2\n#\n"C": 3
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\naccTitle Sizes\naccDescr Sizes of things\n"A": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\nclassDef hot fill:red\n"A" :::hot\n"B": 1 :::hot\n"C":::hot
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A": 1\ntreemap-beta\n"B": 2\n42\n"C": 3
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A": 10 kg\n"B": 20 kg\n"C": 30 kg
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A"\n  "a": 1;\n  "b": 2;\n  "c": 3
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A": 1e3\n"B": -2\n"C": 3
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> treemap\n"A"\n  \n  "a": 1\n"B': 2
+!SYNTAX !SYNTAX !SYNTAX	ok

@@ -10,6 +10,7 @@
 //! (else the system clock). The schedule runs at parse time, so that a chart Mermaid 13 rejects
 //! when it lays it out (a date it cannot read, too much work) is rejected by the parse.
 
+mod ascii;
 mod axis;
 mod dates;
 #[rustfmt::skip]
@@ -26,6 +27,7 @@ use crate::v13::core::preprocess::Preprocessed;
 use crate::v13::core::theme::DiagramTable;
 use crate::Result;
 
+pub(crate) use ascii::ascii;
 pub(crate) use render::render;
 use schedule::ScheduledTask;
 

@@ -1,0 +1,781 @@
+081579f29068d34c e6989afc3fd28ce1 081579f29068d34c	ok
+b60928740e5e685f 129d1d6de8aca114 b60928740e5e685f	ok
+99913cd06f4b36c8 268ff69ac74429ff 99913cd06f4b36c8	ok
+67f6ed15654773c5 3c034eef940e4799 67f6ed15654773c5	ok
+1719e61c5440e991 ece7f0c60efb605b 1719e61c5440e991	ok
+27d2650cb2e4d580 52948b02586344b0 27d2650cb2e4d580	ok
+e2003a6c88121495 1cacc60298961a49 e2003a6c88121495	ok
+99913cd06f4b36c8 268ff69ac74429ff 99913cd06f4b36c8	ok
+430744c9c229db28 a1b6987738be0a14 430744c9c229db28	ok
+>>> RAILROAD-EBNF-BETA\na = "x" ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> RAILROAD-BETA\na = terminal("x") ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> Railroad-Abnf-Beta\na = "x"\n;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-PEG-beta\na <- "x" ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-betax\na = terminal("x") ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta-x\na = terminal("x") ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-betax\na = "x" ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta1\na = "x"\n;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta_\na <- "x" ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta title x
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> railroad-ebnf-beta a = "x" ;
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> railroad-peg-beta\ta <- "x" ;
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> railroad-beta%% a comment\na = terminal("x") ;
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> railroad-abnf-beta %% a comment\na = "x"\n;
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> railroad-beta
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> railroad-ebnf-beta
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> railroad-abnf-beta
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> railroad-peg-beta
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> railroad-peg-beta   \na <- "x" ;
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> \n\n   railroad-ebnf-beta\na = "x" ;
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> ---\ntitle: Front\n---\nrailroad-abnf-beta\na = "x"\n;
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> ---\n---\nrailroad-peg-beta\na <- "x" ;
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> %%{init: {"theme": "dark"}}%%\nrailroad-beta\na = terminal("x") ;
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> railroad-beta\ntitleCase = terminal("x") ;
+d352d883fc292e60 dbb770bbe382cee2 d352d883fc292e60	ok
+>>> railroad-ebnf-beta\ntitleCase = "x" ;
+d352d883fc292e60 dbb770bbe382cee2 d352d883fc292e60	ok
+>>> railroad-abnf-beta\ntitleCase = "x"\n;
+d352d883fc292e60 dbb770bbe382cee2 d352d883fc292e60	ok
+>>> railroad-peg-beta\ntitleCase <- "x" ;
+d352d883fc292e60 dbb770bbe382cee2 d352d883fc292e60	ok
+>>> railroad-beta\ntitle = terminal("x") ;
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> railroad-ebnf-beta\ntitle = "x" ;
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> railroad-abnf-beta\ntitle = "x"\n;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\ntitle <- "x" ;
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> railroad-abnf-beta\ntitle-x = "x"\n;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\ntitle-x = terminal("x") ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\ntitle-x = "x" ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\na = titles , subtitle ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\ntitle The "grammar"\ntitle\ttabbed %% comment\ntitle%%x\ntitle\na = terminal("x") ;
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> railroad-ebnf-beta\na = "x" ;\ntitle late
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\ntitle \na <- "x" ;
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> railroad-beta\naccTitle:   t\naccDescr {\n  a\n   b\n}\naccDescr: one line %% c\naccTitle : spaced colon\na = terminal("x") ;
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> railroad-ebnf-beta\naccDescr { one line }\na = "x" ;
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> railroad-abnf-beta\naccDescr {\na = "x"\n;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\naccDescr\na <- "x" ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\naccDescription <- "x" ;
+6e97c9e0073adae7 62a5f3d3dee3382f 6e97c9e0073adae7	ok
+>>> railroad-beta\naccTitle t\na = terminal("x") ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\naccTitle = "x" ;
+560b695e39118077 694398c93381b38f 560b695e39118077	ok
+>>> railroad-abnf-beta\naccDescr: a %%{x}%% b\na = "x"\n;
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	gap
+>>> railroad-abnf-beta\na = "x" ; b = "y" ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\na = "x" ;   \nb = "y" ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\na = "x" ; %% c\nb = "y"\n;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\na = "x"\n;\n; a comment\nb = "y"\n;
+bb581415a471d6ab 5b92064bdc0fa375 bb581415a471d6ab	ok
+>>> railroad-abnf-beta\na = "x" ;
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> railroad-abnf-beta\na = "x" ;\nb = "y" ;\n
+bb581415a471d6ab 5b92064bdc0fa375 bb581415a471d6ab	ok
+>>> railroad-abnf-beta\na = "x" ;\nb = "y" ;
+bb581415a471d6ab 5b92064bdc0fa375 bb581415a471d6ab	ok
+>>> railroad-beta\nchoice = terminal("x") ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\na = sequence(nonterminal("b"), zeroOrMore(terminal("c")), oneOrMore(special("d")), optional(choice(terminal("e"), terminal("f")))) ;
+cf34e0f0360b1f09 e7333d9288a9cfe2 cf34e0f0360b1f09	ok
+>>> railroad-beta\nsequenceX = terminal("x") ;\nchoices = terminal("y") ;\nterminal-x = terminal("z") ;\noptional_ = terminal("w") ;
+c51c65e24011abf8 a9bd50034198034c c51c65e24011abf8	ok
+>>> railroad-beta\na = choice(terminal("x"),terminal("y")) ;
+9947d8c7ff917702 21dde9241cc711f8 9947d8c7ff917702	ok
+>>> railroad-beta\na = b ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\na = sequence(terminal("x"), terminal("y"),) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\na = Choice(terminal("x")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\na-b = nonterminal("c-d") ;\n_x = terminal("y") ;
+689da26aba65adbd cdfa76dad2737f7d 689da26aba65adbd	ok
+>>> railroad-beta\n1a = terminal("x") ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\na = b? c ;
+eee8738e557975f7 be13483c73db6a42 eee8738e557975f7	ok
+>>> railroad-ebnf-beta\na = b ? c ? ;
+3bb52e320291b1c6 c8997858085ad807 3bb52e320291b1c6	ok
+>>> railroad-ebnf-beta\na = ? any\n  character ? ;
+f8862691f4cd6006 6faaec50908bff68 f8862691f4cd6006	ok
+>>> railroad-ebnf-beta\na = b ? ? ;
+b5fd8aa9ffeb5057 3374c27e6d111a35 b5fd8aa9ffeb5057	ok
+>>> railroad-ebnf-beta\na = ? x ; y ? ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\na = ?x??y? ;
+2d42dafbf4975216 f434badac923c537 2d42dafbf4975216	ok
+>>> railroad-ebnf-beta\na = ? never closed
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\na = b*+? c+* ;
+a114f69fb21b0b39 3152c757eb23eb7a a114f69fb21b0b39	ok
+>>> railroad-ebnf-beta\na = b - c ;\nd = e - "f" - g ;
+5d6d7303953bea1e 7c8637f4e314561a 5d6d7303953bea1e	ok
+>>> railroad-ebnf-beta\na ::= "x" ;\nb : = "y" ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\na := "x" ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\na = [ b | c ] , ( d | e ) , { f } ;
+d4d2e9d96b5ad5ee d127583dba7a2b78 d4d2e9d96b5ad5ee	ok
+>>> railroad-ebnf-beta\na = [a-z] ;
+bd4f4defeb0e407a 3f7e98954b788e14 bd4f4defeb0e407a	ok
+>>> railroad-ebnf-beta\na = #x20 ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\n# comment\na = "x" ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\na = | b ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\n(* comment *)\na = "x" (* in line *) ;\n(* over\n two lines *)
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> railroad-ebnf-beta\na = ( * b ) ;\nc = (* never closed
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\na = (*) b ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\n/* comment */ a = "x" ;
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> railroad-ebnf-beta\na = "x" ; /* never closed
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\na = 'x' , 'it\\'s' , "say \\"hi\\"" ;
+c5ef81a780a4db5a 05d23899496d44ee c5ef81a780a4db5a	ok
+>>> railroad-ebnf-beta\na = "\\n\\r\\t\\\\" , "\\q" ;
+daf8a89e99d90460 699858d0b7b4d561 daf8a89e99d90460	ok
+>>> railroad-ebnf-beta\na = b -\n---\nx: 1\n---\nc ;
+569f33fae4d1923b de8647d8dcc4676f 569f33fae4d1923b	ok
+>>> railroad-ebnf-beta\na = b --- c ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\na_b = "x"\n;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\na = %X4A\n;
+05406c932bd1db95 dbcaad7e732b4daf 05406c932bd1db95	ok
+>>> railroad-abnf-beta\na = %x41-5A %d65.66.67 %b0101 %x41-\n;\nb = %x41.\n;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\na = %q41\n;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\na = %x\n;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\na = 3*5b *c 1*d *1e 2f 0*1g\n;
+65a533acceda3ecb 84f45f3013d9f50a 65a533acceda3ecb	ok
+>>> railroad-abnf-beta\na = *\n;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\na =/ "x"\n;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\na = <prose text>\n;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\na = %s"x"\n;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\na = 'x'\n;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\na = "back\\" "x"\n;
+c8af485b1087b818 59caf712d8c5e899 c8af485b1087b818	ok
+>>> railroad-abnf-beta\na = "x\ny"\n;
+68bf3cd2524acd9c 1f505e45a281b1fe 68bf3cd2524acd9c	ok
+>>> railroad-abnf-beta\na = "never closed\n;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\na = ( b / c ) [ d ]\n;
+af75867dddfcc079 20081b628c28d368 af75867dddfcc079	ok
+>>> railroad-abnf-beta\n1a = "x"\n;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\na = "x" # comment\n;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\na <- !(b c) &d . ;
+660a82e92ee7fd6f fc03a319fb740dd9 660a82e92ee7fd6f	ok
+>>> railroad-peg-beta\na <- !!b ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\na <- B?* ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\na <- [a-z] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\na = "x" ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\na < - "x" ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\n# comment\na <- "x" ; # trailing\nb <- c # mid-rule\n ;
+0be7ceaacc80f70d ce211e0c2283ac27 0be7ceaacc80f70d	ok
+>>> railroad-peg-beta\na <- b ; #x;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\na <- b ; # see #x; ok
+710daee1c9278fdd 4c7803fcc897b079 710daee1c9278fdd	ok
+>>> railroad-peg-beta\n#35; a <- b ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\na <- b /* c */ ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\na <- (b / c)+ .* ;
+96f1b44ecd9f261d 6ab0bb0426d7747e 96f1b44ecd9f261d	ok
+>>> railroad-beta\na = terminal("x") ;\na = terminal("y") ;
+963dcd23aab8c29a c3dddf99362edc34 963dcd23aab8c29a	ok
+>>> railroad-peg-beta\na <- "x" ;\na <- "y" ;
+963dcd23aab8c29a c3dddf99362edc34 963dcd23aab8c29a	ok
+>>> railroad-ebnf-beta\na = b , c ;
+2a9e5e850557a41e 0f3f16e263d97e8f 2a9e5e850557a41e	ok
+>>> railroad-beta\n%% only a comment\n/* and a block */
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> railroad-beta\na = terminal("never closed) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\na = terminal('never closed) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\na = "never closed ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\na <- 'never closed ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\na = terminal("\\"\\"\\") ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\na = terminal("x\\\ny") ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\na <- "x\ny" ;
+68bf3cd2524acd9c 1f505e45a281b1fe 68bf3cd2524acd9c	ok
+>>> railroad-beta\na = terminal("\\n\\t\\"\\\\") ;\nb = terminal('\\'') ;
+10b307f533f407a3 47f9293b075516d3 10b307f533f407a3	ok
+>>> railroad-beta\na = terminal("#amp; #35; #x;") ;
+0234483e2fe2f3f8 659313b22776df4a 0234483e2fe2f3f8	gap
+>>> railroad-beta\na = terminal("<a href="x">") ;
+f8cd1cee0492760c eab059ac019d061e f8cd1cee0492760c	gap
+>>> railroad-ebnf-beta\na = "<b class="c">" ;
+cceece3cb3befe49 ad5c310c039b5259 cceece3cb3befe49	gap
+>>> railroad-ebnf-beta\nstyle = ":#" ;
+!SYNTAX !SYNTAX !SYNTAX	gap
+>>> railroad-beta\nstyle = terminal(":#x") ;
+!SYNTAX !SYNTAX !SYNTAX	gap
+>>> railroad-peg-beta\nclassDef <- ":#" ;
+!SYNTAX !SYNTAX !SYNTAX	gap
+>>> railroad-beta\na = terminal("x") ; %% trailing\nb = terminal("y") ;
+bb581415a471d6ab 5b92064bdc0fa375 bb581415a471d6ab	ok
+>>> railroad-ebnf-beta\na = "x"\n  %% c\n  | "y" ;
+9947d8c7ff917702 21dde9241cc711f8 9947d8c7ff917702	ok
+>>> railroad-beta\na = terminal("x") ; %%{init: {}}%%\nb = terminal("y") ;
+bb581415a471d6ab 5b92064bdc0fa375 bb581415a471d6ab	ok
+>>> railroad-peg-beta\na <- "x" ; %%{ never closed\nb <- "y" ;
+bb581415a471d6ab 5b92064bdc0fa375 bb581415a471d6ab	ok
+>>> railroad-beta\n%%{ never closed\na = terminal("x") ;
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> railroad-abnf-beta\n%%{init: {\na = "x"\n;
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	gap
+>>> railroad-beta\n/* c */ a = /* in */ terminal("x") ; /* over\ntwo lines */
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> railroad-beta\na = terminal("x") ; /* never closed
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\n---\nx: 1\n---\na = terminal("x") ;
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> railroad-peg-beta\n---\nx: 1\na <- "x" ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\na = terminal("x") ; b = terminal("y") ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\n a = "x" ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta a <- "x" ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\ntitle a b\na = "x"\n;
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> railroad-beta\na = terminal("x y") ;
+68bf3cd2524acd9c 1f505e45a281b1fe 68bf3cd2524acd9c	ok
+>>> railroad-peg-beta\na <- "x\\ y" ;
+!SYNTAX !SYNTAX !SYNTAX	gap
+>>> railroad-beta\na = terminal("x") ; %% c d\nb = terminal("y") ;
+bb581415a471d6ab 5b92064bdc0fa375 bb581415a471d6ab	ok
+>>> railroad-abnf-beta\na = "x" ; b = "y"\n;
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> railroad-ebnf-beta\na = "x" , "y" ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\na\t<-\t"x"\t;
+ddcebf09c9749fcb 3ff5473762650fcb ddcebf09c9749fcb	ok
+>>> railroad-ebnf-beta\na = "x" ;\nb = "y" ;\n
+bb581415a471d6ab 5b92064bdc0fa375 bb581415a471d6ab	ok
+>>> railroad-peg-beta\né <- "x" ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\na = terminal("x") ; 😀
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\na = "t0" | "t1" | "t2" | "t3" | "t4" | "t5" | "t6" | "t7" | "t8" | "t9" | "t10" | "t11" | "t12" | "t13" | "t14" | "t15" | "t16" | "t17" | "t18" | "t19" | "t20" | "t21" | "t22" | "t23" | "t24" | "t25" | "t26" | "t27" | "t28" | "t29" | "t30" | "t31" | "t32" | "t33" | "t34" | "t35" | "t36" | "t37" | "t38" | "t39" | "t40" | "t41" | "t42" | "t43" | "t44" | "t45" | "t46" | "t47" | "t48" | "t49" | "t50" | "t51" | "t52" | "t53" | "t54" | "t55" | "t56" | "t57" | "t58" | "t59" ;
+d1b92b8bbf07a88b 45dbea95ea2e6ed5 d1b92b8bbf07a88b	ok
+>>> railroad-beta\na = sequence(terminal("t0"), terminal("t1"), terminal("t2"), terminal("t3"), terminal("t4"), terminal("t5"), terminal("t6"), terminal("t7"), terminal("t8"), terminal("t9"), terminal("t10"), terminal("t11"), terminal("t12"), terminal("t13"), terminal("t14"), terminal("t15"), terminal("t16"), terminal("t17"), terminal("t18"), terminal("t19"), terminal("t20"), terminal("t21"), terminal("t22"), terminal("t23"), terminal("t24"), terminal("t25"), terminal("t26"), terminal("t27"), terminal("t28"), terminal("t29"), terminal("t30"), terminal("t31"), terminal("t32"), terminal("t33"), terminal("t34"), terminal("t35"), terminal("t36"), terminal("t37"), terminal("t38"), terminal("t39")) ;
+5a1d77c59f10f6f9 1a70141fa3e2ae10 5a1d77c59f10f6f9	ok
+>>> \n        railroad-beta\n        rule = terminal("hello") ;\n      
+e7c2d4559a4b925a a33df0bdafed3184 e7c2d4559a4b925a	ok
+>>> \n        railroad-beta\n        rule = nonterminal("expression") ;\n      
+4af0fa1ed30929c6 ee2b09962147fc64 4af0fa1ed30929c6	ok
+>>> \n        railroad-beta\n        rule = sequence(terminal("a"), terminal("b"), terminal("c")) ;\n      
+a301ac50cb9ee9aa c4aa08188d89cae8 a301ac50cb9ee9aa	ok
+>>> \n        railroad-beta\n        rule = sequence(terminal("a")) ;\n      
+f91418000fdce467 fccf305b55f4856d f91418000fdce467	ok
+>>> \n        railroad-beta\n        rule = choice(terminal("a"), terminal("b"), terminal("c")) ;\n      
+d50938396ccf051a 82a5bb5e483ef2b6 d50938396ccf051a	ok
+>>> \n        railroad-beta\n        rule = choice(terminal("a")) ;\n      
+f91418000fdce467 fccf305b55f4856d f91418000fdce467	ok
+>>> \n        railroad-beta\n        rule = optional(terminal("a")) ;\n      
+4a394ed4008a1d54 7daff0a896135fac 4a394ed4008a1d54	ok
+>>> \n        railroad-beta\n        rule = zeroOrMore(terminal("a")) ;\n      
+8286137e970dce7f 33333ed55b7247ef 8286137e970dce7f	ok
+>>> \n        railroad-beta\n        rule = oneOrMore(terminal("a")) ;\n      
+af2c550fffdf2292 7b6e00f5fc8a9cc6 af2c550fffdf2292	ok
+>>> \n        railroad-beta\n        rule = special("any character") ;\n      
+b09bee48675c2e31 9f32ae82ce38319b b09bee48675c2e31	ok
+>>> \n        railroad-beta\n        title "Test Grammar"\n        rule = terminal("a") ;\n      
+f91418000fdce467 fccf305b55f4856d f91418000fdce467	ok
+>>> \n        railroad-beta\n        rule1 = terminal("a") ;\n        rule2 = terminal("b") ;\n        rule3 = terminal("c") ;\n      
+ba19d71fb4d3fbc8 1e054fc595f09660 ba19d71fb4d3fbc8	ok
+>>> \n        railroad-beta\n        rule = sequence(\n            choice(terminal("a"), terminal("b")),\n            oneOrMore(choice(terminal("c"), terminal("d")))\n        ) ;\n      
+4aafe692d82a9033 4c6dea28b979b40e 4aafe692d82a9033	ok
+>>> \n        railroad-beta\n        digit = choice(\n            terminal("0"), terminal("1"), terminal("2"),\n            terminal("3"), terminal("4"), terminal("5"),\n            terminal("6"), terminal("7"), terminal("8"), terminal("9")\n        ) ;\n        number = oneOrMore(nonterminal("digit")) ;\n      
+41cb200093fa4418 f19383a9963dc152 41cb200093fa4418	ok
+>>> \n        railroad-beta\n        rule = terminal("a")\n      
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> \n        railroad-beta\n        rule = terminal("unclosed) ;\n      
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> \n        railroad-beta\n        title "Empty Grammar"\n      
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> \n        railroad-beta\n        rule = terminal("hello world") ;\n      
+1da10dcbcf5cb3de aa4a4102830f4010 1da10dcbcf5cb3de	ok
+>>> \n        railroad-beta\n        my_rule = terminal("test") ;\n      
+b139e6c1925f2e99 b61197681a3ff163 b139e6c1925f2e99	ok
+>>> \n        railroad-beta\n        rule123 = terminal("test") ;\n      
+3bc90cfc00cbab12 66a62eab77710082 3bc90cfc00cbab12	ok
+>>> \n        railroad-beta\n        rule = sequence(\n            choice(terminal("a"), terminal("b")),\n            choice(terminal("c"), terminal("d"))\n        ) ;\n      
+155cb7c01aa96f20 a76eb91315c223d9 155cb7c01aa96f20	ok
+>>> \n        railroad-beta\n        rule = zeroOrMore(choice(terminal("a"), terminal("b"))) ;\n      
+16fe6def3f1a3f41 cdf5bde057e85225 16fe6def3f1a3f41	ok
+>>> \n        railroad-beta\n        /* this is a comment */\n        rule = terminal("a") ;\n      
+f91418000fdce467 fccf305b55f4856d f91418000fdce467	ok
+>>> \n        railroad-beta\n        title "Simple Expression"\n        expression = sequence(\n            nonterminal("term"),\n            zeroOrMore(sequence(\n                choice(terminal("+"), terminal("-")),\n                nonterminal("term")\n            ))\n        ) ;\n        term = sequence(\n            nonterminal("factor"),\n            zeroOrMore(sequence(\n                choice(terminal("*"), terminal("/")),\n                nonterminal("factor")\n            ))\n        ) ;\n        factor = choice(\n            nonterminal("number"),\n            sequence(terminal("("), nonterminal("expression"), terminal(")"))\n        ) ;\n        number = oneOrMore(nonterminal("digit")) ;\n        digit = choice(\n            terminal("0"), terminal("1"), terminal("2"),\n            terminal("3"), terminal("4"), terminal("5"),\n            terminal("6"), terminal("7"), terminal("8"), terminal("9")\n        ) ;\n      
+dcde39b4a3e84f51 9daac3d61702d483 dcde39b4a3e84f51	ok
+>>> \n        railroad-beta\n        title "JSON Subset"\n        value = choice(\n            nonterminal("string"),\n            nonterminal("number"),\n            terminal("true"),\n            terminal("false"),\n            terminal("null")\n        ) ;\n        string = sequence(\n            terminal("\\""),\n            zeroOrMore(nonterminal("character")),\n            terminal("\\"")\n        ) ;\n        number = oneOrMore(nonterminal("digit")) ;\n        character = choice(nonterminal("letter"), nonterminal("digit")) ;\n        letter = choice(terminal("a"), terminal("b"), terminal("c")) ;\n        digit = choice(terminal("0"), terminal("1"), terminal("2")) ;\n      
+122a244ea7f8811b 0ca2048a456ac81d 122a244ea7f8811b	ok
+>>> \n        railroad-ebnf-beta\n        rule = "terminal" ;\n      
+c69e52584f9b1032 43fe83ed079ddc60 c69e52584f9b1032	ok
+>>> \n        railroad-ebnf-beta\n        rule = other_rule ;\n      
+80da0578b47357b5 998a92bcced48929 80da0578b47357b5	ok
+>>> \n        railroad-ebnf-beta\n        rule = "a" "b" "c" ;\n      
+a301ac50cb9ee9aa c4aa08188d89cae8 a301ac50cb9ee9aa	ok
+>>> \n        railroad-ebnf-beta\n        rule = "a" | "b" | "c" ;\n      
+d50938396ccf051a 82a5bb5e483ef2b6 d50938396ccf051a	ok
+>>> \n        railroad-ebnf-beta\n        rule = "a"? ;\n      
+4a394ed4008a1d54 7daff0a896135fac 4a394ed4008a1d54	ok
+>>> \n        railroad-ebnf-beta\n        rule = [ "a" ] ;\n      
+4a394ed4008a1d54 7daff0a896135fac 4a394ed4008a1d54	ok
+>>> \n        railroad-ebnf-beta\n        rule = "a"* ;\n      
+8286137e970dce7f 33333ed55b7247ef 8286137e970dce7f	ok
+>>> \n        railroad-ebnf-beta\n        rule = "a"+ ;\n      
+af2c550fffdf2292 7b6e00f5fc8a9cc6 af2c550fffdf2292	ok
+>>> \n        railroad-ebnf-beta\n        rule = { "a" } ;\n      
+8286137e970dce7f 33333ed55b7247ef 8286137e970dce7f	ok
+>>> \n        railroad-ebnf-beta\n        title "Test Grammar"\n        rule = "a" ;\n      
+f91418000fdce467 fccf305b55f4856d f91418000fdce467	ok
+>>> \n        railroad-ebnf-beta\n        rule = ? special ? ;\n      
+78a21e471ac4c0bf 5317e209f45e0449 78a21e471ac4c0bf	ok
+>>> \n        railroad-ebnf-beta\n        title "Simple Expression"\n        expression = term ( "+" term | "-" term )* ;\n        term = factor ( "*" factor | "/" factor )* ;\n        factor = number | "(" expression ")" ;\n        number = digit+ ;\n        digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;\n      
+fdd89a47cdd5c008 020f6e75a8233992 fdd89a47cdd5c008	ok
+>>> railroad-ebnf-beta\nrule = "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> \n        railroad-abnf-beta\n        rule = "hello" ;\n      
+e7c2d4559a4b925a a33df0bdafed3184 e7c2d4559a4b925a	ok
+>>> \n        railroad-abnf-beta\n        rule = %x41 ;\n      
+94cbdd0b0bd802f4 55f18e336bf68c06 94cbdd0b0bd802f4	ok
+>>> \n        railroad-abnf-beta\n        rule = other-rule ;\n      
+bff3e71daa07ec53 b964a2a0c682a753 bff3e71daa07ec53	ok
+>>> \n        railroad-abnf-beta\n        rule = "a" "b" "c" ;\n      
+a301ac50cb9ee9aa c4aa08188d89cae8 a301ac50cb9ee9aa	ok
+>>> \n        railroad-abnf-beta\n        rule = "a" / "b" / "c" ;\n      
+d50938396ccf051a 82a5bb5e483ef2b6 d50938396ccf051a	ok
+>>> \n        railroad-abnf-beta\n        rule = [ "a" ] ;\n      
+4a394ed4008a1d54 7daff0a896135fac 4a394ed4008a1d54	ok
+>>> \n        railroad-abnf-beta\n        rule = *"a" ;\n      
+8286137e970dce7f 33333ed55b7247ef 8286137e970dce7f	ok
+>>> \n        railroad-abnf-beta\n        rule = 1*"a" ;\n      
+af2c550fffdf2292 7b6e00f5fc8a9cc6 af2c550fffdf2292	ok
+>>> \n        railroad-abnf-beta\n        title "Test Grammar"\n        rule = "a" ;\n      
+f91418000fdce467 fccf305b55f4856d f91418000fdce467	ok
+>>> \n        railroad-abnf-beta\n        title "URI"\n        URI = scheme ":" hier-part ;\n        scheme = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ) ;\n        hier-part = "//" authority path-abempty ;\n      
+df5ee6d57e5ed8ea 82014d21fac50ba9 df5ee6d57e5ed8ea	ok
+>>> railroad-abnf-beta\nrule = "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> \n        railroad-peg-beta\n        rule <- "hello" ;\n      
+e7c2d4559a4b925a a33df0bdafed3184 e7c2d4559a4b925a	ok
+>>> \n        railroad-peg-beta\n        rule <- other_rule ;\n      
+80da0578b47357b5 998a92bcced48929 80da0578b47357b5	ok
+>>> \n        railroad-peg-beta\n        rule <- "a" "b" "c" ;\n      
+a301ac50cb9ee9aa c4aa08188d89cae8 a301ac50cb9ee9aa	ok
+>>> \n        railroad-peg-beta\n        rule <- "a" / "b" / "c" ;\n      
+d50938396ccf051a 82a5bb5e483ef2b6 d50938396ccf051a	ok
+>>> \n        railroad-peg-beta\n        rule <- "a"? ;\n      
+4a394ed4008a1d54 7daff0a896135fac 4a394ed4008a1d54	ok
+>>> \n        railroad-peg-beta\n        rule <- "a"* ;\n      
+8286137e970dce7f 33333ed55b7247ef 8286137e970dce7f	ok
+>>> \n        railroad-peg-beta\n        rule <- "a"+ ;\n      
+af2c550fffdf2292 7b6e00f5fc8a9cc6 af2c550fffdf2292	ok
+>>> \n        railroad-peg-beta\n        rule <- . ;\n      
+e82979db8e3da854 f899c8e27d362d02 e82979db8e3da854	ok
+>>> \n        railroad-peg-beta\n        rule <- &"a" ;\n      
+f8a70ea287f83b21 3b46f4db3ddfef31 f8a70ea287f83b21	ok
+>>> \n        railroad-peg-beta\n        rule <- !"a" ;\n      
+382d9c354a6a068e 24e5c6b017948b98 382d9c354a6a068e	ok
+>>> \n        railroad-peg-beta\n        title "Test Grammar"\n        rule <- "a" ;\n      
+f91418000fdce467 fccf305b55f4856d f91418000fdce467	ok
+>>> \n        railroad-peg-beta\n        title "Calculator"\n        Expression <- Term (("+" / "-") Term)* ;\n        Term <- Factor (("*" / "/") Factor)* ;\n        Factor <- Number / "(" Expression ")" ;\n        Number <- Digit+ ;\n        Digit <- "0" / "1" / "2" / "3" / "4" / "5" / "6" / "7" / "8" / "9" ;\n      
+c9f4d41d70f053d1 61bc68ac56824003 c9f4d41d70f053d1	ok
+>>> railroad-peg-beta\nrule <- "a"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nsign = choice(terminal("+"), terminal("-")) ;\nnumber = sequence(optional(nonterminal("sign")), oneOrMore(nonterminal("digit"))) ;\nlist = sequence(terminal("["), optional(sequence(nonterminal("number"), zeroOrMore(sequence(terminal(","), nonterminal("number"))))), terminal("]")) ;\ndigit = choice(terminal("0"), terminal("1"), terminal("2"), terminal("3")) ;\n
+e2003a6c88121495 1cacc60298961a49 e2003a6c88121495	ok
+>>> railroad-beta\nsign = choice(terminal("+"), terminal("-")) ;\n
+575ba1da3a047e9b 37e333da0e6eecf7 575ba1da3a047e9b	ok
+>>> railroad-beta\nterm = choice(nonterminal("number"), sequence(terminal("("), nonterminal("expression"), terminal(")"))) ;\n
+95f2542ff953b2a4 926475c641bff540 95f2542ff953b2a4	ok
+>>> railroad-beta\nidentifierPart = choice(nonterminal("letter"), terminal("_")) ;\n
+ef42f719d053a8cb 94591679750aa6e0 ef42f719d053a8cb	ok
+>>> railroad-beta\nnumber = oneOrMore(nonterminal("digit")) ;\n
+15aa8bf8a35b1117 4bb25520bc50487d 15aa8bf8a35b1117	ok
+>>> railroad-beta\nrule = "test" ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>>   railroad-beta\nrule = "test" ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> \n\nrailroad-beta\nrule = "test" ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nrule = "test" ;
+c8dc301c8ceb54c2 dd6db71d4057b184 c8dc301c8ceb54c2	ok
+>>>   railroad-ebnf-beta\nrule = "test" ;
+c8dc301c8ceb54c2 dd6db71d4057b184 c8dc301c8ceb54c2	ok
+>>> railroad-beta\nrule = terminal("a") ;
+f91418000fdce467 fccf305b55f4856d f91418000fdce467	ok
+>>> railroad-abnf-beta\nrule = "test" ;
+c8dc301c8ceb54c2 dd6db71d4057b184 c8dc301c8ceb54c2	ok
+>>>   railroad-abnf-beta\nrule = "test" ;
+c8dc301c8ceb54c2 dd6db71d4057b184 c8dc301c8ceb54c2	ok
+>>> railroad-peg-beta\nrule <- "test" ;
+c8dc301c8ceb54c2 dd6db71d4057b184 c8dc301c8ceb54c2	ok
+>>>   railroad-peg-beta\nrule <- "test" ;
+c8dc301c8ceb54c2 dd6db71d4057b184 c8dc301c8ceb54c2	ok
+>>> railroad-beta\ntitle Example Grammar\naccTitle: Accessible Railroad\naccDescr: Railroad description\nrule = terminal("a") ;
+f91418000fdce467 fccf305b55f4856d f91418000fdce467	ok
+>>> railroad-beta\nrule = sequence(terminal("a"), nonterminal("b")) ;
+22704dee8b683527 aac9aa728480f1fe 22704dee8b683527	ok
+>>> railroad-beta\nrule = choice(terminal("a"), terminal("b"), terminal("c")) ;
+d50938396ccf051a 82a5bb5e483ef2b6 d50938396ccf051a	ok
+>>> railroad-beta\nr1 = optional(terminal("a")) ;\nr2 = oneOrMore(terminal("b")) ;\nr3 = zeroOrMore(terminal("c")) ;
+d3e32ec3293185b8 58001764a20afac4 d3e32ec3293185b8	ok
+>>> railroad-beta\nrule = special("any character") ;
+b09bee48675c2e31 9f32ae82ce38319b b09bee48675c2e31	ok
+>>> railroad-beta\n/* comment before the first rule */\nrule = terminal("a") ;\nnext = nonterminal("rule") ;
+05a1777cd9c06529 f8e27b69494e71a5 05a1777cd9c06529	ok
+>>> railroad-beta\nrule = terminal("a")
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\n    title Expression Grammar\n\n    expression = sequence(\n        nonterminal("term"),\n        zeroOrMore(sequence(\n            choice(terminal("+"), terminal("-")),\n            nonterminal("term")\n        ))\n    ) ;\n    term = sequence(\n        nonterminal("factor"),\n        zeroOrMore(sequence(\n            choice(terminal("*"), terminal("/")),\n            nonterminal("factor")\n        ))\n    ) ;\n    factor = choice(\n        nonterminal("number"),\n        sequence(terminal("("), nonterminal("expression"), terminal(")"))\n    ) ;\n    number = oneOrMore(nonterminal("digit")) ;\n    digit = choice(terminal("0"), terminal("1"), terminal("2"), terminal("3"), terminal("4"), terminal("5"), terminal("6"), terminal("7"), terminal("8"), terminal("9")) ;
+dcde39b4a3e84f51 9daac3d61702d483 dcde39b4a3e84f51	ok
+>>> railroad-beta\n    title JSON Grammar\n\n    json = nonterminal("element") ;\n    element = choice(nonterminal("object"), nonterminal("array"), nonterminal("string"), nonterminal("number"), terminal("true"), terminal("false"), terminal("null")) ;\n    object = sequence(terminal("{"), optional(sequence(nonterminal("member"), zeroOrMore(sequence(terminal(","), nonterminal("member"))))), terminal("}")) ;\n    array = sequence(terminal("["), optional(sequence(nonterminal("element"), zeroOrMore(sequence(terminal(","), nonterminal("element"))))), terminal("]")) ;\n    member = sequence(nonterminal("string"), terminal(":"), nonterminal("element")) ;
+6e7ffa377714ea6f 14e8c52f24558a03 6e7ffa377714ea6f	ok
+>>> railroad-ebnf-beta\n    title Expression Grammar\n\n    expression = term ( "+" term | "-" term )* ;\n    term = factor ( "*" factor | "/" factor )* ;\n    factor = number | "(" expression ")" ;\n    number = digit+ ;\n    digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
+fdd89a47cdd5c008 020f6e75a8233992 fdd89a47cdd5c008	ok
+>>> railroad-ebnf-beta\n    title Semantic Version\n\n    version = core ( "-" prerelease )? ( "+" build )? ;\n    core = number "." number "." number ;\n    prerelease = identifier ( "." identifier )* ;\n    build = identifier ( "." identifier )* ;\n    number = digit+ ;\n    identifier = ( letter | digit )+ ;\n    letter = "a" | "b" | "c" ;\n    digit = "0" | "1" | "2" ;
+a70670f50c1bd389 a6115ca538879278 a70670f50c1bd389	ok
+>>> railroad-abnf-beta\n    title Email Address\n\n    address = local-part "@" domain ;\n    local-part = 1*( ALPHA / DIGIT / "." / "-" ) ;\n    domain = label *( "." label ) ;\n    label = 1*( ALPHA / DIGIT / "-" ) ;
+d44e9641651a626b 486430031b2a3617 d44e9641651a626b	ok
+>>> railroad-abnf-beta\n    title Phone Number\n\n    phone = [ "+" country-code ] subscriber ;\n    country-code = 1*DIGIT ;\n    subscriber = 1*( DIGIT / "-" / " " ) ;
+6d9c36ad935abed5 3c618b7a40fe81aa 6d9c36ad935abed5	ok
+>>> railroad-peg-beta\n    title Calculator Grammar\n\n    Expression <- Term (("+" / "-") Term)* ;\n    Term <- Factor (("*" / "/") Factor)* ;\n    Factor <- Number / "(" Expression ")" ;\n    Number <- Digit+ ;\n    Digit <- "0" / "1" / "2" / "3" / "4" / "5" / "6" / "7" / "8" / "9" ;
+c9f4d41d70f053d1 61bc68ac56824003 c9f4d41d70f053d1	ok
+>>> railroad-peg-beta\n    title Identifiers (keywords excluded)\n\n    Identifier <- !Keyword Letter Letter* ;\n    Keyword <- "if" / "else" / "while" ;\n    Letter <- "a" / "b" / "c" / "_" ;
+94e8b75338c3388c ddb3bc128d701160 94e8b75338c3388c	ok
+>>> railroad-ebnf-beta\ntitle "Digit Definition"\n\ndigit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;\n
+63743ad589e85008 1fd5472ac3e4e8aa 63743ad589e85008	ok
+>>> railroad-ebnf-beta\nletter = "a" | "b" | "c" ;\nidentifier = letter ;\n
+61c19546c4b3089c b4cd2197d7be76ea 61c19546c4b3089c	ok
+>>> railroad-ebnf-beta\ngreeting = "Hello" " " "World" ;\n
+526c9958562ed1ed bd1e6a46d90a6ac1 526c9958562ed1ed	ok
+>>> railroad-ebnf-beta\nsign = "+" | "-" ;\n
+575ba1da3a047e9b 37e333da0e6eecf7 575ba1da3a047e9b	ok
+>>> railroad-ebnf-beta\ntitle "Optional Sign"\n\nsign = "+" | "-" ;\nnumber = sign? digit+ ;\ndigit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;\n
+c9b3dceda6c2193c edf4abaea3851dc2 c9b3dceda6c2193c	ok
+>>> railroad-ebnf-beta\ntitle "Identifier with Repetition"\n\nidentifier = letter ( letter | digit | "_" )* ;\nletter = "a" | "b" | "c" | "d" | "e" ;\ndigit = "0" | "1" | "2" ;\n
+37dab21b68f811a0 77f8e3c16db91847 37dab21b68f811a0	ok
+>>> railroad-ebnf-beta\nexpression = term ( ( "+" | "-" ) term )* ;\nterm = "number" ;\n
+f236744bd22d8002 d2f0720e202e77b0 f236744bd22d8002	ok
+>>> railroad-ebnf-beta\ntitle "Arithmetic Expression Grammar"\n\nexpression = term ( ( "+" | "-" ) term )* ;\nterm = factor ( ( "*" | "/" ) factor )* ;\nfactor = number | "(" expression ")" ;\nnumber = digit+ ;\ndigit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;\n
+dcde39b4a3e84f51 9daac3d61702d483 dcde39b4a3e84f51	ok
+>>> railroad-ebnf-beta\ntitle "JSON Grammar"\n\njson = element ;\nelement = object | array | string | number | "true" | "false" | "null" ;\nobject = "{" [ member ( "," member )* ] "}" ;\narray = "[" [ element ( "," element )* ] "]" ;\nmember = string ":" element ;\n
+6e7ffa377714ea6f 14e8c52f24558a03 6e7ffa377714ea6f	ok
+>>> railroad-abnf-beta\ntitle "Email Address"\n\naddress = local-part "@" domain ;\nlocal-part = 1*( ALPHA / DIGIT / "." / "-" ) ;\ndomain = label *( "." label ) ;\nlabel = 1*( ALPHA / DIGIT / "-" ) ;\n
+d44e9641651a626b 486430031b2a3617 d44e9641651a626b	ok
+>>> railroad-abnf-beta\ntitle "Phone Number"\n\nphone = [ "+" country-code ] subscriber ;\ncountry-code = 1*DIGIT ;\nsubscriber = 1*( DIGIT / "-" / " " ) ;\n
+6d9c36ad935abed5 3c618b7a40fe81aa 6d9c36ad935abed5	ok
+>>> railroad-peg-beta\ntitle "Calculator Grammar"\n\nExpression <- Term (("+" / "-") Term)* ;\nTerm <- Factor (("*" / "/") Factor)* ;\nFactor <- Number / "(" Expression ")" ;\nNumber <- Digit+ ;\nDigit <- "0" / "1" / "2" / "3" / "4" / "5" / "6" / "7" / "8" / "9" ;\n
+c9f4d41d70f053d1 61bc68ac56824003 c9f4d41d70f053d1	ok
+>>> railroad-peg-beta\ntitle "Identifiers (keywords excluded)"\n\nIdentifier <- !Keyword Letter Letter* ;\nKeyword <- "if" / "else" / "while" ;\nLetter <- "a" / "b" / "c" / "_" ;\n
+94e8b75338c3388c ddb3bc128d701160 94e8b75338c3388c	ok
+>>> railroad-beta\ntitle Expression Grammar\n\nexpression = sequence(\n    nonterminal("term"),\n    zeroOrMore(sequence(\n        choice(terminal("+"), terminal("-")),\n        nonterminal("term")\n    ))\n) ;\nterm = sequence(\n    nonterminal("factor"),\n    zeroOrMore(sequence(\n        choice(terminal("*"), terminal("/")),\n        nonterminal("factor")\n    ))\n) ;\nfactor = choice(\n    nonterminal("number"),\n    sequence(terminal("("), nonterminal("expression"), terminal(")"))\n) ;\nnumber = oneOrMore(nonterminal("digit")) ;\ndigit = choice(terminal("0"), terminal("1"), terminal("2"), terminal("3"), terminal("4"), terminal("5"), terminal("6"), terminal("7"), terminal("8"), terminal("9")) ;\n
+dcde39b4a3e84f51 9daac3d61702d483 dcde39b4a3e84f51	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb = terminal("x")\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb = sequence(terminal("x"), terminal("y") ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nchoice = terminal("x") ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb = foo ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb = choice(terminal("x"), ) ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;\nb = terminal('x) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb terminal("x") ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb = terminal("x") @ ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\ntitle Late\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb = optional(terminal("x"), terminal("y")) ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb = terminal(x) ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb = terminal("x") terminal("y") ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb = Terminal("x") ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb = terminal "x" ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb = ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\n= terminal("x") ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nrailroad-beta\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\naccTitle: late\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb = sequence(choice(terminal("x"), terminal("y")), optional()) ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb = nonterminal("a" ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb = zeroOrMore(terminal("x")) ;;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb == terminal("x") ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb =\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb = sequence(terminal("x"),\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb = terminal("x")\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;\nb = sequence(terminal("x"), terminal("y") ;\nok3 = choice(terminal("c"), optional(terminal("d"))) ;\nchoice = terminal("x") ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb = foo ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;\nb = choice(terminal("x"), ) ;\nok3 = choice(terminal("c"), optional(terminal("d"))) ;\nb terminal("x") ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb = terminal("x") @ ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;\ntitle Late\nok3 = choice(terminal("c"), optional(terminal("d"))) ;\nb = optional(terminal("x"), terminal("y")) ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb = terminal(x) ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;\nb = terminal("x") terminal("y") ;\nok3 = choice(terminal("c"), optional(terminal("d"))) ;\nb = Terminal("x") ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-beta\nok1 = terminal("a") ;\nb = terminal "x" ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;\nb = ;\nok3 = choice(terminal("c"), optional(terminal("d"))) ;\n= terminal("x") ;\nok2 = sequence(terminal("b"), nonterminal("ok1")) ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = "x"\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = "x" | ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = ( "x" ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = [ "x" ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = { "x" ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = "x" ) ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb "x" ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb := "x" ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = "x" # c ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nok2 ::= "b" , ok1 | [ "c" ] ;\nb = 'x ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\ntitle Late\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = * "x" ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = "x" - ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = "x" , ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = "x" ,, "y" ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = [ ] ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = ( ) ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\n= "x" ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = "x" | | "y" ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = "x" ] ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = { "x" ] ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = "x" ;;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb ::= ::= "x" ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = "x" |\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = "x" ,\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = "x" -\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb =\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = "x"\nok2 ::= "b" , ok1 | [ "c" ] ;\nb = "x" | ;\nok3 = { "d" }+ - "e" ;\nb = ( "x" ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = [ "x" ;\nok2 ::= "b" , ok1 | [ "c" ] ;\nb = { "x" ;\nok3 = { "d" }+ - "e" ;\nb = "x" ) ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb "x" ;\nok2 ::= "b" , ok1 | [ "c" ] ;\nb := "x" ;\nok3 = { "d" }+ - "e" ;\nb = "x" # c ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\ntitle Late\nok2 ::= "b" , ok1 | [ "c" ] ;\nb = * "x" ;\nok3 = { "d" }+ - "e" ;\nb = "x" - ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-ebnf-beta\nok1 = "a" ;\nb = "x" , ;\nok2 ::= "b" , ok1 | [ "c" ] ;\nb = "x" ,, "y" ;\nok3 = { "d" }+ - "e" ;\nb = [ ] ;\nok2 ::= "b" , ok1 | [ "c" ] ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = "x"\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = "x" / ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = ( "x" ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = [ "x" ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = "x" ) ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb "x" ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = my_rule ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = <x> ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = 'x' ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = 2* ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = %y41 ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\ntitle Late\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = "x" / / "y" ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\n= "x" ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = [ ] ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = ( ) ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = "x" ] ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb == "x" ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = =/ "x" ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = 3 ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = * ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = 1*2*3x ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = "x" /\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = "x" 2*\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb =\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = "x"\nok2 = 1*ok1 [ "b" ] / %x41-5A ;\nb = "x" / ;\nok3 = *( "c" / 2"d" ) ;\nb = ( "x" ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = [ "x" ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;\nb = "x" ) ;\nok3 = *( "c" / 2"d" ) ;\nb "x" ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = my_rule ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;\nb = <x> ;\nok3 = *( "c" / 2"d" ) ;\nb = 'x' ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = 2* ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;\nb = %y41 ;\nok3 = *( "c" / 2"d" ) ;\ntitle Late\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-abnf-beta\nok1 = "a" ;\nb = "x" / / "y" ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;\n= "x" ;\nok3 = *( "c" / 2"d" ) ;\nb = [ ] ;\nok2 = 1*ok1 [ "b" ] / %x41-5A ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- "x"\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- "x" / ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- ( "x" ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- "x" ) ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB "x" ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB = "x" ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- [a-z] ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- !!"x" ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- "x"?* ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nOk2 <- &Ok1 "b"* / !"c" . ;\nB <- 'x ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\ntitle Late\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- "x" / / "y" ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\n<- "x" ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- ( ) ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- & ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- "x" ;;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- <- "x" ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- ? ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- "x" & ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- . . ) ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- "x" , "y" ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- "x" | "y" ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- "x" /\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- "x" !\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <-\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- "x"\nOk2 <- &Ok1 "b"* / !"c" . ;\nB <- "x" / ;\nOk3 <- ( "d" / Ok2 )+ ;\nB <- ( "x" ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- "x" ) ;\nOk2 <- &Ok1 "b"* / !"c" . ;\nB "x" ;\nOk3 <- ( "d" / Ok2 )+ ;\nB = "x" ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- [a-z] ;\nOk2 <- &Ok1 "b"* / !"c" . ;\nB <- !!"x" ;\nOk3 <- ( "d" / Ok2 )+ ;\nB <- "x"?* ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\ntitle Late\nOk2 <- &Ok1 "b"* / !"c" . ;\nB <- "x" / / "y" ;\nOk3 <- ( "d" / Ok2 )+ ;\n<- "x" ;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> railroad-peg-beta\nOk1 <- "a" ;\nB <- ( ) ;\nOk2 <- &Ok1 "b"* / !"c" . ;\nB <- & ;\nOk3 <- ( "d" / Ok2 )+ ;\nB <- "x" ;;\nOk2 <- &Ok1 "b"* / !"c" . ;
+!SYNTAX !SYNTAX !SYNTAX	ok

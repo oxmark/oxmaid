@@ -1,7 +1,8 @@
 //! `diagram-agentflow/src/layout/` (`prepare.ts`, `layout.ts`, `ends.ts`, `shapes.ts`,
-//! `metrics.ts`, `config-length.ts`, `curve.ts`), the px profile only: the model measured into
+//! `metrics.ts`, `config-length.ts`, `curve.ts`): the model measured into
 //! a `LayoutGraph` (v12's `getData` rules over the nesting the model resolved), laid out by
-//! core's `layered`, then each edge end moved onto the outline of what it meets.
+//! core's `layered`, then each edge end moved onto the outline of what it meets
+//! (not in cells: text routes end on the boxes' sides).
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -10,10 +11,9 @@ use super::model::{AfEdge, AfFlow, AfShape, AfVertex, AgentflowModel};
 use crate::fdlibm;
 use crate::v13::core::config::{ConfigExt, Map, Value};
 use crate::v13::core::layout::types::{
-    Dir, EdgeCurve, LayoutGraph, LayoutGroup, LayoutModel, LayoutModelEdge, LayoutModelNode,
-    RoutePoint, Size,
+    Dir, EdgeCurve, EdgeRouting, LayoutGraph, LayoutGroup, LayoutModel, LayoutModelEdge,
+    LayoutModelNode, RoutePoint, Size,
 };
-use crate::v13::core::layout::units::PX_BUILDER;
 use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::svg::declarations::CheckedStyle;
 use crate::v13::core::svg::escape::{js_max, js_min};
@@ -499,7 +499,7 @@ impl Measure<'_, '_> {
             LabelOptions {
                 markup: source.markup,
                 style: bits,
-                keep_words: true,
+                keep_words: !self.ctx.units.cells,
                 inline: Some(&self.ctx.inline),
             },
         )
@@ -526,9 +526,11 @@ pub(crate) fn lay_out<'m>(
     ctx: &'m RenderContext<'m>,
 ) -> (Prepared<'m>, LayoutModel) {
     let prepared = prepare(model, ctx);
-    let mut laid = crate::v13::layout::plugin_layout(ctx.config, &prepared.graph)
+    let mut laid = crate::v13::layout::plugin_layout(ctx, &prepared.graph)
         .unwrap_or_else(|| layout(&prepared.graph));
-    ends_on_outlines(&prepared, &mut laid);
+    if !ctx.units.cells {
+        ends_on_outlines(&prepared, &mut laid);
+    }
     (prepared, laid)
 }
 
@@ -559,17 +561,18 @@ fn prepare<'m>(model: &'m AgentflowModel, ctx: &'m RenderContext<'m>) -> Prepare
         global_curve,
         EdgeCurve::Rounded,
     );
-    let wrap = agentflow_length(config, "wrappingWidth");
+    let units = ctx.units;
+    let wrap = units.x_from_px(agentflow_length(config, "wrappingWidth"), 0.0);
     let m = Measure {
         ctx,
         font,
         pads: theme_pads(theme, pad),
         wrap: if wrap == 0.0 || wrap.is_nan() {
-            PX_BUILDER.wrap_width
+            units.builder.wrap_width
         } else {
             wrap
         },
-        min_width: agentflow_length(config, "minNodeWidth"),
+        min_width: units.x_from_px(agentflow_length(config, "minNodeWidth"), 0.0),
         always: config.flag("markdownAlwaysOn") == Some(true),
         styles: StyleCache::new(
             model
@@ -652,9 +655,19 @@ fn prepare<'m>(model: &'m AgentflowModel, ctx: &'m RenderContext<'m>) -> Prepare
     let node_index: HashMap<&str, usize> =
         nodes.iter().enumerate().map(|(k, n)| (n.id, k)).collect();
     let edges = edge_views(model, &node_index, &groups, &m, curve, global_curve);
-    let b = &PX_BUILDER;
+    let b = &units.builder;
+    let (spacing, turned_spacing) = graph_spacing(
+        ctx.units,
+        root_dir,
+        |k| Some(agentflow_length(config, k)),
+        0.0,
+    );
     let titles = GroupTitles::new(config, "agentflow", false, false);
-    let title_room = title_margin.0 + title_margin.1;
+    let title_room = if units.cells {
+        0.0
+    } else {
+        title_margin.0 + title_margin.1
+    };
     let mut graph = LayoutGraph {
         direction: root_dir,
         nodes: nodes
@@ -667,8 +680,8 @@ fn prepare<'m>(model: &'m AgentflowModel, ctx: &'m RenderContext<'m>) -> Prepare
                     n.h,
                     n.shape.name(),
                     n.parent,
-                    Some(span),
-                    n.vertex.and_then(|v| v.pin),
+                    (!units.cells).then_some(span),
+                    n.vertex.and_then(|v| v.pin).filter(|_| !units.cells),
                     n.vertex.and_then(|v| v.metadata.as_ref()),
                 )
             })
@@ -688,7 +701,7 @@ fn prepare<'m>(model: &'m AgentflowModel, ctx: &'m RenderContext<'m>) -> Prepare
                         width: g.label.width,
                         height: g.label.height,
                     },
-                    titles.read(None),
+                    if units.cells { None } else { titles.read(None) },
                 );
                 group.parent = g.parent.map(str::to_string);
                 copy_placement(&mut group.placement, flow.metadata.as_ref());
@@ -717,9 +730,20 @@ fn prepare<'m>(model: &'m AgentflowModel, ctx: &'m RenderContext<'m>) -> Prepare
                 )
             })
             .collect(),
-        spacing: graph_spacing(b, |k| Some(agentflow_length(config, k)), 0.0),
-        diagram_padding: Some(js_max(0.0, agentflow_length(config, "diagramPadding"))),
-        routing: Some(curve_routing(curve)),
+        spacing,
+        turned_spacing,
+        diagram_padding: Some(if units.cells {
+            b.diagram_padding
+        } else {
+            js_max(0.0, agentflow_length(config, "diagramPadding"))
+        }),
+        routing: Some(if units.cells {
+            EdgeRouting::Stepped
+        } else {
+            curve_routing(curve)
+        }),
+        metrics: Some(units.engine),
+        grid: units.grid,
         head_room: Some(b.head_room),
         ..Default::default()
     };
@@ -811,6 +835,15 @@ fn measure_node(view: &mut View<'_>, m: &Measure<'_, '_>) {
     let keep = view.shape == AfShape::CollapsedGroup;
     view.label = m.label(text, ty == LabelType::Markdown, &f, m.wrap, bits);
     let lw = view.label.width;
+    if m.ctx.units.cells {
+        // A text-form box; an empty label keeps its row, so a side's mark never lands on a
+        // corner.
+        let pad = m.ctx.units.builder.node_pad;
+        view.w = lw + 2.0 * (pad.0 + 1.0);
+        view.h = (view.label.lines.len() as f64).max(1.0) + 2.0 * (pad.1 + 1.0);
+        view.dy = 0.0;
+        return;
+    }
     let s = shape_size(
         view.shape,
         if lw > 0.0 && !keep {
@@ -884,7 +917,7 @@ fn edge_views<'m>(
             &e.text,
             e.label_type == LabelType::Markdown,
             &f,
-            PX_BUILDER.edge_wrap,
+            m.ctx.units.builder.edge_wrap,
             bits,
         );
         let edge_curve = match &e.interpolate {

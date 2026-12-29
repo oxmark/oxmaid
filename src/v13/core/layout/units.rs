@@ -1,7 +1,8 @@
 //! Ports `packages/core/src/layout/units.ts` (Mermaid 13.0.0): the unit
-//! profile's length constants. Only the px profile is ported: the cell
-//! profile lays out in character cells for the ASCII backend, which oxmaid
-//! does not render.
+//! profile's length constants. The px profile lays SVG output out, the cell
+//! profiles text output, in character cells.
+
+use crate::v13::core::svg::escape::{js_max, js_round};
 
 /// The layout engine's length constants (`LayoutMetrics`).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -99,6 +100,8 @@ pub(crate) struct BuilderMetrics {
     pub edge_wrap: f64,
     /// Default spacing (node, rank, edge).
     pub spacing: (f64, f64, f64),
+    /// The least spacing a config value converts to ([`UnitProfile::from_px`]).
+    pub min_spacing: (f64, f64, f64),
     pub diagram_padding: f64,
 }
 
@@ -112,5 +115,117 @@ pub(crate) const PX_BUILDER: BuilderMetrics = BuilderMetrics {
     wrap_width: 200.0,
     edge_wrap: 200.0,
     spacing: (50.0, 50.0, 20.0),
+    min_spacing: (0.0, 0.0, 0.0),
     diagram_padding: 8.0,
 };
+
+/// The cell profiles' engine constants (`CELL_ENGINE`).
+const CELL_ENGINE: LayoutMetrics = LayoutMetrics {
+    port_pitch: 2.0,
+    min_pitch: 1.0,
+    port_sep: 2.0,
+    track_margin: 2.0,
+    track_pitch: 1.0,
+    track_spread: 2.0,
+    level_margin: 3.0,
+    level_pitch: 1.0,
+    level_lead: 1.0,
+    level_clear: 1.0,
+    level_touch: 0.5,
+    snap: 2.0,
+    bend_snap: 3.0,
+    lean_clear: 5.0,
+    fan: 3.0,
+    r#loop: 3.0,
+    loop_gap: 1.0,
+    loop_label: 3.0,
+    corner: 1.0,
+    turn_breakpoint: 80.0,
+    end_label_along: 0.0,
+    end_label_across: 1.0,
+};
+
+/// `CELL_COMPACT`: a box is its label and a cell each side inside the border.
+const CELL_COMPACT: BuilderMetrics = BuilderMetrics {
+    node_pad: (1.0, 0.0),
+    group_pad: 1.0,
+    // The title sits on the group's top border.
+    title_pad: 0.0,
+    label_patch: (2.0, 0.0),
+    head_room: 1.0,
+    wrap_width: 25.0,
+    edge_wrap: 25.0,
+    spacing: (2.0, 4.0, 1.0),
+    min_spacing: (2.0, 3.0, 1.0),
+    diagram_padding: 0.0,
+};
+
+/// `CELL_ROOMY`.
+const CELL_ROOMY: BuilderMetrics = BuilderMetrics {
+    node_pad: (1.0, 1.0),
+    spacing: (5.0, 5.0, 1.0),
+    ..CELL_COMPACT
+};
+
+/// `UnitProfile`: the lengths of an output's layouts.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct UnitProfile {
+    /// Character cells (text output), or px.
+    pub cells: bool,
+    /// px per unit along x and y.
+    pub px_per_unit: (f64, f64),
+    pub builder: BuilderMetrics,
+    pub engine: LayoutMetrics,
+    /// `LayoutGraph::grid`.
+    pub grid: Option<f64>,
+}
+
+/// `pxProfile`.
+pub(crate) static PX_PROFILE: UnitProfile = UnitProfile {
+    cells: false,
+    px_per_unit: (1.0, 1.0),
+    builder: PX_BUILDER,
+    engine: PX_ENGINE,
+    grid: None,
+};
+
+static CELL_PROFILES: [UnitProfile; 2] = [cells(CELL_COMPACT), cells(CELL_ROOMY)];
+
+const fn cells(builder: BuilderMetrics) -> UnitProfile {
+    UnitProfile {
+        cells: true,
+        px_per_unit: (8.0, 16.0),
+        builder,
+        engine: CELL_ENGINE,
+        grid: Some(1.0),
+    }
+}
+
+/// `cellProfile`: the cell profile of a padding preset.
+pub(crate) fn cell_profile(roomy: bool) -> &'static UnitProfile {
+    &CELL_PROFILES[usize::from(roomy)]
+}
+
+impl UnitProfile {
+    fn from_px(px: f64, scale: f64, min: f64) -> f64 {
+        js_max(
+            min,
+            if scale == 1.0 {
+                px
+            } else {
+                js_round(px / scale)
+            },
+        )
+    }
+
+    /// `fromPx(profile, px, 'x', min)`: a px config value in the profile's units, whole in
+    /// cells, and at least `min`.
+    pub(crate) fn x_from_px(&self, px: f64, min: f64) -> f64 {
+        Self::from_px(px, self.px_per_unit.0, min)
+    }
+
+    /// `fromPx(profile, px, 'y', min)`.
+    pub(crate) fn y_from_px(&self, px: f64, min: f64) -> f64 {
+        Self::from_px(px, self.px_per_unit.1, min)
+    }
+}

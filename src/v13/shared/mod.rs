@@ -2,6 +2,7 @@
 //! parser values, layout boxes and graph pieces, node shapes, edge routes and markers, config
 //! readers and the ellipsis).
 
+pub(crate) mod ascii;
 pub(crate) mod config;
 pub(crate) mod layout;
 pub(crate) mod parser;
