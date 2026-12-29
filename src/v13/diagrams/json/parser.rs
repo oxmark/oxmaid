@@ -6,11 +6,12 @@
 use std::collections::{HashMap, HashSet};
 
 use super::lexer::{lex, Token, T};
-use super::model::{JsonModel, Node, Styled, Val, LONE_SURROGATE};
+use super::model::{JsonModel, Node, Styled, Val};
 use crate::v13::core::config::value::Value;
 use crate::v13::core::layout::types::Dir;
 use crate::v13::core::pipeline::syntax_error;
 use crate::v13::core::preprocess::Preprocessed;
+use crate::v13::core::surrogates::{lone_surrogate, surrogate_char};
 use crate::v13::core::svg::style::js_trim;
 use crate::v13::shared::parser::common_values::{acc_descr_value, acc_title_value};
 use crate::{Error, Result};
@@ -45,7 +46,7 @@ pub(crate) fn json_stringify(s: &str) -> String {
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
             c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
-            c => match super::model::lone_surrogate(c) {
+            c => match lone_surrogate(c) {
                 Some(u) => out.push_str(&format!("\\u{u:04x}")),
                 None => out.push(c),
             },
@@ -85,7 +86,7 @@ fn read_string(image: &str) -> Option<String> {
     let mut high: Option<u32> = None;
     let flush = |out: &mut String, high: &mut Option<u32>| {
         if let Some(h) = high.take() {
-            out.push(char::from_u32(LONE_SURROGATE + h - 0xD800).unwrap_or('\u{fffd}'));
+            out.push(surrogate_char(h));
         }
     };
     while j < b.len() {
@@ -143,9 +144,7 @@ fn read_string(image: &str) -> Option<String> {
                     char::from_u32(0x10000 + ((h - 0xD800) << 10) + (unit - 0xDC00))
                         .unwrap_or('\u{fffd}'),
                 ),
-                None => {
-                    out.push(char::from_u32(LONE_SURROGATE + unit - 0xD800).unwrap_or('\u{fffd}'))
-                }
+                None => out.push(surrogate_char(unit)),
             },
             _ => {
                 flush(&mut out, &mut high);
@@ -321,11 +320,13 @@ struct Named {
 }
 
 /// One parse.
-struct Parser<'a> {
+pub(super) struct Parser<'a> {
+    /// `JSON` or `YAML`, for the errors.
+    language: &'static str,
     src: &'a str,
     tokens: Vec<Token>,
     pos: usize,
-    nodes: Vec<Node>,
+    pub nodes: Vec<Node>,
     direction: Dir,
     acc_title: String,
     acc_descr: String,
@@ -337,6 +338,49 @@ struct Parser<'a> {
 }
 
 impl<'a> Parser<'a> {
+    pub(super) fn new(language: &'static str, src: &'a str, tokens: Vec<Token>) -> Self {
+        Parser {
+            language,
+            src,
+            tokens,
+            pos: 0,
+            nodes: Vec::new(),
+            direction: Dir::LR,
+            acc_title: String::new(),
+            acc_descr: String::new(),
+            defs: Vec::new(),
+            def_index: HashMap::new(),
+            named: Vec::new(),
+            folds: Vec::new(),
+        }
+    }
+
+    /// The header of a YAML diagram and the statements before its body.
+    pub(super) fn before_yaml_body(&mut self) -> Result<()> {
+        self.blank_lines();
+        self.eat(T::Header);
+        self.line_end()?;
+        while self.eat(T::Newline) {
+            self.blank_lines();
+            if self.kind() == T::Eof {
+                break;
+            }
+            if !self.statement()? {
+                return Err(self.fail("expected a statement"));
+            }
+            self.line_end()?;
+        }
+        Ok(())
+    }
+
+    fn line_end(&self) -> Result<()> {
+        if matches!(self.kind(), T::Newline | T::Eof) {
+            Ok(())
+        } else {
+            Err(self.fail("expected the end of the line"))
+        }
+    }
+
     fn tok(&self) -> Token {
         self.tokens[self.pos]
     }
@@ -366,10 +410,14 @@ impl<'a> Parser<'a> {
     }
 
     fn fail(&self, message: &str) -> Error {
+        self.fail_at(message, self.tok().start)
+    }
+
+    pub(super) fn fail_at(&self, message: &str, at: usize) -> Error {
         syntax_error(
             self.src,
-            self.tok().start,
-            format!("Invalid JSON: {message}."),
+            at,
+            format!("Invalid {}: {message}.", self.language),
         )
     }
 
@@ -404,9 +452,7 @@ impl<'a> Parser<'a> {
                 }
                 read = Some(self.value(ROOT_PATH.to_string(), ROOT_PATH.to_string(), 0)?);
             }
-            if !matches!(self.kind(), T::Newline | T::Eof) {
-                return Err(self.fail("expected the end of the line"));
-            }
+            self.line_end()?;
         }
     }
 
@@ -683,88 +729,85 @@ fn values_by_path(nodes: &[Node], root: usize) -> HashMap<&str, usize> {
 /// `parseJson`: the model of `src`, or its first error.
 pub(crate) fn parse(src: &str, pre: &Preprocessed) -> Result<JsonModel> {
     let directives: Vec<_> = pre.directives.iter().map(|d| d.range.clone()).collect();
-    let mut p = Parser {
-        src,
-        tokens: lex(src, pre.body_start, &directives),
-        pos: 0,
-        nodes: Vec::new(),
-        direction: Dir::LR,
-        acc_title: String::new(),
-        acc_descr: String::new(),
-        defs: Vec::new(),
-        def_index: HashMap::new(),
-        named: Vec::new(),
-        folds: Vec::new(),
-    };
+    let mut p = Parser::new("JSON", src, lex(src, pre.body_start, &directives));
     p.header()?;
     let root = p.document()?;
-    // `StyleStatements.resolve`.
-    let values = values_by_path(&p.nodes, root);
-    let mut styled: Vec<Styled> = Vec::new();
-    let mut styled_index: HashMap<&str, usize> = HashMap::new();
-    for n in &p.named {
-        let Some(&v) = values.get(n.path.as_str()) else {
-            continue;
-        };
-        let ast = p.nodes[v].ast.as_str();
-        let i = *styled_index.entry(ast).or_insert_with(|| {
-            styled.push(Styled {
-                ast: ast.to_string(),
-                classes: Vec::new(),
-                styles: Vec::new(),
+    Ok(p.model(root, pre))
+}
+
+impl Parser<'_> {
+    /// `StatementParser.model` with `StyleStatements.resolve`: what the statements name, found
+    /// in the document at `root`.
+    pub(super) fn model(self, root: usize, pre: &Preprocessed) -> JsonModel {
+        let p = self;
+        let values = values_by_path(&p.nodes, root);
+        let mut styled: Vec<Styled> = Vec::new();
+        let mut styled_index: HashMap<&str, usize> = HashMap::new();
+        for n in &p.named {
+            let Some(&v) = values.get(n.path.as_str()) else {
+                continue;
+            };
+            let ast = p.nodes[v].ast.as_str();
+            let i = *styled_index.entry(ast).or_insert_with(|| {
+                styled.push(Styled {
+                    ast: ast.to_string(),
+                    classes: Vec::new(),
+                    styles: Vec::new(),
+                });
+                styled.len() - 1
             });
-            styled.len() - 1
-        });
-        if let Some(c) = &n.class_name {
-            styled[i].classes.push(c.clone());
-        }
-        if let Some(s) = &n.styles {
-            styled[i].styles.extend(s.iter().cloned());
-        }
-    }
-    let mut views: Vec<(&str, bool)> = Vec::new();
-    let mut view_index: HashMap<&str, usize> = HashMap::new();
-    for (path, collapsed) in &p.folds {
-        if *collapsed && path == ROOT_PATH {
-            continue;
-        }
-        let Some(&v) = values.get(path.as_str()) else {
-            continue;
-        };
-        let node = &p.nodes[v];
-        if !node.nested() {
-            continue;
-        }
-        match view_index.get(node.ast.as_str()) {
-            Some(&i) => views[i].1 = *collapsed,
-            None => {
-                view_index.insert(node.ast.as_str(), views.len());
-                views.push((node.ast.as_str(), *collapsed));
+            if let Some(c) = &n.class_name {
+                styled[i].classes.push(c.clone());
+            }
+            if let Some(s) = &n.styles {
+                styled[i].styles.extend(s.iter().cloned());
             }
         }
+        let mut views: Vec<(&str, bool)> = Vec::new();
+        let mut view_index: HashMap<&str, usize> = HashMap::new();
+        for (path, collapsed) in &p.folds {
+            if *collapsed && path == ROOT_PATH {
+                continue;
+            }
+            let Some(&v) = values.get(path.as_str()) else {
+                continue;
+            };
+            let node = &p.nodes[v];
+            if !node.nested() {
+                continue;
+            }
+            match view_index.get(node.ast.as_str()) {
+                Some(&i) => views[i].1 = *collapsed,
+                None => {
+                    view_index.insert(node.ast.as_str(), views.len());
+                    views.push((node.ast.as_str(), *collapsed));
+                }
+            }
+        }
+        let pick = |want: bool| -> Vec<String> {
+            views
+                .iter()
+                .filter(|(_, c)| *c == want)
+                .map(|(a, _)| a.to_string())
+                .collect()
+        };
+        let folded = pick(true);
+        let expanded = pick(false);
+        let title = pre.front_matter.as_ref().and_then(|f| f.title.clone());
+        JsonModel {
+            root: Some(root),
+            aliased: p.nodes.iter().any(|n| matches!(n.value, Val::Alias { .. })),
+            title,
+            direction: p.direction,
+            class_defs: p.defs,
+            styled,
+            folded,
+            expanded,
+            acc_title: p.acc_title,
+            acc_descr: p.acc_descr,
+            nodes: p.nodes,
+        }
     }
-    let pick = |want: bool| -> Vec<String> {
-        views
-            .iter()
-            .filter(|(_, c)| *c == want)
-            .map(|(a, _)| a.to_string())
-            .collect()
-    };
-    let folded = pick(true);
-    let expanded = pick(false);
-    let title = pre.front_matter.as_ref().and_then(|f| f.title.clone());
-    Ok(JsonModel {
-        root: Some(root),
-        title,
-        direction: p.direction,
-        class_defs: p.defs,
-        styled,
-        folded,
-        expanded,
-        acc_title: p.acc_title,
-        acc_descr: p.acc_descr,
-        nodes: p.nodes,
-    })
 }
 
 #[cfg(test)]

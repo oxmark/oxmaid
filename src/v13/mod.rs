@@ -284,6 +284,9 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
             _ => 0,
         };
         crate::check_edges(links, limits.max_edges)?;
+    } else if let Model::Json(m) = &model {
+        // Mermaid does not count these either.
+        crate::check_edges(json::alias_count(m, &config), limits.max_edges)?;
     }
     Ok(Diagram {
         kind,
@@ -315,8 +318,8 @@ fn detect(src: &str) -> Result<DiagramKind> {
         Err(e) if e.kind() == ErrorKind::UnknownDiagram => {
             let first = crate::source::first_line(src).map(|l| l.text.trim());
             match first {
-                // `detectJson`: `json` or `json-beta` where the diagram starts.
-                _ if preprocess(src).is_ok_and(|pre| json::is_json_header(src, &pre)) => {
+                // `json`, `json-beta`, `yaml` or `yaml-beta` where the diagram starts.
+                _ if preprocess(src).is_ok_and(|pre| json::is_header(src, &pre)) => {
                     Ok(DiagramKind::Json)
                 }
                 // `detectRadar`: bare `radar` (D946), not followed by a name character.

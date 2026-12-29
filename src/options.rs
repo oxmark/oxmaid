@@ -76,8 +76,8 @@ pub struct RenderOptions {
     ///
     /// Under [`MermaidVersion::V13`], where the layout cost of an edge grows
     /// much faster than the diagram, only 500 are accepted, or a tenth of this
-    /// limit when that is more: the links of diagrams laid out by ELK or
-    /// `swimlane` (each node of a mindmap and each box of a JSON diagram hangs
+    /// limit when that is more: the links of diagrams laid out by ELK,
+    /// `swimlane` or `compass` (each node of a mindmap and each box of a JSON diagram hangs
     /// from one) and the pairs of sets of Venn diagrams (32 sets).
     ///
     /// Mermaid 12 checks the limit for flowcharts and agentflows only. Oxmaid

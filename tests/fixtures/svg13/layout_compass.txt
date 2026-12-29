@@ -1,0 +1,32 @@
+>>> ---\nconfig:\n  layout: compass\n---\njson\n{"a":{"b":1},"c":{"d":2}}
+fc1ce22871b8ab0d	5139	ok
+>>> ---\nconfig:\n  layout: compass\n---\njson\n{"a":{"b":{"x":[1,2]}},"c":{"d":2},"e":[{"a":1},{"b":2}]}
+497de8f6911e0e57	10442	ok
+>>> ---\nconfig:\n  layout: compass\n---\nyaml\na: &x {b: 1}\nc: {d: *x}\n
+a39370f6127a5e24	5435	ok
+>>> ---\nconfig:\n  layout: compass\n---\nyaml\na: &x {b: *x}\n
+257e8a525fe8887b	3664	ok
+>>> ---\nconfig:\n  layout: compass\n---\nyaml\nr: &x {b: 1}\ns: *x\nt: *x\n
+3f172177f48e1fca	4985	ok
+>>> ---\nconfig:\n  layout: compass\n---\nflowchart LR\na-->b-->c-->a
+f8da233e8add57b7	2794	ok
+>>> ---\nconfig:\n  layout: compass\n---\nflowchart LR\na-->a
+a732a38e6c1a7816	1738	ok
+>>> ---\nconfig:\n  layout: compass\n---\nflowchart TB\nsubgraph s [Title]\na-->|yes|b\nend\nb-->c & d
+68de2bb9fc786d7a	4393	ok
+>>> ---\nconfig:\n  layout: compass\n---\nclassDiagram\nA <|-- B\nA "1" --> "2" C : has
+c36118171d09c123	4319	ok
+>>> ---\nconfig:\n  layout: compass\n---\nerDiagram\nA ||--o{ B : x\nB ||--|| C : y
+40129ba04aa4de60	3955	ok
+>>> ---\nconfig:\n  layout: compass\n---\nstateDiagram-v2\n[*] --> A\nA --> B : go\nB --> [*]
+db3ffaa2544c0dae	3832	ok
+>>> ---\nconfig:\n  layout: compass\n---\nrequirementDiagram\nrequirement r {\nid: 1\n}\nelement e {\ntype: x\n}\ne - satisfies -> r
+4513cbcabfe70b74	3912	ok
+>>> ---\nconfig:\n  layout: compass\n---\nmindmap\n root\n  a\n  b
+8ed4570780a68f62	2545	ok
+>>> ---\nconfig:\n  layout: compass\n---\nagentflow\na --> b
+2f786260f7e69050	1921	ok
+>>> ---\nconfig:\n  layout: compass\n---\nusecase\nactor A\nA --> (B)
+!SYNTAX	0	ok
+>>> ---\nconfig:\n  layout: compass\n---\narchitecture-beta\nservice a(server)[A]\nservice b(server)[B]\na:R -- L:b
+493ebc426e12f305	5628	ok

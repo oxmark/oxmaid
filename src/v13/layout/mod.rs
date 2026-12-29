@@ -32,16 +32,17 @@ pub(crate) fn layout_name<'a>(config: &'a Map, aliases: &[(&str, &'a str)]) -> &
 }
 
 /// Whether `config.layout` names an engine whose time grows much faster than the edges (ELK,
-/// `swimlane`): [`crate::v13::parse`] then accepts fewer of them.
+/// `swimlane`, `compass`): [`crate::v13::parse`] then accepts fewer of them.
 pub(crate) fn is_costly(config: &Map) -> bool {
     let name = layout_name(config, &[]);
-    name == "swimlane" || elk::ElkAlgorithm::of_layout(name).is_some()
+    matches!(name, "swimlane" | "compass") || elk::ElkAlgorithm::of_layout(name).is_some()
 }
 
 /// `ctx.layout(graph)` when `config.layout` names a layout plugin this crate ports (the nine
-/// ELK names, `grid`, `tidy-tree`) or core's `swimlane`: the plugin's engine through `layoutTitles`. `None` for any other
-/// name (an unknown `elk.<x>` among them: `LAYOUT_UNKNOWN`), which the diagram lays out with
-/// its own engine. An input the engine refuses (Mermaid 13 fails the render) lays out nothing.
+/// ELK names, `grid`, `tidy-tree`) or core's `swimlane` or `compass`: the engine through
+/// `layoutTitles`. `None` for any other name (an unknown `elk.<x>` among them:
+/// `LAYOUT_UNKNOWN`), which the diagram lays out with its own engine. An input the engine refuses
+/// (Mermaid 13 fails the render) lays out nothing.
 pub(crate) fn plugin_layout(config: &Map, graph: &LayoutGraph) -> Option<LayoutModel> {
     let name = layout_name(config, &[]);
     if let Some(algorithm) = elk::ElkAlgorithm::of_layout(name) {
@@ -61,6 +62,12 @@ pub(crate) fn plugin_layout(config: &Map, graph: &LayoutGraph) -> Option<LayoutM
             return Some(crate::v13::core::layout::swimlane::layout_call(
                 graph, config,
             ))
+        }
+        "compass" => {
+            let engine = |g: &LayoutGraph, _: &mut Vec<LayoutWarning>| {
+                crate::v13::core::layout::compass::compass(g)
+            };
+            return Some(titled(&engine, graph));
         }
         _ => {}
     }
