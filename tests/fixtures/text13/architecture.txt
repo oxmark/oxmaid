@@ -269,7 +269,7 @@ cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	gap
 >>> architecture-beta\ntitle x\n
 cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
 >>> ﻿architecture-beta\nservice a
-7650a2d7bc1ba72e 4f8d124f3bd2dd5e 7650a2d7bc1ba72e	gap
+7650a2d7bc1ba72e 4f8d124f3bd2dd5e 7650a2d7bc1ba72e	ok
 >>> architecture-beta service a
 !SYNTAX !SYNTAX !SYNTAX	ok
 >>> architecture-beta\nservice a service b
