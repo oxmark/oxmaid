@@ -9,7 +9,7 @@ use crate::v13::core::config::ConfigExt;
 use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::svg::{translate, Attr, PathBuilder, SvgWriter};
 use crate::v13::shared::layout::PlacedLabel;
-use crate::v13::shared::svg::document::{open_svg_root, RootOptions};
+use crate::v13::shared::svg::document::{bounds_view_box, open_svg_root, RootOptions};
 
 /// `paints`: (backgrounds by domain, boundary, cliff, arrow, text, label).
 struct Paints {
@@ -86,7 +86,7 @@ pub(crate) fn render(model: &CynefinModel, ctx: &RenderContext<'_>) -> String {
         &RootOptions {
             name: "cynefin",
             role_description: None,
-            view_box: [v.x, v.y, v.width, v.height],
+            view_box: bounds_view_box(v.x, v.y, v.width, v.height),
             max_width: ctx.config.flag("cynefin.useMaxWidth") != Some(false),
             title: &model.acc_title,
             desc: &model.acc_descr,

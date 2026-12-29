@@ -8,6 +8,8 @@ use std::collections::{HashMap, HashSet};
 use super::generated::state_config_defaults;
 use super::{StateKind, StateModel, StateNode};
 use crate::v13::core::config::{ConfigExt, Map, Value};
+use crate::v13::core::embed::folded::{Fold, FOLDED_TYPE_SIZE};
+use crate::v13::core::embed::framed::framed_size;
 use crate::v13::core::layout::types::{
     Dir, EdgeCurve, LayoutGraph, LayoutGroup, LayoutModel, LayoutModelGroup, Point, Sides4, Size,
 };
@@ -46,6 +48,8 @@ pub(crate) enum Shape {
     Fork,
     Join,
     Note,
+    /// An embedded diagram block: a frame, a title strip, the inner diagram; or folded.
+    Embed,
 }
 
 /// `StateNodeView`.
@@ -59,6 +63,8 @@ pub(crate) struct NodeView {
     pub(crate) h: f64,
     pub(crate) parent: Option<String>,
     pub(crate) style: CheckedStyle,
+    /// A folded block's inner type.
+    pub(crate) fold: Option<Fold>,
     /// The state's index in the model; `None` for a note.
     pub(crate) state: Option<usize>,
 }
@@ -401,6 +407,7 @@ pub(crate) fn layout_state(model: &StateModel, ctx: &RenderContext<'_>) -> State
             h,
             parent,
             style: CheckedStyle::default(),
+            fold: None,
             state: None,
         });
     }
@@ -620,6 +627,7 @@ fn shape_name(s: Shape) -> &'static str {
         Shape::Fork => "fork",
         Shape::Join => "join",
         Shape::Note => "note",
+        Shape::Embed => "embed",
     }
 }
 
@@ -684,6 +692,7 @@ fn measure_state(
         h: 0.0,
         parent,
         style,
+        fold: None,
         state: Some(k),
     };
     let symbol = |shape: Shape, w: f64, h: f64, view: &mut NodeView| {
@@ -708,6 +717,31 @@ fn measure_state(
                 Shape::Join
             };
             symbol(shape, w, h, &mut view);
+        }
+        StateKind::Embed => {
+            view.shape = Shape::Embed;
+            if let Some(name) = m.ctx.folded_type(&s.id) {
+                // Without a title it shows its id.
+                let title = if s.title.is_empty() { &s.id } else { &s.title };
+                view.label = m.label(plain(title), &view.style, f64::INFINITY);
+                let font = FontKey {
+                    size: FOLDED_TYPE_SIZE,
+                    ..m.font.clone()
+                };
+                let fold = Fold::new(name, |t| {
+                    let options = LabelOptions::default();
+                    layout_label(t, &font, f64::INFINITY, &m.ctx.measurer, options)
+                });
+                let size = fold.size(&view.label);
+                (view.w, view.h) = (size.width, size.height);
+                view.fold = Some(fold);
+            } else if let Some(inner) = m.ctx.embed(&s.id) {
+                // The title stays on one line: the strip is as wide as the inner diagram allows.
+                view.label = m.label(plain(&s.title), &view.style, f64::INFINITY);
+                let (width, height) = (view.label.width, view.label.height);
+                let size = framed_size(inner, Size { width, height });
+                (view.w, view.h) = (size.width, size.height);
+            }
         }
         StateKind::Plain | StateKind::Composite => {
             if s.descriptions.len() > 1 {

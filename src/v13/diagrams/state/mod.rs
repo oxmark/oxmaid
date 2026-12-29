@@ -16,6 +16,7 @@ mod parser;
 mod render;
 
 use crate::v13::core::config::Plugin;
+use crate::v13::core::embed::EmbeddedBlock;
 use crate::v13::core::layout::types::Dir;
 use crate::v13::core::theme::DiagramTable;
 
@@ -42,6 +43,8 @@ pub(crate) enum StateKind {
     Start,
     End,
     Composite,
+    /// An embedded diagram block: `mermaid id["Title"] { … }`.
+    Embed,
 }
 
 /// `StateNode`: one state.
@@ -58,6 +61,8 @@ pub(crate) struct StateNode {
     pub(crate) classes: Vec<String>,
     pub(crate) styles: Vec<String>,
     pub(crate) dir: Option<Dir>,
+    /// A block's title; empty when it has none.
+    pub(crate) title: String,
 }
 
 /// `StateRegion`: the part of a composite between `--` separators.
@@ -116,6 +121,8 @@ pub(crate) struct StateModel {
     pub(crate) title: Option<String>,
     pub(crate) acc_title: String,
     pub(crate) acc_descr: String,
+    /// The embedded diagram blocks, in source order; each is a state too.
+    pub(crate) embeds: Vec<EmbeddedBlock>,
 }
 
 #[cfg(test)]

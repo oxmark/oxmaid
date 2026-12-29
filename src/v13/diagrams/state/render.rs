@@ -6,6 +6,8 @@ use super::layout::{layout_state, EdgeView, GroupView, NodeView, Shape, StateLay
 use super::layout::{DESC_GAP, STATE_PAD};
 use super::{StateKind, StateLink, StateModel, StateNode};
 use crate::v13::core::config::Value;
+use crate::v13::core::embed::folded::{draw_folded, FoldedPaint};
+use crate::v13::core::embed::framed::draw_framed;
 use crate::v13::core::layout::types::{EdgeCurve, LayoutModelNode, Size};
 use crate::v13::core::layout::units::PX_BUILDER;
 use crate::v13::core::pipeline::RenderContext;
@@ -62,7 +64,18 @@ struct Paints {
     composite: Option<CompositePaint>,
     note: Option<(String, String, String)>,
     edge_label: Option<(String, String)>,
+    /// Folded blocks: the icon's filled nodes and the type's muted grey.
+    folded: Option<(String, String)>,
+    embed: Option<EmbedPaint>,
     slots: HashMap<String, PaletteTint>,
+}
+
+/// Open embedded blocks: the opaque panel's fill and the host's radius.
+struct EmbedPaint {
+    panel: String,
+    radius: f64,
+    /// The frame's fill where the theme sets one; else the state's.
+    frame: Option<String>,
 }
 
 /// `isStyled`: a state with a class or a style, other than one whose every declaration the
@@ -159,6 +172,16 @@ fn paints(ctx: &RenderContext<'_>, model: &StateModel, s: &StateLayout) -> Paint
             theme.color("transitionLabelColor"),
         )
     });
+    let blocks = || s.nodes.iter().filter(|v| v.shape == Shape::Embed);
+    let folded = blocks()
+        .any(|v| v.fold.is_some())
+        .then(|| (theme.color("nodeBorder"), theme.color("mutedBorder")));
+    let embed = blocks().any(|v| v.fold.is_none()).then(|| EmbedPaint {
+        panel: theme.color("embedBkg"),
+        radius: theme.number("radius"),
+        frame: (theme.value("stateEmbedFrameBkg") != "currentColor")
+            .then(|| theme.color("stateEmbedFrameBkg")),
+    });
     let slots = composite_slots(ctx, model, s);
     Paints {
         head,
@@ -178,6 +201,8 @@ fn paints(ctx: &RenderContext<'_>, model: &StateModel, s: &StateLayout) -> Paint
         composite,
         note,
         edge_label,
+        folded,
+        embed,
         slots,
     }
 }
@@ -521,6 +546,11 @@ fn node_class(view: &NodeView, state: Option<&StateNode>) -> String {
     match view.shape {
         Shape::Note => "node statediagram-note".into(),
         Shape::Start | Shape::End => "node default".into(),
+        Shape::Embed => format!(
+            "node embed{}{}",
+            if view.fold.is_some() { " folded" } else { "" },
+            cls(state.map_or(&[][..], |s| s.classes.as_slice()))
+        ),
         _ => format!(
             "node statediagram-state{}",
             cls(state.map_or(&[][..], |s| s.classes.as_slice()))
@@ -542,6 +572,11 @@ fn draw_node(
     let Some(b) = s.model.nodes.get(&view.id) else {
         return;
     };
+    // A block is one image to assistive technology, named by its title.
+    let block_name = (view.shape == Shape::Embed).then_some(match state {
+        Some(s) if !s.title.is_empty() => s.title.as_str(),
+        _ => view.id.as_str(),
+    });
     w.open(
         "g",
         &[
@@ -549,6 +584,8 @@ fn draw_node(
             ("data-id", Attr::Str(&view.id)),
             ("data-ast", Attr::Str(&view.ast)),
             ("transform", translate(b.x, b.y).into()),
+            ("role", block_name.map(|_| "img").into()),
+            ("aria-label", block_name.into()),
         ],
     );
     if let Some(t) = link.map(|l| l.tooltip.as_str()).filter(|t| !t.is_empty()) {
@@ -564,12 +601,74 @@ fn draw_node(
             ],
         );
     }
-    let (vw, vh) = grown(view, b);
-    draw_state(w, ctx, paint, view, vw, vh);
+    if view.shape == Shape::Embed {
+        draw_block(w, ctx, paint, view);
+    } else {
+        let (vw, vh) = grown(view, b);
+        draw_state(w, ctx, paint, view, vw, vh);
+    }
     if href.is_some() {
         w.close();
     }
     w.close();
+}
+
+/// An embedded diagram block, open in its frame or folded.
+fn draw_block(w: &mut SvgWriter, ctx: &RenderContext<'_>, paint: &Paints, view: &NodeView) {
+    let size = Size {
+        width: view.w,
+        height: view.h,
+    };
+    let style = &view.style;
+    if let Some(fold) = &view.fold {
+        // A border and a transparent background, which set a folded block apart from a composite.
+        let frame = spread(
+            vec![
+                ("fill", "none".into()),
+                ("stroke", Attr::Str(&paint.border)),
+                ("stroke-width", Attr::Str(&paint.stroke_width)),
+            ],
+            &style.shape,
+        );
+        let (ink, muted) = paint
+            .folded
+            .as_ref()
+            .map_or(("", ""), |(a, b)| (a.as_str(), b.as_str()));
+        let paint = FoldedPaint {
+            mark: get(&frame, "stroke"),
+            frame,
+            ink,
+            title: spread(Vec::new(), &style.text),
+            muted,
+        };
+        draw_folded(w, size, &view.label, fold, &paint);
+        return;
+    }
+    let (Some(embed), Some(inner)) = (&paint.embed, ctx.embed(&view.id)) else {
+        return;
+    };
+    let radius = (embed.radius > 0.0).then_some(embed.radius);
+    let frame = spread(
+        vec![
+            ("rx", radius.into()),
+            (
+                "fill",
+                Attr::Str(embed.frame.as_ref().unwrap_or(&paint.fill)),
+            ),
+            ("stroke", Attr::Str(&paint.border)),
+            ("stroke-width", Attr::Str(&paint.stroke_width)),
+            ("filter", paint.shadow.as_deref().into()),
+        ],
+        &style.shape,
+    );
+    let y = draw_framed(w, size, view.label.height, inner, &frame, &embed.panel);
+    if view.label.height > 0.0 {
+        let head = match style.shape_get("fill") {
+            Some(fill) if !fill.is_empty() => vec![("fill", ctx.theme.ink(fill).into())],
+            _ => Vec::new(),
+        };
+        w.label(&view.label, 0.0, y, &spread(head, &style.text));
+    }
 }
 
 /// `grown`: a state or a note the layout grew is drawn at the box's size.
@@ -644,6 +743,8 @@ fn draw_state(
     let x = -vw / 2.0;
     let y = -vh / 2.0;
     match view.shape {
+        // Drawn by `draw_block`.
+        Shape::Embed => {}
         Shape::Start => {
             let mut a: Attrs<'_> = vec![
                 ("class", "state-start".into()),

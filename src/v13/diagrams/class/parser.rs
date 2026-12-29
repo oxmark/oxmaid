@@ -1159,7 +1159,7 @@ fn acc_description(text: &str) -> String {
 pub(crate) fn parse(src: &str, pre: &Preprocessed, limits: &Limits) -> Result<ClassModel> {
     let from = pre.body_start.min(src.len());
     let body = &src[from..];
-    let prepared = Prepared::new(body);
+    let prepared = Prepared::of_body(body);
     let char_bytes: Vec<usize> = body.char_indices().map(|(i, _)| from + i).collect();
     let origin: Vec<usize> = prepared
         .origin

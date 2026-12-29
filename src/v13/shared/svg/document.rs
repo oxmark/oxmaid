@@ -80,7 +80,7 @@ pub(crate) fn open_svg_root_with(
     let desc_id = (!desc.is_empty()).then(|| format!("{prefix}-desc"));
     let mut attrs: Vec<(&str, Attr<'_>)> = vec![
         ("xmlns", "http://www.w3.org/2000/svg".into()),
-        ("id", prefix.into()),
+        ("id", ctx.root_id.into()),
         ("class", class.into()),
         ("viewBox", Attr::List(view_box)),
         (

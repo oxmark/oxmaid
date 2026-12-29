@@ -426,6 +426,12 @@ impl SourceView {
         map_source(&self.runs, i)
     }
 
+    /// The source range of the token `text[a, b)`: the holes at its ends are left out.
+    pub(crate) fn source_range(&self, a: usize, b: usize) -> (usize, usize) {
+        let start = self.source(a);
+        (start, if b > a { self.source(b - 1) + 1 } else { start })
+    }
+
     /// `localOffset`: the first text offset whose source offset is at or after `at`.
     pub(crate) fn local(&self, at: usize) -> usize {
         if self.runs.is_empty() {

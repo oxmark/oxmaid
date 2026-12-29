@@ -265,6 +265,16 @@ pub(crate) fn named_entity(name: &str) -> Option<char> {
 
 impl Prepared {
     pub fn new(src: &str) -> Self {
+        Self::cleaned(src, false)
+    }
+
+    /// [`Prepared::new`] of a source whose front matter is already cut off: a `---` block at
+    /// its start is text.
+    pub fn of_body(src: &str) -> Self {
+        Self::cleaned(src, true)
+    }
+
+    fn cleaned(src: &str, body: bool) -> Self {
         let lead = src.trim_start_matches(is_js_space);
         if !lead.starts_with("---") && !src.bytes().any(|b| matches!(b, b'\r' | b'%' | b'#' | b'"'))
         {
@@ -319,7 +329,7 @@ impl Prepared {
             i += 1;
         }
         let cs = requote_attributes(cs);
-        let cs = strip_front_matter(cs);
+        let cs = if body { cs } else { strip_front_matter(cs) };
         let cs = remove_directives(cs);
         let cs = cleanup_comments(cs);
         let mut cs = encode_entities(cs);

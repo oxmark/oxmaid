@@ -15,13 +15,15 @@ use super::{
     StateTransition,
 };
 use crate::source::Prepared;
+use crate::v13::core::embed::EmbeddedBlock;
 use crate::v13::core::layout::types::Dir;
 use crate::v13::core::pipeline::{limit_error, syntax_error, Limits};
 use crate::v13::core::preprocess::Preprocessed;
 use crate::v13::core::svg::style::js_trim;
 use crate::v13::diagrams::chart_kit::decode_placeholders;
 use crate::v13::diagrams::graph_common::{esc_id, AstIds};
-use crate::{Error, ErrorKind, Result};
+use crate::v13::shared::parser::fold::fold_view;
+use crate::{Error, Result};
 
 /// A description as v12's statements carry it: none, a string, or several lines.
 #[derive(Debug, Clone)]
@@ -83,6 +85,8 @@ struct StateItem {
     ast: String,
     region: Option<usize>,
     tail: Option<(String, usize)>,
+    /// An embedded diagram block's title, empty when it has none.
+    embed: Option<String>,
 }
 
 impl StateItem {
@@ -99,6 +103,7 @@ impl StateItem {
             ast,
             region: None,
             tail: None,
+            embed: None,
         }
     }
 }
@@ -106,7 +111,7 @@ impl StateItem {
 /// `Item`: v12's statement tree.
 #[derive(Debug, Clone)]
 enum Item {
-    State(StateItem),
+    State(Box<StateItem>),
     Relation {
         state1: Box<StateItem>,
         state2: Box<StateItem>,
@@ -175,6 +180,9 @@ struct Parser<'a> {
     limits: &'a Limits,
     acc_title: String,
     acc_descr: String,
+    embeds: Vec<EmbeddedBlock>,
+    /// The ids of `id@{ view: collapsed }`, and where each is.
+    folds: Vec<(String, usize)>,
 }
 
 type R<T> = std::result::Result<T, Error>;
@@ -303,12 +311,7 @@ impl Parser<'_> {
                 "A state name must be a single word.",
             )),
             K::Click => self.click(doc),
-            K::Embed | K::EmbedFold => Err(Error::new(
-                ErrorKind::UnsupportedDiagram,
-                0,
-                0,
-                "embedded diagram blocks are not supported in Mermaid 13 state diagrams yet",
-            )),
+            K::Embed => self.embed(doc),
             K::Fork | K::Join | K::Choice => {
                 let ty = match self.kind() {
                     K::Fork => ItemType::Fork,
@@ -318,19 +321,24 @@ impl Parser<'_> {
                 self.i += 1;
                 let raw = self.text(from);
                 let ast = self.ids.node(&key_of(js_trim(&raw), scope, false));
-                doc.push(Item::State(StateItem::new(raw, ty, Desc::None, ast)));
+                doc.push(Item::State(Box::new(StateItem::new(
+                    raw,
+                    ty,
+                    Desc::None,
+                    ast,
+                ))));
                 Ok(())
             }
             K::Concurrent => {
                 self.i += 1;
                 self.dividers += 1;
                 let id = format!("divider-id-{}", self.dividers);
-                doc.push(Item::State(StateItem::new(
+                doc.push(Item::State(Box::new(StateItem::new(
                     id,
                     ItemType::Divider,
                     Desc::None,
                     String::new(),
-                )));
+                ))));
                 Ok(())
             }
             K::Note => self.note(scope, doc),
@@ -402,21 +410,16 @@ impl Parser<'_> {
     fn state_or_transition(&mut self, scope: Option<&Scope>, doc: &mut Vec<Item>) -> R<()> {
         let (mut item, name) = self.id_statement(scope, false)?;
         match self.kind() {
-            K::EmbedFold => return Err(Error::new(
-                ErrorKind::UnsupportedDiagram,
-                0,
-                0,
-                "folding embedded diagram blocks is not supported in Mermaid 13 state diagrams yet",
-            )),
+            K::EmbedFold => return self.fold(name),
             K::Descr => {
                 item.description = Desc::One(trim_colon(&self.text(self.i)));
                 self.i += 1;
-                doc.push(Item::State(item));
+                doc.push(Item::State(Box::new(item)));
                 return Ok(());
             }
             K::Arrow => {}
             _ => {
-                doc.push(Item::State(item));
+                doc.push(Item::State(Box::new(item)));
                 return Ok(());
             }
         }
@@ -436,6 +439,103 @@ impl Parser<'_> {
             description,
             ast,
         });
+        Ok(())
+    }
+
+    /// `mermaid id["Title"] {` body `}`: a state with the block's id, and the block. The body is
+    /// one token, which the host never reads.
+    fn embed(&mut self, doc: &mut Vec<Item>) -> R<()> {
+        let from = self.i;
+        self.i += 1;
+        let j = self.expect(&[K::EmbedId])?;
+        let name = js_trim(&self.text(j)).to_string();
+        let mut title = String::new();
+        if self.kind() == K::EmbedTitle {
+            let text = self.text(self.i);
+            self.i += 1;
+            let inner = js_trim(text.get(1..text.len().saturating_sub(1)).unwrap_or(""));
+            // `/^"(.*)"$/s`
+            title = inner
+                .strip_prefix('"')
+                .and_then(|t| t.strip_suffix('"'))
+                .unwrap_or(inner)
+                .to_string();
+        }
+        self.expect(&[K::EmbedOpen])?;
+        let body = self.expect(&[K::EmbedBody])?;
+        if self.kind() != K::EmbedEnd {
+            return Err(syntax_error(
+                self.src,
+                self.source_at(from),
+                format!("Unclosed block: the `mermaid {name}` block has no closing `}}`. Add `}}` on its own line to close it."),
+            ));
+        }
+        self.i += 1;
+        // The body as written, the comment lines at its ends included: from the line after the
+        // opener to its closing line.
+        let source = |i: usize| self.origin.get(i).copied().unwrap_or(self.src.len());
+        let start = source(self.toks[body].a.saturating_sub(1));
+        let start = start
+            + match self.src.as_bytes().get(start..) {
+                Some([b'\r', b'\n', ..]) => 2,
+                Some([_, ..]) => 1,
+                _ => 0,
+            };
+        let end = source(self.toks[body].b);
+        let ast = self.ids.node(&name);
+        let mut item = StateItem::new(
+            name.clone(),
+            ItemType::Default,
+            Desc::One(String::new()),
+            ast,
+        );
+        item.embed = Some(title);
+        doc.push(Item::State(Box::new(item)));
+        self.embeds.push(EmbeddedBlock {
+            id: name,
+            start,
+            end: end.max(start),
+            folded: false,
+        });
+        Ok(())
+    }
+
+    /// `id@{ view: collapsed }`: folds block `id`, checked once all is read (`foldData`).
+    fn fold(&mut self, name: String) -> R<()> {
+        let at = self.source_at(self.i);
+        let data = self.text(self.i);
+        self.i += 1;
+        if !data.ends_with('}') {
+            let message = "Unclosed `@{`: add `}` at the end of the line to close it.";
+            return Err(syntax_error(self.src, at, message));
+        }
+        if fold_view(&data) != Some(true) {
+            let message = "`@{ … }` in a state diagram takes only `view: collapsed`, which folds a `mermaid` block.";
+            return Err(syntax_error(self.src, at, message));
+        }
+        self.folds.push((name, at));
+        Ok(())
+    }
+
+    /// `applyFolds`: a fold whose id is not a block is an error.
+    fn apply_folds(&mut self) -> R<()> {
+        let index: HashMap<String, usize> = self
+            .embeds
+            .iter()
+            .enumerate()
+            .rev()
+            .map(|(i, b)| (b.id.clone(), i))
+            .collect();
+        for (id, at) in &self.folds {
+            let Some(&i) = index.get(id) else {
+                return Err(syntax_error(
+                    self.src,
+                    *at,
+                    format!("`@{{ view: collapsed }}` folds a `mermaid` block, and `{id}` is not one. Folding other states is not supported."),
+                ));
+            };
+            self.embeds[i].folded = true;
+        }
         Ok(())
     }
 
@@ -461,7 +561,7 @@ impl Parser<'_> {
         let ast = self.ids.node(&key_of(js_trim(&id), scope, false));
         let mut item = StateItem::new(id, ItemType::Default, description, ast);
         item.markdown = markdown_string(&descr);
-        doc.push(Item::State(item));
+        doc.push(Item::State(Box::new(item)));
         Ok(())
     }
 
@@ -509,7 +609,7 @@ impl Parser<'_> {
         item.doc = Some(body);
         item.markdown = markdown;
         item.tail = tail;
-        doc.push(Item::State(item));
+        doc.push(Item::State(Box::new(item)));
         Ok(())
     }
 
@@ -574,7 +674,7 @@ impl Parser<'_> {
             text,
             ast: note_ast,
         });
-        doc.push(Item::State(item));
+        doc.push(Item::State(Box::new(item)));
         Ok(())
     }
 
@@ -655,6 +755,10 @@ struct GraphNode {
     parent: Option<String>,
     classes: Vec<String>,
     styles: Vec<String>,
+    /// The title of the block the state is.
+    embed: Option<String>,
+    /// Whether a mention gave it a description or statements.
+    content: bool,
 }
 
 #[derive(Default)]
@@ -726,7 +830,7 @@ impl Builder<'_> {
             match stmt {
                 Item::State(mut s) if s.ty == ItemType::Divider => {
                     s.doc = Some(std::mem::take(&mut current));
-                    regions.push(s);
+                    regions.push(*s);
                 }
                 other => current.push(other),
             }
@@ -744,7 +848,10 @@ impl Builder<'_> {
             for (k, r) in regions.iter_mut().enumerate() {
                 r.id = format!("{}:region{}", item.id, r.region.unwrap_or(k + 1));
             }
-            regions.into_iter().map(Item::State).collect()
+            regions
+                .into_iter()
+                .map(|r| Item::State(Box::new(r)))
+                .collect()
         } else if !regions.is_empty() {
             // v12 splits nothing when the last region is empty: the `--` are dropped.
             let mut all = Vec::new();
@@ -929,6 +1036,8 @@ impl Builder<'_> {
                     parent: None,
                     classes,
                     styles,
+                    embed: None,
+                    content: false,
                 });
                 let r = self.records.len() - 1;
                 self.record_index.insert(id.to_string(), r);
@@ -939,7 +1048,10 @@ impl Builder<'_> {
                 r
             }
         };
+        let content = item.doc.is_some() || item.description.truthy();
+        self.block_mention(r, item, content)?;
         self.describe(r, &item.description, item.markdown);
+        self.records[r].content |= content;
         if !self.records[r].is_group && item.doc.is_some() {
             self.group(r, item, parent);
         }
@@ -967,6 +1079,27 @@ impl Builder<'_> {
             self.edge_count += 1;
         }
         Ok(())
+    }
+
+    /// `blockMention`: a plain mention of a block's id refers to it; a second block, or a
+    /// description or statements for the same id, is an error: the id names two things.
+    fn block_mention(&mut self, r: usize, item: &StateItem, content: bool) -> R<()> {
+        let rec = &mut self.records[r];
+        let id = &item.id;
+        let message = match (&item.embed, &rec.embed) {
+            (None, None) => return Ok(()),
+            (Some(_), Some(_)) => {
+                format!("Duplicate block id `{id}`: another `mermaid {id}` block has it. Give each block its own id.")
+            }
+            (Some(title), None) if !rec.content => {
+                rec.embed = Some(title.clone());
+                rec.ast = item.ast.clone();
+                return Ok(());
+            }
+            (None, Some(_)) if !content => return Ok(()),
+            _ => format!("Duplicate id `{id}`: it names the `mermaid {id}` block, so it cannot also be a composite state or a state with a description. Rename the state, or drop its description and body to refer to the block."),
+        };
+        Err(syntax_error(self.src, 0, message))
     }
 
     /// Whether the scope `scope` is the state `id` or sits inside it (#688).
@@ -1093,7 +1226,9 @@ impl Builder<'_> {
                     ),
                 ));
             }
-            let kind = if n.is_group {
+            let kind = if n.embed.is_some() {
+                StateKind::Embed
+            } else if n.is_group {
                 StateKind::Composite
             } else {
                 match n.shape {
@@ -1120,6 +1255,7 @@ impl Builder<'_> {
                 classes: n.classes.clone(),
                 styles: n.styles.clone(),
                 dir: if n.is_group { n.dir } else { None },
+                title: n.embed.clone().unwrap_or_default(),
             });
         }
         Ok(StateModel {
@@ -1133,6 +1269,7 @@ impl Builder<'_> {
             title: None,
             acc_title: String::new(),
             acc_descr: String::new(),
+            embeds: Vec::new(),
         })
     }
 }
@@ -1141,7 +1278,7 @@ impl Builder<'_> {
 pub(crate) fn parse(src: &str, pre: &Preprocessed, limits: &Limits) -> Result<StateModel> {
     let from = pre.body_start.min(src.len());
     let body = &src[from..];
-    let prepared = Prepared::new(body);
+    let prepared = Prepared::of_body(body);
     let char_bytes: Vec<usize> = body.char_indices().map(|(i, _)| from + i).collect();
     let origin: Vec<usize> = prepared
         .origin
@@ -1161,10 +1298,13 @@ pub(crate) fn parse(src: &str, pre: &Preprocessed, limits: &Limits) -> Result<St
         limits,
         acc_title: String::new(),
         acc_descr: String::new(),
+        embeds: Vec::new(),
+        folds: Vec::new(),
     };
     p.header()?;
     let mut items = Vec::new();
     p.document(None, &mut items)?;
+    p.apply_folds()?;
     let builder = Builder {
         src,
         limits,
@@ -1189,5 +1329,6 @@ pub(crate) fn parse(src: &str, pre: &Preprocessed, limits: &Limits) -> Result<St
         .filter(|t| !t.is_empty());
     model.acc_title = p.acc_title;
     model.acc_descr = p.acc_descr;
+    model.embeds = p.embeds;
     Ok(model)
 }

@@ -237,6 +237,7 @@ cargo run --example render -- examples/diagrams/class.mmd > class.svg
 | Link text | `-->\|text\|`, `-- text -->`, `-. text .->`, `== text ==>` |
 | Chaining | `A --> B --> C`, `A & B --> C & D` |
 | Subgraphs | `subgraph id [title] ... end`, nesting, links to a subgraph |
+| Embedded diagrams (Mermaid 13 only) | `mermaid id["Title"] {` … `}` holds a diagram of any type, also in a state diagram; `id@{ view: collapsed }` folds it |
 | Styling | `classDef`, `class`, `:::class`, `style` (`fill`, `stroke`, `stroke-width`, `stroke-dasharray`, `color`) |
 | Other | `;` separators, `%%` comments, YAML front matter (skipped) |
 
