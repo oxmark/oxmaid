@@ -217,7 +217,7 @@ ee8714e4a7f3955f a7930eccbb95bebe ee8714e4a7f3955f	ok
 >>> wardley-beta\nA -> B ; style x:#fff;\nA -> B ; classDef y:#000;
 ecc4d10425c87ebe b47b04e1f2cd2ff3 ecc4d10425c87ebe	ok
 >>> wardley-beta\nnote "a <b class="c">d</b>" [0.5, 0.5]
-fb7acc5dc405cd14 c98f29cfefeeecff fb7acc5dc405cd14	gap
+fb7acc5dc405cd14 c98f29cfefeeecff fb7acc5dc405cd14	ok
 >>> wardley-beta\ncomponent A [0.5, 0.5]\ncomponent B [0.1, 0.1]\n
 6f93ebe431f13069 0669a9b84967c69c 6f93ebe431f13069	ok
 >>> wardley-beta\n---\nx\n---\n

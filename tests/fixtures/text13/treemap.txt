@@ -185,7 +185,7 @@ bb87602dd0400ab9 f0d35677e32a62c1 bb87602dd0400ab9	ok
 >>> treemap\n"<b>bold</b> &amp; <br/>": 1
 45e0924909db3839 fde8ee67f17b0bc9 45e0924909db3839	ok
 >>> treemap\n"<span class="x">y</span>": 1
-08968287ff93ffdd 22e7193b99492481 08968287ff93ffdd	gap
+08968287ff93ffdd 22e7193b99492481 08968287ff93ffdd	ok
 >>> treemap\n"a: 1
 !SYNTAX !SYNTAX !SYNTAX	ok
 >>> treemap\n'a: 1

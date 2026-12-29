@@ -98,12 +98,12 @@ have the commands to rerun them.
 
 **Mermaid 13.** Mermaid 13.0.0 renders its own end-to-end test corpus, the
 sources of its unit tests and generated ones in Node with `deterministic: true`,
-and oxmaid writes the same SVG, byte for byte, on all 8,306 cases
+and oxmaid writes the same SVG, byte for byte, on all 8,379 cases
 (`tests/svg13_conformance.rs`). 19,852 [formulas](#formulas) are drawn with the same
 paths as MathJax 4.1.3 (`tests/fixtures/math13.txt`). The [text output](#text-output)
 is checked on more of Mermaid's sources, in both charsets, both paddings and a
-width to fit: 15,154 of 15,300 draw the same characters
-(`tests/text13_conformance.rs`). Of the 146 others, 144 are odd spellings that
+width to fit: 15,168 of 15,300 draw the same characters
+(`tests/text13_conformance.rs`). Of the 132 others, 130 are odd spellings that
 oxmaid's parsers read, or accept, otherwise than Mermaid 13's, so their SVG
 differs too, and 2 crash Mermaid 13.
 

@@ -188,40 +188,6 @@ fn without_style_semicolons(t: Vec<char>) -> Vec<char> {
         .collect()
 }
 
-/// `cleanupText`: `="x"` → `='x'` inside every `<tag …>`.
-fn tag_quotes(mut t: Vec<char>) -> Vec<char> {
-    let n = t.len();
-    let mut i = 0;
-    while i + 1 < n {
-        if t[i] != '<' || !(t[i + 1].is_alphanumeric() || t[i + 1] == '_') {
-            i += 1;
-            continue;
-        }
-        let Some(gt) = (i..n).find(|&k| t[k] == '>') else {
-            return t;
-        };
-        let mut j = i + 1;
-        while j < gt {
-            if t[j] == '=' && t.get(j + 1) == Some(&'"') {
-                let mut close = j + 2;
-                while close < gt && t[close] != '"' {
-                    close += 1;
-                }
-                if close >= gt {
-                    break;
-                }
-                t[j + 1] = '\'';
-                t[close] = '\'';
-                j = close + 1;
-            } else {
-                j += 1;
-            }
-        }
-        i = gt + 1;
-    }
-    t
-}
-
 /// The text a token covers, with `#name;` entity codes read as v12 drew them (`ampEntities`).
 fn cook(t: &[char]) -> String {
     let mut out = String::new();
@@ -800,9 +766,7 @@ fn escape_name(name: &str) -> String {
 /// Parses a treeView diagram.
 pub(crate) fn parse(src: &str, pre: &Preprocessed, limits: &Limits) -> Result<TreeViewModel> {
     let fail = |message: &str| syntax_error(src, pre.body_start, message);
-    let view = tag_quotes(without_style_semicolons(without_comments(
-        without_directives(src, pre),
-    )));
+    let view = without_style_semicolons(without_comments(without_directives(src, pre)));
     let mut from = 0;
     while from < view.len() && is_space(view[from]) {
         from += 1;

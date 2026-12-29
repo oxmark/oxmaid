@@ -266,9 +266,9 @@ cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
 >>> railroad-beta\na = terminal("#amp; #35; #x;") ;
 0234483e2fe2f3f8 659313b22776df4a 0234483e2fe2f3f8	gap
 >>> railroad-beta\na = terminal("<a href="x">") ;
-f8cd1cee0492760c eab059ac019d061e f8cd1cee0492760c	gap
+f8cd1cee0492760c eab059ac019d061e f8cd1cee0492760c	ok
 >>> railroad-ebnf-beta\na = "<b class="c">" ;
-cceece3cb3befe49 ad5c310c039b5259 cceece3cb3befe49	gap
+cceece3cb3befe49 ad5c310c039b5259 cceece3cb3befe49	ok
 >>> railroad-ebnf-beta\nstyle = ":#" ;
 !SYNTAX !SYNTAX !SYNTAX	gap
 >>> railroad-beta\nstyle = terminal(":#x") ;

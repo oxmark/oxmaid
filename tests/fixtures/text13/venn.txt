@@ -130,9 +130,9 @@ a05a779424896809 da76e80f4a0aaf2d a05a779424896809	ok
 >>> venn-beta\n  set A[a #35; b]\n  set B["c #amp; d"]
 2e5ff8caae5b7004 371101137d41c784 2e5ff8caae5b7004	ok
 >>> venn-beta\n  set A[<span class="x">a</span>]
-1841de09f0adf501 2b5be258e2b23725 1841de09f0adf501	gap
+1841de09f0adf501 2b5be258e2b23725 1841de09f0adf501	ok
 >>> venn-beta\n  set A["<b id="i">b</b>"]
-e6311139194f8148 04f3eed754f5c750 e6311139194f8148	gap
+e6311139194f8148 04f3eed754f5c750 e6311139194f8148	ok
 >>> venn-beta\n  set ["a"]
 !SYNTAX !SYNTAX !SYNTAX	ok
 >>> venn-beta\n  set A\n  set A:3

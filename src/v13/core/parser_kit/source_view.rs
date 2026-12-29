@@ -12,6 +12,7 @@
 
 use super::chars::{cp_at, is_space, is_word, space_len};
 use crate::v13::core::text::entities::entity_at;
+use std::borrow::Cow;
 
 /// Mask bit: a `"` that v12 turned into `'` (an HTML attribute quote).
 pub(crate) const QUOTE: u8 = 1;
@@ -229,7 +230,8 @@ fn tag_quotes(src: &str, from: usize, mark: &mut dyn FnMut(usize, u8)) {
         if lt + 1 >= b.len() {
             break;
         }
-        if !is_word(u32::from(b[lt + 1])) {
+        let next = src[lt + 1..].chars().next().map_or(0, u32::from);
+        if next > 0xFFFF || !is_word(next) {
             i = find(b'<', lt + 1);
             continue;
         }
@@ -255,6 +257,25 @@ fn tag_quotes(src: &str, from: usize, mark: &mut dyn FnMut(usize, u8)) {
             }
         }
         i = find(b'<', g + 1);
+    }
+}
+
+/// `cleanupText` on `src[from..]`: `="x"` → `='x'` inside every `<tag …>`, one byte for one.
+pub(crate) fn turn_tag_quotes(src: &str, from: usize) -> Cow<'_, str> {
+    let mut parts: Option<String> = None;
+    let mut at = 0;
+    tag_quotes(src, from.min(src.len()), &mut |i, _| {
+        let out = parts.get_or_insert_with(|| String::with_capacity(src.len()));
+        out.push_str(&src[at..i]);
+        out.push('\'');
+        at = i + 1;
+    });
+    match parts {
+        Some(mut out) => {
+            out.push_str(&src[at..]);
+            out.into()
+        }
+        None => src.into(),
     }
 }
 

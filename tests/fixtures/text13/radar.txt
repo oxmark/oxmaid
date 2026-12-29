@@ -95,7 +95,7 @@ a3356d6636815766 a3356d6636815766 a3356d6636815766	ok
 >>> radar-beta\naxis A['unclosed]
 !SYNTAX !SYNTAX !SYNTAX	ok
 >>> radar-beta\naxis A["<b class="x">bold</b>"]
-5fa82b17ae5520fd 5fa82b17ae5520fd 5fa82b17ae5520fd	gap
+5fa82b17ae5520fd 5fa82b17ae5520fd 5fa82b17ae5520fd	ok
 >>> radar-beta\naxis A["a\\\nb"]
 !SYNTAX !SYNTAX !SYNTAX	ok
 >>> radar-beta\naxis A ["Label"], B\t["Tab"]

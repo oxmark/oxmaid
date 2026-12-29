@@ -74,7 +74,7 @@ fn svgs_match_mermaid13() {
     for path in files {
         let name = path.file_stem().unwrap().to_string_lossy().to_string();
         if only.as_ref().is_some_and(|o| !o.contains(&name))
-            || (name == "math" && !cfg!(feature = "math"))
+            || (matches!(name.as_str(), "math" | "tag_quotes") && !cfg!(feature = "math"))
         {
             continue;
         }

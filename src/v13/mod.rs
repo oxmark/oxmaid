@@ -22,8 +22,11 @@ pub(crate) mod layout;
 pub(crate) mod plugins;
 pub(crate) mod shared;
 
+use std::borrow::Cow;
+
 use self::core::config::{BlockHost, Map, Plugin, Site};
 use self::core::embed::{self, Drawn, DrawnText, Embed, EmbeddedBlock};
+use self::core::parser_kit::source_view::turn_tag_quotes;
 use self::core::pipeline::{
     check_output, check_source, limit_error, syntax_error, Limits, RenderContext,
 };
@@ -567,6 +570,35 @@ fn parse_one(
         | DiagramKind::EventModeling
         | DiagramKind::UseCase => hide_front_matter(src, pre),
         _ => src.into(),
+    };
+    // The other parsers read the quotes themselves, or as they are written.
+    let shown = match kind {
+        DiagramKind::C4 if c4::beta::is_header(src, pre) => shown,
+        DiagramKind::Architecture
+        | DiagramKind::Block
+        | DiagramKind::C4
+        | DiagramKind::Cynefin
+        | DiagramKind::EventModeling
+        | DiagramKind::GitGraph
+        | DiagramKind::Info
+        | DiagramKind::Ishikawa
+        | DiagramKind::Kanban
+        | DiagramKind::Mindmap
+        | DiagramKind::Packet
+        | DiagramKind::Pie
+        | DiagramKind::Quadrant
+        | DiagramKind::Radar
+        | DiagramKind::Railroad
+        | DiagramKind::Sankey
+        | DiagramKind::Treemap
+        | DiagramKind::TreeView
+        | DiagramKind::Venn
+        | DiagramKind::Wardley
+        | DiagramKind::XYChart => match turn_tag_quotes(&shown, pre.body_start) {
+            Cow::Borrowed(_) => shown,
+            Cow::Owned(turned) => turned.into(),
+        },
+        _ => shown,
     };
     if matches!(kind, DiagramKind::Block | DiagramKind::UseCase) {
         // Their grammars have no YAML token either: a second front matter is an error.

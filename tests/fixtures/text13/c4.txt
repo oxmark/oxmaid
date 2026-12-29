@@ -143,7 +143,7 @@ f27d8c923bbfe3ef d72d90da12bee3ef f27d8c923bbfe3ef	ok
 >>> C4Context\nPerson(a, "A<br>B", "C<br/>D<br />E")
 d88de2fdc9d95857 919d2a4a341a15df d88de2fdc9d95857	ok
 >>> C4Context\nPerson(a, "<b class="x">A</b>")
-788fadbceee696f7 d93a452273550ba7 788fadbceee696f7	gap
+788fadbceee696f7 d93a452273550ba7 788fadbceee696f7	ok
 >>> C4Context\nPerson(a, "A #amp; B #35; C", "#quot;q#quot;")
 4d7915f57dbd91b8 8357125c91277c54 4d7915f57dbd91b8	ok
 >>> C4Context\nPerson(a#amp;b, "A")
