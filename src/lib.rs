@@ -284,6 +284,7 @@ impl Diagram {
     pub fn try_to_text(&self, text: &TextOptions, options: &RenderOptions) -> Result<String> {
         match self {
             Diagram::Mermaid13(d) => d.render_text(text, options),
+            #[cfg(feature = "mermaid12")]
             _ => Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
                 0,
