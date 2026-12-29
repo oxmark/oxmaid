@@ -1,10 +1,10 @@
-//! Draws a laid-out JSON diagram: `packages/diagram-json/src/render/render.ts` (YAML alias
-//! edges left out). The edges first, under the boxes, then one `g.json-box` per box with its
-//! outline, header and rows.
+//! Draws a laid-out JSON diagram: `packages/diagram-json/src/render/render.ts` . The
+//! edges first, under the boxes, then one `g.json-box` per box with its outline, header and
+//! rows.
 
 use std::collections::HashMap;
 
-use super::layout::{edge_id, lay_out, m, BoxView, Laid, RowKind};
+use super::layout::{alias_edge_id, edge_id, lay_out, m, BoxView, Laid, RowKind};
 use super::model::JsonModel;
 use crate::v13::core::config::value::Value;
 use crate::v13::core::layout::types::{EdgeCurve, Side};
@@ -26,7 +26,7 @@ fn value_color(kind: RowKind) -> &'static str {
         RowKind::Number => "jsonNumberColor",
         RowKind::Boolean => "jsonBooleanColor",
         RowKind::Null => "jsonNullColor",
-        RowKind::Summary | RowKind::Empty => "jsonSummaryColor",
+        RowKind::Summary | RowKind::Empty | RowKind::Alias => "jsonSummaryColor",
     }
 }
 
@@ -110,7 +110,7 @@ fn paints(ctx: &RenderContext<'_>, boxes: &[BoxView<'_>]) -> Paints {
             if !values.iter().any(|(k, _)| *k == kind) {
                 values.push((kind, theme.color(value_color(kind))));
             }
-            joined |= !r.row.children.is_empty();
+            joined |= !r.row.children.is_empty() || !r.row.aliases.is_empty();
             folded |= r.row.folded;
             indexed |= r.row.index;
         }
@@ -184,7 +184,13 @@ pub(crate) fn render(model: &JsonModel, ctx: &RenderContext<'_>) -> String {
     if let Some(stroke) = &paint.edge {
         w.open("g", &[("class", Attr::Str("json-edges"))]);
         for b in &laid.boxes {
-            draw_edge(&mut w, &laid, &edge_id(b.id()), stroke);
+            draw_edge(&mut w, &laid, &edge_id(b.id()), stroke, false);
+        }
+        for row in laid.boxes.iter().flat_map(|b| &b.rows) {
+            for target in &row.row.aliases {
+                let id = alias_edge_id(row.row.ast, target);
+                draw_edge(&mut w, &laid, &id, stroke, true);
+            }
         }
         w.close();
     }
@@ -199,7 +205,8 @@ pub(crate) fn render(model: &JsonModel, ctx: &RenderContext<'_>) -> String {
     w.finish()
 }
 
-fn draw_edge(w: &mut SvgWriter, laid: &Laid<'_>, id: &str, stroke: &str) {
+/// `drawEdge`: the edge into a box, or a YAML alias's, dashed.
+fn draw_edge(w: &mut SvgWriter, laid: &Laid<'_>, id: &str, stroke: &str, alias: bool) {
     let Some(route) = laid.layout.edges.get(id) else {
         return;
     };
@@ -218,11 +225,22 @@ fn draw_edge(w: &mut SvgWriter, laid: &Laid<'_>, id: &str, stroke: &str) {
         OutlineRole::Edge,
         OutlineTag::Path,
         &[
-            ("class", Attr::Str("json-edge")),
+            (
+                "class",
+                Attr::Str(if alias {
+                    "json-edge json-alias"
+                } else {
+                    "json-edge"
+                }),
+            ),
             ("d", Attr::Owned(d)),
             ("fill", Attr::Str("none")),
             ("stroke", Attr::Str(stroke)),
             ("stroke-width", Attr::Num(m::EDGE)),
+            (
+                "stroke-dasharray",
+                if alias { Attr::Str("6 4") } else { Attr::None },
+            ),
             ("stroke-linejoin", Attr::Str("round")),
         ],
     );
@@ -318,18 +336,21 @@ fn draw_port(
     if row.row.folded {
         return draw_collapsed(w, view.width, cy, paint.collapsed.as_deref().unwrap_or(""));
     }
-    let Some(child) = row
-        .row
-        .children
-        .iter()
-        .find(|id| laid.layout.nodes.get(id).is_some())
+    // `portEdgeId`.
+    let drawn = |ids: &[&str]| -> Option<String> {
+        let id = ids.iter().find(|id| laid.layout.nodes.get(id).is_some())?;
+        Some(id.to_string())
+    };
+    let Some(edge) = drawn(&row.row.children)
+        .map(|id| edge_id(&id))
+        .or_else(|| drawn(&row.row.aliases).map(|id| alias_edge_id(row.row.ast, &id)))
     else {
         return;
     };
     let left = laid
         .layout
         .edges
-        .get(&edge_id(child))
+        .get(&edge)
         .is_some_and(|e| e.ports.0 == Side::Left);
     w.outline(
         OutlineRole::Mark,
@@ -575,7 +596,12 @@ fn draw_row(w: &mut SvgWriter, view: &BoxView<'_>, i: usize, paint: &Paints) {
             ],
         );
     }
-    let class = format!("json-value json-{}", kind.name());
+    let marked = if row.row.alias && kind != RowKind::Alias {
+        " json-alias"
+    } else {
+        ""
+    };
+    let class = format!("json-value json-{}{marked}", kind.name());
     let mut a: Attrs<'_> = vec![
         ("class", Attr::Owned(class)),
         ("fill", Attr::Str(paint.value(kind))),

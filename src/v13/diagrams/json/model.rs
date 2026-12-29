@@ -1,15 +1,17 @@
 //! The JSON diagram model: `packages/diagram-json/src/model.ts`. The values live in one arena,
 //! the document's root first; an object or an array holds the indices of its values. Every
-//! value keeps its path (D793) and its AST id. YAML aliases are not ported (no YAML diagram).
+//! value keeps its path (D793) and its AST id.
 
 use crate::v13::core::layout::types::Dir;
 
-/// A value of the document: `JsonValue` without the YAML alias.
+/// A value of the document (`JsonValue`).
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Val {
-    /// A string, escapes decoded. A lone surrogate escape is held as a char of the
-    /// supplementary private use area B (see [`LONE_SURROGATE`]).
+    /// A string, escapes decoded. A lone surrogate escape is held as
+    /// [`crate::v13::core::surrogates`] says.
     Str(String),
+    /// A YAML literal block (`|`), drawn line by line.
+    Lines(String),
     /// A number as written.
     Num(String),
     Bool(bool),
@@ -18,18 +20,20 @@ pub(crate) enum Val {
     Object(Vec<(String, usize)>),
     /// The items' indices.
     Array(Vec<usize>),
+    /// A YAML alias (`*name`).
+    Alias {
+        name: String,
+        target: AliasTarget,
+    },
 }
 
-/// Where a lone UTF-16 surrogate (`"\ud800"`, which JavaScript strings hold and Rust strings
-/// cannot) is kept: `LONE_SURROGATE + (unit - 0xD800)`, a char of plane 16.
-pub(crate) const LONE_SURROGATE: u32 = 0x10_0000;
-
-/// The lone surrogate unit a char stands for, if it is one of [`LONE_SURROGATE`]'s.
-pub(crate) fn lone_surrogate(c: char) -> Option<u32> {
-    let c = c as u32;
-    (LONE_SURROGATE..LONE_SURROGATE + 0x800)
-        .contains(&c)
-        .then(|| c - LONE_SURROGATE + 0xD800)
+/// What a YAML alias stands for.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum AliasTarget {
+    /// A copy of a scalar.
+    Scalar(Box<Val>),
+    /// An object or an array: its index. It may hold the alias.
+    Value(usize),
 }
 
 /// `JsonValueBase` with its value.
@@ -67,6 +71,8 @@ pub(crate) struct JsonModel {
     /// The arena; `root` indexes it.
     pub nodes: Vec<Node>,
     pub root: Option<usize>,
+    /// Whether a value is a YAML alias.
+    pub aliased: bool,
     /// The front-matter `title`: the root box's header.
     pub title: Option<String>,
     pub direction: Dir,

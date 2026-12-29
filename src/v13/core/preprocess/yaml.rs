@@ -1,13 +1,19 @@
 //! The YAML subset front matter is read with: `core/src/preprocess/yaml.ts`, `yaml-text.ts`
-//! and `yaml-scalar.ts` (the value mode only; the editors' tree mode is not ported).
+//! and `yaml-scalar.ts`, with the `&anchor` and `*alias` reading of the YAML diagram
+//! (`diagram-json/src/parser/yaml-reader/reader.ts`, [`parse_yaml_tree`]). The editors' reading
+//! on after an error is not ported.
 //!
 //! js-yaml's JSON-schema reading of block and flow collections, quoted, plain and block scalars.
-//! The first error stops the read, as in js-yaml; tags, anchors, aliases and duplicate keys are
-//! errors, `__proto__`, `constructor` and `prototype` keys are dropped, and nesting is capped at
+//! The first error stops the read, as in js-yaml; tags are errors, as are anchors, aliases and
+//! duplicate keys outside a YAML diagram; `__proto__`, `constructor` and `prototype` keys are dropped, and nesting is capped at
 //! [`MAX_YAML_DEPTH`]. Offsets are byte offsets into the source; every character the reader
 //! decides on is ASCII, so they always fall on character boundaries.
 
+use std::collections::{HashMap, HashSet};
+use std::ops::Range;
+
 use crate::v13::core::config::value::{Map, Value};
+use crate::v13::core::surrogates::{join_surrogates, lone_surrogate, surrogate_char};
 
 /// Maximum nesting of collections.
 pub(crate) const MAX_YAML_DEPTH: usize = 64;
@@ -23,7 +29,56 @@ type R<T> = Result<T, YamlError>;
 
 const UNSAFE_KEYS: [&str; 3] = ["__proto__", "constructor", "prototype"];
 const END_EXPECTED: &str = "end of the stream or a document separator is expected";
+const DUP_ANCHOR: &str = "duplication of an anchor property";
+const ALIAS_PROPS: &str = "alias node should not have any properties";
+/// How deep the sequences one key joins may nest, through their aliases.
+const MAX_KEY_DEPTH: usize = 256;
 const NO_ANCHORS: &str = "tags, anchors and aliases (`!`, `&`, `*`) are not supported";
+
+/// How a scalar is written (`YamlScalarStyle`), as far as a reader of the tree asks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Style {
+    Plain,
+    Quoted,
+    Literal,
+    Folded,
+}
+
+/// One entry of a mapping node: its key, where the key is written, and its value's node.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Pair {
+    pub key: String,
+    pub key_range: Range<usize>,
+    pub value: usize,
+}
+
+/// What a [`Node`] holds (`YamlNode`). Nodes refer to one another by index.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum NodeKind {
+    Scalar { value: Value, style: Style },
+    Seq(Vec<usize>),
+    Map(Vec<Pair>),
+    Alias { name: String, target: usize },
+}
+
+/// A node of the document. `range` is where a scalar or an alias is written; a collection has
+/// only its start.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Node {
+    pub kind: NodeKind,
+    pub range: Range<usize>,
+}
+
+/// A document read by [`parse_yaml_tree`]: its nodes and the root's index. An alias may point
+/// to a collection it is in.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Tree {
+    pub nodes: Vec<Node>,
+    pub root: usize,
+}
+
+/// The most text the aliases in the keys of one document may repeat.
+const MAX_ALIAS_KEY_TEXT: usize = 1_000_000;
 
 fn fail<T>(message: impl Into<String>, at: usize) -> R<T> {
     Err(YamlError {
@@ -334,6 +389,7 @@ fn unescape_double(body: &str, at: usize) -> R<String> {
     cont.push_str(rest);
     let s = fold(&cont);
     let mut out = String::with_capacity(s.len());
+    let mut surrogates = false;
     let mut it = s.chars();
     while let Some(ch) = it.next() {
         if ch != '\\' {
@@ -355,7 +411,10 @@ fn unescape_double(body: &str, at: usize) -> R<String> {
                 None
             };
             match code.filter(|&c| c <= 0x10ffff) {
-                Some(c) => out.push(char::from_u32(c).unwrap_or('\u{fffd}')),
+                Some(c) => out.push(char::from_u32(c).unwrap_or_else(|| {
+                    surrogates = true;
+                    surrogate_char(c)
+                })),
                 None => return fail("invalid escape sequence in a double quoted value", at),
             }
             for _ in 0..len {
@@ -383,6 +442,9 @@ fn unescape_double(body: &str, at: usize) -> R<String> {
             Some('P') => '\u{2029}',
             _ => return fail("unknown escape sequence in a double quoted value", at),
         });
+    }
+    if surrogates {
+        out = join_surrogates(&out);
     }
     Ok(out)
 }
@@ -426,6 +488,14 @@ fn is_anchor_only(t: &str) -> bool {
             .any(|c| matches!(c, b' ' | b'\t' | b'\n' | b'\r'))
 }
 
+/// `refNameEnd`: where the name after the `&` or `*` at `pos` ends.
+fn ref_name_end(s: &str, pos: usize, limit: usize) -> usize {
+    let stop = |&c: &u8| b" \t\n\r,[]{}".contains(&c);
+    let from = (pos + 1).min(limit);
+    let name = &s.as_bytes()[from..limit];
+    from + name.iter().position(stop).unwrap_or(name.len())
+}
+
 struct Reader<'a> {
     src: &'a str,
     start: usize,
@@ -434,10 +504,24 @@ struct Reader<'a> {
     at: Vec<usize>,
     raw: Vec<usize>,
     i: usize,
+    nodes: Vec<Node>,
+    /// A YAML diagram's reader: anchors, aliases and duplicate keys are read.
+    anchored: bool,
+    anchors: HashMap<&'a str, usize>,
+    /// The anchor read before the node it names.
+    pending: Option<Anchor<'a>>,
+    alias_key_text: usize,
+}
+
+/// `PendingAnchor`: an anchor's name and the offset after it.
+#[derive(Clone, Copy)]
+struct Anchor<'a> {
+    name: &'a str,
+    end: usize,
 }
 
 impl<'a> Reader<'a> {
-    fn new(src: &'a str, start: usize, end: usize, indent: &str) -> Self {
+    fn new(src: &'a str, start: usize, end: usize, indent: &str, anchored: bool) -> Self {
         let mut r = Reader {
             src,
             start,
@@ -446,6 +530,11 @@ impl<'a> Reader<'a> {
             at: Vec::new(),
             raw: Vec::new(),
             i: 0,
+            nodes: Vec::new(),
+            anchored,
+            anchors: HashMap::new(),
+            pending: None,
+            alias_key_text: 0,
         };
         let mut pos = start;
         loop {
@@ -519,15 +608,223 @@ impl<'a> Reader<'a> {
         i
     }
 
-    fn assign(&self, target: &mut Map, key: String, value: Value, start: usize) -> R<()> {
-        if UNSAFE_KEYS.contains(&key.as_str()) {
+    /// `openCol`: a collection's node, made before its entries are read so an alias in it can
+    /// name it.
+    fn open(&mut self, kind: NodeKind, at: usize) -> usize {
+        self.push(kind, at..at)
+    }
+
+    fn push(&mut self, kind: NodeKind, range: Range<usize>) -> usize {
+        self.nodes.push(Node { kind, range });
+        let node = self.nodes.len() - 1;
+        if let Some(anchor) = self.pending.take() {
+            self.anchors.insert(anchor.name, node);
+        }
+        node
+    }
+
+    /// `leaf`.
+    fn leaf(&mut self, value: Value, range: Range<usize>, style: Style) -> usize {
+        self.push(NodeKind::Scalar { value, style }, range)
+    }
+
+    /// The node of a value that is not written: `null`.
+    fn null(&mut self, at: usize) -> usize {
+        self.leaf(Value::Null, at..at, Style::Plain)
+    }
+
+    fn add_item(&mut self, seq: usize, item: usize) {
+        if let NodeKind::Seq(items) = &mut self.nodes[seq].kind {
+            items.push(item);
+        }
+    }
+
+    /// `assign`: stores an entry of `map`, refusing a duplicate key and dropping a prototype key.
+    fn assign(&mut self, map: usize, pair: Pair) -> R<()> {
+        if UNSAFE_KEYS.contains(&pair.key.as_str()) {
             return Ok(());
         }
-        if target.contains(&key) {
-            return fail(format!("duplicated mapping key `{key}`"), start);
+        let anchored = self.anchored;
+        if let NodeKind::Map(pairs) = &mut self.nodes[map].kind {
+            if !anchored && pairs.iter().any(|p| p.key == pair.key) {
+                return fail(
+                    format!("duplicated mapping key `{}`", pair.key),
+                    pair.key_range.start,
+                );
+            }
+            pairs.push(pair);
         }
-        target.insert(key, value);
         Ok(())
+    }
+
+    /// `keyName`: the string a key's node stands for.
+    fn key_name(&mut self, node: usize) -> R<String> {
+        if !self.anchored {
+            return Ok(key_name(&self.value(node)));
+        }
+        if let NodeKind::Scalar { value, .. } = &self.nodes[node].kind {
+            return Ok(key_name(value));
+        }
+        let mut out = String::new();
+        self.key_string(node, 0, &mut HashSet::new(), &mut out);
+        self.alias_key_text += out.len();
+        if self.alias_key_text > MAX_ALIAS_KEY_TEXT {
+            return fail(
+                "the mapping keys are too long",
+                self.nodes[node].range.start,
+            );
+        }
+        Ok(out)
+    }
+
+    /// `keyString`: a sequence met again adds nothing. JavaScript follows a chain of aliases
+    /// until its stack is full, this one [`MAX_KEY_DEPTH`] sequences deep.
+    fn key_string(&self, node: usize, depth: usize, seen: &mut HashSet<usize>, out: &mut String) {
+        match &self.nodes[node].kind {
+            NodeKind::Alias { target, .. } => self.key_string(*target, depth, seen, out),
+            NodeKind::Map(_) => out.push_str("[object Object]"),
+            NodeKind::Seq(items) => {
+                if depth >= MAX_KEY_DEPTH || !seen.insert(node) {
+                    return;
+                }
+                for (i, item) in items.iter().enumerate() {
+                    if i > 0 {
+                        out.push(',');
+                    }
+                    if out.len() > MAX_ALIAS_KEY_TEXT {
+                        return;
+                    }
+                    self.key_string(*item, depth + 1, seen, out);
+                }
+            }
+            NodeKind::Scalar { value, .. } => out.push_str(&key_name(value)),
+        }
+    }
+
+    /// The value of `node`, moved out of the tree. The nodes hold no alias, so it is a tree.
+    fn value(&mut self, node: usize) -> Value {
+        let kind = std::mem::replace(&mut self.nodes[node].kind, NodeKind::Seq(Vec::new()));
+        match kind {
+            NodeKind::Scalar { value, .. } => value,
+            NodeKind::Seq(items) => Value::Arr(items.into_iter().map(|i| self.value(i)).collect()),
+            NodeKind::Map(pairs) => Value::Obj(Map::from_vec(
+                pairs
+                    .into_iter()
+                    .map(|p| (p.key, self.value(p.value)))
+                    .collect(),
+            )),
+            NodeKind::Alias { .. } => Value::Null,
+        }
+    }
+
+    // ---- anchors and aliases ------------------------------------------------------------
+
+    /// `readRef`: the name after the `&` or `*` at `pos`.
+    fn read_ref(&self, pos: usize, limit: usize, kind: &str) -> R<Anchor<'a>> {
+        let end = ref_name_end(self.src, pos, limit);
+        if end == pos + 1 {
+            return fail(
+                format!("name of an {kind} node must contain at least one character"),
+                pos,
+            );
+        }
+        self.printable(pos + 1, end)?;
+        Ok(Anchor {
+            name: &self.src[pos + 1..end],
+            end,
+        })
+    }
+
+    fn take_anchor(&self, pos: usize, limit: usize) -> R<Anchor<'a>> {
+        if self.pending.is_some() {
+            return fail(DUP_ANCHOR, pos);
+        }
+        self.read_ref(pos, limit, "anchor")
+    }
+
+    /// `emptyScalarAnchor`.
+    fn empty_anchored(&mut self, anchor: Anchor<'a>) -> usize {
+        self.pending = Some(anchor);
+        self.null(anchor.end)
+    }
+
+    fn resolve_alias(&mut self, pos: usize, limit: usize) -> R<(usize, usize)> {
+        if self.pending.is_some() {
+            return fail(ALIAS_PROPS, pos);
+        }
+        let alias = self.read_ref(pos, limit, "alias")?;
+        let Some(&target) = self.anchors.get(alias.name) else {
+            return fail(format!("unidentified alias `{}`", alias.name), pos);
+        };
+        let name = alias.name.to_string();
+        let node = self.push(NodeKind::Alias { name, target }, pos..alias.end);
+        Ok((node, alias.end))
+    }
+
+    fn flow_anchored(
+        &mut self,
+        at: usize,
+        limit: usize,
+        stops: &str,
+        depth: usize,
+    ) -> R<(usize, usize)> {
+        let anchor = self.take_anchor(at, limit)?;
+        let cur = self.skip(anchor.end, limit);
+        let ch = byte(self.src, cur).filter(|_| cur < limit);
+        match ch {
+            Some(b'&') => fail(DUP_ANCHOR, cur),
+            Some(b'*') => fail(ALIAS_PROPS, cur),
+            Some(c) if !stops.as_bytes().contains(&c) => {
+                self.pending = Some(anchor);
+                self.flow_value(cur, limit, stops, depth)
+            }
+            _ => Ok((self.empty_anchored(anchor), cur)),
+        }
+    }
+
+    fn inline_alias(&mut self, at: usize) -> R<usize> {
+        let (node, end) = self.resolve_alias(at, self.end)?;
+        self.end_flow(node, end)
+    }
+
+    fn inline_anchored(&mut self, at: usize, indent: isize, depth: usize, key: bool) -> R<usize> {
+        let line = self.i - 1;
+        let line_end = self.line_at(line) + self.line(line).len();
+        let anchor = self.take_anchor(at, line_end)?;
+        let after = &self.src[anchor.end..line_end];
+        let next_at = anchor.end + leading(after);
+        let next = trim_blanks(after);
+        if next.starts_with('&') {
+            return fail(DUP_ANCHOR, next_at);
+        }
+        if trim_blanks(strip_comment(next)).is_empty() {
+            return self.anchor_block_or_empty(anchor, indent, depth, key);
+        }
+        self.pending = Some(anchor);
+        if next.starts_with('*') {
+            return self.inline_alias(next_at);
+        }
+        self.inline_plain(next, next_at, indent, depth, key)
+    }
+
+    fn anchor_block_or_empty(
+        &mut self,
+        anchor: Anchor<'a>,
+        indent: isize,
+        depth: usize,
+        after_key: bool,
+    ) -> R<usize> {
+        self.skip_blank();
+        if self.i < self.lines.len() {
+            let next = self.indent(false)?;
+            let seq = after_key && is_seq_item(&self.line(self.i)[next..]);
+            if next as isize > indent || (seq && next as isize == indent) {
+                self.pending = Some(anchor);
+                let min = if seq { indent } else { indent + 1 };
+                return self.block_or_null(min.max(0) as usize, depth, anchor.end);
+            }
+        }
+        Ok(self.empty_anchored(anchor))
     }
 
     fn depth(&self, depth: usize, at: usize) -> R<()> {
@@ -613,7 +910,26 @@ impl<'a> Reader<'a> {
         pos
     }
 
-    fn flow(&self, pos: usize, limit: usize, stops: &str, depth: usize) -> R<(Value, usize)> {
+    /// A flow value from `pos`, its anchor or alias read: its node and the offset after it.
+    fn flow(&mut self, pos: usize, limit: usize, stops: &str, depth: usize) -> R<(usize, usize)> {
+        if self.anchored {
+            let at = self.skip(pos, limit);
+            match byte(self.src, at).filter(|_| at < limit) {
+                Some(b'*') => return self.resolve_alias(at, limit),
+                Some(b'&') => return self.flow_anchored(at, limit, stops, depth),
+                _ => {}
+            }
+        }
+        self.flow_value(pos, limit, stops, depth)
+    }
+
+    fn flow_value(
+        &mut self,
+        pos: usize,
+        limit: usize,
+        stops: &str,
+        depth: usize,
+    ) -> R<(usize, usize)> {
         let s = self.src;
         let b = s.as_bytes();
         let mut pos = self.skip(pos, limit);
@@ -623,8 +939,14 @@ impl<'a> Reader<'a> {
             self.depth(depth + 1, pos)?;
             let is_map = ch == Some(b'{');
             let close = if is_map { b'}' } else { b']' };
-            let mut map = Map::new();
-            let mut list = Vec::new();
+            let node = self.open(
+                if is_map {
+                    NodeKind::Map(Vec::new())
+                } else {
+                    NodeKind::Seq(Vec::new())
+                },
+                open,
+            );
             pos += 1;
             let mut separated = true;
             loop {
@@ -640,12 +962,7 @@ impl<'a> Reader<'a> {
                     );
                 }
                 if b[pos] == close {
-                    let v = if is_map {
-                        Value::Obj(map)
-                    } else {
-                        Value::Arr(list)
-                    };
-                    return Ok((v, pos + 1));
+                    return Ok((node, pos + 1));
                 }
                 if !separated {
                     return fail("missed comma between flow collection entries", pos);
@@ -654,19 +971,26 @@ impl<'a> Reader<'a> {
                     return fail("expected the node content, but found ','", pos);
                 }
                 if is_map {
-                    let key_at = pos;
-                    let (key, p) = self.flow(pos, limit, ":,}", depth + 1)?;
+                    let (key_node, p) = self.flow(pos, limit, ":,}", depth + 1)?;
+                    let key_range = self.nodes[key_node].range.clone();
+                    let key = self.key_name(key_node)?;
                     pos = self.skip(p, limit);
-                    let mut value = Value::Null;
-                    if b.get(pos) == Some(&b':') {
+                    let value = if b.get(pos) == Some(&b':') {
                         let (v, p) = self.flow(pos + 1, limit, ",}", depth + 1)?;
-                        value = v;
                         pos = p;
-                    }
-                    self.assign(&mut map, key_name(&key), value, key_at)?;
+                        v
+                    } else {
+                        self.null(key_range.end)
+                    };
+                    let pair = Pair {
+                        key,
+                        key_range,
+                        value,
+                    };
+                    self.assign(node, pair)?;
                 } else {
                     let (v, p) = self.flow(pos, limit, ",]", depth + 1)?;
-                    list.push(v);
+                    self.add_item(node, v);
                     pos = p;
                 }
                 pos = self.skip(pos, limit);
@@ -685,11 +1009,17 @@ impl<'a> Reader<'a> {
             let raw = &s[pos + 1..next - 1];
             self.printable_quoted(pos + 1, next - 1)?;
             let value = if dbl {
-                unescape_double(raw, open)?
+                let text = unescape_double(raw, open)?;
+                if self.anchored {
+                    text
+                } else {
+                    text.replace(|c| lone_surrogate(c).is_some(), "\u{fffd}")
+                }
             } else {
                 fold(raw).replace("''", "'")
             };
-            return Ok((Value::Str(value), next));
+            let node = self.leaf(Value::Str(value), open..next, Style::Quoted);
+            return Ok((node, next));
         }
         let in_flow = !stops.is_empty();
         if in_flow && matches!(ch, Some(b'>' | b'|' | b'%')) {
@@ -726,14 +1056,16 @@ impl<'a> Reader<'a> {
             if c == b'#' && end > pos && is_space_or_break(Some(b[end - 1])) {
                 self.printable(pos, end)?;
                 let value = self.scalar(&fold(trim_blanks(&s[pos..end])), pos)?;
-                return Ok((value, line_end(s, end).min(limit)));
+                let node = self.leaf(value, pos..trim_back(s, end, pos), Style::Plain);
+                return Ok((node, line_end(s, end).min(limit)));
             }
             end += 1;
         }
         // `end` may sit inside a multi-byte character only if `limit` does; it never does.
         self.printable(pos, end)?;
         let value = self.scalar(&fold(trim_blanks(&s[pos..end])), pos)?;
-        Ok((value, end))
+        let node = self.leaf(value, pos..trim_back(s, end, pos), Style::Plain);
+        Ok((node, end))
     }
 
     fn block_scalar(&mut self, header: &str, parent_indent: isize) -> R<String> {
@@ -827,18 +1159,40 @@ impl<'a> Reader<'a> {
         indent: isize,
         depth: usize,
         after_key: bool,
-    ) -> R<Value> {
+    ) -> R<usize> {
+        match rest.as_bytes().first() {
+            Some(b'&') if self.anchored => self.inline_anchored(at, indent, depth, after_key),
+            Some(b'*') if self.anchored => self.inline_alias(at),
+            _ => self.inline_plain(rest, at, indent, depth, after_key),
+        }
+    }
+
+    fn inline_plain(
+        &mut self,
+        rest: &str,
+        at: usize,
+        indent: isize,
+        depth: usize,
+        after_key: bool,
+    ) -> R<usize> {
         let first = rest.as_bytes().first().copied();
         if matches!(first, Some(b'|' | b'>')) && is_block_header(rest) {
-            return Ok(Value::Str(self.block_scalar(rest, indent)?));
+            let value = Value::Str(self.block_scalar(rest, indent)?);
+            let style = if first == Some(b'|') {
+                Style::Literal
+            } else {
+                Style::Folded
+            };
+            return Ok(self.leaf(value, at..at, style));
         }
         if matches!(first, Some(b'{' | b'[' | b'"' | b'\'')) {
-            let (value, end) = self.flow(at, self.end, "", depth)?;
-            return self.end_flow(value, end);
+            let (node, end) = self.flow(at, self.end, "", depth)?;
+            return self.end_flow(node, end);
         }
         let body = strip_comment(rest);
         let mut text = trim_blanks(body).to_string();
-        self.printable(at, at + text.len())?;
+        let mut text_end = at + text.len();
+        self.printable(at, text_end)?;
         if self.anchors_mapping(&text, indent) {
             return fail(NO_ANCHORS, at);
         }
@@ -902,14 +1256,16 @@ impl<'a> Reader<'a> {
             }
             text.push_str(more);
             broken = false;
+            text_end = from + more.len();
             self.i += 1;
         }
         let cut = text.trim_end_matches('\n').len();
         text.truncate(cut);
-        self.scalar(&text, at)
+        let value = self.scalar(&text, at)?;
+        Ok(self.leaf(value, at..text_end, Style::Plain))
     }
 
-    fn end_flow(&mut self, value: Value, end: usize) -> R<Value> {
+    fn end_flow(&mut self, node: usize, end: usize) -> R<usize> {
         let line = self.line_of(end, self.i.saturating_sub(1));
         let tail_end = line_end(self.src, end).min(self.end);
         let tail = strip_comment(&self.src[end..tail_end]);
@@ -917,25 +1273,44 @@ impl<'a> Reader<'a> {
             return fail("unexpected content after a value", end + leading(tail));
         }
         self.i = line + 1;
-        Ok(value)
+        Ok(node)
     }
 
-    fn block(&mut self, min_indent: usize, depth: usize) -> R<Value> {
+    /// The block's node, or a `null` at `at` when there is none.
+    fn block_or_null(&mut self, min_indent: usize, depth: usize, at: usize) -> R<usize> {
+        match self.block(min_indent, depth)? {
+            Some(node) => Ok(node),
+            None => Ok(self.null(at)),
+        }
+    }
+
+    fn block(&mut self, min_indent: usize, depth: usize) -> R<Option<usize>> {
         self.skip_blank();
-        if self.i >= self.lines.len() {
-            return Ok(Value::Null);
-        }
-        let indent = self.indent(depth == 0)?;
-        if indent < min_indent {
-            return Ok(Value::Null);
-        }
+        let indent = if self.i < self.lines.len() {
+            Some(self.indent(depth == 0)?)
+        } else {
+            None
+        };
+        let Some(indent) = indent.filter(|&k| k >= min_indent) else {
+            return Ok(self.pending.take().map(|a| self.empty_anchored(a)));
+        };
         let line_at = self.line_at(self.i) + indent;
+        if self.anchored && self.line(self.i)[indent..].starts_with('&') {
+            // An anchor alone on its line names the block below it (`blockAnchorLine`).
+            let end = self.line_at(self.i) + self.line(self.i).len();
+            let anchor = self.take_anchor(line_at, end)?;
+            if trim_blanks(strip_comment(&self.src[anchor.end..end])).is_empty() {
+                self.i += 1;
+                self.pending = Some(anchor);
+                return self.block(indent, depth);
+            }
+        }
         self.depth(depth + 1, line_at)?;
         let raw = self.line(self.i).to_string();
         let line = &raw[indent..];
 
         if is_seq_item(line) {
-            let mut out = Vec::new();
+            let node = self.open(NodeKind::Seq(Vec::new()), line_at);
             while self.i < self.lines.len() {
                 self.skip_blank();
                 if self.i >= self.lines.len() {
@@ -952,36 +1327,38 @@ impl<'a> Reader<'a> {
                 let pad = leading(rest) + 1;
                 let rest_at = self.line_at(self.i) + indent + pad;
                 let body = trim_blanks(strip_comment(rest));
-                if body.is_empty() {
+                let item = if body.is_empty() {
                     self.i += 1;
-                    out.push(self.block(indent + 1, depth + 1)?);
+                    self.block_or_null(indent + 1, depth + 1, rest_at - pad + 1)?
                 } else if split_key(body).is_some() || is_seq_item(body) {
                     let rewritten = " ".repeat(indent + pad) + &rest[pad - 1..];
                     self.lines[self.i] = rewritten;
-                    out.push(self.block(indent + pad, depth + 1)?);
+                    self.block_or_null(indent + pad, depth + 1, rest_at - pad + 1)?
                 } else {
                     self.i += 1;
-                    let v = self.inline_value(
+                    self.inline_value(
                         trim_blanks(rest),
                         rest_at,
                         indent as isize,
                         depth + 1,
                         false,
-                    )?;
-                    out.push(v);
-                }
+                    )?
+                };
+                self.add_item(node, item);
             }
-            return Ok(Value::Arr(out));
+            return Ok(Some(node));
         }
 
         if split_key(line).is_none() {
             self.i += 1;
             let tab = raw[..indent].find('\t').map_or(-1, |t| t as isize);
             let min = (min_indent as isize).max(tab);
-            return self.inline_value(trim_blanks(line), line_at, min - 1, depth, false);
+            return self
+                .inline_value(trim_blanks(line), line_at, min - 1, depth, false)
+                .map(Some);
         }
 
-        let mut out = Map::new();
+        let node = self.open(NodeKind::Map(Vec::new()), line_at);
         while self.i < self.lines.len() {
             self.skip_blank();
             if self.i >= self.lines.len() {
@@ -1005,11 +1382,12 @@ impl<'a> Reader<'a> {
                 );
             };
             let key_at = self.line_at(self.i) + indent;
-            let key = key_name(&self.flow(key_at, key_at + key_len, "", depth)?.0);
+            let (key_node, _) = self.flow(key_at, key_at + key_len, "", depth)?;
+            let key = self.key_name(key_node)?;
             let rest = &cur[length..];
             let rest_at = key_at + length;
             self.i += 1;
-            let mut value = Value::Null;
+            let mut value = None;
             if trim_blanks(strip_comment(rest)).is_empty() {
                 self.skip_blank();
                 if self.i < self.lines.len() {
@@ -1020,37 +1398,54 @@ impl<'a> Reader<'a> {
                     }
                 }
             } else {
-                value = self.inline_value(
+                value = Some(self.inline_value(
                     trim_blanks(rest),
                     rest_at,
                     indent as isize,
                     depth + 1,
                     true,
-                )?;
+                )?);
             }
-            self.assign(&mut out, key, value, key_at)?;
+            let value = match value {
+                Some(v) => v,
+                None => self.null(rest_at),
+            };
+            let pair = Pair {
+                key,
+                key_range: key_at..key_at + key_len,
+                value,
+            };
+            self.assign(node, pair)?;
         }
-        Ok(Value::Obj(out))
+        Ok(Some(node))
     }
 
-    fn read(&mut self) -> R<Value> {
+    fn read(&mut self) -> R<usize> {
         let mut from = self.skip(self.start, self.end);
         let l = self.line_of(from, 0);
         if from == self.line_at(l) && trim_blanks(self.line(l)) == "---" {
             from = self.skip(from + 3, self.end);
         }
-        if from < self.end && matches!(byte(self.src, from), Some(b'{' | b'[')) {
-            let (value, end) = self.flow(from, self.end, "", 0)?;
-            if self.skip(end, self.end) >= self.end {
-                return Ok(value);
-            }
+        // `flowAt`: a root collection may have an anchor.
+        let mut flow_at = from;
+        if self.anchored && from < self.end && byte(self.src, from) == Some(b'&') {
+            flow_at = self.skip(ref_name_end(self.src, from, self.end), self.end);
         }
-        let value = self.block(0, 0)?;
+        if flow_at < self.end && matches!(byte(self.src, flow_at), Some(b'{' | b'[')) {
+            let (node, end) = self.flow(from, self.end, "", 0)?;
+            if self.skip(end, self.end) >= self.end {
+                return Ok(node);
+            }
+            self.nodes.clear();
+            self.anchors.clear();
+            self.pending = None;
+        }
+        let node = self.block_or_null(0, 0, self.start)?;
         self.skip_blank();
         if self.i < self.lines.len() && trim_blanks(self.line(self.i)) != "..." {
             return fail(END_EXPECTED, self.line_range_start(self.i));
         }
-        Ok(value)
+        Ok(node)
     }
 }
 
@@ -1069,10 +1464,29 @@ fn key_name(key: &Value) -> String {
 
 /// Reads the YAML in `src[start..end]`, `indent` stripped from each line that has it.
 pub(crate) fn parse_yaml(src: &str, start: usize, end: usize, indent: &str) -> R<Value> {
-    if let Some(p) = src.as_bytes()[start..end].iter().position(|&c| c == 0) {
-        return fail("null byte is not allowed in input", start + p);
+    no_null_byte(src, start, end)?;
+    let mut reader = Reader::new(src, start, end, indent, false);
+    let root = reader.read()?;
+    Ok(reader.value(root))
+}
+
+fn no_null_byte(src: &str, start: usize, end: usize) -> R<()> {
+    match src.as_bytes()[start..end].iter().position(|&c| c == 0) {
+        Some(p) => fail("null byte is not allowed in input", start + p),
+        None => Ok(()),
     }
-    Reader::new(src, start, end, indent).read()
+}
+
+/// `parseYamlDocument` with a YAML diagram's options: the node tree of `src[start..end]`, with
+/// `&anchor` and `*alias` nodes and with duplicate keys kept in source order.
+pub(crate) fn parse_yaml_tree(src: &str, start: usize, end: usize, indent: &str) -> R<Tree> {
+    no_null_byte(src, start, end)?;
+    let mut reader = Reader::new(src, start, end, indent, true);
+    let root = reader.read()?;
+    Ok(Tree {
+        nodes: reader.nodes,
+        root,
+    })
 }
 
 #[cfg(test)]
@@ -1107,5 +1521,35 @@ mod tests {
         assert_eq!(v.get("x").and_then(Value::as_str), Some("a\nb\n"));
         assert!(parse_yaml("a: 1\na: 2", 0, 9, "").is_err());
         assert!(parse_yaml("a: &x 1", 0, 7, "").is_err());
+    }
+
+    #[test]
+    fn reads_anchors_and_aliases_into_a_tree() {
+        let src = "a: &x\n  k: 1\nb: *x\na: [&s 2, *s]\n";
+        let tree = parse_yaml_tree(src, 0, src.len(), "").unwrap();
+        let NodeKind::Map(pairs) = &tree.nodes[tree.root].kind else {
+            panic!("a mapping");
+        };
+        let keys: Vec<&str> = pairs.iter().map(|p| p.key.as_str()).collect();
+        assert_eq!(keys, ["a", "b", "a"]);
+        assert_eq!(
+            tree.nodes[pairs[1].value].kind,
+            NodeKind::Alias {
+                name: "x".into(),
+                target: pairs[0].value
+            }
+        );
+        // A collection may hold itself.
+        let cyclic = parse_yaml_tree("&r [*r]", 0, 7, "").unwrap();
+        assert!(matches!(&cyclic.nodes[cyclic.root].kind, NodeKind::Seq(i) if i.len() == 1));
+        for bad in [
+            "a: *x",
+            "a: &x &y 1",
+            "a: !t 1",
+            "a: &x 1\nb: &y *x",
+            "a: & 1",
+        ] {
+            assert!(parse_yaml_tree(bad, 0, bad.len(), "").is_err(), "{bad}");
+        }
     }
 }
