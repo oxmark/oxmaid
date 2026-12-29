@@ -1,12 +1,13 @@
 //! The JSON diagram's layout, in px or cells: `packages/diagram-json/src/layout/` (`boxes.ts`,
 //! `layout.ts`, `metrics.ts`, `wrap.ts`, `align.ts`). The boxes of rows are measured, joined by
-//! edges that leave from their rows' ports, laid out with `layered` and aligned rank by rank.
-//! YAML aliases (`alias-route.ts`, `alias-ports.ts`) are not ported.
+//! edges that leave from their rows' ports, laid out with `layered` and aligned rank by rank;
+//! [`super::alias`] then routes the edges of YAML aliases, which text leaves out.
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use super::model::{lone_surrogate, JsonModel, Node, Val};
+use super::alias::{route_aliases, AliasEdge};
+use super::model::{AliasTarget, JsonModel, Node, Val};
 use super::parser::ROOT_PATH;
 use crate::v13::core::config::value::Value;
 use crate::v13::core::layout::types::{
@@ -15,6 +16,7 @@ use crate::v13::core::layout::types::{
 };
 use crate::v13::core::layout::units::UnitProfile;
 use crate::v13::core::pipeline::RenderContext;
+use crate::v13::core::surrogates::lone_surrogate;
 use crate::v13::core::svg::declarations::CheckedStyle;
 use crate::v13::core::svg::style::check_color;
 use crate::v13::core::text::label::Run;
@@ -100,7 +102,7 @@ fn cell_metrics(units: &UnitProfile) -> BoxMetrics {
     }
 }
 
-/// `RowKind` (no YAML alias).
+/// `RowKind`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(super) enum RowKind {
     String,
@@ -109,6 +111,8 @@ pub(super) enum RowKind {
     Null,
     Summary,
     Empty,
+    /// A YAML alias of an object or an array.
+    Alias,
 }
 
 impl RowKind {
@@ -120,6 +124,7 @@ impl RowKind {
             RowKind::Null => "null",
             RowKind::Summary => "summary",
             RowKind::Empty => "empty",
+            RowKind::Alias => "alias",
         }
     }
 }
@@ -130,8 +135,17 @@ pub(super) struct JsonRow<'m> {
     pub ast: &'m str,
     pub key: Option<String>,
     pub index: bool,
-    pub text: String,
+    /// The value's text, a literal block's lines apart from each other.
+    pub lines: Vec<String>,
     pub kind: RowKind,
+    /// A YAML alias, drawn with its `*name`.
+    pub alias: bool,
+    /// The text that may name a colour.
+    pub swatch: Option<&'m str>,
+    /// The object or the array a YAML alias names.
+    pub target: Option<usize>,
+    /// The boxes a YAML alias leads to.
+    pub aliases: Vec<&'m str>,
     /// The boxes that draw the value; empty when it has none.
     pub children: Vec<&'m str>,
     pub folded: bool,
@@ -190,10 +204,11 @@ fn fans_out(nodes: &[Node], node: &Node) -> bool {
     }
 }
 
-/// `cell`: a value as its row draws it.
-fn cell(node: &Node) -> (String, RowKind) {
-    match &node.value {
-        Val::Str(s) => (drawn(s), RowKind::String),
+/// `cell`: a value as its row draws it. An alias of an object or an array is its name.
+fn cell(value: &Val) -> (String, RowKind) {
+    match value {
+        Val::Str(s) | Val::Lines(s) => (drawn(s), RowKind::String),
+        Val::Alias { name, .. } => (format!("*{name}"), RowKind::Alias),
         Val::Num(t) => (t.clone(), RowKind::Number),
         Val::Bool(b) => (b.to_string(), RowKind::Boolean),
         Val::Null => ("null".into(), RowKind::Null),
@@ -202,6 +217,87 @@ fn cell(node: &Node) -> (String, RowKind) {
         Val::Array(a) if a.is_empty() => ("[ ]".into(), RowKind::Empty),
         Val::Array(a) => (format!("[{}]", count(a.len(), "item")), RowKind::Summary),
     }
+}
+
+/// `row`: the row of the value `nodes[value]`, its boxes still to come.
+fn row(nodes: &[Node], value: usize, key: Option<String>, index: bool) -> JsonRow<'_> {
+    let node = &nodes[value];
+    // `aliasCell`: an alias of a scalar or of an empty value draws the value.
+    let (name, shown) = match &node.value {
+        Val::Alias {
+            name,
+            target: AliasTarget::Scalar(v),
+        } => (Some(name), v.as_ref()),
+        Val::Alias {
+            name,
+            target: AliasTarget::Value(v),
+        } if !nodes[*v].nested() => (Some(name), &nodes[*v].value),
+        v => (None, v),
+    };
+    let (mut lines, kind) = match shown {
+        Val::Lines(s) => (
+            s.strip_suffix('\n')
+                .unwrap_or(s)
+                .split('\n')
+                .map(drawn)
+                .collect(),
+            RowKind::String,
+        ),
+        v => {
+            let (text, kind) = cell(v);
+            (vec![text], kind)
+        }
+    };
+    if let (Some(name), Some(last)) = (name, lines.last_mut()) {
+        // `markedCell`.
+        if !last.is_empty() {
+            last.push(' ');
+        }
+        last.push_str(&format!("(*{name})"));
+    }
+    JsonRow {
+        path: &node.path,
+        ast: &node.ast,
+        key,
+        index,
+        lines,
+        kind,
+        alias: matches!(node.value, Val::Alias { .. }),
+        swatch: match shown {
+            Val::Str(s) => Some(s),
+            // One line of a literal block still names a colour, but not an alias's.
+            Val::Lines(s) if name.is_none() => Some(s.strip_suffix('\n').unwrap_or(s)),
+            _ => None,
+        },
+        target: match node.value {
+            Val::Alias {
+                target: AliasTarget::Value(v),
+                ..
+            } if nodes[v].nested() => Some(v),
+            _ => None,
+        },
+        aliases: Vec::new(),
+        children: Vec::new(),
+        folded: false,
+    }
+}
+
+/// The boxes an alias of `nodes[target]` leads to (`resolvedTargets`), those of an array that
+/// fans out one per item.
+fn alias_targets<'m, 'd>(
+    nodes: &'m [Node],
+    target: usize,
+    drawn: &'d HashSet<&'m str>,
+) -> impl Iterator<Item = &'m str> + use<'m, 'd> {
+    let node = &nodes[target];
+    let whole = drawn.contains(node.ast.as_str());
+    let items: &[usize] = match &node.value {
+        Val::Array(items) if !whole && fans_out(nodes, node) => items,
+        _ => &[],
+    };
+    let one = whole.then_some(node.ast.as_str());
+    let each = items.iter().map(|&i| nodes[i].ast.as_str());
+    one.into_iter().chain(each.filter(|a| drawn.contains(a)))
 }
 
 /// `Pending`: a box still to add.
@@ -267,8 +363,28 @@ pub(super) fn json_boxes(model: &JsonModel, collapse_depth: Option<f64>) -> Vec<
         });
         todo.extend(next.into_iter().rev());
     }
+    if model.aliased {
+        resolve_aliases(model, &mut out);
+    }
     out
 }
+
+/// `resolveAliases`: the boxes each alias row leads to, among those drawn. A row past
+/// [`MAX_ALIAS_EDGES`] leads to one box too many for the drawing.
+fn resolve_aliases<'m>(model: &'m JsonModel, boxes: &mut [JsonBox<'m>]) {
+    let nodes = &model.nodes;
+    let drawn: HashSet<&str> = boxes.iter().map(|b| b.ast).collect();
+    let mut left = MAX_ALIAS_EDGES;
+    for row in boxes.iter_mut().flat_map(|b| &mut b.rows) {
+        if let Some(target) = row.target {
+            row.aliases = alias_targets(nodes, target, &drawn).take(left).collect();
+            left -= row.aliases.len();
+        }
+    }
+}
+
+/// The most alias edges a drawing has: more than any limit on edges lets through.
+const MAX_ALIAS_EDGES: usize = 200_000;
 
 /// `boxesOf`: the boxes that draw the value of a row.
 fn boxes_of(nodes: &[Node], value: usize, depth: usize, name: &str, header: &str) -> Vec<Pending> {
@@ -307,20 +423,7 @@ fn box_rows<'m>(
     f: &Folds<'_>,
     next: &mut Vec<Pending>,
 ) -> Vec<JsonRow<'m>> {
-    let row = |value: usize, key: Option<String>, index: bool| -> JsonRow<'m> {
-        let node = &nodes[value];
-        let (text, kind) = cell(node);
-        JsonRow {
-            path: &node.path,
-            ast: &node.ast,
-            key,
-            index,
-            text,
-            kind,
-            children: Vec::new(),
-            folded: false,
-        }
-    };
+    let row = |value: usize, key: Option<String>, index: bool| row(nodes, value, key, index);
     let mut joined = |mut r: JsonRow<'m>, of: usize, all: Vec<Pending>| -> JsonRow<'m> {
         let of_ast = nodes[of].ast.as_str();
         let total = all.len();
@@ -405,13 +508,16 @@ impl BoxView<'_> {
 }
 
 /// `wrapped`: `parts` as a label of lines at most `max` px wide.
-fn wrapped(text: &str, max: f64, font: &FontKey, ms: &Measurer, st: u32) -> MeasuredLabel {
+fn wrapped(parts: &[String], max: f64, font: &FontKey, ms: &Measurer, st: u32) -> MeasuredLabel {
     let width = |s: &str| ms.width(s, font, st);
-    let lines: Vec<String> = if width(text) <= max {
-        vec![text.to_string()]
-    } else {
-        break_lines(text, max, &width)
-    };
+    let mut lines: Vec<String> = Vec::with_capacity(parts.len());
+    for part in parts {
+        if width(part) <= max {
+            lines.push(part.clone());
+        } else {
+            lines.extend(break_lines(part, max, &width));
+        }
+    }
     let vm = ms.metrics(font);
     let widths: Vec<f64> = lines.iter().map(|t| width(t)).collect();
     let n = lines.len();
@@ -472,7 +578,7 @@ fn break_lines(text: &str, max: f64, width: &dyn Fn(&str) -> f64) -> Vec<String>
 
 /// `line`: one line of text, drawn exactly as given.
 fn line(text: &str, font: &FontKey, ms: &Measurer, st: u32) -> MeasuredLabel {
-    wrapped(text, f64::INFINITY, font, ms, st)
+    wrapped(&[text.to_string()], f64::INFINITY, font, ms, st)
 }
 
 /// `HEX`: `^#(?:[0-9a-f]{3}|[0-9a-f]{6})$` (case-insensitive).
@@ -594,15 +700,17 @@ fn measure_box<'m>(bx: JsonBox<'m>, base: &FontKey, m: &Measure<'_, 'm>) -> BoxV
             0
         };
         let value = wrapped(
-            &row.text,
+            &row.lines,
             m.max_value_width,
             &row_font,
             ms,
             row_bits | italic,
         );
-        let swatch = (row.kind == RowKind::String && is_hex(&row.text))
-            .then(|| check_color(&row.text).map(str::to_string))
-            .flatten();
+        let swatch = row
+            .swatch
+            .filter(|text| is_hex(text))
+            .and_then(check_color)
+            .map(str::to_string);
         let (fold_before, fold_after) = if row.folded {
             (mt.fold_before, mt.fold_after)
         } else {
@@ -675,6 +783,55 @@ pub(super) fn edge_id(child: &str) -> String {
     format!("edge:{child}")
 }
 
+/// `aliasEdgeId`: the id of an alias edge from the row `row` to the box `target`.
+pub(super) fn alias_edge_id(row: &str, target: &str) -> String {
+    format!("alias:{row}:{target}")
+}
+
+/// `aliasSpecsOf`.
+fn alias_edges<'v>(boxes: &'v [BoxView<'_>], direction: Dir) -> Vec<AliasEdge<'v>> {
+    let by_id: HashMap<&str, &BoxView<'_>> = boxes.iter().map(|b| (b.id(), b)).collect();
+    let mut out = Vec::new();
+    for bx in boxes {
+        if bx.rows.iter().all(|r| r.row.aliases.is_empty()) {
+            continue;
+        }
+        // `boxHasSingleTarget`.
+        let mut targets = bx.rows.iter().flat_map(|r| {
+            let own = &r.row.children;
+            if own.is_empty() {
+                &r.row.aliases
+            } else {
+                own
+            }
+        });
+        let first = targets.next();
+        let single_target = targets.all(|t| Some(t) == first);
+        for rv in &bx.rows {
+            for id in &rv.row.aliases {
+                let Some(target) = by_id.get(id) else {
+                    continue;
+                };
+                let port = target_port(target, direction);
+                let PortSide::Side(target_side) = port.side else {
+                    continue;
+                };
+                out.push(AliasEdge {
+                    id: alias_edge_id(rv.row.ast, id),
+                    source: bx.id(),
+                    target: target.id(),
+                    source_offset: rv.y + rv.height / 2.0,
+                    target_side,
+                    target_offset: port.offset,
+                    row_targets: &rv.row.aliases,
+                    single_target,
+                });
+            }
+        }
+    }
+    out
+}
+
 /// `targetPort`.
 fn target_port(child: &BoxView<'_>, direction: Dir) -> EdgePort {
     match direction {
@@ -701,19 +858,29 @@ fn target_port(child: &BoxView<'_>, direction: Dir) -> EdgePort {
     }
 }
 
-/// `edgesOf`.
-fn edges_of(boxes: &[BoxView<'_>], direction: Dir) -> Vec<LayoutEdge> {
+/// `edgesOf`: with the edges of YAML aliases if `aliases`.
+fn edges_of(boxes: &[BoxView<'_>], direction: Dir, aliases: bool) -> Vec<LayoutEdge> {
     let by_id: HashMap<&str, &BoxView<'_>> = boxes.iter().map(|b| (b.id(), b)).collect();
     let mut edges = Vec::new();
     for bx in boxes {
         for rv in &bx.rows {
             let offset = rv.y + rv.height / 2.0;
-            for id in &rv.row.children {
+            let own = &rv.row.children;
+            let to = if own.is_empty() && aliases {
+                &rv.row.aliases
+            } else {
+                own
+            };
+            for id in to {
                 let Some(child) = by_id.get(id) else {
                     continue;
                 };
                 edges.push(LayoutEdge {
-                    id: edge_id(child.id()),
+                    id: if own.is_empty() {
+                        alias_edge_id(rv.row.ast, id)
+                    } else {
+                        edge_id(id)
+                    },
                     source: bx.id().to_string(),
                     target: child.id().to_string(),
                     min_len: 1.0,
@@ -749,9 +916,15 @@ fn json_number(config: &crate::v13::core::config::value::Map, key: &str) -> Opti
     }
 }
 
-/// The boxes [`lay_out`] draws.
-pub(super) fn box_count(model: &JsonModel, config: &crate::v13::core::config::value::Map) -> usize {
-    json_boxes(model, json_number(config, "collapseDepth")).len()
+/// The boxes [`lay_out`] draws, and the edges it draws for aliases.
+pub(super) fn counts(
+    model: &JsonModel,
+    config: &crate::v13::core::config::value::Map,
+) -> (usize, usize) {
+    let boxes = json_boxes(model, json_number(config, "collapseDepth"));
+    let edges = boxes.iter().flat_map(|b| &b.rows);
+    let aliases = edges.map(|r| r.aliases.len()).sum();
+    (boxes.len(), aliases)
 }
 
 /// `layoutJson` in px: measures the model, lays it out, aligns the ranks.
@@ -802,7 +975,7 @@ pub(super) fn lay_out<'m>(model: &'m JsonModel, ctx: &RenderContext<'_>) -> Laid
                 ..Default::default()
             })
             .collect(),
-        edges: edges_of(&boxes, model.direction),
+        edges: edges_of(&boxes, model.direction, !units.cells),
         spacing: LayoutSpacing { node, rank, edge },
         diagram_padding: Some(diagram_padding),
         routing: Some(EdgeRouting::Stepped),
@@ -811,7 +984,16 @@ pub(super) fn lay_out<'m>(model: &'m JsonModel, ctx: &RenderContext<'_>) -> Laid
         ..Default::default()
     };
     let laid = crate::v13::layout::plugin_layout(ctx, &graph).unwrap_or_else(|| layout(&graph));
-    let layout = align_ranks(laid, &graph.edges);
+    let aligned = align_ranks(laid, &graph.edges);
+    let layout = if units.cells {
+        aligned
+    } else {
+        route_aliases(
+            aligned,
+            &alias_edges(&boxes, model.direction),
+            m::DIAGRAM_PADDING,
+        )
+    };
     Laid { boxes, layout }
 }
 

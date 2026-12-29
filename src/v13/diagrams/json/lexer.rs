@@ -66,9 +66,10 @@ fn word_kind(w: &[u8]) -> Option<T> {
     })
 }
 
-/// `StatementMode` (the JSON parser never enters `direction`).
+/// `StatementMode` (only a YAML diagram's statements enter `Direction`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Mode {
+    Direction,
     ClassDef,
     Class,
     Style,
@@ -246,6 +247,8 @@ struct Lexer<'a> {
     depth: usize,
     statement: Option<Mode>,
     directives: HashMap<usize, usize>,
+    /// The lines before a YAML body: statements only, no JSON value.
+    statement_only: bool,
     out: Vec<Token>,
     /// Where a fold path scan already failed (see [`fold_path_end`]).
     no_fold: Vec<bool>,
@@ -298,6 +301,11 @@ impl Lexer<'_> {
             return line_end(b, i);
         }
         match self.statement {
+            Some(Mode::Direction) => {
+                let end = word_end(b, i);
+                let kind = word_kind(&b[i..end]).filter(|&k| k == T::DirectionValue);
+                self.push(kind.unwrap_or(T::Error), i, end)
+            }
             Some(Mode::FoldEnd) => self.push(T::Error, i, word_end(b, i)),
             Some(Mode::Fold) => {
                 self.statement = Some(Mode::FoldEnd);
@@ -357,6 +365,7 @@ impl Lexer<'_> {
         }
         if let Some(kind) = punct {
             match kind {
+                _ if self.statement_only => {}
                 T::LBrace | T::LBracket => self.depth += 1,
                 T::RBrace | T::RBracket if self.depth > 0 => self.depth -= 1,
                 _ => {}
@@ -376,7 +385,7 @@ impl Lexer<'_> {
     fn word(&mut self, i: usize) -> usize {
         let b = self.b;
         let end = scan_while(b, i, is_word_char);
-        let kind = word_kind(&b[i..end]);
+        let kind = word_kind(&b[i..end]).filter(|&k| !self.statement_only || k != T::Header);
         let fits =
             kind.is_some_and(|k| self.depth == 0 || matches!(k, T::True | T::False | T::Null));
         let Some(kind) = kind.filter(|_| fits) else {
@@ -386,6 +395,7 @@ impl Lexer<'_> {
             return self.accessibility(kind, i, end);
         }
         self.statement = match kind {
+            T::Direction if self.statement_only => Some(Mode::Direction),
             T::ClassDef => Some(Mode::ClassDef),
             T::Class => Some(Mode::Class),
             T::Style => Some(Mode::Style),
@@ -413,17 +423,151 @@ impl Lexer<'_> {
     }
 }
 
+impl<'a> Lexer<'a> {
+    fn new(src: &'a str, directives: &[Range<usize>], statement_only: bool) -> Self {
+        Lexer {
+            src,
+            b: src.as_bytes(),
+            depth: 0,
+            statement: None,
+            directives: directives.iter().map(|r| (r.start, r.end)).collect(),
+            statement_only,
+            out: Vec::new(),
+            no_fold: Vec::new(),
+        }
+    }
+
+    /// `scanToLineEnd`: the tokens from `i` to the first line break, which is read too.
+    fn line(&mut self, mut i: usize) -> usize {
+        while i < self.b.len() {
+            let read = self.out.len();
+            i = self.scan(i).max(i + 1);
+            if self.out.get(read).is_some_and(|t| t.kind == T::Newline) {
+                break;
+            }
+        }
+        i
+    }
+
+    /// `scanPreambleToHeader`: to the end of the header's line. `header` is where the header
+    /// starts and ends; the parser finds the text before it that is no trivia.
+    fn preamble(&mut self, from: usize, header: &Range<usize>) -> usize {
+        let b = self.b;
+        let mut i = from;
+        while i < b.len() {
+            if is_blank(b[i]) {
+                i = scan_while(b, i, is_blank);
+                continue;
+            }
+            if let Some(end) = self.outside(i, b[i]) {
+                i = end;
+                continue;
+            }
+            let end = match yaml_header_end(&b[i..]) {
+                Some(n) => i + n,
+                None if i == header.start => header.end,
+                None => {
+                    let end = char_end(self.src, i);
+                    i = self.push(T::Error, i, end);
+                    continue;
+                }
+            };
+            self.push(T::Header, i, end);
+            return self.line(end);
+        }
+        i
+    }
+
+    /// `scanYamlStatementLines`: the statement lines from `from`; returns where the body starts.
+    fn statement_lines(&mut self, from: usize) -> usize {
+        let b = self.b;
+        let mut line_start = from;
+        while line_start < b.len() {
+            // `skipLinePrefix`: blanks and directives.
+            let mut pos = line_start;
+            let mut directive = false;
+            loop {
+                pos = scan_while(b, pos, is_blank);
+                let Some(&end) = self.directives.get(&pos).filter(|&&end| end > pos) else {
+                    break;
+                };
+                pos = end;
+                directive = true;
+            }
+            if pos >= b.len() {
+                return b.len();
+            }
+            let nl = newline_at(b, pos);
+            if nl > 0 {
+                line_start = self.push(T::Newline, pos, pos + nl);
+                continue;
+            }
+            if !b[pos..].starts_with(b"%%") && !self.is_statement_start(pos) {
+                return if directive { pos } else { line_start };
+            }
+            line_start = self.line(pos);
+        }
+        b.len()
+    }
+
+    /// `isYamlStatementStart`: whether the text at `i` begins a statement, not the YAML body.
+    fn is_statement_start(&mut self, i: usize) -> bool {
+        let b = self.b;
+        if fold_path_end(b, i, &mut self.no_fold).is_some() {
+            return true;
+        }
+        let end = scan_while(b, i, is_word_char);
+        let blank = b.get(end).is_some_and(|&c| is_blank(c));
+        let next = b.get(scan_while(b, end, is_blank)).copied();
+        match &b[i..end] {
+            b"accTitle" => next == Some(b':'),
+            b"accDescr" => matches!(next, Some(b':' | b'{')),
+            // `isYamlKeywordStatement`: an operand comes next, not a YAML key's `:`.
+            b"direction" | b"classDef" | b"class" | b"style" => {
+                end == b.len()
+                    || newline_at(b, end) > 0
+                    || b[end..].starts_with(b"%%")
+                    || (blank && !matches!(next, Some(b':' | b'#')))
+            }
+            _ => false,
+        }
+    }
+}
+
+/// The length of the `yaml` or `yaml-beta` header `b` starts with
+/// (`/yaml(?:-beta)?(?![\w-])/y`).
+pub(crate) fn yaml_header_end(b: &[u8]) -> Option<usize> {
+    let ends = |n: usize| !b.get(n).is_some_and(|&c| is_word_char(c));
+    [&b"yaml-beta"[..], b"yaml"]
+        .iter()
+        .find(|h| b.starts_with(h) && ends(h.len()))
+        .map(|h| h.len())
+}
+
+/// `lexYaml`: the tokens of a YAML diagram's header (at `header`) and of the statements before
+/// its body, then `Eof`; and where the body starts.
+pub(crate) fn lex_yaml(
+    src: &str,
+    from: usize,
+    header: &Range<usize>,
+    directives: &[Range<usize>],
+) -> (Vec<Token>, usize) {
+    let mut lx = Lexer::new(src, directives, true);
+    let after_header = lx.preamble(from, header);
+    // A second lexer reads the statements: the header's line leaves it no mode.
+    lx.statement = None;
+    let body = lx.statement_lines(after_header);
+    lx.out.push(Token {
+        kind: T::Eof,
+        start: body,
+        end: body,
+    });
+    (lx.out, body)
+}
+
 /// `lex(src, from, directives)`: the tokens of `src[from..]` without trivia, then `Eof`.
 pub(crate) fn lex(src: &str, from: usize, directives: &[Range<usize>]) -> Vec<Token> {
-    let mut lx = Lexer {
-        src,
-        b: src.as_bytes(),
-        depth: 0,
-        statement: None,
-        directives: directives.iter().map(|r| (r.start, r.end)).collect(),
-        out: Vec::new(),
-        no_fold: Vec::new(),
-    };
+    let mut lx = Lexer::new(src, directives, false);
     let mut i = from;
     while i < src.len() {
         let end = lx.scan(i);

@@ -72,7 +72,7 @@ linear scan for huge boxes, where TypeScript would loop for ever.
 | hop style | `hops::style::line_hops(config, diagram)`, `hop_style(config, section)` | `hops/style.ts` | Which style a render draws: the author's `lineHops`, else the layout's section (`grid.lineHops` is `arc` by default). The pipeline passes it to the writer as `WriterOptions::hops`. |
 | hop writer | `hops::writer::HopNotes` | `hops/writer.ts` | Held by `SvgWriter`: notes edge paths per frame (`outline(Edge, …)`, `plain_edge`) and rewrites their `d` in `finish`. |
 | `swimlane` | `swimlane::swimlane(&graph, tuning)`; `swimlane::layout_call(&graph, config)` as `ctx.layout` | `swimlane/` (adapter, phases 0–4, orthogonal router, `direction/*` post-processing, self-loops, terminal reattach, nested titles) | Lanes are the top-level groups (plus a default lane for loose nodes); orthogonal routes. Tuning from `config.swimlane` (`ignoreCrossLaneEdges`, `optimizeRanksByCrossings`, `automaticLaneOrdering`). Any graph diagram may select it with `layout: swimlane` (`plugin_layout` has the arm); only flowchart draws lanes (`diagrams/flowchart/lanes.rs`). `lineHops` defaults to `arc` under it (`swimlane.lineHops`). Replayed bit for bit (`tests/fixtures/v13-layout/swimlane.txt`: 40 recorded calls, 250 random graphs). `js_sort` reproduces V8's whole `Array.prototype.sort` (`swimlane/sort.rs`, TimSort with galloping), so an inconsistent comparator gives V8's order and never panics. |
-| `grid` (plugin) | `crate::v13::layout::plugin_layout(config, &graph)`; `crate::v13::layout::grid::layout_grid(&graph, grid_section, &LIMITS, &mut warn)` | `packages/layout-grid/src` | Placements (`row`, `column`, alignment, `grid.placements`), frames, lattice router, label avoidance, `grid.curve`/`edgeCornerRadius`. Replayed bit for bit (`tests/fixtures/v13-layout/grid.txt`, recorder in `tools/conformance/v13-layout/grid/`). `plugin_layout` returns `None` when the layout is not a ported plugin, so a diagram falls back to its own engine. |
+| `grid` (plugin) | `crate::v13::layout::plugin_layout(ctx, &graph)`; `crate::v13::layout::grid::layout_grid(&graph, grid_section, &LIMITS, &mut warn)` | `packages/layout-grid/src` | Placements (`row`, `column`, alignment, `grid.placements`), frames, lattice router, label avoidance, `grid.curve`/`edgeCornerRadius`. Replayed bit for bit (`tests/fixtures/v13-layout/grid.txt`, recorder in `tools/conformance/v13-layout/grid/`). `plugin_layout` returns `None` when the layout is not a ported plugin, so a diagram falls back to its own engine. |
 
 ### Character cells
 
@@ -97,7 +97,7 @@ path keys are numbered once per spelling (`swimlane::FixedKeys`).
 
 The plugin engines `layout-elk` and `layout-tidy-tree` live in
 `src/v13/layout` (`elk::elk_engine`, `tidy_tree::tidy_tree`);
-`v13::layout::plugin_layout(config, &graph)` is `ctx.layout` for a
+`v13::layout::plugin_layout(ctx, &graph)` is `ctx.layout` for a
 `layout` name a plugin lays out (`elk`, `elk.<algorithm>`, `grid`,
 `tidy-tree`, and core's `swimlane`),
 through `layoutTitles`, and `None` for any other name. Their replays are

@@ -5,8 +5,11 @@
 //! (`src/parser/{parser,statements,styles,path,text}.ts`) in [`parser`], the model
 //! (`src/model.ts`) in [`model`], the layout (`src/layout/`) in [`layout`] and the renderer
 //! (`src/render/render.ts`) in [`render`], the text output (`src/ascii.ts`) in
-//! [`ascii`](mod@ascii). The `yaml` alias (`src/parser/yaml*.ts`, alias edges) is not ported.
+//! [`ascii`](mod@ascii). A YAML diagram (`yaml`, `yaml-beta`) is the same diagram written in
+//! YAML: [`yaml`] parses it (`src/parser/yaml*.ts`) into the same model and [`alias`] routes the
+//! edges of its aliases.
 
+mod alias;
 mod ascii;
 #[rustfmt::skip]
 #[allow(clippy::all)]
@@ -16,6 +19,7 @@ mod lexer;
 mod model;
 mod parser;
 mod render;
+mod yaml;
 
 use crate::v13::core::config::{Map, Plugin};
 use crate::v13::core::preprocess::{diagram_start, is_space, Preprocessed};
@@ -38,16 +42,36 @@ pub(crate) const PLUGIN: Plugin = Plugin {
 
 /// `json.parse`.
 pub(crate) fn parse(src: &str, pre: &Preprocessed) -> Result<JsonModel> {
-    parser::parse(src, pre)
+    if yaml::is_yaml_header(src, pre) {
+        yaml::parse(src, pre)
+    } else {
+        parser::parse(src, pre)
+    }
 }
 
-/// The links the layout draws between the boxes: one to each box but the first.
+/// The links the layout draws between the boxes: one to each box but the first, and those of
+/// the YAML aliases.
 pub(crate) fn link_count(model: &JsonModel, config: &Map) -> usize {
-    layout::box_count(model, config).saturating_sub(1)
+    let (boxes, aliases) = layout::counts(model, config);
+    boxes.saturating_sub(1) + aliases
+}
+
+/// The links of the YAML aliases alone: a few characters may name thousands of boxes.
+pub(crate) fn alias_count(model: &JsonModel, config: &Map) -> usize {
+    if model.aliased {
+        layout::counts(model, config).1
+    } else {
+        0
+    }
+}
+
+/// `detectJson` or `detectYaml`, for `/^\s*yaml(?:-beta)?(?![\w-])/`.
+pub(crate) fn is_header(src: &str, pre: &Preprocessed) -> bool {
+    is_json_header(src, pre) || yaml::is_yaml_header(src, pre)
 }
 
 /// `detectJson`: `/^\s*json(?:-beta)?(?![\w-])/` where the diagram starts.
-pub(crate) fn is_json_header(src: &str, pre: &Preprocessed) -> bool {
+fn is_json_header(src: &str, pre: &Preprocessed) -> bool {
     let at = diagram_start(src, pre).min(src.len());
     let rest = src[at..].trim_start_matches(is_space);
     let Some(rest) = rest.strip_prefix("json") else {
@@ -63,6 +87,57 @@ pub(crate) fn is_json_header(src: &str, pre: &Preprocessed) -> bool {
 #[cfg(test)]
 mod tests {
     use crate::RenderOptions;
+
+    /// Hostile YAML neither panics nor hangs, and its aliases stay bounded.
+    #[test]
+    fn hostile_yaml_never_panics() {
+        let options = RenderOptions::mermaid13();
+        let lines = |n: usize, f: &dyn Fn(usize) -> String| (0..n).map(f).collect::<String>();
+        let sources = [
+            format!("yaml\n{}", "- ".repeat(5000)),
+            format!("yaml\n{}", "[".repeat(20_000)),
+            format!("yaml\n{}", "&a ".repeat(10_000)),
+            format!("yaml\n{}", "&a\n".repeat(10_000)),
+            // A chain of aliases through values that are dropped.
+            format!(
+                "yaml\n__proto__: &a0 [1]\n{}x: *a1200",
+                lines(1200, &|i| format!("__proto__: &a{} [*a{i}]\n", i + 1))
+            ),
+            // Long texts repeated by aliases, in values and in keys.
+            format!(
+                "yaml\nr: &x \"{}\"\n{}",
+                "abcd ".repeat(5000),
+                "k: *x\n".repeat(3500)
+            ),
+            format!(
+                "yaml\n- &x [{}]\n- {{{}}}",
+                "a,".repeat(8000),
+                "*x : 1,".repeat(4000)
+            ),
+            // Thousands of rows that each lead to thousands of boxes.
+            format!(
+                "yaml\nr: &x [{}]\n{}",
+                "[1],".repeat(5000),
+                "k: *x\n".repeat(4000)
+            ),
+            "yaml".into(),
+            "yaml\n---".into(),
+            "yaml\n---\n...".into(),
+            "yaml\n&".into(),
+            "yaml\n*".into(),
+            "yaml\n? é".into(),
+            "yaml\n&é [*é, *é]".into(),
+            "yaml\n\u{a0}- 1\n".into(),
+            "yaml\nx: \"\\ud83d\\ude00\\ud800\"".into(),
+            "yaml\naccDescr {\na: 1".into(),
+            "yaml\ndirection".into(),
+            "%%{init: {}}%%yaml%%{init: {}}%%-beta\na: 1".into(),
+            "yaml\r\na: |2+\r\n   b\r\n\r\n".into(),
+        ];
+        for src in &sources {
+            let _ = crate::render_with(src, &options);
+        }
+    }
 
     /// Hostile sources neither panic nor hang: each renders or is rejected.
     #[test]

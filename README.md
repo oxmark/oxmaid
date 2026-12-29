@@ -33,7 +33,7 @@ go through the same Rust API:
 | Sankey, treemap, tree view and Venn | `sankey`, `sankey-beta`, `treemap`, `treemap-beta`, `treeView-beta`, `venn-beta` |
 | Cynefin, Ishikawa and Wardley map | `cynefin-beta`, `ishikawa`, `ishikawa-beta`, `wardley-beta` |
 | Railroad grammars | `railroad-beta`, `railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta` |
-| JSON (Mermaid 13 only) | `json`, `json-beta` |
+| JSON and YAML data (Mermaid 13 only) | `json`, `json-beta`, `yaml`, `yaml-beta` |
 | Version display | `info` |
 
 ZenUML diagrams are the exception: they are drawn as with Mermaid 12, until
@@ -101,7 +101,7 @@ have the commands to rerun them.
 with `deterministic: true`, and oxmaid writes the same SVG, byte for byte, on
 all 2,617 cases (`tests/svg13_conformance.rs`). The [text output](#text-output)
 is checked on more of Mermaid's sources, in both charsets, both paddings and a
-width to fit: 10,411 of 10,557 draw the same characters
+width to fit: 11,623 of 11,769 draw the same characters
 (`tests/text13_conformance.rs`). The 146 others are odd spellings that oxmaid's
 parsers read, or accept, otherwise than Mermaid 13's, so their SVG differs too.
 
@@ -181,8 +181,8 @@ flowchart LR
   (50,000 UTF-16 units) and diagrams with more than `RenderOptions::max_edges`
   edges (5,000), with `ErrorKind::LimitExceeded`. Where an edge costs far more
   to lay out, oxmaid accepts 500 of them, or a tenth of `max_edges` when that
-  is more: the links of ELK and swimlane layouts, and the pairs of sets of Venn
-  diagrams (32 sets). So untrusted input cannot make layout run for minutes.
+  is more: the links of ELK, swimlane and compass layouts, and the pairs of sets
+  of Venn diagrams (32 sets). So untrusted input cannot make layout run for minutes.
   Raise the limits for trusted input.
 - `oxmaid::detect(src)` returns the diagram kind from the header.
 - Errors carry a kind, a line and a column (`Error::kind()`, `line()`, `column()`, `message()`).
@@ -421,7 +421,7 @@ a parser and a renderer. Layout and text measurement are shared.
 
 ## Roadmap
 
-For the Mermaid 13 renderer: ZenUML, `c4-beta` and YAML diagrams.
+For the Mermaid 13 renderer: ZenUML and `c4-beta`.
 For the Mermaid 12 one:
 
 1. Close the known gaps in the conformance table, type by type, and the

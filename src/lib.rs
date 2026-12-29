@@ -498,9 +498,9 @@ pub fn render_with(src: &str, options: &RenderOptions) -> Result<String> {
 /// let text = oxmaid::render_text("flowchart LR\n  A[Start] --> B[End]").unwrap();
 /// assert_eq!(
 ///     text,
-///     "┌───────┐    ┌─────┐\n\
-///      │ Start ├───►│ End │\n\
-///      └───────┘    └─────┘"
+///     "┌───────┐      ┌─────┐\n\
+///      │ Start ├─────►│ End │\n\
+///      └───────┘      └─────┘"
 /// );
 /// ```
 pub fn render_text(src: &str) -> Result<String> {
