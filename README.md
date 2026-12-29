@@ -99,7 +99,7 @@ have the commands to rerun them.
 
 **Mermaid 13.** Mermaid 13.0.0 renders its own end-to-end test corpus in Node
 with `deterministic: true`, and oxmaid writes the same SVG, byte for byte, on
-all 2,617 cases (`tests/svg13_conformance.rs`). The [text output](#text-output)
+all 3,829 cases (`tests/svg13_conformance.rs`). The [text output](#text-output)
 is checked on more of Mermaid's sources, in both charsets, both paddings and a
 width to fit: 11,623 of 11,769 draw the same characters
 (`tests/text13_conformance.rs`). The 146 others are odd spellings that oxmaid's
