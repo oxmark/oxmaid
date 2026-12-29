@@ -128,7 +128,7 @@ const LEAST_MARGIN: (f64, f64) = (2.0, 2.0);
 
 impl Config {
     /// `cellConfig`: with room for text output's borders and lines.
-    fn in_cells(mut self, units: &UnitProfile) -> Config {
+    pub(super) fn in_cells(mut self, units: &UnitProfile) -> Config {
         let (x, y) = units.px_per_unit;
         let least = |cells: (f64, f64)| js_max(cells.0 * x, cells.1 * y);
         self.c4_shape_padding = js_max(
@@ -149,7 +149,7 @@ pub(crate) fn section(config: &Map) -> Option<&Map> {
 }
 
 /// `c4LayoutConfig`.
-fn layout_config(config: &Map) -> Config {
+pub(super) fn layout_config(config: &Map) -> Config {
     let given = section(config);
     let get = |key: &str| given.and_then(|m| m.get(key));
     let num = |key: &str| config_number(get(key), f64::NEG_INFINITY, f64::INFINITY, false);
@@ -198,7 +198,7 @@ impl Fonts {
 }
 
 /// `c4Fonts`.
-fn fonts(config: &Map, family: &str) -> Fonts {
+pub(super) fn fonts(config: &Map, family: &str) -> Fonts {
     let c4 = section(config);
     let get = |key: &str| c4.and_then(|m| m.get(key));
     let font = |prefix: &str, size: f64| -> FontKey {
@@ -253,7 +253,7 @@ pub(crate) fn field_text(markdown: &[String], field: &str, value: Option<&str>) 
     })
 }
 
-fn has_text(p: &Part) -> bool {
+pub(super) fn has_text(p: &Part) -> bool {
     match p {
         Part::Fixed(t) | Part::Field { text: t, .. } => !t.is_empty(),
     }
@@ -356,7 +356,7 @@ pub(crate) struct Placed {
     pub font: FontKey,
 }
 
-fn placed(m: &Measured, x: f64, y: f64) -> Placed {
+pub(super) fn placed(m: &Measured, x: f64, y: f64) -> Placed {
     Placed {
         x,
         y,
@@ -369,10 +369,10 @@ fn placed(m: &Measured, x: f64, y: f64) -> Placed {
 
 /// The one way C4 text is measured (`textMeasure`).
 pub(crate) struct Texts<'c> {
-    ctx: &'c RenderContext<'c>,
+    pub(super) ctx: &'c RenderContext<'c>,
     /// Text output's measurer.
-    cells: Option<Measurer>,
-    always: bool,
+    pub(super) cells: Option<Measurer>,
+    pub(super) always: bool,
 }
 
 impl Texts<'_> {
@@ -515,6 +515,18 @@ pub(crate) struct RelationOut {
     pub label_box: Option<Rect>,
 }
 
+/// c4-beta's legend (`C4LegendLayout`).
+pub(crate) struct LegendOut {
+    pub title: Placed,
+    pub rows: Vec<LegendRowOut>,
+}
+
+/// A legend row: its swatch and its text.
+pub(crate) struct LegendRowOut {
+    pub swatch: Rect,
+    pub label: Placed,
+}
+
 /// `C4Layout`.
 pub(crate) struct C4Layout {
     pub width: f64,
@@ -525,6 +537,8 @@ pub(crate) struct C4Layout {
     pub relations: Vec<RelationOut>,
     /// Every text wraps (`labelsWrap`).
     pub labels_wrap: bool,
+    /// c4-beta's alone.
+    pub legend: Option<LegendOut>,
 }
 
 /// What every step reads.
@@ -617,7 +631,7 @@ pub(crate) fn layout<'c>(model: &C4Model, ctx: &'c RenderContext<'c>) -> C4Layou
 }
 
 /// `shapeRoom`.
-fn shape_room(config: &Config, ctx: &RenderContext<'_>) -> ShapeRoom {
+pub(super) fn shape_room(config: &Config, ctx: &RenderContext<'_>) -> ShapeRoom {
     let total = 2.0 * config.c4_shape_padding;
     let pad = |name: &str, base: f64| ctx.theme.padding(name, base);
     let mut room = ShapeRoom {
@@ -649,7 +663,7 @@ fn shape_room(config: &Config, ctx: &RenderContext<'_>) -> ShapeRoom {
     room
 }
 
-fn sized(font: &FontKey, scale: f64) -> FontKey {
+pub(super) fn sized(font: &FontKey, scale: f64) -> FontKey {
     FontKey {
         family: font.family.clone(),
         size: font.size * scale,
@@ -1280,6 +1294,7 @@ fn assemble(
         elements,
         relations,
         labels_wrap: config.wrap_all,
+        legend: None,
     }
 }
 

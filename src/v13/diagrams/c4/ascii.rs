@@ -327,7 +327,11 @@ fn requests_of<'a>(
 }
 
 pub(crate) fn ascii(model: &C4Model, ctx: &RenderContext<'_>) -> Result<String> {
-    let layout = layout(model, ctx);
+    draw(model, &layout(model, ctx), ctx)
+}
+
+/// `drawC4`: `model` where `layout` places it.
+pub(super) fn draw(model: &C4Model, layout: &C4Layout, ctx: &RenderContext<'_>) -> Result<String> {
     let glyphs = ctx.ascii.glyphs();
     let mut pen = Pen {
         canvas: Canvas::new(),
@@ -352,7 +356,7 @@ pub(crate) fn ascii(model: &C4Model, ctx: &RenderContext<'_>) -> Result<String> 
     check_cell_work(columns as f64 * rows as f64, MAX_CELLS)?;
 
     let mut field = RouteField::default();
-    draw_frames(&mut pen, &mut field, model, &layout);
+    draw_frames(&mut pen, &mut field, model, layout);
     for r in &shapes {
         field.blocked.rect(r);
     }
@@ -368,7 +372,7 @@ pub(crate) fn ascii(model: &C4Model, ctx: &RenderContext<'_>) -> Result<String> 
         }
     }
 
-    let requests = requests_of(&pen, model, &layout);
+    let requests = requests_of(&pen, model, layout);
     for (_, req) in &requests {
         field.ends.add(req.start.x, req.start.y);
         field.ends.add(req.end.x, req.end.y);

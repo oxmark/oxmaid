@@ -5,13 +5,14 @@
 //! (`src/parser/*.ts`) in [`parser`]; the layout (`src/config.ts`, `src/label-text.ts`,
 //! `src/layout/*.ts`) in [`layout`], [`grid`], [`shapes`], [`route`], [`channels`], [`labels`]
 //! and [`pairs`]; the render (`src/render/*.ts`) in [`render`]; the text output
-//! (`src/ascii/*.ts`) in [`ascii`](mod@ascii). c4-beta (`src/beta/*.ts`, the `c4-beta` header) is not
-//! ported.
+//! (`src/ascii/*.ts`) in [`ascii`](mod@ascii); c4-beta (`src/beta/*.ts`, the `c4-beta` header)
+//! in [`beta`].
 
 mod ascii;
 #[rustfmt::skip]
 #[allow(clippy::all)]
 mod generated;
+pub(crate) mod beta;
 mod channels;
 mod grid;
 mod labels;

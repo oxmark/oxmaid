@@ -26,7 +26,7 @@ go through the same Rust API:
 | Flowchart and swimlane | `flowchart`, `graph`, `flowchart-elk`, `swimlane-beta` |
 | Sequence and ZenUML | `sequenceDiagram`, `zenuml` |
 | Class, state, ER, requirement and use case | `classDiagram`, `stateDiagram`, `stateDiagram-v2`, `erDiagram`, `requirementDiagram`, `usecase-beta` |
-| Architecture and C4 | `architecture-beta`, `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment` |
+| Architecture and C4 | `architecture-beta`, `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment`, `c4-beta` (Mermaid 13 only) |
 | Agentflow, block, Git and mind map | `agentflow-beta`, `block`, `block-beta`, `gitGraph`, `mindmap` |
 | Gantt, journey, kanban, timeline and event modeling | `gantt`, `journey`, `kanban`, `timeline`, `eventmodeling` |
 | Pie, packet, quadrant, radar and XY | `pie`, `packet`, `packet-beta`, `quadrantChart`, `radar-beta`, `xychart`, `xychart-beta` |
@@ -99,11 +99,12 @@ have the commands to rerun them.
 
 **Mermaid 13.** Mermaid 13.0.0 renders its own end-to-end test corpus in Node
 with `deterministic: true`, and oxmaid writes the same SVG, byte for byte, on
-all 3,829 cases (`tests/svg13_conformance.rs`). The [text output](#text-output)
+all 4,763 cases (`tests/svg13_conformance.rs`). The [text output](#text-output)
 is checked on more of Mermaid's sources, in both charsets, both paddings and a
-width to fit: 11,623 of 11,769 draw the same characters
-(`tests/text13_conformance.rs`). The 146 others are odd spellings that oxmaid's
-parsers read, or accept, otherwise than Mermaid 13's, so their SVG differs too.
+width to fit: 12,555 of 12,703 draw the same characters
+(`tests/text13_conformance.rs`). Of the 148 others, 146 are odd spellings that
+oxmaid's parsers read, or accept, otherwise than Mermaid 13's, so their SVG
+differs too, and 2 crash Mermaid 13.
 
 **Mermaid 12.** Each diagram type is checked against the SVGs that Mermaid
 12.4.1 renders in Chromium for its own end-to-end test corpus. A case is *byte-identical* when
@@ -421,7 +422,7 @@ a parser and a renderer. Layout and text measurement are shared.
 
 ## Roadmap
 
-For the Mermaid 13 renderer: ZenUML and `c4-beta`.
+For the Mermaid 13 renderer: ZenUML.
 For the Mermaid 12 one:
 
 1. Close the known gaps in the conformance table, type by type, and the

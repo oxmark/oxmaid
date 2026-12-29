@@ -167,7 +167,12 @@ impl<'a> RenderContext<'a> {
         text: &TextOptions,
         title: Option<&'a str>,
     ) -> RenderContext<'a> {
-        let ctx = RenderContext::new(config, table, options);
+        let mut ctx = RenderContext::new(config, table, options);
+        // `missingFor`: a text render loads the theme `config.theme` names for its variables
+        // alone. Without any, it reads the lengths of the default theme.
+        if !matches!(config.at("themeVariables"), Some(Value::Obj(m)) if !m.is_empty()) {
+            ctx.theme = Theme::from_config(None, None, table);
+        }
         let ascii = ascii_options(config, text);
         RenderContext {
             measurer: Measurer::cells(),
