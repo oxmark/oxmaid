@@ -19,7 +19,7 @@ mod shapes;
 mod step;
 
 use crate::v13::core::config::value::Map;
-use crate::v13::core::config::{ConfigExt, Plugin};
+use crate::v13::core::config::{Chain, ConfigExt, Plugin};
 use crate::v13::core::pipeline::Limits;
 use crate::v13::core::preprocess::Preprocessed;
 use crate::v13::core::theme::DiagramTable;
@@ -36,8 +36,8 @@ pub(crate) use render::render;
 /// The section and layout a `swimlane` type (`swimlane-beta`, or the bare `swimlane` header)
 /// reads over flowchart's: its own section, and the `swimlane` layout by default
 /// (`mermaid-base/src/registry.ts`, D534). `None` for any other flowchart header.
-pub(crate) fn site_chain(src: &str, pre: &Preprocessed) -> Option<(&'static str, &'static str)> {
-    is_swimlane_header(src, pre).then_some(("swimlane", "swimlane"))
+pub(crate) fn site_chain(src: &str, pre: &Preprocessed) -> Option<Chain> {
+    is_swimlane_header(src, pre).then_some(("swimlane", Some("swimlane")))
 }
 
 /// The flowchart theme table (`theme/table.ts`).

@@ -81,6 +81,7 @@ enum Model {
     UseCase(Box<usecase::UsecaseModel>),
     Block(Box<block::BlockModel>),
     C4(Box<c4::C4Model>),
+    C4Beta(Box<c4::beta::Model>),
     Mindmap(mindmap::MindmapModel),
     Architecture(architecture::ArchitectureModel),
     EventModeling(eventmodeling::EventModel),
@@ -132,7 +133,7 @@ impl Diagram {
             Model::Kanban(_) => Some(kanban::THEME),
             Model::UseCase(_) => Some(usecase::THEME),
             Model::Block(_) => Some(block::THEME),
-            Model::C4(_) => Some(c4::THEME),
+            Model::C4(_) | Model::C4Beta(_) => Some(c4::THEME),
             Model::Mindmap(_) => Some(mindmap::THEME),
             Model::Architecture(_) => Some(architecture::THEME),
             Model::EventModeling(_) => Some(eventmodeling::THEME),
@@ -169,6 +170,7 @@ impl Diagram {
             Model::UseCase(m) => usecase::render(m, &ctx),
             Model::Block(m) => block::render(m, &ctx),
             Model::C4(m) => c4::render(m, &ctx),
+            Model::C4Beta(m) => c4::beta::render(m, &ctx),
             Model::Mindmap(m) => mindmap::render(m, &ctx),
             Model::Architecture(m) => architecture::render(m, &ctx),
             Model::EventModeling(m) => eventmodeling::render(m, &ctx),
@@ -225,9 +227,10 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
             ))
         }
     };
-    // The `swimlane` type reads its own section over flowchart's (D534).
+    // The `swimlane` type reads its own section over flowchart's, `c4-beta` over c4's (D534).
     let chain = match kind {
         DiagramKind::Flowchart => flowchart::site_chain(src, &pre),
+        DiagramKind::C4 => c4::beta::is_header(src, &pre).then_some(("c4beta", None)),
         _ => None,
     };
     let config = Site::resolve_for(&plugin, chain, &pre);
@@ -270,6 +273,9 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::Kanban => Model::Kanban(kanban::parse(src, &pre, &limits)?),
         DiagramKind::UseCase => Model::UseCase(Box::new(usecase::parse(src, &pre, &limits)?)),
         DiagramKind::Block => Model::Block(Box::new(block::parse(src, &pre, &limits)?)),
+        DiagramKind::C4 if c4::beta::is_header(src, &pre) => {
+            Model::C4Beta(Box::new(c4::beta::parse(src, &pre, &limits)?))
+        }
         DiagramKind::C4 => Model::C4(Box::new(c4::parse(src, &pre, &limits)?)),
         DiagramKind::Mindmap => Model::Mindmap(mindmap::parse(src, &pre, &config, &limits)?),
         DiagramKind::Architecture => Model::Architecture(architecture::parse(src, &pre, &limits)?),
@@ -321,6 +327,10 @@ fn detect(src: &str) -> Result<DiagramKind> {
                 // `json`, `json-beta`, `yaml` or `yaml-beta` where the diagram starts.
                 _ if preprocess(src).is_ok_and(|pre| json::is_header(src, &pre)) => {
                     Ok(DiagramKind::Json)
+                }
+                // `c4-beta`, a C4 diagram with its own syntax.
+                _ if preprocess(src).is_ok_and(|pre| c4::beta::is_header(src, &pre)) => {
+                    Ok(DiagramKind::C4)
                 }
                 // `detectRadar`: bare `radar` (D946), not followed by a name character.
                 Some(l)

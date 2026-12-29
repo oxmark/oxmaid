@@ -107,6 +107,9 @@ pub(crate) struct Plugin {
     pub(crate) layout: Option<&'static str>,
 }
 
+/// A chained type's own section and its default layout, if any.
+pub(crate) type Chain = (&'static str, Option<&'static str>);
+
 /// The integrator's side of a config: everything but the diagram text.
 pub(crate) struct Site {
     base: Map,
@@ -141,19 +144,25 @@ impl Site {
     }
 
     /// A type that reads its own schema section `first` over its plugin's (`swimlane` over
-    /// `flowchart`, D534), with `layout` as its default layout (`buildPluginDefaults` with a
+    /// `flowchart`, D534), with its default `layout` if it has one (`buildPluginDefaults` with a
     /// detected section and layout).
-    pub(crate) fn chained(plugin: &Plugin, first: &'static str, layout: &'static str) -> Site {
+    pub(crate) fn chained(
+        plugin: &Plugin,
+        first: &'static str,
+        layout: Option<&'static str>,
+    ) -> Site {
         let mut site = Site::new(plugin);
         let mut extra = Map::new();
         if let Some(own) = core_defaults().get(first) {
             extra.insert(first, own.clone());
         }
-        extra.insert("layout", Value::Str(layout.into()));
+        if let Some(layout) = layout {
+            extra.insert("layout", Value::Str(layout.into()));
+            site.plugin.remove("layout");
+        }
         strip_look(&mut extra);
         merge(&mut site.base, &extra);
         site.plugin.remove(first);
-        site.plugin.remove("layout");
         merge(&mut site.plugin, &extra);
         site.chain = Some(first);
         site
@@ -257,7 +266,7 @@ impl Site {
     /// source of a type, so each thread keeps them.
     pub(crate) fn resolve_for(
         plugin: &Plugin,
-        chain: Option<(&'static str, &'static str)>,
+        chain: Option<Chain>,
         pre: &Preprocessed,
     ) -> Arc<Map> {
         type Entry = (
