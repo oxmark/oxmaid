@@ -189,10 +189,26 @@ struct Paints<'a, 'c> {
 impl Paints<'_, '_> {
     fn named(&self, name: &str, bright: bool) -> String {
         let r = self.ctx.theme.color(name);
-        if bright {
+        // Under `theme: 'auto'` a colour switches with the page, so events keep the variable.
+        if bright && !self.ctx.theme.is_auto() {
             brighter(&r, self.ctx.theme.rgba(name))
         } else {
             r
+        }
+    }
+
+    /// `on`: the colour of what is drawn on a fill. On a `literal` fill (a palette entry, from the
+    /// light theme under `auto`) it is literal too, so that the pair never flips separately.
+    fn on(&self, literal: bool, name: &str, bright: bool) -> String {
+        let theme = &self.ctx.theme;
+        if !theme.is_auto() || !literal {
+            return self.named(name, bright);
+        }
+        let value = theme.value(name);
+        match check_color(&value) {
+            None => self.named(name, bright),
+            Some(c) if bright => brighter(c, theme.rgba(name)),
+            Some(c) => c.to_string(),
         }
     }
 
@@ -217,17 +233,18 @@ impl Paints<'_, '_> {
                 } else {
                     self.slotted("cScale", slot, bright)
                 };
+                let lit = tint.is_some();
                 let fill = tint.unwrap_or_else(|| self.named("mainBkg", bright));
                 let text = self
                     .slotted("cScaleLabel", slot, bright)
-                    .unwrap_or_else(|| self.named("nodeBorder", bright));
+                    .unwrap_or_else(|| self.on(lit, "nodeBorder", bright));
                 let rule = if self.gradient.is_some() {
                     self.overrides
                         .color("cScaleInv", slot, bright)
                         .unwrap_or_else(|| self.named("nodeBorder", bright))
                 } else {
                     self.slotted("cScaleInv", slot, bright)
-                        .unwrap_or_else(|| self.named("nodeBorder", bright))
+                        .unwrap_or_else(|| self.on(lit, "nodeBorder", bright))
                 };
                 BoxPaint {
                     fill,
@@ -258,7 +275,8 @@ impl Paints<'_, '_> {
                             self.named(&format!("timelineSlotBorder{b}"), false)
                         })),
                         stroke_width: self.stroke_width.clone(),
-                        text: custom_label.unwrap_or_else(|| self.named("textColor", false)),
+                        text: custom_label
+                            .unwrap_or_else(|| self.on(custom_fill.is_some(), "textColor", false)),
                         rule: None,
                         color_id: Some(format!("color-{b}")),
                     };
@@ -284,7 +302,7 @@ impl Paints<'_, '_> {
                     text: self
                         .overrides
                         .color("cScaleLabel", slot, bright)
-                        .unwrap_or_else(|| self.named("nodeBorder", bright)),
+                        .unwrap_or_else(|| self.on(solid_fill.is_some(), "nodeBorder", bright)),
                     rule: None,
                     color_id: (self.border_len > 0)
                         .then(|| format!("color-{}", (slot % PALETTE_SLOTS) % self.border_len)),

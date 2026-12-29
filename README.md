@@ -315,6 +315,7 @@ flowchart LR
 | `neo`, `neo-dark` | Neo shapes, gradient outlines |
 | `classic`, `classic-dark` | Mermaid 12's `default` and `dark` themes |
 | `neutral`, `forest`, `base` | Classic shapes |
+| `auto` | `default`, or `dark` when the page prefers a dark colour scheme (both in one SVG) |
 
 `handDrawn: true` (or Mermaid 12's `look: handDrawn`) draws any of them by
 hand.

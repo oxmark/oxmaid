@@ -1,8 +1,8 @@
 //! The root `<svg>` every diagram opens, and its accessible name.
 //!
 //! Ports `openSvgRoot` and `textElement` of `shared/src/svg/document.ts`, with the
-//! reduced-motion sheet of step-animated edges (`reducedMotionStyle`, D948). The `auto` theme's
-//! style sheet is not ported (`theme: auto` renders as `default`).
+//! reduced-motion sheet of step-animated edges (`reducedMotionStyle`, D948) and the light and
+//! dark sheet of `theme: 'auto'` (`themeStyleSheet`).
 
 use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::svg::style::js_trim;
@@ -54,7 +54,9 @@ pub(crate) fn open_svg_root_with(
     reduced_motion: bool,
 ) {
     let prefix = ctx.id_prefix;
-    let scope = reduced_motion.then(|| crate::v13::core::svg::style::style_scope(prefix));
+    let auto = ctx.theme.auto_declarations();
+    let scope = (auto.is_some() || reduced_motion)
+        .then(|| crate::v13::core::svg::style::style_scope(prefix));
     let width = o.view_box[2];
     let title = js_trim(o.title);
     let desc = js_trim(o.desc);
@@ -110,7 +112,13 @@ pub(crate) fn open_svg_root_with(
     }
     w.open("svg", &attrs);
     if let Some(scope) = &scope {
-        w.style_sheet(&reduced_motion_style(scope));
+        let mut css = auto.map_or(String::new(), |(light, dark)| {
+            format!("svg[data-p={scope}]{{{light}}}@media (prefers-color-scheme:dark){{svg[data-p={scope}]{{{dark}}}}}")
+        });
+        if reduced_motion {
+            css.push_str(&reduced_motion_style(scope));
+        }
+        w.style_sheet(&css);
     }
     if let Some(id) = &title_id {
         w.text_element("title", Some(id), title);

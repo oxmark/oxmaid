@@ -96,6 +96,8 @@ pub(crate) struct Theme {
     pub dark: bool,
     /// Shared by the renders of one built-in theme without `themeVariables` (see [`cached`]).
     main: Rc<Resolver>,
+    /// `theme: 'auto'`: the theme used under `prefers-color-scheme: dark`.
+    night: Option<Rc<Resolver>>,
     used: RefCell<Vec<&'static str>>,
     /// The render's id prefix, which names the gradient (`options.idPrefix`).
     id_prefix: String,
@@ -134,7 +136,10 @@ impl Theme {
         theme_variables: Option<&Map>,
         table: Option<&'static DiagramTable>,
     ) -> Self {
-        Self::new(resolve_theme_name(theme).0, theme_variables, table)
+        let (spec, dark) = resolve_theme_name(theme);
+        let mut out = Self::new(spec, theme_variables, table);
+        out.night = dark.map(|d| Self::resolver(d, true, theme_variables, table).1);
+        out
     }
 
     /// `createTheme`: `spec` under the author's `themeVariables` and the diagram's table.
@@ -143,8 +148,26 @@ impl Theme {
         theme_variables: Option<&Map>,
         table: Option<&'static DiagramTable>,
     ) -> Self {
-        if theme_variables.is_none_or(Map::is_empty) {
-            return Self::from_resolver(spec.dark, cached(spec, table));
+        let (dark, main) = Self::resolver(spec, spec.dark, theme_variables, table);
+        Self {
+            dark,
+            main,
+            night: None,
+            used: RefCell::new(Vec::new()),
+            id_prefix: String::from("mermaid"),
+        }
+    }
+
+    /// The resolver of `spec` (`deriveParts`), and whether it is dark: `dark`, or the author's
+    /// `darkMode`.
+    fn resolver(
+        spec: &'static ThemeSpec,
+        dark: bool,
+        theme_variables: Option<&Map>,
+        table: Option<&'static DiagramTable>,
+    ) -> (bool, Rc<Resolver>) {
+        if theme_variables.is_none_or(Map::is_empty) && dark == spec.dark {
+            return (dark, cached(spec, table));
         }
         let tv = flatten(theme_variables, table);
         let defs = Defs { table };
@@ -167,7 +190,7 @@ impl Theme {
             tv.as_ref().and_then(|t| t.get("darkMode")),
             Some(Value::Bool(true))
         ) || matches!(tv.as_ref().and_then(|t| t.get("darkMode")), Some(Value::Str(s)) if s == "true");
-        let dark = spec.dark || author_dark;
+        let dark = dark || author_dark;
         let table_palettes: Vec<&'static str> = table
             .map(|t| {
                 t.vars
@@ -182,16 +205,7 @@ impl Theme {
             .unwrap_or_default();
         let palettes = palette_source(spec, tv.as_ref(), author_dark, &table_palettes);
         let main = Rc::new(Resolver::new(spec, dark, table, overrides, palettes));
-        Self::from_resolver(dark, main)
-    }
-
-    fn from_resolver(dark: bool, main: Rc<Resolver>) -> Self {
-        Self {
-            dark,
-            main,
-            used: RefCell::new(Vec::new()),
-            id_prefix: String::from("mermaid"),
-        }
+        (dark, main)
     }
 
     fn def(&self, name: &str) -> &'static VarDef {
@@ -330,35 +344,64 @@ impl Theme {
     }
 
     /// `rootStyleText()`: the declarations of the aliases used so far and what they depend on.
+    /// Under `theme: 'auto'` the colours are in [`auto_declarations`](Self::auto_declarations).
     pub(crate) fn root_style_text(&self) -> String {
+        self.decls(&self.main, self.is_auto().then_some(false))
+    }
+
+    /// Whether the theme is `auto`: its colours switch with the page's colour scheme.
+    pub(crate) fn is_auto(&self) -> bool {
+        self.night.is_some()
+    }
+
+    /// `autoDeclarations()`: the colour aliases for light and dark, for `theme: 'auto'`.
+    pub(crate) fn auto_declarations(&self) -> Option<(String, String)> {
+        let night = self.night.as_ref()?;
+        Some((
+            self.decls(&self.main, Some(true)),
+            self.decls(night, Some(true)),
+        ))
+    }
+
+    /// The declarations of the aliases used, as `resolver` resolves them: all of them, or only
+    /// the colours (`Some(true)`) or the rest (`Some(false)`).
+    fn decls(&self, resolver: &Resolver, colours: Option<bool>) -> String {
         let mut out = String::new();
         let mut seen: Vec<&'static str> = Vec::new();
-        let used = self.used.borrow().clone();
-        for name in used {
-            self.decl(name, &mut seen, &mut out);
+        for name in self.used.borrow().iter() {
+            self.decl(resolver, name, colours, &mut seen, &mut out);
         }
         out
     }
 
-    fn decl(&self, name: &'static str, seen: &mut Vec<&'static str>, out: &mut String) {
+    fn decl(
+        &self,
+        resolver: &Resolver,
+        name: &'static str,
+        colours: Option<bool>,
+        seen: &mut Vec<&'static str>,
+        out: &mut String,
+    ) {
         if seen.contains(&name) {
             return;
         }
         seen.push(name);
-        let r = self.main.get(name);
+        let r = resolver.get(name);
         let d = self.def(name);
-        if !out.is_empty() {
-            out.push(';');
+        if colours.is_none_or(|c| (d.kind == Kind::Color) == c) {
+            if !out.is_empty() {
+                out.push(';');
+            }
+            out.push_str("--_");
+            out.push_str(d.alias);
+            out.push_str(":var(--mermaid-");
+            out.push_str(name);
+            out.push(',');
+            out.push_str(&r.css);
+            out.push(')');
         }
-        out.push_str("--_");
-        out.push_str(d.alias);
-        out.push_str(":var(--mermaid-");
-        out.push_str(name);
-        out.push(',');
-        out.push_str(&r.css);
-        out.push(')');
         for dep in r.deps.clone() {
-            self.decl(dep, seen, out);
+            self.decl(resolver, dep, colours, seen, out);
         }
     }
 }

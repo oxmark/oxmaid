@@ -225,7 +225,6 @@ kinds, shapes) over the parser kit of `packages/core/src/parser-kit` (`core/pars
 
 ## Not ported yet (core)
 
-- `theme: 'auto'` (light and dark style sheets in the SVG): `auto` renders as `default`.
 - The extension hooks beyond the outline drawer (inline-box
   providers: Mermaid 13's math extension draws `$$…$$` with MathJax, oxmaid leaves it as text).
 - Warnings (`ctx.warn`): not reported.
