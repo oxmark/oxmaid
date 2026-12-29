@@ -2098,3 +2098,7 @@ fda319e5f99ad8a3	10647	ok
 65cf90185b2939b7	6423	ok
 >>> ---\nconfig:\n  theme: dark\n---\nflowchart LR\nmermaid x-1[""] {\n---\ndescription: A single railroad rule (IR syntax) with one terminal — the minimal smoke test.\n---\nrailroad-beta\ndigit = terminal("0") ;\n\n  }\nclassDef hot rx:3\nclass x-1 hot
 !SYNTAX	0	ok
+>>> flowchart LR\n  a --> b\n  mermaid b {\n    zenuml\n    A.go() {\n      return x\n    }\n  }\n
+4a0d73345e68a570	8219	ok
+>>> stateDiagram-v2\n  mermaid s1 {\n    zenuml\n    title T\n    if(x) {\n      A->B: hi\n    }\n  }\n  [*] --> s1\n
+4d1788295be32dbe	8470	ok

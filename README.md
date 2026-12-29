@@ -36,9 +36,8 @@ go through the same Rust API:
 | JSON and YAML data (Mermaid 13 only) | `json`, `json-beta`, `yaml`, `yaml-beta` |
 | Version display | `info` |
 
-ZenUML diagrams are the exception: they are drawn as with Mermaid 12, until
-Mermaid 13's own renderer is ported. Icon rendering depends on built-in assets
-and the fonts available to the SVG viewer.
+Icon rendering depends on built-in assets and the fonts available to the SVG
+viewer.
 
 ## Performance
 
@@ -97,14 +96,16 @@ have the commands to rerun them.
 
 ## Conformance
 
-**Mermaid 13.** Mermaid 13.0.0 renders its own end-to-end test corpus in Node
-with `deterministic: true`, and oxmaid writes the same SVG, byte for byte, on
-all 6,259 cases (`tests/svg13_conformance.rs`). The [text output](#text-output)
+**Mermaid 13.** Mermaid 13.0.0 renders its own end-to-end test corpus, the
+sources of its unit tests and generated ones in Node with `deterministic: true`,
+and oxmaid writes the same SVG, byte for byte, on all 7,360 cases
+(`tests/svg13_conformance.rs`). The [text output](#text-output)
 is checked on more of Mermaid's sources, in both charsets, both paddings and a
-width to fit: 14,053 of 14,199 draw the same characters
-(`tests/text13_conformance.rs`). Of the 146 others, 144 are odd spellings that
+width to fit: 14,053 of 14,201 draw the same characters
+(`tests/text13_conformance.rs`). Of the 148 others, 144 are odd spellings that
 oxmaid's parsers read, or accept, otherwise than Mermaid 13's, so their SVG
-differs too, and 2 crash Mermaid 13.
+differs too, 2 crash Mermaid 13 and 2 embed ZenUML, which has no text output
+yet.
 
 **Mermaid 12.** Each diagram type is checked against the SVGs that Mermaid
 12.4.1 renders in Chromium for its own end-to-end test corpus. A case is *byte-identical* when
@@ -423,7 +424,7 @@ a parser and a renderer. Layout and text measurement are shared.
 
 ## Roadmap
 
-For the Mermaid 13 renderer: ZenUML.
+For the Mermaid 13 renderer: `$$…$$` formulas and the text output of ZenUML.
 For the Mermaid 12 one:
 
 1. Close the known gaps in the conformance table, type by type, and the
@@ -461,7 +462,7 @@ diagram parse tables (`src/class/tables.rs`) and
 the sequence icons (`src/sequence/database_icon.txt`) are adapted from
 Mermaid's output and sources,
 © Knut Sveidqvist and contributors, under the MIT license.
-License notices for the adapted Railroad, Sankey and Treemap layout code
+License notices for the adapted Railroad, Sankey, Treemap and ZenUML code
 live beside those implementations.
 
 ---

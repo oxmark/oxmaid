@@ -1,7 +1,7 @@
 //! What `render` draws when nothing is configured: Mermaid 13, in its default
 //! theme, whose shapes are those of the Neo look.
 
-use oxmaid::{Diagram, DiagramKind, ErrorKind, MermaidVersion, RenderOptions};
+use oxmaid::{ErrorKind, MermaidVersion, RenderOptions};
 
 const TYPES: &[&str] = &[
     "flowchart LR\nA --> B",
@@ -18,6 +18,7 @@ const TYPES: &[&str] = &[
     "quadrantChart\nA: [0.2, 0.7]",
     "kanban\n  todo\n    a",
     "json\n{\"a\": 1}",
+    "zenuml\nA->B: hello",
 ];
 
 #[test]
@@ -42,17 +43,6 @@ fn the_default_theme_has_the_neo_look() {
     assert!(oxmaid::render(src).unwrap().contains("drop-shadow"));
     let classic = format!("---\nconfig:\n  theme: classic\n---\n{src}");
     assert!(!oxmaid::render(&classic).unwrap().contains("drop-shadow"));
-}
-
-#[test]
-fn zenuml_still_renders() {
-    let src = "zenuml\nA->B: hello";
-    let diagram = oxmaid::parse_with(src, &RenderOptions::default()).unwrap();
-    assert!(matches!(diagram, Diagram::ZenUml(_)));
-    assert_eq!(diagram.kind(), DiagramKind::ZenUml);
-    assert!(oxmaid::render(src).unwrap().starts_with("<svg"));
-    let err = oxmaid::render(&format!("{src}{}", "x".repeat(50_000))).unwrap_err();
-    assert_eq!(err.kind(), ErrorKind::LimitExceeded);
 }
 
 fn chain(edges: usize, layout: &str) -> String {

@@ -5,8 +5,7 @@
 //!
 //! [`render`] draws a diagram like Mermaid 13.0.0, in its `default` theme: the
 //! Neo look for every diagram type. A `theme` in the diagram's configuration
-//! picks another one. ZenUML diagrams, whose Mermaid 13 renderer is not ported
-//! yet, are drawn as before.
+//! picks another one.
 //!
 //! [`render_text`] draws it with characters instead, for a terminal or a log.
 //!
@@ -19,7 +18,7 @@
 //! assert!(svg.starts_with("<svg"));
 //! ```
 #![forbid(unsafe_code)]
-// The Mermaid 13 and ZenUML renderers use only part of the Mermaid 12 modules.
+// The Mermaid 13 renderer uses only part of the Mermaid 12 modules.
 #![cfg_attr(not(feature = "mermaid12"), allow(dead_code, unused_imports))]
 
 pub mod agentflow;
@@ -211,11 +210,8 @@ diagram! {
     Pie(pie::Pie) => pie::render,
 }
 
-// ZenUML has no Mermaid 13 renderer yet: it is always there.
 #[cfg(not(feature = "mermaid12"))]
-diagram! {
-    ZenUml(zenuml::ZenUml) => zenuml::render,
-}
+diagram! {}
 
 impl Diagram {
     /// The number of edges [`RenderOptions::max_edges`] counts in a Mermaid 12
@@ -274,6 +270,7 @@ impl Diagram {
     pub fn try_to_svg(&self, options: &RenderOptions) -> Result<String> {
         match self {
             Diagram::Mermaid13(d) => d.render(options),
+            #[cfg(feature = "mermaid12")]
             _ => Ok(self.to_svg(options)),
         }
     }
@@ -287,6 +284,7 @@ impl Diagram {
     pub fn try_to_text(&self, text: &TextOptions, options: &RenderOptions) -> Result<String> {
         match self {
             Diagram::Mermaid13(d) => d.render_text(text, options),
+            #[cfg(feature = "mermaid12")]
             _ => Err(Error::new(
                 ErrorKind::UnsupportedDiagram,
                 0,
@@ -520,14 +518,9 @@ pub fn render_text_with(src: &str, text: &TextOptions, options: &RenderOptions) 
 /// same options.
 ///
 /// Under [`MermaidVersion::V13`], the default, it parses the source as Mermaid
-/// 13 does and returns [`Diagram::Mermaid13`], or [`Diagram::ZenUml`] for a
-/// ZenUML diagram, which has no Mermaid 13 renderer yet.
+/// 13 does and returns [`Diagram::Mermaid13`].
 pub fn parse_with(src: &str, options: &RenderOptions) -> Result<Diagram> {
     match options.mermaid_version {
-        MermaidVersion::V13 if matches!(detect(src), Ok(DiagramKind::ZenUml)) => {
-            check_text_size(src, options.max_text_size)?;
-            zenuml::parse(src).map(Diagram::ZenUml)
-        }
         MermaidVersion::V13 => v13::parse(src, options).map(Diagram::Mermaid13),
         #[cfg(feature = "mermaid12")]
         MermaidVersion::V12 => {

@@ -38,3 +38,4 @@ pub(crate) mod usecase;
 pub(crate) mod venn;
 pub(crate) mod wardley;
 pub(crate) mod xychart;
+pub(crate) mod zenuml;

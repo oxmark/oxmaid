@@ -1,0 +1,2198 @@
+>>> zenuml\n
+d1872ac991ede0e1	3375	ok
+>>> zenuml limits (R-SEC-5)
+!SYNTAX	0	ok
+>>> zenuml\nenforces maxNodes across a sweep around the exact participant count
+df056cfeb257c4d8	9180	ok
+>>> zenuml\nenforces maxEdges across a sweep around the exact message count
+edb8cb2e8dd8f126	9152	ok
+>>> zenuml\nenforces maxDepth on nested calls and fragments
+3b887cb7b32c1ba3	7125	ok
+>>> zenuml\n      A.m1() {\n        B.m2() {\n          if(x) {\n            C.m3()\n          }\n        }\n      }
+9370f26f7cffcf79	9938	ok
+>>> zenuml\nenforces maxSourceLength via core source limit guard
+ee8977f8f90e3da2	7159	ok
+>>> zenuml\nA->B: hi
+f7a8568a55626400	4495	ok
+>>> zenuml\nbounds explicit participant widths and ignores non-finite or excessive values
+bf872d8a644b484d	9236	ok
+>>> zenuml\n  A 180\n  A.go()
+cdef8f8aacc48be9	5184	ok
+>>> zenuml\n1000000000
+!SYNTAX	0	ok
+>>> zenuml\nresolveEmoji
+044180c2c92911a4	3072	ok
+>>> zenuml\nreplaces known shortcodes and keeps other bracket text
+d8f13740a4634372	7812	ok
+>>> zenuml\n[rocket] go [nosuch] [a, check]
+!SYNTAX	0	ok
+>>> zenuml\n🚀 go [nosuch] ✅
+!SYNTAX	0	ok
+>>> zenuml\ngives styling names priority unless colons explicitly request an emoji
+3f778eb222545c74	9190	ok
+>>> zenuml\n[red] status [red, check] [:red:]
+!SYNTAX	0	ok
+>>> zenuml\n[red] status ✅ 🔴
+!SYNTAX	0	ok
+>>> zenuml\ndetectZenuml
+8d1d5b2491a71059	3070	ok
+>>> zenuml\ndetects zenuml diagrams with leading whitespace, comments and front matter
+!SYNTAX	0	ok
+>>> zenuml\n  A->B: hi
+f7a8568a55626400	4495	ok
+>>>   \n  zenuml\n  A.foo()
+90a0bd7a2b72c6b1	5183	ok
+>>> ---\ntitle: Demo\n---\nzenuml\n  A->B: hi
+80a28e488e2db6e1	4829	ok
+>>> %% comment\nzenuml\n  A->B: hi
+f7a8568a55626400	4495	ok
+>>> %%{init: {}}%%\nzenuml\n  A->B: hi
+f7a8568a55626400	4495	ok
+>>> zenuml\ndoes not match other diagram headers or words prefixed with zenuml
+!SYNTAX	0	ok
+>>> zenuml\nsequenceDiagram\n  A->>B: hi
+!SYNTAX	0	ok
+>>> zenuml2\n  A->B: hi
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml-extra\n  A->B: hi
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenumlTokens (lexer)
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\nlexes header, title, async message with URL and special chars
+!SYNTAX	0	ok
+>>> zenuml
+d1872ac991ede0e1	3375	ok
+>>> zenuml\n  title SPA Auth
+c8c8807e528eb94e	3707	ok
+>>> zenuml\nSPA Auth
+b986c26b7e7a73a2	3686	ok
+>>> zenuml\nAuth0
+3518e4e258eca729	3027	ok
+>>> zenuml\nBrowser
+feb3695405c4d0fd	3039	ok
+>>> zenuml\ndistinguishes title lines from title used as an identifier
+632538673a34572d	6477	ok
+>>> zenuml\n  title.show()
+6c6745d02fc9961f	5228	ok
+>>> zenuml\n  title = A.get()
+1a80e050719da105	6029	ok
+>>> zenuml\n  title -> B: hi
+0482ac483995873b	4531	ok
+>>> zenuml\ndistinguishes line-start dividers from == inside parentheses
+!SYNTAX	0	ok
+>>> zenuml\n  == Phase 1 ==\n  if (a == b) {\n    A.go()\n  }
+cf5a43156391b3c0	7164	ok
+>>> zenuml\n== Phase 1 ==
+73333a73ae6e3873	3987	ok
+>>> zenuml\nhandles colons inside parentheses without entering async-message mode
+be8cd6a135c0698a	7907	ok
+>>> zenuml\n  for (Item x : items) {\n    A.run(x)\n  }
+10bcae80c7090f42	7434	ok
+>>> zenuml\nItem
+b2bf379b1e1c83a3	3021	ok
+>>> zenuml\nlexes annotators, stereotypes, colors, wrappers, return arrows and digit-leading idents
+!SYNTAX	0	ok
+>>> zenuml\n  @startuml
+d1872ac991ede0e1	3375	ok
+>>> zenuml\n  @Actor <<external>> 2FA as "Two Factor" #E0F7FA
+f88dd3fb3cd5244d	3689	ok
+>>> zenuml\n  2FA-->Auth: ok
+2e16e1638062ae8b	4548	ok
+>>> zenuml\n  @enduml
+d1872ac991ede0e1	3375	ok
+>>> zenuml\n@startuml
+d1872ac991ede0e1	3375	ok
+>>> zenuml\n@Actor
+!SYNTAX	0	ok
+>>> zenuml\n<<external>>
+!SYNTAX	0	ok
+>>> zenuml\n2FA
+ed457a8a6f4a8633	3015	ok
+>>> zenuml\n"Two Factor"
+062ddc400f31f3b3	3060	ok
+>>> zenuml\n#E0F7FA
+!SYNTAX	0	ok
+>>> zenuml\n-->
+!SYNTAX	0	ok
+>>> zenuml\nAuth
+b41e73b0aebe4c9f	3021	ok
+>>> zenuml\n@enduml
+d1872ac991ede0e1	3375	ok
+>>> zenuml\nlexes comments, directives, block comments and Unicode identifiers
+!SYNTAX	0	ok
+>>>   %% mermaid comment
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\n  /* block\n     comment */
+d1872ac991ede0e1	3375	ok
+>>> zenuml\n  // zenuml comment
+d1872ac991ede0e1	3375	ok
+>>> zenuml\n  ユーザー->サーバー: こんにちは
+5d4c8cb72246458b	4706	ok
+>>> %% mermaid comment
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\n/* block\n     comment */
+d1872ac991ede0e1	3375	ok
+>>> zenuml\n// zenuml comment
+d1872ac991ede0e1	3375	ok
+>>> zenuml\nユーザー
+1b3c33efe39f4f2b	3069	ok
+>>> zenuml\nサーバー
+e1fdb66956fea72f	3069	ok
+>>> zenuml\nこんにちは
+d16ca9877479d01e	3086	ok
+>>> zenuml\nlexes empty strings and escaped strings linearly without runaway
+59c5138263e87a3a	7820	ok
+>>> zenuml\n  A.call("", "say \\"hi\\"", "a""b")
+91a8f7d9e5f4ca75	5255	ok
+>>> zenuml\n"say \\"hi\\""
+ea827b6371a791d3	3105	ok
+>>> zenuml\n"a""b"
+194b1f1274c5777b	3045	ok
+>>> zenuml\nparseZenuml — canonical ZenUML constructs
+!SYNTAX	0	ok
+>>> zenuml\nparses the existing e2e fixture basic-zen-uml-diagram.mmd
+5588458ffaed663a	8802	ok
+>>> ---
+!SYNTAX	0	ok
+>>> zenuml\ndescription: >-
+64fc46a5755df28b	4988	ok
+>>> zenuml\n  Basic ZenUML sequence diagram.
+6d60885c4dcabcb7	7321	ok
+>>> zenuml\n  A.method() {
+aba90e7ee42b5140	5186	ok
+>>> zenuml\n  if(x) {
+03d429240fb9921b	4748	ok
+>>> zenuml\n    B.method() {
+b719713d73a5c58d	5186	ok
+>>> zenuml\n      selfCall() { return X }
+44fbaad8d3679083	5615	ok
+>>> zenuml\n    }
+!SYNTAX	0	ok
+>>> zenuml\n  }
+!SYNTAX	0	ok
+>>> zenuml\nexpected sync
+aeab1310f103ab60	3716	ok
+>>> zenuml\nexpected fragment
+247baf71a80a109a	3740	ok
+>>> zenuml\nselfCall
+41087f0cb64213bf	3045	ok
+>>> zenuml\nparses BookLibService Borrow demo (sync, assignment, if, try/catch/finally, create, return)
+df7c82330dcd1472	6778	ok
+>>> zenuml\nBookLibService.Borrow(id) {\n  User = Session.GetUser()\n  if(User.isActive) {\n    try {\n      BookRepository.Update(id, onLoan, User)\n      receipt = new Receipt(id, dueDate)\n    } catch (BookNotFoundException) {\n      ErrorService.onException(BookNotFoundException)\n    } finally {\n      Connection.close()\n    }\n  }\n  return receipt\n}
+4aec0fdf112bf834	21021	ok
+>>> zenuml\nBookLibService
+63cf6795daebeb2a	3083	ok
+>>> zenuml\nSession
+8ebcbd207002c82d	3039	ok
+>>> zenuml\nBookRepository
+94ab5b430963600a	3083	ok
+>>> zenuml\nreceipt:Receipt
+f1c9ef080d3d9839	4950	ok
+>>> zenuml\nErrorService
+00cb1e11fa860e0d	3072	ok
+>>> zenuml\nConnection
+d2651f7cd2b49fe7	3060	ok
+>>> zenuml\nBorrow
+18b3fb3ea8fb2f17	3033	ok
+>>> zenuml\nGetUser
+f31c62df4d26976b	3039	ok
+>>> zenuml\nUser
+bab599118506db9b	3021	ok
+>>> zenuml\nexpected alt
+98dc44f52053255e	3710	ok
+>>> zenuml\nexpected try
+!SYNTAX	0	ok
+>>> zenuml\nBookNotFoundException
+d46918f004be07f1	3125	ok
+>>> zenuml\nid, dueDate
+!SYNTAX	0	ok
+>>> zenuml\nparses SPA Authentication demo (title, multiline markdown comments, quoted participants, URLs)
+aa651acf9d4bdb06	6768	ok
+>>> zenuml\nAsync Messages (SPA Authentication)
+426313ca597bc119	5327	ok
+>>> zenuml\nIdentity Provider
+6d1d55725ce554dc	3740	ok
+>>> zenuml\nYour API
+f3e9ef7c9b20ce02	3686	ok
+>>> zenuml\n1. initiate the authentication
+!SYNTAX	0	ok
+>>> zenuml\nparses all annotators, stereotypes, aliases, colors, widths and groups
+!SYNTAX	0	ok
+>>> zenuml\n      @Actor A as Alice #E0F7FA\n      @Boundary B as "API Gateway"\n      @Control C\n      @Entity E\n      @Database DB\n      @Collections Col\n      @Queue Q\n      @Cloud AWS\n      @EC2 <<compute>> Web 140\n      group Backend #F5F5F5 {\n        @Database DB2 as "Read Replica"\n        Worker\n      }\n      A->DB: query
+ade6d5ce0b90ada4	14973	ok
+>>> zenuml\nAlice
+b008ad2705a96d79	3027	ok
+>>> zenuml\nActor
+59bae048d76e4b27	3027	ok
+>>> zenuml\nAPI Gateway
+3f5adce56ed356c2	3704	ok
+>>> zenuml\nCol
+97bc9143106accad	3015	ok
+>>> zenuml\nAWS
+df921cdce49c08b3	3015	ok
+>>> zenuml\nWeb
+5beb66eb9f0df439	3015	ok
+>>> zenuml\nEC2
+f8a2339c2a852d45	3015	ok
+>>> zenuml\ng:1
+242fd1641ac2855b	4890	ok
+>>> zenuml\nBackend
+c385d587366fcd5d	3039	ok
+>>> zenuml\n#F5F5F5
+!SYNTAX	0	ok
+>>> zenuml\nDB2
+864ba3e2e4224c19	3015	ok
+>>> zenuml\nWorker
+42c3b82e8d89a0ff	3033	ok
+>>> zenuml\nends the declaration head at an explicit parenthesized starter
+319e0cbf67356925	8506	ok
+>>> zenuml\n@Starter(User)\nGateway\nGateway.submit()
+a9e06c7b029e0eeb	5974	ok
+>>> zenuml\nGateway
+cfb17f94b47c68f9	3039	ok
+>>> zenuml\nsupports explicit @Starter(User) and @Starter User declarations
+bc0e568dac01b05d	6705	ok
+>>> zenuml\n      @Starter(User)\n      A.method()
+e61678104fbda7a6	4799	ok
+>>> zenuml\n      @Starter @Actor Customer\n      OrderService.place()
+7dbf2b71e626c757	5516	ok
+>>> zenuml\nCustomer
+e4dde85eaaaf5f43	3045	ok
+>>> zenuml\nparses all reply forms: typed assignment, return, @return/@reply and -->
+05cdde371140cd11	7002	ok
+>>> zenuml\n      title Reply message\n      a = A.SyncMessage()\n      SomeType b = A.SyncMessage\n      const c = await A.fetch(1)\n      Client->A.method() {\n        B.method() {\n          if(condition) {\n            return x1\n            @return\n            A->Client: x11\n          }\n        }\n        @reply A->Client: x2\n        A-->Client: x3\n      }
+2e3b92e53c988a51	18499	ok
+>>> zenuml\nSomeType
+221e66279399a0f8	3048	ok
+>>> zenuml\nSyncMessage
+ba31b55616f707db	3067	ok
+>>> zenuml\nClient
+7ac4962835c348db	3033	ok
+>>> zenuml\nx11
+010c65b79c8c36c1	3015	ok
+>>> zenuml\nreturn early
+386d72b63888d853	4401	ok
+>>> zenuml\nparses all fragment kinds: if/else if/else, while, for, forEach, loop, opt, par, critical, section
+deb7ddb0761f4f6a	7050	ok
+>>> zenuml\n      if (a) {\n        A->B: branch 1\n      } else if (b) {\n        A->B: branch 2\n      } else {\n        A->B: branch 3\n      }\n      while (running) { A.tick() }\n      for (i = 0) { A.step() }\n      forEach (item) { A.process(item) }\n      foreach (item) { A.process2(item) }\n      loop (retry) { A.ping() }\n      opt { A->B: maybe }\n      par {\n        A->B: left\n        A->C: right\n      }\n      critical ("atomic") { A.commit() }\n      section "Phase 1" { A.init() }\n      frame "Phase 2" { A.run() }
+f4ceb3eaf69731f1	41604	ok
+>>> zenuml\nelse if
+!SYNTAX	0	ok
+>>> zenuml\nforEach
+5cf04765603b75be	5417	ok
+>>> zenuml\nparses ref, divider, comments ignored on participants, front matter and accessibility
+!SYNTAX	0	ok
+>>> ---\ntitle: Front Matter Title\n---\nzenuml\n  accTitle: Accessible Title\n  accDescr {\n    Line one\n    Line two\n  }\n  BookService\n  BookService.getBook()\n  == Checkout ==\n  ref ("Payment Flow", BookService, Payment)
+4a4954b5aca5c7ad	8553	ok
+>>> zenuml\nFront Matter Title
+649da72dd28fdd0d	4387	ok
+>>> zenuml\nAccessible Title
+fcf1af9d2b7fe0bf	3737	ok
+>>> zenuml\nLine one\nLine two
+eaa990d4a6cffd0d	4351	ok
+>>> zenuml\nBookService
+ac387b3bf93dc9e6	3066	ok
+>>> zenuml\ngetBook
+8cc3d3ba8542d957	3039	ok
+>>> zenuml\ncomment on message\n**Markdown** supported
+!SYNTAX	0	ok
+>>> zenuml\nCheckout
+4b3b00111ffc33af	3045	ok
+>>> zenuml\nPayment
+5979903f6fabd1f1	3039	ok
+>>> zenuml\nPayment Flow
+c8a3ba08457529ce	3710	ok
+>>> zenuml\nsupports probe at offset 0 on empty input and emits folding spans for blocks
+!SYNTAX	0	ok
+>>> zenuml\n  A.run() {\n    if (x) {\n      B.go()\n    }\n  }
+afcbd8d0595de9d1	8251	ok
+>>> zenuml\nenforces maxNodes, maxEdges and maxDepth limits
+!SYNTAX	0	ok
+>>> zenuml\n  A\n  B\n  C
+82d95b35ba2f1ba9	4309	ok
+>>> zenuml\nNODE_LIMIT
+26ff6b9cc3cd0631	3060	ok
+>>> zenuml\n  A->B: 1\n  B->A: 2\n  A->B: 3
+24b6a71f7cdb7de0	6154	ok
+>>> zenuml\nEDGE_LIMIT
+a66afd251cb9ab1f	3058	ok
+>>> zenuml\n  if (a) {\n    if (b) {\n      if (c) {\n        A.x()\n      }\n    }\n  }
+68bdd7c9924cd74c	9267	ok
+>>> zenuml\nDEPTH_LIMIT
+b0ddbd15b5c54960	3065	ok
+>>> zenuml\ndecodes backslash and doubled-quote escapes in quoted labels and flags unclosed strings
+478d817fc03e93d6	9917	ok
+>>> zenuml\n  A as "Line1\\nLine2\\t\\\\end\\r\\x"
+f9cddf6cca63aca4	3122	ok
+>>> zenuml\n  B as "Say ""hi"" and \\"bye\\""
+b6f0cedd43c9a279	3044	ok
+>>> zenuml\n  A->B: ok
+9b58d555e264aeb3	4495	ok
+>>> zenuml\nSay "hi" and "bye"
+c923a6de65128c0a	5004	ok
+>>> zenuml\n  A as "trailing\\\\\\"
+!SYNTAX	0	ok
+>>> zenuml\nkeeps Core semantics for $id through the hand-written parser
+!SYNTAX	0	ok
+>>> zenuml\nnames the participant of `r = new Repo()` r:Repo
+!SYNTAX	0	ok
+>>> zenuml\nA.init() {\n  r = new Repo()\n  r.save()\n  r2 = new Repo()\n}
+f3ceee2218800d97	11665	ok
+>>> zenuml\nr:Repo
+b94d8aa689392af1	4893	ok
+>>> zenuml\nr2:Repo
+04ff926f4b5258dd	4902	ok
+>>> zenuml\nuses the same name for a typed assignment and keeps an unassigned creation by type
+!SYNTAX	0	ok
+>>> zenuml\nA.m() {\n  new Repo()\n  Repo r = new Repo(x)\n}
+a9db2c846df3edd0	9192	ok
+>>> zenuml\nRepo
+f932f6ea45d97143	3021	ok
+>>> zenuml\nexpected create
+7980bc8322261dba	3728	ok
+>>> zenuml\nnew Repo(x)
+8f80a84f58431dc4	5082	ok
+>>> zenuml\nreuses a participant declared as `"r:Repo"`
+!SYNTAX	0	ok
+>>> zenuml\n"r:Repo"\nA.m() {\n  r = new Repo()\n}
+b32b13f61500c23e	7590	ok
+>>> zenuml\nbare self calls
+a734ebd7308aa993	4369	ok
+>>> zenuml\nreads `doWork {` inside a block as a self call with a block
+!SYNTAX	0	ok
+>>> zenuml\nA.m() {\n  doWork {\n    B.x()\n  }\n}
+31b74a9ed1aae1e2	7967	ok
+>>> zenuml\nA->A doWork
+20bd21910828971c	6188	ok
+>>> zenuml\nA->B x()
+3b55fb0f076b1072	6762	ok
+>>> zenuml\nreads a bare name inside a block as a self call
+3efb68f18429bd32	7720	ok
+>>> zenuml\nif(x) {\n  A.m() {\n    Check\n  }\n}
+4f58168dc95fc3e1	7662	ok
+>>> zenuml\nA->A Check
+fd9a02483e3a8e4e	6187	ok
+>>> zenuml\nreads bare names after the first message as self calls of the starter
+56699c2cdbf4b43b	9109	ok
+>>> zenuml\nA.m()\nB C
+2ce72099bbf0a5ec	7499	ok
+>>> zenuml\nlabels a call written without parentheses as written
+8b43cec08d0af151	6444	ok
+>>> zenuml\nA.m\nA.n()
+a1d4395a79db7b7d	6250	ok
+>>> zenuml\ntitles the box with the first argument and spans the others
+2d672c981f8a1605	8431	ok
+>>> zenuml\nA B\nref(Shared, B)
+81784708595fe976	5118	ok
+>>> zenuml\nShared
+e8ef5f1124e33667	3033	ok
+>>> zenuml\ndraws a title-only ref without adding a participant
+!SYNTAX	0	ok
+>>> zenuml\nA.m()\nref(x)
+adf0bc5118ab20cd	6629	ok
+>>> zenuml\nB.go()
+49f05474ec3e367e	5182	ok
+>>> zenuml\n"B".go()
+49f05474ec3e367e	5182	ok
+>>> zenuml\nB->A: go
+275bdd290b50ce1d	4495	ok
+>>> zenuml\n{ B.go() }
+06122f59b8465762	7838	ok
+>>> zenuml\n[rocket] B.go()
+55cb98cf1b218719	5298	ok
+>>> zenuml\nnew B()
+8a9c7f4715093090	5011	ok
+>>> zenuml\nparses the next statement %s on the same line
+!SYNTAX	0	ok
+>>> zenuml\n[rocket] Checkout
+90d0c58637df65bc	3158	ok
+>>> zenuml\n🚀 Checkout
+!SYNTAX	0	ok
+>>> zenuml\na""b
+193a33fa8466e0e9	4166	ok
+>>> zenuml\nreads the quoted first argument %j and attaches the comment
+!SYNTAX	0	ok
+>>> zenuml\nOuter
+1424d7eb469e23bb	3027	ok
+>>> zenuml\nBetween
+ecb68b80a49c8999	3039	ok
+>>> zenuml\nAfter
+1ca2ab0ebe1031e5	3027	ok
+>>> zenuml\nShipping note
+1da5061c0e31df5e	3716	ok
+>>> zenuml\n"Shipping Flow"
+4b882c73975de383	3079	ok
+>>> zenuml\nrejects the trailing title %s and keeps the next line
+!SYNTAX	0	ok
+>>> zenuml\nfirst argument
+ffc47c0858af8502	3722	ok
+>>> zenuml\nref()
+!SYNTAX	0	ok
+>>> zenuml\nrequires the first argument in %s
+!SYNTAX	0	ok
+>>> zenuml\nparseZenuml — error recovery and diagnostics
+!SYNTAX	0	ok
+>>> zenuml\nnever throws on malformed input and reports human-friendly messages
+c2a76d12337c05de	8534	ok
+>>> zenuml\n  A ->
+!SYNTAX	0	ok
+>>> zenuml\n  A.
+093f123e21ac3668	5199	ok
+>>> zenuml\n  a =
+!SYNTAX	0	ok
+>>> zenuml\n  if (x) {
+03d429240fb9921b	4748	ok
+>>> zenuml\n  if (x
+03d429240fb9921b	4748	ok
+>>> zenuml\n  "unclosed
+!SYNTAX	0	ok
+>>> zenuml\n  group G
+!SYNTAX	0	ok
+>>> zenuml\nrecovers across multiple independent errors (N errors -> N diagnostics)
+4a109d55fe0b9be3	7448	ok
+>>> zenuml\n  Alice->Bob: valid line
+07b7b688edda2b11	4557	ok
+>>> zenuml\n  B.
+75f8dc7c98c24147	5199	ok
+>>> zenuml\n  Bob->Alice: also valid
+000eb814250bad18	4557	ok
+>>> zenuml\n  x =
+!SYNTAX	0	ok
+>>> zenuml\nvalid line
+e219a4f7be73ab6a	3698	ok
+>>> zenuml\nalso valid
+49a5c1d3d63954a2	3698	ok
+>>> zenuml\nreports unclosed blocks and stray closing braces with specific codes
+7e035790aaac490e	9178	ok
+>>> zenuml\n  A.run() {\n    B.step()
+e3505a810d5e6f53	6864	ok
+>>> zenuml\n  A->B: hi\n  }
+!SYNTAX	0	ok
+>>> zenuml\n  accDescr {abc
+!SYNTAX	0	ok
+>>> zenuml\n  accDescr: keeps { brace\n  A->B: hi
+0a38fbc7b995a390	4559	ok
+>>> zenuml\nkeeps { brace
+123ced3bd8106293	7959	ok
+>>> zenuml\nreports unclosed strings and unclosed parentheses without hanging
+83b1d8dd26c3f556	7183	ok
+>>> zenuml\n  "Alice -> Bob: hi
+!SYNTAX	0	ok
+>>> zenuml\n  A.call(x, y\n  B->A: ok
+872252bb70e354c6	7868	ok
+>>> zenuml\naccepts %j
+!SYNTAX	0	ok
+>>> zenuml\nA.m()[0]
+!SYNTAX	0	ok
+>>> zenuml\nA->B: x\n[foo]
+!SYNTAX	0	ok
+>>> zenuml\nref([lock] Shared, A, B)
+!SYNTAX	0	ok
+>>> zenuml\nrejects %j
+!SYNTAX	0	ok
+>>> zenuml\nkeeps the emoji of a participant apart from its name
+3fe853aaf0288cf1	9086	ok
+>>> zenuml\n[nosuch]C\n[rocket]Prod->[lock]Auth: go\n[fire]D
+8dc83d593349c45b	7800	ok
+>>> zenuml\nProd
+08eea0cf8bcf8207	3021	ok
+>>> zenuml\n[fire]D
+1afcad07ad7e012d	3118	ok
+>>> zenuml\ngives a participant no emoji from a self call or group of the same name
+!SYNTAX	0	ok
+>>> zenuml\nA B D\nA->B: x\n[fire]D\ngroup [lock] A {}
+e96c987e40459949	7397	ok
+>>> zenuml\nkeeps leading return emoji while omitting preceding comments
+!SYNTAX	0	ok
+>>> zenuml\nA.m() { return /* note */ [check] done }
+9e13ddfd1e52665f	6030	ok
+>>> zenuml\n[check] done
+35e9b35c4318598a	3135	ok
+>>> zenuml\nkeeps the shortcode in method names and return values
+!SYNTAX	0	ok
+>>> zenuml\nA.m() {\n  B.[fire]save()\n  return [check] done\n}
+c7aaae35e80f6a57	7715	ok
+>>> zenuml\n[fire]save
+28b64a19c1549e76	3136	ok
+>>> zenuml\ndraws known shortcodes as emoji and leaves unknown ones as written
+396932ab92158ea1	7117	ok
+>>> zenuml\n[rocket]Prod [nosuch]C\nProd->C.[fire]save()\nC->Prod: [check] ok [nosuch] x
+128dc2f8958d075f	5915	ok
+>>> zenuml\n🔥save()
+!SYNTAX	0	ok
+>>> zenuml\n✅ ok [nosuch] x
+!SYNTAX	0	ok
+>>> zenuml\nkeeps a creation target shortcode on the assigned lifeline
+1f4ffd42e82dabb5	8473	ok
+>>> zenuml\n@Starter U\nA.run() {\n  worker = new [rocket] Worker()\n}
+3be0ef93d118e319	5921	ok
+>>> zenuml\nworker:Worker
+0a631848c5e00859	4940	ok
+>>> zenuml\n[rocket] Worker()
+3e449f672e327410	4634	ok
+>>> zenuml\n🚀 worker:Worker
+!SYNTAX	0	ok
+>>> zenuml\nnew Worker()
+5a6647bf1432aa62	5061	ok
+>>> zenuml\n@Starter U\nA.run() {\n  worker = new Worker()\n}
+962c9456aad933dc	7269	ok
+>>> zenuml\n«create»
+!SYNTAX	0	ok
+>>> zenuml\ndraws the emoji of a group before its name
+!SYNTAX	0	ok
+>>> zenuml\n🚀 Backend
+!SYNTAX	0	ok
+>>> zenuml\npreserves leading shortcodes in unquoted fragment labels
+0baa806cfabd3bf3	7183	ok
+>>> zenuml\nsection [rocket] Deploy { A.m() }
+445995c949209e93	7846	ok
+>>> zenuml\n[rocket] Deploy
+cd3670fa82379597	3151	ok
+>>> zenuml\ndoes not read the guard brackets of a fragment as a shortcode
+e2be5e8e8751b253	9099	ok
+>>> zenuml\nif(x) {\n  A.m()\n}
+e429a783547b404f	6558	ok
+>>> zenuml\n[x]
+!SYNTAX	0	ok
+>>> zenuml\nrequires an arrow after an annotated return sender at EOF
+!SYNTAX	0	ok
+>>> zenuml\nA.m()\n@return A
+!SYNTAX	0	ok
+>>> zenuml\nExpected `->` or `-->` in `@return` message, got the end of the text.
+!SYNTAX	0	ok
+>>> zenuml\nA.m()\n@return A->B: ok
+8d5948122f234450	6654	ok
+>>> zenuml\nkeeps a leading shortcode on quoted sections
+87175f4d6484fd87	7107	ok
+>>> zenuml\nsection [rocket] "Deploy" { A.run() }
+ea0c917d3680506d	7848	ok
+>>> zenuml\n🚀 Deploy
+!SYNTAX	0	ok
+>>> zenuml\ndecodes doubled quotes in section titles and return labels once
+!SYNTAX	0	ok
+>>> zenuml\nsection ("a""b") { A.run() }
+d0ccfc0cf7e30312	7839	ok
+>>> zenuml\na"b
+!SYNTAX	0	ok
+>>> zenuml\nA.run() { return "a""b" }
+011992cd5d9767cf	6032	ok
+>>> zenuml\nZenUML message forms
+9e37f3d62873db97	4399	ok
+>>> zenuml\nreads a chained call as one call labelled with the whole chain
+a79b0bca63e2ef71	8424	ok
+>>> zenuml\nA.m1.m2
+19ada341891b1d25	5183	ok
+>>> zenuml\nA.m1().m2(x)
+57b7f857fd9a06cb	5188	ok
+>>> zenuml\nA.m1.m2\nA.m1().m2(x)
+8424ee355027a42f	6261	ok
+>>> zenuml\nreads `C: text` as an async message from the active participant
+!SYNTAX	0	ok
+>>> zenuml\nA.m() {\n  C: hello there\n}
+854f118c2af49b10	6659	ok
+>>> zenuml\nA->C: hello there
+1e59b21e5a15f1f4	4504	ok
+>>> zenuml\nseveral participants on one line
+9f297d776942cbae	5757	ok
+>>> zenuml\ndeclares each name of `A B C`
+!SYNTAX	0	ok
+>>> zenuml\nA B C
+82d95b35ba2f1ba9	4309	ok
+>>> zenuml\nkeeps each declaration its own annotator, stereotype, colour and width
+!SYNTAX	0	ok
+>>> zenuml\n@Actor A @Database B <<svc>> C #fff D 120 E
+35fa471cfa3790d4	6612	ok
+>>> zenuml\n#fff
+!SYNTAX	0	ok
+>>> zenuml\nreads an alias as one word, so `A as X Y` declares A (shown as X) and Y
+!SYNTAX	0	ok
+>>> zenuml\nA as X Y
+2a86a85608bda465	3656	ok
+>>> zenuml\napplies an explicit alias to a participant after its first message
+3daab64fad373d78	9815	ok
+>>> zenuml\nAPI->DB: lookup\nAPI as "Public Gateway"
+92d98b5dfc363609	7806	ok
+>>> zenuml\nAPI
+1453176e6da2d63d	3015	ok
+>>> zenuml\nPublic Gateway
+1fd84c8b120b3b1e	3722	ok
+>>> zenuml\nkeeps explicit participant styling after its first message
+050a114ae5be7567	7836	ok
+>>> zenuml\nAPI->DB: lookup\nAPI #f00 180
+86698919559e1fc4	4519	ok
+>>> zenuml\n#f00
+!SYNTAX	0	ok
+>>> zenuml\ndeclares several participants on one line of a group
+!SYNTAX	0	ok
+>>> zenuml\ngroup Backend { API DB }\ngroup { Web }\nWeb->API.call()
+ee263b8dd71c60d5	6292	ok
+>>> zenuml\nstill reports a stray token after a declaration
+a27f2de87a90d435	7117	ok
+>>> zenuml\nA ) B
+!SYNTAX	0	ok
+>>> zenuml\na bare `title` line
+!SYNTAX	0	ok
+>>> zenuml\nis an empty title, not a participant
+!SYNTAX	0	ok
+>>> zenuml\ntitle\nA.m()
+1151b2dfeefcc2e4	5181	ok
+>>> zenuml\nhalf-typed lines
+6f6e4408148494ca	3734	ok
+>>> zenuml\na fragment header with no body
+4f9488dad26f728a	6382	ok
+>>> zenuml\nwhile(x)
+3d2c94f75e17ec83	5609	ok
+>>> zenuml\nwhile(no more retries)
+ac167f2bb55485d0	5623	ok
+>>> zenuml\nno more retries
+70fd3ea467ff8073	4369	ok
+>>> zenuml\nif(x)
+03d429240fb9921b	4748	ok
+>>> zenuml\nif()
+06e5d1ba52c77f2f	4559	ok
+>>> zenuml\n%j draws an empty fragment with a warning
+!SYNTAX	0	ok
+>>> zenuml\nif(x){} else if(y)
+e2ff4b6632a79449	5149	ok
+>>> zenuml\nif(x){} else
+d187dd10be34c552	5068	ok
+>>> zenuml\n%j keeps the closed section and warns for the last
+!SYNTAX	0	ok
+>>> zenuml\ncarries on with the statements after it, outside the fragment
+!SYNTAX	0	ok
+>>> zenuml\nA.m() {\n  if()\n  return receipt\n}
+69755e638907d9f2	7224	ok
+>>> zenuml\na statement cut off by the end of the text
+93db27f1133f1621	8353	ok
+>>> zenuml\nA ->
+!SYNTAX	0	ok
+>>> zenuml\nret =
+!SYNTAX	0	ok
+>>> zenuml\na = new
+!SYNTAX	0	ok
+>>> zenuml\ngroup A
+!SYNTAX	0	ok
+>>> zenuml\n@Starter
+!SYNTAX	0	ok
+>>> zenuml\n<<x>>
+!SYNTAX	0	ok
+>>> zenuml\n%j retains earlier participants but reports missing operands
+!SYNTAX	0	ok
+>>> zenuml\nA->B.
+dad8e3f917985e3b	4787	ok
+>>> zenuml\nA as
+998199f39c3e1b8b	3003	ok
+>>> zenuml\nA->B: x\nB.
+0162e17707663948	6666	ok
+>>> zenuml\n%j draws what came before it, with a warning
+!SYNTAX	0	ok
+>>> zenuml\nkeeps declarations in an unfinished group and recovers a partial arrow
+!SYNTAX	0	ok
+>>> zenuml\ngroup Services {\n  A\n  B
+e394bf79eb6386ba	4196	ok
+>>> zenuml\nA -
+998199f39c3e1b8b	3003	ok
+>>> zenuml\nkeeps an unnamed synchronous call when its method is still being typed
+07d524a5338b905f	10484	ok
+>>> zenuml\nB.\n
+75f8dc7c98c24147	5199	ok
+>>> zenuml\n%j still draws the preceding message
+!SYNTAX	0	ok
+>>> zenuml\nkeeps a participant when its final alias is followed by a newline
+ab61cb6c9b98547a	9797	ok
+>>> zenuml\nA as\n
+998199f39c3e1b8b	3003	ok
+>>> zenuml\nkeeps messages after an unfinished arrow or guard
+302b61a2885ee71a	7778	ok
+>>> zenuml\nA ->\nB->C: x
+!SYNTAX	0	ok
+>>> zenuml\nif(x ==\nB.c()\nB.d()
+ec0ec5efa04e0a11	7629	ok
+>>> zenuml\nx ==
+!SYNTAX	0	ok
+>>> zenuml\nret =\nA.m()
+!SYNTAX	0	ok
+>>> zenuml\ntry {} catch
+!SYNTAX	0	ok
+>>> zenuml\ntry {} finally
+!SYNTAX	0	ok
+>>> zenuml\n%s diagnoses a missing opening brace without dropping the following statements
+!SYNTAX	0	ok
+>>> zenuml\nExpected `{` to open a block, got `Ignored`.
+!SYNTAX	0	ok
+>>> zenuml\nIgnored
+7304a5f8bd461c31	3039	ok
+>>> zenuml\nAudit
+99ece39f62cc9393	3027	ok
+>>> zenuml\n%s uses an unpaired closing brace to recover its body
+!SYNTAX	0	ok
+>>> zenuml\nExpected a fragment
+f5e01b8f9a53bbe9	4393	ok
+>>> zenuml\nZenumlFragment
+3e4326b33182567b	3083	ok
+>>> zenuml\nD.after
+f7d153d8af95031f	5183	ok
+>>> zenuml\ndoes not use a closing brace paired with a real nested opener
+a1a988aaf248c9cb	9769	ok
+>>> zenuml\ntry\nB.go() {\n  C.step()\n}\nD.after()
+!SYNTAX	0	ok
+>>> zenuml\npreserves preceding calls and rejects an incomplete assignment despite trailing whitespace
+8174674ac5659221	9967	ok
+>>> zenuml\nA->B: ok\nret =\n  \n
+!SYNTAX	0	ok
+>>> zenuml\ntry\nA.go()\ncatch\nB.log()\n}
+!SYNTAX	0	ok
+>>> zenuml\ntry\nA.send(})\nB.next()
+!SYNTAX	0	ok
+>>> zenuml\ndoes not borrow a brace in %j
+!SYNTAX	0	ok
+>>> zenuml\nreports a single unclosed literal after unmatched guards
+f863fa794ce1f4be	7824	ok
+>>> zenuml\nif(\n
+06e5d1ba52c77f2f	4559	ok
+>>> zenuml\nA.call("unclosed
+!SYNTAX	0	ok
+>>> zenuml\nUnclosed string
+ffebaa16499e1f6e	3728	ok
+>>> zenuml\nif\nA.c()
+!SYNTAX	0	ok
+>>> zenuml\n@Return
+!SYNTAX	0	ok
+>>> zenuml\n@return A->
+!SYNTAX	0	ok
+>>> zenuml\nA->B: x\n@reply
+!SYNTAX	0	ok
+>>> zenuml\n%j stays an error
+!SYNTAX	0	ok
+>>> zenuml\nrecovers the exact group color span and retains the group and following message
+!SYNTAX	0	ok
+>>> zenuml\n#12
+!SYNTAX	0	ok
+>>> zenuml\n#F5F5o
+!SYNTAX	0	ok
+>>> zenuml\n#abcde
+!SYNTAX	0	ok
+>>> zenuml\nOrders DB
+b9839ac4773123bc	3692	ok
+>>> zenuml\nZENUML_INVALID_GROUP_COLOR
+b3e9a218487b5910	3156	ok
+>>> zenuml\nrecovers unsupported nested groups without consuming the following declarations or message
+70e712b3035c63d6	9967	ok
+>>> zenuml\ngroup Outer #abc {\n group Inner #def {\n A\n }\n B\n}\nA->B: Hello
+e24310944fb53154	4932	ok
+>>> zenuml\nInner
+2f3f6b8538d93199	3027	ok
+>>> zenuml\nHello
+31bb4d0f465a9b6d	3027	ok
+>>> zenuml\n  A.method() {\n    if(x) {\n      B.method() {\n        selfCall() { return X }\n      }\n    }\n  }
+f8cab3356402d562	10321	ok
+>>> zenuml\n  title Payment Flow\n  accTitle: Payment sequence\n  accDescr: Shows user checkout across services\n  @Actor Customer\n  @Boundary Gateway\n  @Control Orchestrator\n  @Entity Order\n  group Storage #F0F4FF {\n    @Database OrdersDB #E0F7FA\n    @Collections Shards\n    @Queue Events\n  }\n  @Cloud Stripe\n  <<service>> Billing\n  Customer.checkout(cart) {\n    Gateway.authorize(cart) {\n      order = new Order(cart) {\n        validate()\n      }\n      if(order.valid) {\n        OrdersDB.save(order)\n        Events->Stripe: charge\n        Stripe-->Gateway: ok\n      } else {\n        Billing.reject(order)\n      }\n    }\n    == Confirmation ==\n    ref ("Send email", Customer, Gateway)\n    return order\n  }
+88ee02fcbc8fa69b	28935	ok
+>>> zenuml\nrenderZenuml
+5eed8e7fb6cdd936	3071	ok
+>>> zenuml\npaints the native frame and the first participant at the Core dimensions
+!SYNTAX	0	ok
+>>> zenuml\nA->B: ok
+9b58d555e264aeb3	4495	ok
+>>> zenuml\nviewBox="0 0 222 179"
+c1a6f47bef4d8bce	4709	ok
+>>> zenuml\nclass="zenuml-frame-header"
+ea9d8d6eb01e9386	4716	ok
+>>> zenuml\nclass="zenuml-content" transform="translate(11,0)"
+!SYNTAX	0	ok
+>>> zenuml-actor-box
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\n10.5
+!SYNTAX	0	ok
+>>> zenuml\n62.5
+!SYNTAX	0	ok
+>>> zenuml\n3.5
+!SYNTAX	0	ok
+>>> zenuml-lifeline
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\n50.5
+!SYNTAX	0	ok
+>>> zenuml\n102
+!SYNTAX	0	ok
+>>> zenuml\nfits nested SVG tabs with numbering %s
+!SYNTAX	0	ok
+>>> zenuml\n      title This is a deliberately long diagram title that must fit its own tab\n      A B\n      if(ready) {\n        while(available) {\n          ref("Follow-up", A, B)\n        }\n      }
+694e341a28703e58	9090	ok
+>>> zenuml-fragment-header-rule
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\nplaces a single sync self-call and a following cross-participant message on separate rows
+d41bb22633d2cd13	10585	ok
+>>> zenuml\nA.m() {\n method()\n B.after()\n}\nA->B: done
+74aca7353838a7bc	8789	ok
+>>> zenuml\nmethod()
+b2fbfb86b43112a3	4630	ok
+>>> zenuml\nafter()
+4bab01ed0a0dce38	4629	ok
+>>> zenuml\n151
+!SYNTAX	0	ok
+>>> zenuml-message-label message-label
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\n153
+!SYNTAX	0	ok
+>>> zenuml\nadds the sync row height through a nested activation and leaves async loop geometry intact
+!SYNTAX	0	ok
+>>> zenuml\nA.m() {\n if (x) {\n  outer() {\n   while (y) {\n    inner()\n    B.after()\n   }\n  }\n }\n}\nA->A: ping\nA->B: done
+4741e096ca27b2c9	14407	ok
+>>> zenuml\nouter()
+e5e6252e19e9031b	4629	ok
+>>> zenuml\ninner()
+1b83847f870d95a9	4629	ok
+>>> zenuml\nkeeps the participant icon and emoji in adjacent bands
+85be7de583d899fc	8453	ok
+>>> zenuml\n@Database [fire] DB\nDB->A: ping
+8d859bed6a72071a	4960	ok
+>>> zenuml-participant-icon
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\ntranslate(([^,]+),[^)]+)
+!SYNTAX	0	ok
+>>> zenuml-participant-emoji
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\n([^
+!SYNTAX	0	ok
+>>> zenuml\nuses the Core shaft, head viewport, and text anchors for both message directions
+!SYNTAX	0	ok
+>>> zenuml\nAlice->Bob: Hello Bob\nBob->Alice: Hi Alice
+f5cf52e5f8e19b31	5428	ok
+>>> zenuml\nviewBox="0 0 222 211"
+d6cf06832f0c66f5	4709	ok
+>>> zenuml\n210
+!SYNTAX	0	ok
+>>> zenuml-message-line
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml-arrowhead zenuml-arrowhead-(?:filled|open)
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\ntranslate([^
+b3709de1bce79481	4635	ok
+>>> zenuml\ntransform="scale(-1,1) translate(-7,0)"
+7c6d073f8c813e29	4742	ok
+>>> zenuml-message-label
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\n119
+!SYNTAX	0	ok
+>>> zenuml-seq-num
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml-actor-label
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\n81.75
+!SYNTAX	0	ok
+>>> zenuml\ndraws type icons, emoji, and plain names in separate SVG elements
+!SYNTAX	0	ok
+>>> zenuml\n@Database [fire] Store\n@Actor [eyes] Reviewer\nReviewer->Store: read
+38512d9661648b76	5747	ok
+>>> zenuml\nmeasures small caps in the theme font and draws only fixed fragment keywords that way
+c352d8be77df80bb	12505	ok
+>>> zenuml\naccTitle: Shipping workflow\nA B\nif (readyToShip) {\n  while (stillWaiting) { A->B: checkIfReady }\n} else if (hasStock) {\n  A->B: inspectStock\n} else {\n  A->B: cancel\n}\ntry { A->B: reserve } catch (NeedsStock) { A->B: retry } finally { A->B: tidy }\nsection ("if Else") { A->B: keepCase }\nref ("Ref Body", A, B)
+f77c1363df75387a	20179	ok
+>>> zenuml\nLOOP
+bd27b785dce8499b	3021	ok
+>>> zenuml\nALT
+844c60db6dde2b6b	3015	ok
+>>> zenuml\nTRY
+9c854ef5ef503d47	3015	ok
+>>> zenuml\nif Else
+!SYNTAX	0	ok
+>>> zenuml\nREF
+8f81045d1db27cfb	3015	ok
+>>> zenuml\nELSE IF
+e046bba1685e5256	3680	ok
+>>> zenuml\nELSE
+9e5863c889ef4803	3021	ok
+>>> zenuml\nCATCH
+e054ec4fc129a663	3027	ok
+>>> zenuml\nFINALLY
+08beadd3ab3a3cd3	3039	ok
+>>> zenuml\nfragment-section-label fragment-section-keyword
+7f2b62b697f66d03	3927	ok
+>>> zenuml-ref-label
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\ncheckIfReady
+50ff87019afa5fd1	3070	ok
+>>> zenuml\nShipping workflow
+bf8a559fa05323ec	3740	ok
+>>> zenuml\nmeasures a quoted Core section title without its syntax quotes
+!SYNTAX	0	ok
+>>> zenuml\nA B\nsection("A long quoted heading") { A->B: done }
+cbd458608d5754d8	7170	ok
+>>> zenuml\nA long quoted heading
+04f8cbea1baec832	5046	ok
+>>> zenuml-fragment-tab-label
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\ndraws the resolved emoji in group and section headings from the nightly fixture
+!SYNTAX	0	ok
+>>> zenuml-group-label group-title-text
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\npreserves Core author contrast and the two stereotype baselines
+95f71d346794af72	8507	ok
+>>> zenuml\n<<svc>> Api #112233
+38e13962c4191252	3144	ok
+>>> zenuml-actor-meta
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\n73.75
+!SYNTAX	0	ok
+>>> zenuml\n89.75
+!SYNTAX	0	ok
+>>> zenuml\npaints the self-return icon at full scale in the message text color
+25c3e5046c2a1697	9793	ok
+>>> zenuml\nreturn value
+69c2b592e6bd5135	4401	ok
+>>> zenuml\n0 0 512 512
+!SYNTAX	0	ok
+>>> zenuml\nvar(--_zmt)
+17973f5b9dd5cc62	4633	ok
+>>> zenuml\ndraws the guard relative to the header below a fragment comment
+0116bc1cce8ca3ca	9124	ok
+>>> zenuml\n// Check it\nwhile (ready) { A.go() }
+2f3b55ed7611b6f9	7635	ok
+>>> zenuml\n171
+!SYNTAX	0	ok
+>>> zenuml\nuses an opaque theme surface behind fragment labels
+10fe7a31904e4cb2	7790	ok
+>>> zenuml-fragment-header
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\nfill-opacity="1"
+f10b6c19ec3e1b44	4720	ok
+>>> zenuml\nuses theme ink, borders and badges on dark tabs
+!SYNTAX	0	ok
+>>> zenuml\n--_zfb:var(--mermaid-zenumlFragmentBkg,
+!SYNTAX	0	ok
+>>> zenuml\nclass="zenuml-fragment-header-rule" stroke="var(--_zfr)"
+!SYNTAX	0	ok
+>>> zenuml-fragment-number-badge
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\n0.06
+!SYNTAX	0	ok
+>>> zenuml\nputs only the ref title in the frame spanning the indicated lifelines
+!SYNTAX	0	ok
+>>> zenuml\nCaller Left Between Right After\nCaller.run() {\n  ref("Shipping Flow", Left, Right)\n}
+abdb9d7e968040b9	9432	ok
+>>> zenuml\nLeft
+48c639421b3c85f3	3021	ok
+>>> zenuml\nRight
+f5028a2fd5617e31	3027	ok
+>>> zenuml\nCaller
+921ea05f912bf1b3	3033	ok
+>>> zenuml\nclass="zenuml-fragment zenuml-fragment-ref"
+8220e83fefdd66e7	4732	ok
+>>> zenuml\n</g>
+!SYNTAX	0	ok
+>>> zenuml\nclass="zenuml-fragment-header"
+cb66b14d70e2f508	4719	ok
+>>> zenuml\nclass="zenuml-fragment-icon"
+b278b6ee142a95dd	4717	ok
+>>> zenuml\nclass="zenuml-ref-label"
+3a7b50f70c1e991d	4713	ok
+>>> zenuml\n</text>
+!SYNTAX	0	ok
+>>> zenuml\nShipping Flow
+c9d246e89c05d6d6	3716	ok
+>>> zenuml\n y="
+!SYNTAX	0	ok
+>>> zenuml\nref(Shipping Flow
+!SYNTAX	0	ok
+>>> zenuml\ndraws a deliberately empty Ref body in %s
+!SYNTAX	0	ok
+>>> zenuml\nfits the measured monospace alias in a participant box
+a657fa9f5014f5de	8457	ok
+>>> zenuml\npads both sides of the shifted body of a title-only Ref
+87502baa2869bc40	9082	ok
+>>> zenuml\nCaller A Middle B Outside\nCaller.run() {\nref ("Shipping Flow")\nB.next()\n}
+321695f30d24887c	10447	ok
+>>> zenuml\nrun()
+077c0d7293b83b99	4627	ok
+>>> zenuml\nnext()
+33186ccfb23767bb	4628	ok
+>>> zenuml\nprints Unicode emoji and preserves a quoted shortcode in the Ref body
+dc84d400ab07336c	10474	ok
+>>> zenuml\n🚀 [rocket] Checkout
+!SYNTAX	0	ok
+>>> zenuml\nOrderService
+caa808f92deaf3d3	3072	ok
+>>> zenuml\nWarehouse
+ffd9bb787b69f4d2	3054	ok
+>>> zenuml\nshipped()
+2fa89e5e0c8e3950	4631	ok
+>>> zenuml\ndraws a commented Ref between its endpoints and keeps the same-line and later messages
+b7d079133233cc05	11201	ok
+>>> zenuml\nFulfil the order\nCheck stock
+ce9d45f0eb2bb283	5729	ok
+>>> zenuml\nStorefront
+0f8e14bae26268fb	3057	ok
+>>> zenuml\nStockroom
+0c0cd013ab7a7442	3054	ok
+>>> zenuml\nCarrier
+04d07aecad888871	3039	ok
+>>> zenuml\ndispatch()
+d19ab73f7e6c6ba2	4632	ok
+>>> zenuml\nhand off
+c6ef520624ab9e56	3686	ok
+>>> zenuml\nprojects late aliases in Core rendering while preserving the native model
+!SYNTAX	0	ok
+>>> zenuml\nA->B: go\nA as "Gateway"\nref ("Shipment", A, B)
+e448700afb934874	9214	ok
+>>> zenuml-fragment-ref
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\nShipment
+a2f24387857df417	3045	ok
+>>> zenuml\ndraws typed assignment labels on nested calls and creations in the Core SVG
+f919b7216f9e8bce	11159	ok
+>>> zenuml\nA.run() {\n  Receipt r = B.buy()\n  Invoice inv = new Invoice()\n  Receipt s = work()\n}
+93b4f91c1190ac76	11459	ok
+>>> zenuml\nReceipt
+50d5a1a36e3f1b2d	3039	ok
+>>> zenuml\nInvoice
+62a16dccf791440b	3039	ok
+>>> zenuml\nr<tspan dx="4">:</tspan><tspan dx="4">Receipt</tspan>
+!SYNTAX	0	ok
+>>> zenuml\ninv<tspan dx="4">:</tspan><tspan dx="4">Invoice</tspan>
+!SYNTAX	0	ok
+>>> zenuml\n>=</tspan><tspan x=
+!SYNTAX	0	ok
+>>> zenuml\nuses the complete checked Actor path for plain, emoji and Starter icons
+!SYNTAX	0	ok
+>>> zenuml\n@Actor A\n@Boundary B\n@Database DB\nA->B: go
+7f71ad6a6cb5ca44	6697	ok
+>>> zenuml\n@Actor [eyes] A\n@Database [fire] DB\nA->DB: go
+6bb6b24c8959dc2c	5609	ok
+>>> zenuml\nA.run()
+23badae02864de66	5183	ok
+>>> zenuml\nd="M15.55,4.2C15.55,5.19
+!SYNTAX	0	ok
+>>> zenuml\nd="M6.55,11.22L17.2,11.21M11.75,8.07
+!SYNTAX	0	ok
+>>> zenuml\nstroke-width="4.21"
+46eea880464352b3	4723	ok
+>>> zenuml\nviewBox="0 0 101 78"
+c54ea4b2812ab0b8	4708	ok
+>>> zenuml\ncx="12" cy="4.5" rx="9.75" ry="2.75"
+!SYNTAX	0	ok
+>>> zenuml\n>👀</text>
+!SYNTAX	0	ok
+>>> zenuml\npreserves a typed starter and a branded participant icon slot
+350d5df24a55639a	8483	ok
+>>> zenuml\n@Actor Client\n@EC2 <<svc>> Backend\n@Starter(Client)\nBackend.run()
+a8d0b28cbba9ea83	5581	ok
+>>> zenuml-kind-actor
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\n>@EC2<
+!SYNTAX	0	ok
+>>> zenuml\nleaves vendor icon slots empty at %s security with the %s theme
+!SYNTAX	0	ok
+>>> zenuml\n@EC2 A\n@Lambda B\n@VPC C\n@RDS D\n@AzureFunction E\n@IAM F\nA->B: go
+cefdabbc1b49d788	7119	ok
+>>> zenuml\nprefers a checked architecture icon from a registered ZenUML pack
+eacfc02705127153	8507	ok
+>>> zenuml\nM1 1H17V17Z
+36876d5ed532c025	3708	ok
+>>> zenuml\n#123456
+!SYNTAX	0	ok
+>>> zenuml\n@EC2 A\nA.run()
+478d62e626659934	5185	ok
+>>> zenuml\nd="M1,1L17,1L17,17Z" fill="#123456"
+!SYNTAX	0	ok
+>>> zenuml-default-brand-icon
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\nuses the comment font for literal inline code
+!SYNTAX	0	ok
+>>> zenuml\n// `GET **raw**`\nA->B: request
+9f87b96b1a5449b1	4857	ok
+>>> zenuml-comment-text comment-text
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\n<tspan dx="2" fill="var(--_zft)">GET **raw**</tspan>
+!SYNTAX	0	ok
+>>> zenuml\n<tspan dx="2"/>
+!SYNTAX	0	ok
+>>> zenuml\npaints safe backgrounds behind inline code without duplicating text
+bafb27d4b3e3ad53	8535	ok
+>>> zenuml\n// Open `POST /orders` then `**raw**`\nA->B: request
+76b314b22923766c	5060	ok
+>>> zenuml-comment-code
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\nheight="20" rx="2"
+!SYNTAX	0	ok
+>>> zenuml\nclass="zenuml-comment-code"
+10b24b44cbac879f	4716	ok
+>>> zenuml\nclass="zenuml-comment-text
+!SYNTAX	0	ok
+>>> zenuml\nvar(--_zft)
+bfafc981d9c75698	4633	ok
+>>> zenuml\nkeeps empty message and section labels in the Core content coordinate system
+!SYNTAX	0	ok
+>>> zenuml\nA->B: go\nref (Shipment, A, B)\n""\nA.run(items[0], next)\ntry {} catch
+!SYNTAX	0	ok
+>>> zenuml\ntranslate(0,34)
+7f8b5ab2ea8fcd3f	4637	ok
+>>> zenuml\ntext-anchor="middle"
+938e2fbc338d6775	4724	ok
+>>> zenuml\ndraws activation corners relative to the Core content origin
+7edde723ef51d18b	8485	ok
+>>> zenuml\nA.run() { B.check() }
+2e06194f6a04c94f	6865	ok
+>>> zenuml\nclass="zenuml-activations" transform="translate(0,34)"
+!SYNTAX	0	ok
+>>> zenuml\nremoves only outer divider delimiters and preserves whitespace semantics
+997d4b24ec222ed1	8561	ok
+>>> zenuml\n== Separator ==
+3d69eb355db485a3	3989	ok
+>>> zenuml\n#666
+!SYNTAX	0	ok
+>>> zenuml\n== Order = ready ==
+aadfd44787fd55e6	3994	ok
+>>> zenuml\nOrder = ready
+3364bbb670aed419	4701	ok
+>>> zenuml\n== = ready=
+6a3394ae7aea52fc	3985	ok
+>>> zenuml\n= ready
+!SYNTAX	0	ok
+>>> zenuml\n  == preserved ==  
+afec73a3f29c7505	3989	ok
+>>> zenuml\n== preserved ==
+afec73a3f29c7505	3989	ok
+>>> zenuml\n====
+50848786af62a16f	3952	ok
+>>> zenuml\nRegular label
+464a620460334eb6	3716	ok
+>>> zenuml\ndraws exactly one box for the implicit starter
+!SYNTAX	0	ok
+>>> zenuml\nA.m()
+1151b2dfeefcc2e4	5181	ok
+>>> zenuml\nclass="zenuml-starter"
+4566ab27958e2430	4711	ok
+>>> zenuml\nkeeps the frame and participant border configurable
+!SYNTAX	0	ok
+>>> zenuml\n#316593
+!SYNTAX	0	ok
+>>> zenuml\n--mermaid-zenumlActorStrokeWidth,2px
+!SYNTAX	0	ok
+>>> zenuml\nrenders well-formed inert SVG with valid viewBox, no NaN, and deterministic output
+!SYNTAX	0	ok
+>>> zenuml\n<svg 
+!SYNTAX	0	ok
+>>> zenuml\nclass="mermaid mermaid-zenuml"
+e4ba72e0cd1e9d6d	4719	ok
+>>> zenuml\nNaN
+5c5495305618dbf3	3015	ok
+>>> zenuml\n<marker
+!SYNTAX	0	ok
+>>> zenuml\n<defs
+!SYNTAX	0	ok
+>>> zenuml\n-?d+ -?d+ [1-9]d* [1-9]d*
+!SYNTAX	0	ok
+>>> zenuml\nrenders all participant kinds, groups, fragments, refs, dividers, comments, and accessibility tags
+!SYNTAX	0	ok
+>>> zenuml\n<title id="mermaid-0-title">Payment sequence</title>
+!SYNTAX	0	ok
+>>> zenuml\n<desc id="mermaid-0-desc">Shows user checkout across services</desc>
+!SYNTAX	0	ok
+>>> zenuml-group
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml-fragment-alt
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml-divider
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml-comment
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml-activation
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml-kind-boundary
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml-kind-control
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml-kind-entity
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml-kind-database
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml-kind-collections
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml-kind-queue
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml-kind-cloud
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\ndata-ast="
+!SYNTAX	0	ok
+>>> zenuml\ndata-id="
+!SYNTAX	0	ok
+>>> zenuml\nemits CSS variable aliases for all ZenUML color variables
+!SYNTAX	0	ok
+>>> zenuml\nsupports useMaxWidth: false, mirrorActors: true, and showSequenceNumbers: true
+70392097edb347a0	5741	ok
+>>> zenuml\nwidth="100%"
+5bb27821a6288244	4701	ok
+>>> zenuml\n[1-9]d*
+!SYNTAX	0	ok
+>>> zenuml-participant-bottom
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml-seq-num-badge
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\n>1.1.1<
+!SYNTAX	0	ok
+>>> zenuml\nresolves sequence badge opacity for the %s theme
+!SYNTAX	0	ok
+>>> zenuml\nA->B: go
+633959b74f9c481f	4495	ok
+>>> zenuml\n#ffb347
+!SYNTAX	0	ok
+>>> zenuml\nfill="var(--_zsq)"
+5b833bc3ae7538cd	4706	ok
+>>> zenuml\n--_zsq:var(--mermaid-zenumlSequenceColor,#ffb347)
+!SYNTAX	0	ok
+>>> zenuml\nrenders cleanly under theme %s
+!SYNTAX	0	ok
+>>> zenuml\nrenders an empty ZenUML diagram safely
+3b821ece94a0ae32	6430	ok
+>>> zenuml\naccepts safe author colours and drops unsafe ones with STYLE_VALUE_DROPPED
+1cee0a0c3b7041a9	9217	ok
+>>> zenuml\n      Alice #E0F7FA\n      Bob\n      Alice->Bob: hi
+dc33bf9541ba70ac	4539	ok
+>>> zenuml\nfill="#E0F7FA"
+2e7dfe2b9fb5ba11	4702	ok
+>>> zenuml\njavascript:alert(1)
+8108d77f6aa33c72	4978	ok
+>>> zenuml\nSTYLE_VALUE_DROPPED
+b558c1d45e98c9d2	3113	ok
+>>> zenuml\npreserves AST data-ast round-trip for participants, groups, messages, fragments, refs, and dividers
+!SYNTAX	0	ok
+>>> zenuml\npaints a Core group color directly and keeps its database alias
+!SYNTAX	0	ok
+>>> zenuml\ngroup Backend #F5F5F5 {\n @Database D as "Orders DB"\n A\n}\nA->D: <request>
+d035d77b7c49a0bc	5339	ok
+>>> zenuml-group-rect group-outline
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\nfill="#F5F5F5"
+ea27017059a58358	4702	ok
+>>> zenuml\n&lt;request
+!SYNTAX	0	ok
+>>> zenuml\ndraws a Core self return with the return icon and no call arrow
+!SYNTAX	0	ok
+>>> zenuml\nA.run() {\n selfCall() { return result }\n}
+75fef0c6db19285c	7249	ok
+>>> zenuml-message zenuml-message-return
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\ntitle Order Checkout\n@Actor Customer as "Web User"\n@Boundary Gateway as "API Gateway"\ngroup Backend COLOR {\n  OrderService\n  @Database OrdersDB as "Orders DB"\n}\nCustomer->Gateway: POST /orders\nGateway.submit(cart) {\n  OrderService.save(cart) {\n    OrdersDB.insert(cart)\n    return orderId\n  }\n  return receipt\n}\nGateway->Customer: 201 Created
+1b2333fe7c06f261	15593	ok
+>>> zenuml\n#111
+!SYNTAX	0	ok
+>>> zenuml\n#fffe
+!SYNTAX	0	ok
+>>> zenuml\ncorrects marks and preserves theme ink at edges in %s over %s
+!SYNTAX	0	ok
+>>> zenuml\nCOLOR
+07be51f5138053a3	3027	ok
+>>> zenuml\ninsert(cart)
+4ea862fe9aea7f66	4634	ok
+>>> zenuml\n2.1.1
+!SYNTAX	0	ok
+>>> zenuml\nsave(cart)
+c86569753e55b23d	4632	ok
+>>> zenuml\n201 Created
+!SYNTAX	0	ok
+>>> zenuml\nfill="var(--_zmt)"
+b1b440cdc2ab6ffb	4706	ok
+>>> zenuml\nkeeps layout and theme ink on plain groups and on a weak tint
+05ff551ed4724e29	9739	ok
+>>> zenuml\n#fff1
+!SYNTAX	0	ok
+>>> zenuml\nuses the actual composited actor fill for translucent participant colors
+!SYNTAX	0	ok
+>>> zenuml\nA #0000001a\nB #ffffff1a\nA->B: ping
+51be4d75ddc1dba1	4481	ok
+>>> zenuml\nclass="zenuml-actor-label" data-id="A" fill="black"
+!SYNTAX	0	ok
+>>> zenuml\nA #ffffff1a\nA.go()
+a2aa82bb11f8caec	5174	ok
+>>> zenuml\nclass="zenuml-actor-label" data-id="A" fill="white"
+!SYNTAX	0	ok
+>>> zenuml\nkeeps inline code literal and paints one non-overlapping pill per line
+f37a80d28e991fea	9840	ok
+>>> zenuml\n// Open`POST /orders`\n// `GET /orders`\nA->B: send
+95cd0700a27606f7	5046	ok
+>>> zenuml\nOpenPOST /orders
+!SYNTAX	0	ok
+>>> zenuml\nGET /orders
+!SYNTAX	0	ok
+>>> zenuml\nkeeps wide divider endpoints ordered and its box inside both frame edges
+!SYNTAX	0	ok
+>>> zenuml\nA B\n== 
+efda21e613eff497	4233	ok
+>>> zenuml\nwide 
+04971995c85ad473	3021	ok
+>>> zenuml\n==\nA->B: go
+7e4c55c59efe6817	5072	ok
+>>> zenuml\nuses the topmost group ink and excludes marks that only touch the left edge
+!SYNTAX	0	ok
+>>> zenuml\ngroup Outer #000000 { A B }\nA->B: one
+345715b760a2c597	4917	ok
+>>> zenuml\n#ffffff
+!SYNTAX	0	ok
+>>> zenuml\nmeasures trimmed whole strings and rounds only the column-gap advance
+6d9853a29267b328	9188	ok
+>>> zenuml\nIBM Plex Sans, Helvetica
+!SYNTAX	0	ok
+>>> zenuml\nHi 中文 👩🏽‍💻\nSecond line
+!SYNTAX	0	ok
+>>> zenuml\n  Hi 中文 👩🏽‍💻\nSecond line 
+!SYNTAX	0	ok
+>>> zenuml\n  \n
+d1872ac991ede0e1	3375	ok
+>>> zenuml\nbalances a long span without reopening a shorter critical span
+!SYNTAX	0	ok
+>>> zenuml\nZENUML_PARSE
+eff6cf6fabe7295d	3069	ok
+>>> zenuml\nto open a block
+69981a71dd7cf470	5010	ok
+>>> ---\ndescription: Basic ZenUML sequence diagram\n---\nzenuml\n  A.method() {\n  if(x) {\n    B.method() {\n      selfCall() { return X }\n    }\n  }\n  }
+f8cab3356402d562	10321	ok
+>>> zenuml\n  title BookLibService Borrow\n  @Actor User\n  group Core {\n    BookLibService\n    @Database BookRepository #E0F7FA\n  }\n  @Cloud Receipt\n  BookLibService.Borrow(id) {\n    UserObj = Session.GetUser()\n    if(UserObj.isActive) {\n      try {\n        BookRepository.Update(id, onLoan, UserObj)\n        receipt = new Receipt(id, dueDate) {\n          init()\n        }\n      } catch (BookNotFoundException) {\n        ErrorService->User: notify failure\n      } finally {\n        Connection.close()\n      }\n    } else if (UserObj.isGuest) {\n      GuestService.deny()\n    } else {\n      AuditService.log()\n    }\n    == Summary ==\n    ref ("Receipt generation", BookLibService, Receipt)\n    return receipt\n  }
+d272a2e712b384b3	31850	ok
+>>> zenuml\nlayoutZenuml
+5708085e340b226b	3072	ok
+>>> zenuml\nlays out basic-zen-uml-diagram.mmd with zero invariant violations in px and cell modes
+e24e2b377851494e	17235	ok
+>>> zenuml\nplaces a sync arrow at the near edge of its target activation
+eaadb8bb680fdfe8	10426	ok
+>>> zenuml\nA->B.m() {\n  C.n()\n}
+11ad0b1bae85f008	6447	ok
+>>> zenuml\nlays out implicit assignment returns labelled with the variable name
+b1699c6543d8c8ed	9182	ok
+>>> zenuml\n      @Starter Client\n      res = Service.compute(42)\n      String typed = Service.format(res)
+aeb8eae8a57d7b10	7744	ok
+>>> zenuml\nService
+c04f12669e8b5af3	3039	ok
+>>> zenuml\ncompute(42)
+a6529a791b7f9653	4633	ok
+>>> zenuml\nplaces created participants at their creation row and stops the create arrow on the box edge
+342844d5fc8a7ba0	12527	ok
+>>> zenuml\n      @Starter Client\n      Client.start() {\n        obj = new Worker(1) {\n          boot()\n        }\n      }
+e140458766d3650c	7971	ok
+>>> zenuml\nobj:Worker
+bc7796fb6327be54	4913	ok
+>>> zenuml\n{ C.init() }
+5e5f88ee136ccfa7	7840	ok
+>>> zenuml\nreserves assignment return space after a creation with body %s
+!SYNTAX	0	ok
+>>> zenuml\nB b = 
+!SYNTAX	0	ok
+>>> zenuml\nb:B
+249f6b9a395bb869	4890	ok
+>>> zenuml\nlays out an empty constructor body like a creation without a body
+28c17e4b09a46770	5022	ok
+>>> zenuml\ncollapses a self return only when it closes an occurrence
+!SYNTAX	0	ok
+>>> zenuml\nA->C: next
+a530f5bf7ee97c85	4497	ok
+>>> zenuml\nreturn X
+c136052f9bee2934	4385	ok
+>>> zenuml\n// reply\nreturn X
+b007a069e4ddc018	4625	ok
+>>> zenuml\nlays out groups, comments, dividers, refs, and all fragment kinds cleanly
+!SYNTAX	0	ok
+>>> zenuml\nBookLibService Borrow
+b0457b3ace09ce23	3766	ok
+>>> zenuml\nCore
+1cf0560aed7bb16b	3021	ok
+>>> zenuml\nBorrow a book
+a7044d8d1a53f71b	4357	ok
+>>> zenuml\nSummary
+72b9d1ea38cd28e1	3039	ok
+>>> zenuml\nReceipt generation
+2746d1ee77142935	3750	ok
+>>> zenuml\nsupports loop, opt, par, critical, and section fragments
+!SYNTAX	0	ok
+>>> zenuml\n      @Starter S\n      while(running) {\n        S.tick()\n      }\n      opt {\n        S.maybe()\n      }\n      par {\n        A.work()\n        B.work()\n      }\n      critical(lock) {\n        A.commit()\n      }\n      section "Phase 1" {\n        B.finish()\n      }
+bb139fef05801c78	19665	ok
+>>> zenuml\nrespects mirrorActors, showSequenceNumbers, and explicit participant width
+!SYNTAX	0	ok
+>>> zenuml\n      @Starter Alice 220\n      Bob\n      Alice->Bob: hello\n      Bob-->Alice: world
+7d0f42aedc2a5a52	5394	ok
+>>> zenuml\nhandles an empty diagram with positive non-NaN bounds
+8a00d8061938f776	7802	ok
+>>> zenuml\ndraws the default Core starter when an incomplete diagram has no statements
+17b46e04fea576ab	10518	ok
+>>> zenuml\ntitle\n
+d1872ac991ede0e1	3375	ok
+>>> zenuml\nreserves both Core frame borders around an incomplete condition
+!SYNTAX	0	ok
+>>> zenuml\nif (a\n
+feb7f93f7800e2be	4748	ok
+>>> zenuml\nprojects late aliases without changing prior declarations in the public model
+5127ec0a4b024a02	9881	ok
+>>> zenuml\nAPI as "Initial"\nAPI->DB: run\n@Actor API as "Later"
+acd321deb3ad9493	7798	ok
+>>> zenuml\nInitial
+d95053bc6c5ec829	3039	ok
+>>> zenuml\nLater
+de76eb432c9f96cd	3027	ok
+>>> zenuml\nrecovers a shortcode-prefixed constructor as a self call only in SVG
+6e404283e7204ef0	4458	ok
+>>> zenuml\nA.run() {\n  worker = new [rocket] Worker()\n}
+bdaa5354fa9112a1	6341	ok
+>>> zenuml\nkeeps fractional actor text at its Core slot coordinate before the frame transform
+!SYNTAX	0	ok
+>>> zenuml\nLong Participant
+84b556860e74f6be	3738	ok
+>>> zenuml\ndraws section titles in the header and formats call arguments only for SVG
+!SYNTAX	0	ok
+>>> zenuml\nsection(setup) { A.run( x, y = "two words" ) }
+ab40885dbf9b6b00	7862	ok
+>>> zenuml\nrun(x,y = "two words")
+8d341ecf145fec52	4654	ok
+>>> zenuml\nx, y = "two words"
+!SYNTAX	0	ok
+>>> zenuml\nuses the full assignment signature for the Core right edge of a self call
+!SYNTAX	0	ok
+>>> zenuml\nA.run() {\n result = work\n}
+0f2345eef67b0252	6360	ok
+>>> zenuml\nresult = work
+7d424614b5ccfcb5	4702	ok
+>>> zenuml\n[rocket] launch
+222b8ebce9114168	3148	ok
+>>> zenuml\npreserves the Core recovery rows before the argument %s
+!SYNTAX	0	ok
+>>> zenuml\nrun(
+077c0d7293b83b99	4627	ok
+>>> zenuml\nretains a following statement after recovering a numeric index
+9dabec6a4f2aa73d	7848	ok
+>>> zenuml\nA.run(items[7])\nB.ok()
+b2529d893f8f98cd	9168	ok
+>>> zenuml\nok()
+5c82265d13128baa	4626	ok
+>>> zenuml\nkeeps leading assignment types out of the participant list
+bf9a410edbd9b369	8481	ok
+>>> zenuml\nFirst\nReceipt result = Payment.charge()\nAfter later = Payment.more()
+43186c8c5d62d3f7	8872	ok
+>>> zenuml\nFirst
+7a3db49a82a51151	3027	ok
+>>> zenuml\nputs an empty catch separator at the fragment start and keeps later calls
+!SYNTAX	0	ok
+>>> zenuml\ntry {} catch\nB.go()
+!SYNTAX	0	ok
+>>> zenuml\ngo()
+6393d6da3e89d28e	4626	ok
+>>> zenuml\ndraws a recovered %s body like the explicitly opened block
+!SYNTAX	0	ok
+>>> zenuml\n\nA->B: work\nB.go()\n}\nC.after()
+!SYNTAX	0	ok
+>>> zenuml\nkeeps normal Core boxes at 40 pixels with tall stereotype font metrics
+ed85415cc0c81cc4	9821	ok
+>>> zenuml\n<<svc>> API\n@Actor User\nUser->API: hello
+2e619f9625b64323	5264	ok
+>>> zenuml\nuses the Core icon band across the built-in light themes
+8b120536b6d4eb77	8437	ok
+>>> zenuml\n      @Actor User\n      @Database DB\n      User->DB: query
+bb183a815e7eadc9	5405	ok
+>>> zenuml\nuses the Core slot width independently from the default icon box
+464986c7aba530dc	9133	ok
+>>> zenuml\nWeb User
+f5d07425d7a6e3ee	3686	ok
+>>> zenuml-slot-fixture
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\n    @Actor A as "Web User"\n    @Database B as "Orders DB"\n    A->B: x
+a3db2685079684bd	5390	ok
+>>> zenuml\nuses the virtual default target only for unqualified top-level explicit-starter calls
+!SYNTAX	0	ok
+>>> zenuml\n    @Starter(User)\n    First\n    second()\n    User.explicit() { inside() }
+b26ea0612ad03a76	7577	ok
+>>> zenuml\nplaces one inset separator between adjacent parallel messages
+df551917d2326f52	7850	ok
+>>> zenuml\n    A B\n    par {\n      A->B: one\n      A->B: two\n      A->B: three\n    }
+7ff7ba6927d4f933	7796	ok
+>>> zenuml\nuses the Core SVG single-slot width for a short root ref
+!SYNTAX	0	ok
+>>> zenuml\nref ("x",\n  A)
+7f7ebc2db8829c73	4451	ok
+>>> zenuml\nspans the caller and the sole named lifeline of a nested ref
+!SYNTAX	0	ok
+>>> zenuml\nA B C\nA.run() {\n  ref ("Shared", B)\n}
+3481e794634e4e0b	7954	ok
+>>> zenuml\nsupports an empty canonical ref title with an explicit span and no trailing recovery
+!SYNTAX	0	ok
+>>> zenuml\nA B\nA->B: start\nref ("", A, B)\nA->B: end
+470db78643aa0832	6648	ok
+>>> zenuml\ndraws numbered reference frames and uses the first argument in cell layouts
+4db5398764899d34	10510	ok
+>>> zenuml\n    API DB\n    ref(Payment,API,DB)\n    ref ("", API, DB)
+e86990bafe766790	6432	ok
+>>> zenuml\nAPI DB\nref ("", API, DB)
+190f4bf05d80feb8	5009	ok
+>>> zenuml\nSVG statement bounds
+ed02955d9864e747	4399	ok
+>>> zenuml\nreserves the comment once above the ref and leaves the next message visible
+!SYNTAX	0	ok
+>>> zenuml\nA B\n// one\n// two\nref ("Shipment", A, B)\nA->B: next
+8ad8fbee31837864	6186	ok
+>>> zenuml\nA B\nref ("Shipment", A, B)\nA->B: next
+a1dbecbc73b65e8c	5953	ok
+>>> zenuml\nstays clear of a wide starter message when placing its number
+3a57a6787df45dfb	9781	ok
+>>> zenuml\n@Starter(User)\nGateway\nRepository\nGateway.submit()
+523282a04b87245d	7082	ok
+>>> zenuml\nRepository
+9dde1d57c1ce3a56	3060	ok
+>>> zenuml\naccounts for layout work across nested calls and frames
+!SYNTAX	0	ok
+>>> zenuml\nA.go() { if (valid) { B.send() } }
+dfdb97d0b3baf268	8256	ok
+>>> zenuml\nZenUML layout exceeded
+b72d3f4a756414c7	4411	ok
+>>> zenuml\nfits the complete typed return and wide comments inside the viewBox
+!SYNTAX	0	ok
+>>> zenuml\n// 
+d1872ac991ede0e1	3375	ok
+>>> zenuml\nsome text 
+df1f3459d4f68d94	3692	ok
+>>> zenuml\n\nA.get() { VeryLongReturnTypeThatNeedsAdditionalSpace result = B.go() }
+53df1bb194fcdd69	7793	ok
+>>> zenuml\nVeryLongReturnTypeThatNeedsAdditionalSpace
+3409d70755fa77f6	3249	ok
+>>> zenuml\nA.get() { VeryLongReturnTypeThatNeedsAdditionalSpace result = B.go() }
+53df1bb194fcdd69	7793	ok
+>>> zenuml\nreturn arrows
+07e122ec957d1ebc	4390	ok
+>>> zenuml\ndraws the quoted explicit return before the assignment return in the same block
+!SYNTAX	0	ok
+>>> zenuml\nDB->API issued
+302b2cd76574a5e1	6792	ok
+>>> zenuml\nDB->API receipt
+04fbcbbd26b7f256	6793	ok
+>>> zenuml\ndraws no assignment return for a self call
+!SYNTAX	0	ok
+>>> zenuml\nlabels a typed assignment return with the name only
+!SYNTAX	0	ok
+>>> zenuml\nB->A r
+3c865ee6e6c82abd	6760	ok
+>>> zenuml\ne2e/diagrams/zenuml
+!SYNTAX	0	ok
+>>> zenuml\n.mmd
+!SYNTAX	0	ok
+>>> zenuml\nutf8
+63a3b18787a91a93	3021	ok
+>>> zenuml\nconnects each exception branch to its recipient in %s (D931)
+!SYNTAX	0	ok
+>>> zenuml\nbaseline/control-flow
+!SYNTAX	0	ok
+>>> zenuml\ncharge(order)
+cdaf9987ee79e5ce	4635	ok
+>>> zenuml\nlogFailure()
+dc0b89e90ebad3ec	4634	ok
+>>> zenuml\nclose()
+d0339fcfc5ffe4ea	4629	ok
+>>> zenuml\nnumbers nested calls by default and preserves the unnumbered drawing in %s
+!SYNTAX	0	ok
+>>> zenuml\npr-check/basic-zen-uml-diagram
+!SYNTAX	0	ok
+>>> zenuml\n1. method()
+!SYNTAX	0	ok
+>>> zenuml\n2. method()
+!SYNTAX	0	ok
+>>> zenuml\n3. selfCall()
+!SYNTAX	0	ok
+>>> zenuml\n4. X
+!SYNTAX	0	ok
+>>> zenuml\n.txt
+!SYNTAX	0	ok
+>>> zenuml\ncarries group and participant colors and warns for the remaining markup
+!SYNTAX	0	ok
+>>> zenuml\nASCII_DROPPED
+67db3722ad0ae2d7	3079	ok
+>>> zenuml\nst:1
+570585e0c9fecaaf	4899	ok
+>>> zenuml\nst:2
+99819991d266d63c	4899	ok
+>>> zenuml\n👩‍🔬界
+!SYNTAX	0	ok
+>>> zenuml\n#ffccaa
+!SYNTAX	0	ok
+>>> zenuml\n#ffeecc
+!SYNTAX	0	ok
+>>> zenuml\nm:B>A
+2a2b75a456e7b451	4895	ok
+>>> zenuml\ncompacts the participant columns before reporting a narrow width, preserving caller labels
+!SYNTAX	0	ok
+>>> zenuml\nbaseline/participants-and-messages
+!SYNTAX	0	ok
+>>> zenuml\nASCII_TOO_WIDE
+33100e1eda5a2ab9	3083	ok
+>>> zenuml\nPOST /orders
+!SYNTAX	0	ok
+>>> zenuml\nkeeps an empty ZenUML diagram empty in prepared sync renders
+aa9d95c583a010fb	8449	ok
+>>> zenuml-parity/cases/20-chained-and-args
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\n : ''}
+!SYNTAX	0	ok
+>>> zenuml parity with @zenuml/core 4.17.0
+!SYNTAX	0	ok
+>>> zenuml\nhas the curated cases, each with a unique id
+!SYNTAX	0	ok
+>>> zenuml\n$id
+6a78fc11d01989d3	3015	ok
+>>> zenuml-parity/incomplete/tol-12b-assign-new
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml-parity/incomplete/tol-13-assignment-nothing-after
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml-parity/incomplete/tol-17b-half-arrow-no-target
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml-parity/incomplete/tol-05a-stereotype-open
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\nReturnType
+cc52c987df4b3747	3060	ok
+>>> zenuml\nmatches the Core height of c03 nested self-call fragments with numbering %s
+!SYNTAX	0	ok
+>>> zenuml\n/c03-demo3-nested-fragments
+!SYNTAX	0	ok
+>>> zenuml\n0 0 462 2145
+!SYNTAX	0	ok
+>>> zenuml\n2084
+!SYNTAX	0	ok
+>>> zenuml\nscans unmatched emoji brackets in linear time
+3e9e1f0851534e6b	7117	ok
+>>> zenuml\nrecovers repeated %j in linear time
+!SYNTAX	0	ok
+>>> zenuml\n"unfinished
+!SYNTAX	0	ok
+>>> zenuml corpus conformance
+!SYNTAX	0	ok
+>>> zenuml\nfinds the e2e zenuml fixtures
+!SYNTAX	0	ok
+>>> zenuml\n%s parses, satisfies layout invariants, and renders inert deterministic SVG
+!SYNTAX	0	ok
+>>> zenuml-conformance
+!UNSUPPORTED_DIAGRAM	0	ok
+>>> zenuml\n  accTitle: Call\n  accDescr: A client sends a message\n  group Clients #ffeecc {\n    A as "👩‍🔬界" #ffccaa\n  }\n  A->B: <b>depart</b>\n  B->A: <u>arrive</u>\n
+72a70fd598abe40a	6056	ok
+>>> zenuml\n    title Demo\n    Alice->John: Hello John, how are you?\n    John->Alice: Great!\n    Alice->John: See you later!\n
+f35ddd9687841b05	6636	ok
+>>> zenuml\n    title Declare participant (optional)\n    Bob\n    Alice\n    Alice->Bob: Hi Bob\n    Bob->Alice: Hi Alice\n
+98af4ad7a33f6d61	5791	ok
+>>> zenuml\n    title Annotators\n    @Actor Alice\n    @Database Bob\n    Alice->Bob: Hi Bob\n    Bob->Alice: Hi Alice\n
+e7f7d4fa30b77b6f	6630	ok
+>>> zenuml\n    title Aliases\n    A as Alice\n    J as John\n    A->J: Hello John, how are you?\n    J->A: Great!\n
+f6ba64138788d473	5714	ok
+>>> zenuml\n    title Sync message\n    A.SyncMessage\n    A.SyncMessage(with, parameters) {\n      B.nestedSyncMessage()\n    }\n
+f51db7f8186b41ed	8329	ok
+>>> zenuml\n    title Async message\n    Alice->Bob: How are you?\n
+91efd1ebf7761e58	4909	ok
+>>> zenuml\n    new A1\n    new A2(with, parameters)\n
+a0246bb955b518c4	6593	ok
+>>> zenuml\n    // 1. assign a variable from a sync message.\n    a = A.SyncMessage()\n\n    // 1.1. optionally give the variable a type\n    SomeType a = A.SyncMessage()\n\n    // 2. use return keyword\n    A.SyncMessage() {\n    return result\n    }\n\n    // 3. use @return or @reply annotator on an async message\n    @return\n    A->B: result\n
+98df2d5e3ab25f20	12352	ok
+>>> zenuml\n    title Reply message\n    Client->A.method() {\n      B.method() {\n        if(condition) {\n          return x1\n          // return early\n          @return\n          A->Client: x11\n        }\n      }\n      return x2\n    }\n
+a50ad930f9b78291	10973	ok
+>>> zenuml\n    A.method() {\n      B.nested_sync_method()\n      B->C: nested async message\n    }\n
+468c590d44d628de	8367	ok
+>>> zenuml\n    // a comment on a participant will not be rendered\n    BookService\n    // a comment on a message.\n    // **Markdown** is supported.\n    BookService.getBook()\n
+a06cdc51a826fca9	5662	ok
+>>> zenuml\n    Alice->John: Hello John, how are you?\n    while(true) {\n      John->Alice: Great!\n    }\n
+56371266e077a1ad	7694	ok
+>>> zenuml\n    Alice->Bob: Hello Bob, how are you?\n    if(is_sick) {\n      Bob->Alice: Not so good :(\n    } else {\n      Bob->Alice: Feeling fresh like a daisy\n    }\n
+474900be8394599a	8048	ok
+>>> zenuml\n    Alice->Bob: Hello Bob, how are you?\n    Bob->Alice: Not so good :(\n    opt {\n      Bob->Alice: Thanks for asking\n    }\n
+566067c699fd11ef	7498	ok
+>>> zenuml\n    par {\n        Alice->Bob: Hello guys!\n        Alice->John: Hello guys!\n    }\n
+565ef41a5e916a0d	7542	ok
+>>> zenuml\n    try {\n      Consumer->API: Book something\n      API->BookingService: Start booking process\n    } catch {\n      API->Consumer: show failure\n    } finally {\n      API->BookingService: rollback status\n    }\n
+e15b0aafa8128e53	10319	ok
+>>> ---\nconfig:\n  zenuml:\n    mirrorActors: true\n---\nzenuml\nuser1->B: [rocket] launch\nÜnï->用户: emoji 🎉\ntry {\n  user1-->"Order Service": hello world\n}\ncatch(x) {\n  forEach() {}\n}\npar(a == b) {\n}\n
+b1ea22fe12130d77	15668	ok
+>>> zenuml\nif(x) {\n  // [rocket] launch\n  // x\n  a_b.[check] ok({a: 1}).pay(items[2], next)\n  DB->C.create(x=1, y).find_by(b.c())\n  C.find_by(id) {\n    ref(Shipment, 用户)\n    if {\n      用户->OrderService.[check] ok(id) {}\n      try {} catch {\n      }\n    }\n    x = new x(a, b)\n  }\n} else if(a == b) {\n  int n = B."save it"(new Foo())\n  Foo f = new "Order Service"(items[1])\n  Result r = 用户.find_by\n} else if(i < 10) {\n  new x()\n  [rocket]Prod-->"Order Service": \n}\npar("quoted cond") {\n  "a b" = "save it"(b.c()) {\n    [rocket]Prod->A.ünï(a very long argument that widens things, second)\n  }\n}\npay(1.5) {\n  ünï(items[0]) {\n    await x.get().ünï("text (x")\n    OrderService.doIt\n  }\n}\nget.go(id)\nDB.pay\nÜnï.ünï\n
+b8627cd79f5b4eaf	48880	ok
+>>> ---\nconfig:\n  themeVariables:\n    fontSize: 20px\n---\nzenuml\n@Boundary <<a b>> x 200\n@EC2 DB as "Long Alias Name"\na_b -> OrderService: <<x>>\n// emoji 🎉\npar([check]) {\n  find_by("text (x") {\n    // emoji 🎉\n    // hello world\n    // emoji 🎉\n    // [rocket] launch\n    // emoji 🎉\n    return\n    if(a == b) {\n      == ok ===\n    }\n  }\n  // 1. one\n  try {\n  }\n  catch(x) {\n    DB->C.[check] ok(items[0]) {\n      OrderService.find_by(a very long argument that widens things, second) {\n      }\n    }\n    return x\n  }\n}\n// <<x>>\n// [red] warn\n// [rocket] launch\nDB->B.get(1.5) {\n  ünï(a, b) {}\n}\n
+7db87a86c51ebd88	23215	ok
+>>> zenuml\ntitle [rocket] launch\n"a b" = User.doIt(x=1, y) {\n  a_b.ünï(new Foo())\n  return "long result text"\n}\nnew B()\n
+b95a60fa8a799b6f	10554	ok
+>>> zenuml\ntitle 1 + 2\n[rocket]Prod->[rocket]Prod.pay(a, b)\n[rocket]Prod->user1: hello world\nawait User.doIt(a very long argument that widens things, second).create("text (x")\n
+f8541ac22a52c011	9091	ok
+>>> zenuml\ntitle hello world\nÜnï.go(1.5)\nx = new A(items[1])\n
+6745bf2b436dd991	8030	ok
+>>> zenuml\nFoo f = new User(items[1]) {\n  x = new User(items[1])\n  // <<x>>\n  C."save it"(1.5)\n  par {\n    try {\n      A->C.find_by(new Foo()) {}\n    }\n    catch(n in list) {\n      if(x) {\n      } else {\n      }\n      find_by("text (x") {}\n    } finally {\n      opt([check]) {\n      }\n      // ok\n      // # H\n      // ok\n      x = new A(a, b) {}\n      ref(Login, 用户, a_b, User)\n    }\n    DB.doIt {}\n    doIt {\n      if() {} else {}\n    }\n  }\n}\n
+f6c70ca1e193f001	30879	ok
+>>> zenuml\nC #0f0\n用户\n@Actor <<a b>> A as Y #abc\nnew C()\ngo(items[0]) {\n}\nreturn a.b()\nx = "save it"(id)\n
+26493e6a70bf95bb	10383	ok
+>>> zenuml\nwhile {\n  // a long message label that needs a lot of room to be drawn\n  critical(a == b) {\n    foreach {\n      section() {\n      }\n    }\n  }\n}\n==  ==\n@return A->B: done\n
+7f6bee3fedae0d80	13575	ok
+>>> zenuml\n@return\nA->B: later\n"Order Service".ünï\n
+90ed229070cc2034	7449	ok
+>>> zenuml\n@Starter(C)\npay(b.c()) {}\nC."save it"(1.5) {}\n
+2bee38ab9bd0bcd3	5279	ok
+>>> zenuml\ntitle **bold** and `code`\na_b->a_b.get()\nuser1.pay(1.5)\n
+c55297b4f11b6cce	7368	ok
+>>> zenuml\n@Starter(C)\nawait doIt(items[2], next) {\n  Foo f = new C(items[1]) {\n    用户 -> x: x\n    A.pay(b.c())\n  }\n  a_b->user1: x\n  "a b" = a_b.find_by(items[0])\n}\nfor() {\n  pay(1.5) {\n    ret = [check] ok(b.c()) {\n      x.[check] ok(x=1, y) {\n      }\n      ünï(a very long argument that widens things, second) {\n      }\n      @return\n      A->B: later\n    }\n    opt {\n    }\n  }\n}\nx = new [rocket]Prod(a, b) {\n  ret = x.pay(x=1, y)\n}\npay(new Foo()) {\n  x->user1: x\n  if() {\n    OrderService->C: 1 + 2\n  }\n  if(a && !b) {\n    @reply B->A: r\n    await create(a, b)\n  } else {\n    ref(Shipment, DB, OrderService)\n    [rocket]Prod.ünï {\n    }\n    ref(Login, User, a_b)\n  }\n}\nA->user1: emoji 🎉\n用户->x: a long message label that needs a lot of room to be drawn\n
+b77459415fc71ac3	44384	ok
+>>> zenuml\nframe(a && !b) {\n  // 1 + 2\n  // ok\n  // emoji 🎉\n  // [red] warn\n  if {\n    A.ünï({a: 1}) {\n      user1.doIt(id)."save it"("text (x") {\n      }\n      for {\n      }\n    }\n  } else {\n    return "long result text"\n    Result r = "Order Service"."save it"(b.c()) {\n      // ok\n      // * item\n      // * other\n      // # H\n      a_b->A: 1 + 2\n    }\n    create(b.c())\n  }\n}\n
+2f05f6d09c4d6a4f	20231	ok
+>>> zenuml\ntitle a long message label that needs a lot of room to be drawn\n<<a b>> C #0f0\nOrderService\ngroup Backend #eee { A 200 }\n@Database User as Y #abc\naccTitle: t\naccDescr: d\nx = new [rocket]Prod(a, b)\nÜnï->User: [rocket] launch\nret = doIt(b.c())\nreturn a.b()\nreturn "long result text"\n
+b3950aa5123beea0	13480	ok
+>>> zenuml\ntitle hello world\n@Lambda [rocket]Prod #ff0000\ngroup  #eee {\n@Boundary OrderService\na_b\n}\nx = await get\nref(Shipment, "Order Service")\n"Order Service"->"Order Service".[check] ok(id)\n== emoji 🎉 ===\n
+fe6171d77ac0607a	12124	ok
+>>> ---\nconfig:\n  themeVariables:\n    fontSize: 20px\n---\nzenuml\n@Control <<a b>> x as "Long Alias Name"\n@EC2 DB\n<<a b>> x\n@Database [rocket]Prod\n== a long message label that needs a lot of room to be drawn ===\nA.find_by(id) {\n}\n
+bf38050f1308f030	9308	ok
+>>> zenuml\n用户.go(x=1, y) {\n  if {\n    if(a && !b) {\n      Result r = [rocket]Prod.go() {\n      }\n    } else {\n      User.doIt(b.c())\n    }\n  }\n}\nreturn a.b()\n
+a8c28e4b1fd93d43	13609	ok
+>>> ---\nconfig:\n  themeVariables:\n    zenumlActorRadius: 9\n    zenumlFrameBkg: "#222"\n---\nzenuml\nreturn a.b()\n用户.go(1.5)\n// emoji 🎉\n// \nopt(x) {\n  while {\n    x->x: a long message label that needs a lot of room to be drawn\n    int n = Ünï.[check] ok()\n    A.find_by {\n      "Order Service"-->C: x\n      go(x=1, y) {\n      }\n      user1 -> B: hello world\n    }\n  }\n  // [red] warn\n  // [red] warn\n  // x\n  section(n in list) {\n    foreach([check]) {\n      try {}\n      catch(a == b) {\n      }\n      catch {\n      }\n      try {}\n      catch(user is logged in) {\n      }\n      catch {}\n      catch {} catch {}\n    }\n    return "long result text"\n    用户.pay("text (x")\n  }\n  C."save it" {\n    "Order Service".find_by(a very long argument that widens things, second)\n    "Order Service"->C.get(a, b)\n    x = new Ünï() {}\n  }\n}\n
+28b4ce7486c5658f	40194	ok
+>>> ---\nconfig:\n  theme: redux\n---\nzenuml\ntitle x\n@Entity <<svc>> a_b 200\n@Foo [rocket]Prod\nawait "Order Service".find_by(x=1, y) {\n  DB.get(items[0])\n  Foo f = new x(a, b)\n}\n
+13d40ce3ee4ab7e6	14770	ok
+>>> ---\nconfig:\n  themeVariables:\n    zenumlActorRadius: 9\n    zenumlFrameBkg: "#222"\n---\nzenuml\nDB as Z\nA.ünï(items[2], next) {\n  [check] ok(b.c()) {\n    a_b.get(b.c())\n  }\n}\n
+55f596f39a14458f	8616	ok
+>>> zenuml\ntitle **bold** and `code`\ngroup  #f80 {\n@Entity <<a b>> OrderService #ff0000\nÜnï\n}\n@Entity <<a b>> User as Z\ngroup Backend #eee {\nuser1\n}\ntry {\n} finally {\n  try {\n    A->"Order Service".doIt({a: 1}) {\n      OrderService->x.get(a, b) {}\n    }\n    new C\n  }\n  doIt({a: 1});\n  A->B.get(new Foo()) {\n    [rocket]Prod.create(a very long argument that widens things, second) {}\n    frame {\n      "Order Service"->[rocket]Prod.pay(a, b)\n    }\n    return "long result text"\n  }\n}\n用户->DB.pay(a very long argument that widens things, second) {}\nsection() {\n  ref(Shipment, x, a_b, User)\n  // x\n  // 1. one\n  ref(Shipment, "Order Service", A, x)\n  await "Order Service".create(id) {\n    critical() {\n      ret = doIt()\n      frame(user is logged in) {\n      }\n      "save it"(x=1, y)\n    }\n  }\n}\n"save it"("text (x") {\n  == x ==\n}\n@return\nA->B: later\n
+b366f35fdf807576	46704	ok
+>>> ---\nconfig:\n  zenuml:\n    useMaxWidth: false\n---\nzenuml\nref("Do it", C, A)\n== hello world\na_b->Ünï.find_by(b.c()) {\n  // emoji 🎉\n  // \n  // > quote\n  await pay(1.5) {\n    go {\n      // > quote\n      Result r = create("text (x") {}\n      foreach(a && !b) {}\n    }\n    A.get("text (x")\n    try {\n      x = [rocket]Prod.doIt(id) {\n      }\n    }\n    catch {} finally {\n      A->a_b: a long message label that needs a lot of room to be drawn\n    }\n  }\n}\n"Order Service".get(id) {\n  User.find_by(x=1, y)\n}\n
+349d367603660bfa	26152	ok
+>>> ---\nconfig:\n  zenuml:\n    useMaxWidth: false\n---\nzenuml\ntitle 1 + 2\ntry {\n  new user1(items[1]) {\n    Foo f = new A()\n    try {\n      section {}\n      for(user is logged in) {\n      }\n    }\n    catch {\n      @return A->B: done\n    } finally {\n      int n = B.ünï(a very long argument that widens things, second).find_by(new Foo());\n      frame("quoted cond") {}\n      new Ünï(a, b) {\n      }\n    }\n    C->DB."save it"(new Foo())\n  }\n} finally {\n  // **bold** and `code`\n  // ~~gone~~ [link](https://a.b)\n  == hello world\n}\nx->user1: [rocket] launch\nframe(x) {\n  User.pay({a: 1})\n  Foo f = new Ünï()\n  try {\n    for() {\n      if() {\n      } else if {\n      }\n    }\n  }\n}\n
+fa8b20f09275bdc8	41973	ok
+>>> zenuml\nforEach(user is logged in) {\n  A-->C: <<x>>\n  user1 -> DB: \n  B.[check] ok(a very long argument that widens things, second) {\n    x->B."save it"(b.c()) {\n      new C()\n      x = new DB(a, b)\n    }\n  }\n}\n// [red] warn\nif(x) {\n  x = new user1\n} else {\n  get() {\n    for(x) {\n      try {} finally {\n      }\n      a_b->DB: ok\n    }\n  }\n}\nA."save it"(b.c())\n
+4228fcd28f2f58be	28898	ok
+>>> zenuml\nreturn x\nint n = pay()\n
+33e67ba2e384020d	5689	ok
+>>> ---\nconfig:\n  theme: neutral\n  zenuml:\n    mirrorActors: true\n---\nzenuml\n"save it"(a, b) {\n  a_b-->DB: 1 + 2\n}\nif {\n  // - [x] done\n  try {\n    // [bold, blue]\n    // [bold, blue]\n    // <<x>>\n    // [bold, blue]\n    // - [x] done\n    // > quote\n    == ok ==\n    B.doIt\n    await user1.doIt(a, b) {\n      if(user is logged in) {} else if(a && !b) {\n      } else {}\n    }\n  }\n  catch {\n    == **bold** and `code`\n    A->DB.create(1.5)\n    DB-->[rocket]Prod: \n  } finally {\n  }\n  create(a, b) {\n    ret = B.get(1.5) {\n      forEach("quoted cond") {}\n      return x\n    }\n  }\n}\n
+ea34112d0b43228a	29588	ok
+>>> zenuml\ntitle a long message label that needs a lot of room to be drawn\nx = create({a: 1})\nünï(1.5)\nx = new OrderService() {}\n
+87de4aa2a994574a	8830	ok
+>>> zenuml\n// 1 + 2\n// - [x] done\nC-->"Order Service": [rocket] launch\n
+763ca2deeca7db15	4902	ok
+>>> zenuml\n@Lambda <<svc>> x #0f0\npay(x=1, y)\nsection(n in list) {\n  await [check] ok({a: 1}) {\n    return x\n    ref(Login, B, Ünï, DB)\n  }\n}\nfor() {\n  try {} catch {\n    用户.find_by({a: 1})\n    try {\n      "a b" = "Order Service".ünï(items[2], next) {\n      }\n      while("quoted cond") {}\n    } finally {\n      @reply B->A: r\n    }\n    x = new DB(a, b)\n  } finally {\n    await User.go().ünï(a, b)\n    == emoji 🎉\n  }\n}\n[check] ok\nsection(x) {\n  "save it"(1.5)\n  ünï()\n}\n
+f96b7400bab5c033	39022	ok
+>>> ---\nconfig:\n  zenuml:\n    useMaxWidth: false\n---\nzenuml\npay(x=1, y)\nref("Do it", x, A)\n@return A->B: done\n
+b091eba9ed04f62a	8870	ok
+>>> zenuml\ntitle ok\nawait get(1.5) {\n  go(id)\n  return x\n}\n
+0634cc970d19ce17	7116	ok
+>>> ---\nconfig:\n  theme: neutral\n  zenuml:\n    mirrorActors: true\n---\nzenuml\ntitle 1 + 2\n@Actor <<a b>> Ünï as Z\n@Database OrderService 200\naccTitle: t\naccDescr: d\nref(Login, "Order Service", DB)\n
+cf7eede0605e5ea8	10492	ok
+>>> zenuml\ntitle [rocket] launch\nx = new User(items[1])\n
+71c8f24c7786e398	6307	ok
+>>> zenuml\nUser->Ünï.get({a: 1})\n
+f408a6210353decf	4854	ok
+>>> zenuml\nif(user is logged in) {\n  find_by(items[2], next)\n} else {\n  try {\n    A."save it"("text (x")\n  } finally {\n    a_b->Ünï: hello world\n  }\n  Ünï->OrderService: \n  await B->用户.get({a: 1})\n}\nÜnï->[rocket]Prod.ünï() {}\n@reply B->A: r\nref(Login, DB, OrderService)\n
+dcb0c402f7786972	20825	ok
+>>> zenuml\ntitle hello world\n@Foo user1 200\n@Foo <<svc>> User as Z\n<<svc>> B as Z\n@Boundary <<a b>> User 200\naccTitle: t\naccDescr: d\nUser -> x: <<x>>\n
+9b8f40b959b809db	7415	ok
+>>> zenuml\ntitle a long message label that needs a lot of room to be drawn\nref(Login, Ünï, B)\nB->User: [rocket] launch\nsection {\n  @return\n  A->B: later\n  "a b" = [check] ok(a very long argument that widens things, second) {\n    A->Ünï.create()\n  }\n}\nA->"Order Service".doIt(new Foo())\nB->A.go(a very long argument that widens things, second)\nref(Login, user1, "Order Service", 用户)\n
+23bf4f6460f7c26d	20324	ok
+>>> ---\nconfig:\n  zenuml:\n    useMaxWidth: false\n---\nzenuml\ntitle a long message label that needs a lot of room to be drawn\nx = new User\n"Order Service"->OrderService: \n"save it"(a very long argument that widens things, second)\nif {\n  ünï(items[0])\n  Ünï.doIt(a, b) {\n    x = new 用户 {\n      a_b->OrderService.create(b.c())\n    }\n  }\n}\n
+d61f5bc3100c2e39	18231	ok
+>>> ---\nconfig:\n  fontFamily: monospace\n---\nzenuml\n@Foo "Order Service" #ff0000\nFoo f = new A(a, b)\nawait [rocket]Prod.ünï {}\n
+f1199f1ff099ea0a	8651	ok
+>>> zenuml\ntitle \n用户 as "Long Alias Name"\n@Foo <<svc>> B #0f0\n@Actor User #0f0\nforEach(n in list) {\n  user1->user1: 1 + 2\n  new x()\n  // - [x] done\n  DB.find_by(x=1, y)\n}\n
+f9b5134ece05dc5f	13616	ok
+>>> zenuml\n@Foo <<svc>> C as "Long Alias Name"\ngroup G1 #f80 {\n@Entity B\nuser1\n}\n@Boundary DB 200\n// a long message label that needs a lot of room to be drawn\nC->x.doIt(items[2], next)\nC->A.pay(b.c())\na_b->A: x\ncritical(a && !b) {\n  section {\n    create(1.5) {\n      loop(user is logged in) {}\n      User.go(items[2], next) {\n      }\n      forEach() {}\n    }\n    a_b.doIt(a very long argument that widens things, second)\n  }\n}\nx."save it"(items[2], next)\n
+660584924b587100	33908	ok
+>>> zenuml\ntitle ok\n@Foo a_b as Y #abc\n@Starter(C)\nDB->C.[check] ok(x=1, y)\n== a long message label that needs a lot of room to be drawn\n
+7b7043774d2ac296	6584	ok
+>>> zenuml\n<<svc>> Ünï #0f0\n用户.ünï(1.5);\nx->Ünï: emoji 🎉\n== **bold** and `code` ==\n
+ee02779d2a81fa12	8190	ok
+>>> zenuml\ngroup  { @EC2 <<svc>> a_b #0f0\nOrderService\nB\n}\n@Actor <<svc>> 用户\n@Control User as "Long Alias Name"\n@EC2 <<svc>> [rocket]Prod #ff0000\nÜnï.go(x=1, y)\n// x\n// <<x>>\n// [rocket] launch\n[check] ok(1.5)\nref(Shipment, B, "Order Service")\n
+c91f70f6c5b304e9	15083	ok
+>>> zenuml\nawait find_by;\n== ok ==\n
+c836f69b9e82a29d	5236	ok
+>>> zenuml\ntitle <<x>>\n@Entity C\nÜnï as Y #abc\n@Entity User #ff0000\n@Database C\nC.doIt() {\n  [check] ok(1.5) {\n    a_b-->x: 1 + 2\n    if {\n      critical() {\n      }\n      Foo f = new 用户(items[1]) {}\n      "Order Service"-->OrderService: **bold** and `code`\n    }\n  }\n  用户.[check] ok {\n    // [red] warn\n    // \n    x = new C() {\n      if(a == b) {} else if {\n      } else {}\n      pay(1.5)\n      "Order Service"->user1: \n    }\n  }\n}\nint n = [rocket]Prod.create(b.c()) {\n  OrderService.find_by(items[0]) {\n    [rocket]Prod."save it"(x=1, y).[check] ok(new Foo()) {\n      foreach("quoted cond") {}\n      try {}\n      catch {}\n      catch(x) {\n      }\n      Result r = [rocket]Prod.ünï() {}\n    }\n  }\n}\npay(new Foo())\n
+2b6e1f2c7eac7f4f	40108	ok
+>>> zenuml\ntry {\n  critical {\n    "a b" = await "save it"(items[0])\n    // 1. one\n    User->A."save it"("text (x") {\n      if() {\n      } else if() {\n      }\n    }\n    await B.get(items[0]).create()\n  }\n  x->A.find_by(a very long argument that widens things, second) {\n    用户.go("text (x") {\n      try {} finally {\n      }\n    }\n    // # H\n    // [bold, blue]\n    // ~~gone~~ [link](https://a.b)\n    // [red] warn\n    // * item\n    // * other\n    Ünï-->x: [rocket] launch\n  }\n}\ncatch("quoted cond") {\n  pay(new Foo())\n}\n[rocket]Prod-->Ünï: **bold** and `code`\n
+9085febe296920a7	23953	ok
+>>> zenuml\n<<a b>> A as "Long Alias Name"\nC.get({a: 1}) {\n}\nref(Shipment, a_b)\n
+05c63566bde6c590	8125	ok
+>>> zenuml\n@Lambda <<a b>> "Order Service" #ff0000\n@Boundary x 200\nC\n@Entity 用户 as "Long Alias Name"\nreturn x\n"a b" = find_by(items[2], next)\n
+4689dce4c3fab219	10082	ok
+>>> zenuml\n== <<x>> ==\n
+78d92ec32746ace0	3996	ok
+>>> zenuml\ntitle 1 + 2\n@Lambda B\ngroup "My group" #eee { @Lambda <<a b>> a_b\n}\nreturn\nC->Ünï: [rocket] launch\nB.doIt(1.5)\nif(a == b) {\n  ref("Do it", B, user1, DB)\n}\n
+f7ee65d0ab88e65e	14090	ok
+>>> zenuml\n@Lambda <<a b>> [rocket]Prod\n@Lambda <<svc>> x as "Long Alias Name"\n@Entity <<svc>> B 200\nx = B.get(x=1, y).go(b.c()) {\n  forEach {\n    "Order Service"->x."save it"()\n  }\n}\n== **bold** and `code` ===\n
+953fe0ff7fae7174	13214	ok
+>>> zenuml\nsection {\n  == a long message label that needs a lot of room to be drawn ==\n}\nif {\n  return a.b()\n} else if {\n  C."save it"(b.c()) {\n    @return\n    A->B: later\n    while([check]) {\n      forEach {}\n      if(i < 10) {} else if(a == b) {}\n    }\n    ref(Shipment, B, a_b)\n  }\n}\nreturn "long result text"\n
+79c54d64250cf76b	22201	ok
+>>> zenuml\ntitle [rocket] launch\nawait doIt(x=1, y)\nB."save it"(x=1, y);\nx-->x: 1 + 2\nref(Login)\n
+38ae0dde5ef3f915	9768	ok
+>>> zenuml\nOrderService.get()\n
+fd86219c2246fb24	5306	ok
+>>> zenuml\nC.create(a, b)\na_b->User.pay("text (x")\nÜnï.doIt(id) {\n  // emoji 🎉\n  Ünï->user1: \n}\n"Order Service".ünï(1.5)\nx = new x(a, b)\nif(a && !b) {\n  A.get {\n  }\n  if(a == b) {\n    DB.find_by("text (x")\n    user1."save it"(a, b) {\n      // a long message label that needs a lot of room to be drawn\n      try {}\n      catch {\n      }\n    }\n  } else {\n  }\n  x.find_by(a, b) {\n    "Order Service" -> x: x\n    go(items[0]);\n    doIt(x=1, y)\n  }\n}\n
+de2fa648896a9280	30027	ok
+>>> ---\nconfig:\n  zenuml:\n    useMaxWidth: false\n---\nzenuml\ntitle ok\npar {\n  await User.create({a: 1})\n  == ok ==\n  // a long message label that needs a lot of room to be drawn\n  pay(id)\n}\nx = await B.get(1.5)\nUser.pay(items[0])\nA->A: [rocket] launch\nfor(user is logged in) {\n  return "long result text"\n  C.create(1.5)\n}\nreturn "long result text"\n
+ce051752081eb2ab	22730	ok
+>>> ---\nconfig:\n  themeVariables:\n    zenumlActorRadius: 9\n    zenumlFrameBkg: "#222"\n---\nzenuml\n@Database A as Z\ndoIt()\nx->[rocket]Prod: ok\n
+b060a3585375c231	7816	ok
+>>> zenuml\ndoIt("text (x")\n[rocket]Prod->B: a long message label that needs a lot of room to be drawn\n用户.find_by(a, b) {\n  Foo f = new "Order Service"\n  // <<x>>\n  // * item\n  // * other\n  "Order Service"."save it"(b.c()) {\n  }\n  @return\n  A->B: later\n}\n
+9f93d6ea996a794f	15035	ok
+>>> ---\nconfig:\n  theme: forest\n---\nzenuml\n@Entity a_b as Z\ntry {\n  A->"Order Service": emoji 🎉\n  Ünï->OrderService."save it"(new Foo()) {\n  }\n}\n用户.get(b.c()).create(b.c())\n
+a199f99cf65de2af	12593	ok
+>>> zenuml\n@return\nA->B: later\nret = A.doIt(a, b)\n
+2bef2910b1a99986	7508	ok
+>>> zenuml\nx = ünï(items[0]) {\n}\nB->a_b.doIt({a: 1}) {\n  section {\n    new [rocket]Prod\n    @return\n    A->B: later\n  }\n  DB-->Ünï: [rocket] launch\n}\n
+ba4f4789c5a15f95	14524	ok
+>>> zenuml\n@Actor A as Z\n== emoji 🎉\nA->"Order Service".go(id)\n== a long message label that needs a lot of room to be drawn ==\nx = await "Order Service".get\n
+7acf1e25c63cbc54	9698	ok
+>>> ---\nconfig:\n  zenuml:\n    mirrorActors: true\n    width: 90\n---\nzenuml\nOrderService.pay(items[0])\n
+e794d14dbe23d657	8100	ok
+>>> zenuml\na_b.doIt\n
+c03c324109847109	5204	ok
+>>> zenuml\nif(i < 10) {\n  x = pay(x=1, y)\n  C-->User: [rocket] launch\n} else if(a == b) {\n}\nDB-->a_b: **bold** and `code`\nuser1->OrderService: [rocket] launch\na_b -> a_b: 1 + 2\nreturn a.b()\nforeach([check]) {}\n
+2e3a73a20618212f	17189	ok
+>>> ---\nconfig:\n  theme: neutral\n  zenuml:\n    mirrorActors: true\n---\nzenuml\ntitle emoji 🎉\nuser1.doIt(b.c());\n
+706e472c641034e5	5707	ok
+>>> zenuml\nret = get(x=1, y)\nreturn\n[rocket]Prod->user1.find_by;\n
+464c741cf532d6c2	8235	ok
+>>> ---\nconfig:\n  theme: neo\n---\nzenuml\nif(user is logged in) {\n  create()\n} else if {\n  opt([check]) {}\n}\n
+48842de2b3c55fd1	7678	ok
+>>> ---\nconfig:\n  zenuml:\n    showSequenceNumbers: false\n---\nzenuml\n@Control x 200\n@Entity <<a b>> DB #0f0\n@EC2 DB as Y #abc\n用户->C: 1 + 2\n// ok\nref(Login, A)\nnew C() {\n  Ünï.create({a: 1}) {}\n  "Order Service"->[rocket]Prod.ünï(a very long argument that widens things, second).[check] ok("text (x")\n  int n = user1.pay(1.5);\n}\nget(a very long argument that widens things, second)\n
+25f88b8b116c8cbd	18457	ok
+>>> zenuml\nx->用户: emoji 🎉\nB->a_b: ok\nB.go\nx = new DB(items[1])\n
+14551827950f66e3	11309	ok
+>>> ---\nconfig:\n  htmlLabels: false\n---\nzenuml\nuser1\nUser as Y #abc\n@Database <<a b>> Ünï\na_b-->C: \nDB->B."save it"()\n
+14e9de6efccd423f	9447	ok
+>>> zenuml\ntitle x\nforEach(a && !b) {\n}\nwhile(n in list) {\n  a_b->"Order Service": a long message label that needs a lot of room to be drawn\n}\nx.find_by(x=1, y)\nret = 用户.pay(items[0]).[check] ok(b.c())\npar("quoted cond") {\n  Ünï-->[rocket]Prod: <<x>>\n}\n
+86f825466255111e	18630	ok
+>>> zenuml\ngroup "My group" #123456 {\n@Entity x 200\n[rocket]Prod\n}\n@Foo <<a b>> [rocket]Prod #ff0000\n@Foo "Order Service" as "Long Alias Name"\nreturn\nx-->C: [rocket] launch\n"a b" = await C->C.create(a very long argument that widens things, second)\ntry {\n  ==  ==\n  B.ünï({a: 1})\n} finally {\n  Ünï.doIt(a, b)\n  DB.find_by("text (x")\n  A-->User: ok\n}\nopt(a && !b) {\n  ref(Shipment, user1, x, B)\n  Foo f = new Ünï()\n  // * item\n  // * other\n  // a long message label that needs a lot of room to be drawn\n  // x\n  try {\n    [check] ok(x=1, y)\n    == a long message label that needs a lot of room to be drawn ==\n    DB."save it"(items[0])\n  } catch(user is logged in) {}\n}\n
+d22e50314f559b16	34894	ok
+>>> ---\nconfig:\n  theme: neo\n---\nzenuml\n@Starter("User")\n用户 200\ngroup "My group" {\n@Foo DB #ff0000\nx\n用户\n}\nx = pay\n
+7670ec27272d4436	6861	ok
+>>> zenuml\naccTitle: t\naccDescr: d\n== a long message label that needs a lot of room to be drawn ==\nreturn x\n
+b268a950d461e04b	5147	ok
+>>> zenuml\nA -> C: a long message label that needs a lot of room to be drawn\nx = new DB {}\n
+d839c34f0c8915fc	8066	ok
+>>> zenuml\nret = pay(b.c()) {\n  get(x=1, y)\n}\nnew "Order Service"(a, b)\nnew [rocket]Prod(a, b) {\n  // \n  await pay(x=1, y)\n  try {\n  }\n}\nawait DB.find_by("text (x")\ntry {\n  critical(a == b) {\n    // [red] warn\n    Result r = get({a: 1})\n    section(n in list) {\n      "a b" = C.doIt(new Foo())\n      A->[rocket]Prod: **bold** and `code`\n      x->User.[check] ok(a, b) {\n      }\n    }\n    ref(Login, Ünï, OrderService)\n  }\n  a_b->C: 1 + 2\n} catch(n in list) {}\ncatch(n in list) {\n  forEach(n in list) {\n    int n = DB.doIt(x=1, y) {\n      x->A."save it"(1.5) {}\n    }\n    section {\n    }\n  }\n}\n
+986ce163b854df61	40437	ok
+>>> zenuml\n@Entity [rocket]Prod 200\ngroup Backend #eee {\n@EC2 <<svc>> User #0f0\nDB\nuser1\n}\nUser\n@reply B->A: r\n
+d564fe4a764e73b5	8699	ok
+>>> ---\nconfig:\n  zenuml:\n    mirrorActors: true\n    width: 90\n---\nzenuml\n// emoji 🎉\n// [rocket] launch\n// \n[rocket]Prod.ünï(a very long argument that widens things, second).pay(items[2], next)\nÜnï -> OrderService: ok\n== emoji 🎉\n@return\nA->B: later\nA->用户.ünï(x=1, y)\n// a long message label that needs a lot of room to be drawn\n// # H\ncreate(items[2], next)\n
+60c1fe207ff00597	19897	ok
+>>> zenuml\nDB->Ünï.create("text (x")\n用户 -> A: <<x>>\n
+c67a395a2bc13c88	7026	ok
+>>> zenuml\n// 1. one\nforeach(i < 10) {\n}\nreturn x\n
+3c0cd49fb8a5f3d6	6839	ok
+>>> ---\nconfig:\n  zenuml:\n    useMaxWidth: false\n---\nzenuml\ntitle ok\n@Control User as "Long Alias Name"\n@Database <<a b>> User as Y #abc\n@Entity OrderService\ngroup Backend #eee { <<a b>> a_b 200\nuser1\n"Order Service"\n}\nUser.doIt("text (x") {\n  OrderService.find_by(id)\n  doIt(b.c()) {\n    "a b" = await [check] ok("text (x")\n    "Order Service"->User.create(a very long argument that widens things, second) {\n      User->Ünï: a long message label that needs a lot of room to be drawn\n      a_b.doIt {}\n      用户.ünï\n    }\n    ref("Do it", Ünï)\n  }\n  return a.b()\n}\nfor {\n  find_by(items[2], next)\n}\na_b.go\n@reply B->A: r\n
+a9a67f39b7c70b0e	27986	ok
+>>> zenuml\n@EC2 <<svc>> A\ngroup Backend #eee {\n@EC2 A as "Long Alias Name"\nx }\n@Entity <<svc>> OrderService\n<<svc>> C #ff0000\naccTitle: t\naccDescr: d\nx = new "Order Service"()\n
+d3d4c2d7467f53b8	10561	ok
+>>> ---\nconfig:\n  theme: forest\n---\nzenuml\nünï(1.5)\nUser->[rocket]Prod: emoji 🎉\n// a long message label that needs a lot of room to be drawn\n// - [x] done\nUser->DB: emoji 🎉\nDB.get(1.5)\n
+901b8ef4ab0a3070	9529	ok
+>>> zenuml\nFoo f = new OrderService()\nret = pay(a, b) {\n  ref(Shipment, A, B)\n  par {\n    if(a && !b) {\n      find_by(new Foo()) {\n      }\n      "Order Service"-->OrderService: \n      pay(b.c()) {\n      }\n    }\n    await get;\n    Foo f = new DB(items[1]) {\n      User->user1: hello world\n      find_by({a: 1})\n      doIt(id)\n    }\n  }\n  a_b.create(id) {\n    try {\n      x.pay() {}\n      == emoji 🎉 ===\n      opt(i < 10) {}\n    }\n    C->User.[check] ok(x=1, y)\n  }\n}\n
+02810cbd932923e0	34520	ok
+>>> zenuml\nloop(user is logged in) {\n  opt("quoted cond") {\n    return a.b()\n    await go(id)\n    B.doIt(a very long argument that widens things, second) {\n      == 1 + 2 ===\n      [check] ok(new Foo())\n    }\n  }\n  frame(n in list) {}\n}\nFoo f = new user1(a, b)\nforeach(i < 10) {\n  loop(n in list) {\n    foreach {\n      try {}\n      Result r = a_b.create(items[2], next) {\n      }\n      opt(n in list) {}\n    }\n    == emoji 🎉 ==\n  }\n}\nreturn "long result text"\n
+8573977821693400	31271	ok
+>>> zenuml\n@Entity <<svc>> A #ff0000\nC."save it"(items[2], next)\n== \nref(Shipment, OrderService, DB, user1)\n
+efc91b7e3ade287a	14311	ok
+>>> zenuml\nResult r = A.[check] ok\nref(Shipment)\nopt(a && !b) {}\n
+c820f19ff8dc6119	8868	ok
+>>> zenuml\n@EC2 <<svc>> [rocket]Prod as "Long Alias Name"\n@Entity User as Z\n@Boundary DB as Z\n"a b" = "Order Service".find_by("text (x")\n
+e215ef1712055864	9899	ok
+>>> zenuml\ngroup G1 #eee {\n@Foo 用户 as "Long Alias Name"\n}\n@EC2 DB as "Long Alias Name"\n@Foo a_b as "Long Alias Name"\n@Foo <<svc>> B as Z\nuser1.go(items[0]).doIt(a, b) {\n  C->OrderService: a long message label that needs a lot of room to be drawn\n  section([check]) {\n    x = new a_b()\n    for {\n      try {} finally {}\n      ret = doIt.get(a, b)\n    }\n  }\n  "a b" = a_b.doIt() {\n    new x {\n      try {\n      }\n      Result r = go(a very long argument that widens things, second) {\n      }\n    }\n  }\n}\nnew OrderService\n== [rocket] launch ==\nÜnï."save it"("text (x")\ntry {}\ncatch(i < 10) {\n  create(new Foo())\n}\n
+7c3c486442830b75	35443	ok
+>>> zenuml\na_b->"save it" {\n  "a b" = B.create(x=1, y)\n  opt(user is logged in) {\n    DB.create(id)\n    get(items[0])\n    try {\n      [rocket]Prod->[rocket]Prod.get("text (x")\n      [rocket]Prod.ünï(b.c())\n    }\n  }\n}\nuser1->DB: [rocket] launch\n
+c59f24a4dedaad33	21059	ok
+>>> zenuml\n@Starter(C)\nDB-->x: a long message label that needs a lot of room to be drawn\n
+1ecf9090e98a7e2f	5218	ok
+>>> zenuml\n@Database <<a b>> OrderService\n@Boundary <<a b>> "Order Service"\n@Database <<a b>> DB #0f0\ngroup "My group" #f80 {\n<<a b>> user1 as Z\n用户 }\nif(a == b) {\n  User->Ünï: a long message label that needs a lot of room to be drawn\n} else {}\n// [bold, blue]\n"a b" = await 用户.pay()\nÜnï.[check] ok(a, b) {\n  User->User.find_by("text (x") {\n    user1-->B: x\n  }\n}\nsection {\n  用户.find_by(x=1, y) {\n    user1->Ünï: x\n  }\n  frame() {\n    "save it"(new Foo());\n    == [rocket] launch\n  }\n  await go(new Foo())\n}\n
+17e3dea3ee0b3923	29342	ok
+>>> zenuml\ntitle <<x>>\nA #0f0\nuser1 as "Long Alias Name"\n[rocket]Prod.[check] ok(items[0]) {\n  OrderService->B.find_by()\n  // - [x] done\n  // hello world\n  // ok\n  if(a && !b) {\n  }\n  for(i < 10) {\n    @return\n    A->B: later\n    // * item\n    // * other\n    new user1(a, b)\n  }\n}\n
+a8e44ad6eeac0795	15401	ok
+>>> ---\nconfig:\n  theme: redux\n---\nzenuml\ntitle **bold** and `code`\n"Order Service"->a_b: [rocket] launch\nawait User.go(items[2], next)\n
+f83b7f692186ad7e	11307	ok
+>>> zenuml\nA\n@Entity <<a b>> a_b as Z\naccTitle: t\naccDescr: d\nint n = 用户.go(id)\nnew A {\n  DB-->OrderService: 1 + 2\n  user1->user1.ünï(x=1, y) {\n    [check] ok("text (x") {\n      try {}\n      catch(a && !b) {\n      }\n      catch {}\n      User.create(x=1, y) {\n      }\n      "a b" = user1."save it"().create(1.5)\n    }\n  }\n}\n// [rocket] launch\n// [red] warn\n"save it"(a, b)\n
+3d1f2bab5907f8c2	21548	ok
+>>> zenuml\n@EC2 A\n@Lambda <<a b>> C 200\n@EC2 a_b #ff0000\n@Starter("User")\n@Starter(C)\n// 1. one\nC -> DB: 1 + 2\n// [red] warn\n// hello world\n// a long message label that needs a lot of room to be drawn\nB->用户.find_by({a: 1})\nFoo f = new User(a, b)\nif {\n  x = new C(items[1])\n  user1->user1.get() {\n    frame("quoted cond") {\n      while(i < 10) {\n      }\n      user1.get {}\n    }\n    new User(items[1])\n  }\n}\n
+568a4aa45033399f	24473	ok
+>>> zenuml\ntitle [rocket] launch\ncritical {\n  par {}\n}\nUser->B.go(a very long argument that widens things, second)\nfor(x) {\n  用户->B: **bold** and `code`\n  for(user is logged in) {}\n  A.ünï(b.c()).[check] ok("text (x")\n}\ntry {\n  == x ===\n} catch {\n  [rocket]Prod->DB.ünï.[check] ok(new Foo())\n  C->OrderService: **bold** and `code`\n}\n
+5977a622876f24a1	23895	ok
+>>> zenuml\n@Lambda <<a b>> DB as Z\nreturn a.b()\nfor {\n  doIt({a: 1}) {\n  }\n  // # H\n  ünï(new Foo()) {\n    return x\n    a_b -> a_b: emoji 🎉\n    int n = find_by() {\n      ret = "save it"({a: 1})\n      [rocket]Prod->a_b.go(a very long argument that widens things, second)\n    }\n  }\n  new 用户()\n}\n
+d8ab2c9a874f27bf	18480	ok
+>>> zenuml\nOrderService.get(1.5)\n
+83d3824400eacff0	5309	ok
+>>> zenuml\nfind_by(b.c()) {\n  critical() {\n    if() {\n      "Order Service"-->C: emoji 🎉\n      user1.get(new Foo())\n    } else if {\n      new a_b(items[1])\n      Ünï->A: a long message label that needs a lot of room to be drawn\n    } else {\n      while(a && !b) {}\n      ret = await 用户->OrderService.get(a very long argument that widens things, second)\n      try {}\n    }\n  }\n  ünï(id);\n  await "Order Service".doIt(items[2], next)\n}\ncreate(a very long argument that widens things, second) {\n}\n// **bold** and `code`\n// * item\n// * other\n// # H\n== **bold** and `code`\n
+cbcc860f91f8edc0	30977	ok
+>>> zenuml\ntitle emoji 🎉\ngroup "My group" #123456 { @Database A as Y #abc\n}\n@Lambda <<a b>> User as "Long Alias Name"\nDB\n@Database A #ff0000\nOrderService.doIt(b.c()).go(id)\n
+836c53db3089b882	8632	ok
+>>> zenuml\nünï(new Foo()) {}\n[rocket]Prod->OrderService.create(b.c())\nFoo f = new [rocket]Prod()\n
+2998f815c54372be	8404	ok
+>>> zenuml\nx = Ünï.pay(new Foo()) {\n  [rocket]Prod.pay(new Foo()) {\n    Ünï.[check] ok(id)\n    user1-->用户: \n    try {\n      a_b.doIt(items[0]) {}\n      try {}\n      == hello world ===\n    } finally {\n      [rocket]Prod -> a_b: \n      if {}\n      await B.doIt(1.5) {}\n    }\n  }\n  OrderService->Ünï: hello world\n}\nnew User\nDB->x: 1 + 2\nÜnï->user1.get({a: 1}) {\n  Result r = x.pay(items[0])\n  frame(a && !b) {\n    [rocket]Prod-->[rocket]Prod: [rocket] launch\n    return "long result text"\n  }\n}\n@reply B->A: r\n
+511316c45c22103f	34862	ok
+>>> zenuml\n<<a b>> A 200\n<<svc>> B as "Long Alias Name"\n@Control a_b\n@EC2 user1 #0f0\n@return A->B: done\ncreate(new Foo())\nreturn a.b()\n
+242629444b7b55e3	10261	ok
+>>> zenuml\nif {\n  ref("Do it", user1, DB)\n  @return A->B: done\n  create(x=1, y)\n}\nx = a_b."save it"(a very long argument that widens things, second)\n用户.create()\nawait a_b.get(1.5).get(b.c())\n
+d5de4f1ef0299769	16229	ok
+>>> zenuml\n@Starter(C)\n@return A->B: done\n
+417564974d3aa7c6	5154	ok
+>>> zenuml\ntry {\n  A->x: x\n  new User(items[1])\n}\nawait DB.ünï(id)\n
+91d72cb257b76927	10301	ok
+>>> zenuml\n@Lambda <<a b>> OrderService\n@Lambda <<a b>> A #0f0\n@Database <<svc>> x\n@Entity OrderService #0f0\n@Starter(C)\n"Order Service".find_by(items[2], next) {\n}\nawait get(new Foo())\n
+7f42c50a6118610f	9608	ok
+>>> zenuml\ngroup "My group" #123456 {\n@EC2 a_b #ff0000\nÜnï\nUser }\n<<svc>> "Order Service" #ff0000\n"Order Service" -> C: **bold** and `code`\nframe(user is logged in) {\n  x = get\n}\nA->x.find_by({a: 1})\n
+65a7556702ccbc66	14534	ok
+>>> zenuml\ngroup Backend { @Entity <<svc>> C 200\n用户\na_b }\ngroup G1 {\n@EC2 Ünï #0f0 }\nDB.create(a very long argument that widens things, second);\n
+95e681a7b8a308e6	9949	ok
+>>> zenuml\ntitle [rocket] launch\n@Foo <<a b>> x #ff0000\n// hello world\n// [bold, blue]\n// 1. one\ntry {\n}\n"Order Service"->user1: **bold** and `code`\n
+6100724f1de14154	7559	ok
+>>> zenuml\ntitle hello world\n@Starter(C)\nopt {\n  x.get\n  @return\n  A->B: later\n}\nx = [rocket]Prod->C.go(a, b) {\n  user1->x: emoji 🎉\n  await B.pay(new Foo()).doIt(x=1, y) {\n    get({a: 1}) {\n      create(id)\n      Ünï->DB: **bold** and `code`\n      C.create(b.c())\n    }\n    B->DB."save it"(items[0])\n  }\n}\nDB->A: x\nint n = User.pay(items[2], next) {}\n
+c5d87e3c7fd97ada	25896	ok
+>>> zenuml\nif {\n  int n = await get(b.c())\n} else if(i < 10) {\n  用户.go(id) {\n  }\n  await OrderService.doIt({a: 1})\n  find_by("text (x");\n} else {\n}\nret = find_by(x=1, y) {\n  "Order Service"->User: **bold** and `code`\n  try {\n    opt(n in list) {\n    }\n    frame(a && !b) {\n      "Order Service"->OrderService.find_by(items[0]).doIt(a very long argument that widens things, second);\n      Foo f = new A(a, b)\n      await A.ünï(items[0])\n    }\n  } finally {\n  }\n}\nint n = Ünï.ünï(new Foo()) {\n  Result r = "Order Service".find_by().go()\n  "Order Service"->User.create(a, b) {}\n  [check] ok(b.c())\n}\nref(Shipment, C, a_b, x)\n[rocket]Prod.get(1.5)\n
+8c781f8eebc9eef0	40899	ok
+>>> zenuml\ntitle a long message label that needs a lot of room to be drawn\n// ok\nint n = pay(new Foo()) {\n  try {\n    // **bold** and `code`\n    Foo f = new x(items[1])\n    x = new [rocket]Prod(a, b)\n    用户->[rocket]Prod: a long message label that needs a lot of room to be drawn\n  } finally {\n  }\n}\nDB.go("text (x") {\n  Foo f = new C(a, b) {\n    loop(user is logged in) {\n      if {\n      }\n    }\n  }\n  try {\n    Foo f = new OrderService() {\n      user1->用户.doIt()\n      go(a very long argument that widens things, second)\n    }\n    if(i < 10) {\n      DB.[check] ok(new Foo()) {\n      }\n      if(n in list) {} else {}\n      @return\n      A->B: later\n    } else {}\n  }\n  catch() {\n    \n  } finally {\n    forEach(x) {\n      try {} finally {\n      }\n    }\n    return x\n  }\n  await ünï(x=1, y)\n}\n
+19a498cae69b9760	41837	ok
+>>> zenuml\ntitle 1 + 2\n// - [x] done\n// [bold, blue]\n[rocket]Prod->A.doIt(new Foo()).ünï(items[0])\n@return A->B: done\n
+fa023752d4cf26d5	10273	ok
+>>> zenuml\n@Entity Ünï as Z\ngroup G1 {\n@Control user1 as "Long Alias Name" }\nreturn "long result text"\nsection(n in list) {}\nsection {}\nC->C: hello world\n
+61ca89379e0c7800	14829	ok
+>>> ---\nconfig:\n  zenuml:\n    mirrorActors: true\n---\nzenuml\ntitle x\nreturn\n
+353f4198f65c8409	4724	ok
+>>> zenuml\ntitle emoji 🎉\nwhile {\n  A.get\n  B.doIt(a very long argument that widens things, second)\n}\n[rocket]Prod->x: ok\nx."save it"("text (x")\n"save it"(items[2], next) {\n  par(n in list) {}\n}\n
+687cd2df15f4ae82	15211	ok
+>>> ---\nconfig:\n  theme: redux\n---\nzenuml\nawait pay\nref(Login, OrderService, "Order Service")\n
+f08295862c7f352d	7584	ok
+>>> zenuml\n@Lambda <<a b>> 用户 as Y #abc\n@Actor <<a b>> OrderService #0f0\nref("Do it", user1, a_b, DB)\n
+aebced2662342333	8019	ok
+>>> zenuml\n<<svc>> user1 as Z\ngroup G1 #eee {\n@Boundary "Order Service" #0f0 }\n@Control Ünï #ff0000\n@Control a_b\nsection("quoted cond") {\n  Foo f = new 用户() {\n    a_b->DB.doIt(a very long argument that widens things, second)\n  }\n}\n// hello world\n// <<x>>\n// [bold, blue]\n// ~~gone~~ [link](https://a.b)\n// a long message label that needs a lot of room to be drawn\ntry {\n} finally {}\n
+4bb511599d4a322d	18310	ok
+>>> zenuml\n<<svc>> x\n@Lambda a_b as Y #abc\n@Actor x #ff0000\n@Foo <<svc>> user1 #0f0\n"Order Service"->DB: <<x>>\n// * item\n// * other\nfind_by(items[0])\n
+236788bf4d351c76	10089	ok
+>>> zenuml\nif(a && !b) {\n  new [rocket]Prod(items[1])\n  ref(Shipment)\n}\n
+5d8d87b3535aa6a2	7451	ok
+>>> zenuml\ntitle a long message label that needs a lot of room to be drawn\ngroup  #eee { DB as Z }\n@Entity x\nnew user1(a, b)\ndoIt(1.5)\nloop(a == b) {\n  try {\n    x = new 用户(items[1]) {\n      create(b.c())\n      a_b.get\n    }\n  }\n  catch {\n    if("quoted cond") {}\n    section {\n      return "long result text"\n      用户.pay(id)\n    }\n    == 1 + 2\n  } finally {\n    return a.b()\n    pay(a very long argument that widens things, second) {\n      ret = pay\n    }\n  }\n  ref(Login, 用户, OrderService)\n  await "save it"("text (x")\n}\n@return\nA->B: later\nint n = doIt(new Foo())\nawait [rocket]Prod.create()\n
+febaa450256ecf2f	38512	ok
+>>> ---\nconfig:\n  htmlLabels: false\n---\nzenuml\n@Database <<a b>> B\n@Boundary <<a b>> 用户 as "Long Alias Name"\n@EC2 <<a b>> a_b\nUser->a_b.[check] ok()\n
+4ec84278825ad820	7663	ok
+>>> zenuml\n"Order Service"\n<<svc>> C\nawait [rocket]Prod.get(x=1, y) {\n  go(x=1, y);\n}\nx = new OrderService(items[1])\n== **bold** and `code` ===\n
+6d20b378dbcd6ef9	11226	ok
+>>> zenuml\nfor {\n  @return\n  A->B: later\n  Ünï.create(b.c())\n  if {\n    ret = Ünï."save it"(items[0]) {\n      for(n in list) {\n      }\n      // x\n      // # H\n      go("text (x") {}\n      OrderService.doIt(id) {}\n    }\n  } else if {\n    x.create(x=1, y).create()\n    a_b.create.pay(x=1, y)\n    if() {\n    } else if("quoted cond") {}\n  }\n}\n@return\nA->B: later\nforEach {\n  [rocket]Prod->user1.create(new Foo())\n}\n@reply B->A: r\n用户->user1.doIt(id)\n
+dfb099eb077f1ed9	31451	ok
+>>> zenuml\n<<a b>> x 200\n@Control 用户 as Z\ngroup  #eee {\n@Control <<a b>> OrderService\nOrderService\n用户\n}\npar("quoted cond") {\n  loop(i < 10) {\n    loop(user is logged in) {\n      [rocket]Prod.ünï(items[0]) {\n      }\n      new Ünï(items[1]) {\n      }\n    }\n  }\n  if {\n    doIt(id)\n  } else if(user is logged in) {\n    用户->C: [rocket] launch\n  } else if(user is logged in) {\n    a_b.create {\n      OrderService.[check] ok(a very long argument that widens things, second)\n    }\n    ünï("text (x")\n    if(user is logged in) {\n    }\n  }\n}\nÜnï->B.find_by({a: 1})\n
+6f7c78d73434f065	29243	ok
+>>> zenuml\n@Entity User as Y #abc\n@Entity user1 200\nDB.get(items[2], next).ünï("text (x") {\n}\nget({a: 1}) {\n  int n = find_by(a very long argument that widens things, second)\n}\nnew User() {\n  DB.pay(x=1, y)\n}\n
+cc00073a0c6658f1	12655	ok
+>>> zenuml\ntitle ok\nDB.create(items[0])\nawait find_by(a very long argument that widens things, second)\nA-->OrderService: \n[rocket]Prod.ünï() {\n  ref(Shipment, Ünï)\n  Foo f = new [rocket]Prod(items[1]) {\n    user1 -> 用户: x\n    用户->OrderService.[check] ok(items[0]).get(a very long argument that widens things, second) {\n      new A\n    }\n    x = B.create(b.c())\n  }\n  "Order Service".get(id).get(a very long argument that widens things, second)\n}\nuser1.pay.create()\n
+34aecd989b4010d8	27830	ok
+>>> zenuml\nfor {\n  x-->[rocket]Prod: 1 + 2\n}\ngo(a, b) {\n  section(n in list) {\n    OrderService -> C: [rocket] launch\n    await x.find_by(b.c())\n  }\n  // > quote\n  // * item\n  // * other\n  User -> DB: 1 + 2\n}\n
+34d21cce78a2819f	17347	ok
+>>> zenuml\ntitle 1 + 2\ncreate(1.5) {\n  DB->x: 1 + 2\n  [rocket]Prod.get(new Foo()).doIt("text (x")\n  == <<x>>\n}\n
+5d1d0de999252f83	9612	ok
+>>> zenuml\ntitle <<x>>\nFoo f = new 用户 {\n  opt() {\n  }\n}\n
+4eac53b3414550f4	7507	ok
+>>> zenuml\nB.[check] ok(a very long argument that widens things, second).find_by(a, b)\nint n = DB.pay({a: 1})\n用户.pay(items[2], next)\n
+bc1748a45fd2c8a5	13092	ok
+>>> zenuml\nret = x.ünï(a very long argument that widens things, second)\n// > quote\n// x\nref(Shipment, C, x, Ünï)\nnew User() {\n  OrderService->C: a long message label that needs a lot of room to be drawn\n}\nref(Login, C)\nreturn "long result text"\n
+97f34298be5023ab	14778	ok
+>>> zenuml\ngroup "My group" #123456 {\n@Foo User\nUser\nA\n}\n@Control B\naccTitle: t\naccDescr: d\nloop(a && !b) {\n  int n = A.get(items[0])\n  // > quote\n  A->Ünï.ünï(b.c()) {\n    x->"Order Service": a long message label that needs a lot of room to be drawn\n  }\n  x = new a_b()\n}\n==  ===\nref(Shipment, A)\n"Order Service".find_by(x=1, y)\nwhile() {\n  // [rocket] launch\n  // hello world\n  // hello world\n  return\n}\nuser1.pay(new Foo()) {\n  try {} catch(n in list) {\n    a_b.go("text (x").create("text (x") {\n      DB.create\n      "a b" = user1->"Order Service".create(items[0]) {}\n    }\n    par(a && !b) {}\n  } catch {\n    await create()\n    C->user1: a long message label that needs a lot of room to be drawn\n    user1->C: a long message label that needs a lot of room to be drawn\n  }\n}\n
+64bf7f537c2723f9	39664	ok
+>>> zenuml\nA.doIt({a: 1}) {\n}\n
+39d7ec4052cd8413	5190	ok
+>>> ---\nconfig:\n  theme: redux\n---\nzenuml\n@Actor <<a b>> OrderService as Z\nOrderService.ünï("text (x") {\n  用户->x: x\n  B.create({a: 1}) {\n    int n = "Order Service".ünï(id) {\n      ref(Shipment, User)\n      "Order Service".[check] ok(items[2], next);\n    }\n  }\n  DB.ünï(a, b) {\n    user1->OrderService: x\n    a_b.doIt\n    user1->Ünï: <<x>>\n  }\n}\n
+ede52adf54526b75	22629	ok
+>>> zenuml\ntitle <<x>>\ngroup "My group" #eee {\n@Actor 用户 #ff0000\nÜnï\n用户 }\n@Actor <<svc>> [rocket]Prod\nforEach {\n}\nnew User()\n
+97a2902ce14f08b0	11095	ok
+>>> zenuml\nResult r = await create(new Foo())\nÜnï.pay(items[2], next).[check] ok(b.c())\nx = new user1()\n
+50d9bde989d308f7	8970	ok
+>>> zenuml\ntitle \nfind_by(1.5)\n
+eed6c628cb722a57	4634	ok
+>>> ---\nconfig:\n  zenuml:\n    showSequenceNumbers: false\n---\nzenuml\ntitle [rocket] launch\n@EC2 B #0f0\n\n
+a046b176e624bb54	3333	ok
+>>> zenuml\nB->user1: emoji 🎉\nawait ünï(a, b)\nsection(x) {\n}\nget(x=1, y)\n
+e28b59dc3cd021d8	10611	ok
+>>> zenuml\nret = a_b.create(items[0])\n"a b" = await DB.pay(a, b) {\n}\n
+19e4dc512965147a	8637	ok
+>>> zenuml\n@Entity User 200\nuser1.go("text (x").find_by(a, b) {\n  int n = "Order Service".go(a very long argument that widens things, second) {\n  }\n}\n// > quote\n// **bold** and `code`\n// [red] warn\n@reply B->A: r\n
+e50847a7035506e9	12186	ok
+>>> ---\nconfig:\n  zenuml:\n    mirrorActors: true\n    width: 90\n---\nzenuml\n// \n// # H\n// a long message label that needs a lot of room to be drawn\n// [rocket] launch\nreturn x\n// 1. one\n// x\nx = new Ünï(items[1])\nnew B\nUser.ünï(1.5);\nResult r = await ünï("text (x") {\n  await pay(id) {\n    == 1 + 2\n  }\n  ünï(x=1, y)\n  section(user is logged in) {\n  }\n}\n
+b99378b155655803	18940	ok
+>>> zenuml\nFoo f = new A(a, b)\nint n = B.create(items[2], next) {\n  ret = 用户.doIt(1.5) {\n    try {\n      B-->B: 1 + 2\n    } catch(a == b) {\n      User -> DB: emoji 🎉\n      ünï(items[2], next)\n    }\n  }\n  try {\n    B.get(b.c())\n  } finally {\n    Result r = user1.create\n    User->x: \n  }\n  @return\n  A->B: later\n}\n用户 -> 用户: **bold** and `code`\n
+1175c93267b72c6c	26757	ok
+>>> zenuml\n@Database "Order Service" as "Long Alias Name"\nuser1.get(id)\nUser.find_by(new Foo()).create(items[0]) {\n  opt {\n    frame {\n      try {\n      } catch(x) {}\n    }\n    ref(Shipment)\n    try {\n      @return\n      A->B: later\n      == hello world ===\n      int n = User->"Order Service".ünï(id)\n    } finally {\n      if {\n      } else {\n      }\n    }\n  }\n}\n// 1. one\n// x\n// * item\n// * other\ncreate(id)\n
+b7963e80b9fcf1f0	24773	ok
+>>> zenuml\nfor() {\n  go()\n}\n
+924a5e9b7b5d2804	6671	ok
+>>> zenuml\n== [rocket] launch ==\n
+91e33d0408fb7388	3991	ok
+>>> zenuml\nA-->A: <<x>>\n// hello world\n// hello world\nint n = await User.pay(new Foo()) {\n}\nnew user1\n
+ff6b611209581e31	9607	ok
+>>> zenuml\ncreate(items[0])\n
+1b136087f2b8a346	4638	ok
+>>> ---\nconfig:\n  zenuml:\n    mirrorActors: true\n---\nzenuml\n@Entity "Order Service" as "Long Alias Name"\nx as Y #abc\n@Starter(C)\na_b->用户: <<x>>\n// hello world\n"a b" = get("text (x")\n
+649a5443c26bb8cc	11664	ok
+>>> ---\nconfig:\n  theme: base\n---\nzenuml\nint n = User.go(a very long argument that widens things, second) {\n  pay(a, b)\n}\n@return A->B: done\nif([check]) {\n  find_by(items[2], next) {}\n  Foo f = new User(a, b)\n} else {\n  DB->Ünï.[check] ok(items[0]) {\n    C.create(new Foo())\n    Foo f = new C()\n  }\n}\nx = new Ünï(a, b) {}\nret = OrderService.go(new Foo()) {\n  critical("quoted cond") {\n    section {\n      a_b->用户.doIt(a very long argument that widens things, second) {\n      }\n      ref(Login, A, a_b, C)\n    }\n    Foo f = new B(items[1])\n    User-->OrderService: \n  }\n  ret = User."save it"("text (x")\n}\n
+ba235f89e149c985	40630	ok
+>>> zenuml\n@Entity A as Z\nFoo f = new B(a, b)\nDB->A."save it"(new Foo())\nawait a_b->"Order Service".ünï(x=1, y)\nuser1 -> a_b: <<x>>\n
+39b425d0d10b8d90	13268	ok
+>>> zenuml\ntry {\n  return x\n  @return A->B: done\n}\ncatch {\n  == hello world ==\n} finally {\n  "Order Service"->DB: <<x>>\n}\nawait [rocket]Prod.get("text (x")\n
+662076fbf82e2fa6	13653	ok
+>>> ---\nconfig:\n  theme: base\n---\nzenuml\nfind_by(b.c())\n// # H\n// [bold, blue]\n// ok\n[rocket]Prod -> x: <<x>>\n// * item\n// * other\n// # H\n// ok\nB -> B: <<x>>\n
+e2fdd9069ff27a07	9427	ok
+>>> ---\nconfig:\n  zenuml:\n    mirrorActors: true\n---\nzenuml\n<<svc>> 用户 #ff0000\n@Actor <<svc>> 用户 200\n@EC2 <<svc>> A\n@Starter(A)\nwhile {\n  用户->OrderService.go(1.5)\n  for(a == b) {\n    B->OrderService.find_by(1.5) {\n      while(user is logged in) {\n      }\n      if {\n      } else {\n      }\n    }\n    A -> User: emoji 🎉\n    if(x) {\n      if(user is logged in) {\n      } else if("quoted cond") {\n      } else {}\n      try {\n      } catch(n in list) {}\n      catch() {}\n    }\n  }\n}\n
+60ee46e3fcd6fdf2	26430	ok
+>>> zenuml\nfind_by(a very long argument that widens things, second)\n
+e90d4ff0a4a454bd	4677	ok
+>>> zenuml\ntitle hello world\n@Boundary <<svc>> User as Y #abc\nuser1 -> x: 1 + 2\n用户->x.go("text (x")\nframe(a && !b) {\n  pay(a, b)\n}\nint n = go(b.c()) {}\nframe(a && !b) {\n  int n = find_by(items[2], next)\n}\ncritical {\n  pay(b.c()) {\n    "Order Service" -> A: <<x>>\n  }\n  if(user is logged in) {\n    OrderService->x.go\n    ret = create(a, b);\n    ref("Do it")\n  } else {\n    [rocket]Prod.ünï()\n  }\n}\n
+80dad8beddfd84ea	31102	ok
+>>> ---\nconfig:\n  zenuml:\n    useMaxWidth: false\n---\nzenuml\n@Boundary <<svc>> "Order Service" #ff0000\n// hello world\n// > quote\n// [red] warn\nawait ünï("text (x")\ntry {\n  new Ünï\n}\nÜnï.find_by(items[0])\n
+c58e3c5a66af6c21	12867	ok
+>>> ---\nconfig:\n  zenuml:\n    mirrorActors: true\n---\nzenuml\n@Entity <<a b>> OrderService as Z\n@Database <<a b>> B as Z\n@Database 用户\n@Actor <<svc>> A\n// x\nfind_by(a, b)\npar(n in list) {\n  "save it"(a very long argument that widens things, second)\n  if() {\n    x = await a_b.find_by(items[2], next)\n    Result r = await pay(items[0]) {\n      await [rocket]Prod->用户.find_by {\n      }\n    }\n    user1.[check] ok(b.c())."save it"(id)\n  } else if(a && !b) {\n    x.[check] ok(items[0]);\n    new [rocket]Prod\n  } else {\n    return x\n    Foo f = new User {\n      if(a && !b) {\n      } else if {\n      }\n      a_b -> C: emoji 🎉\n      opt {}\n    }\n  }\n  ref("Do it", x, B)\n}\nret = B.[check] ok()\n
+36c51ac2d9d68dfe	45697	ok
+>>> zenuml\nif {} else {\n  "Order Service"->OrderService: x\n  ref(Shipment)\n  OrderService.doIt(new Foo())\n}\n
+e20c1a074b86521a	9876	ok
+>>> ---\nconfig:\n  zenuml:\n    mirrorActors: true\n    width: 90\n---\nzenuml\nref("Do it", user1, Ünï, User)\nA-->B: emoji 🎉\nx = new OrderService(items[1])\nret = user1."save it"("text (x") {}\n
+b4680971462cb8e7	16151	ok
+>>> ---\nconfig:\n  themeVariables:\n    zenumlActorRadius: 9\n    zenumlFrameBkg: "#222"\n---\nzenuml\ntitle **bold** and `code`\n== [rocket] launch ===\nx = new [rocket]Prod()\nget\n
+bf01df8b5221af04	6683	ok
+>>> ---\nconfig:\n  theme: redux\n---\nzenuml\n@Boundary a_b\ngroup "My group" #f80 {\n@Boundary User\nC\nDB }\n@Boundary User 200\nret = find_by({a: 1});\na_b.create {\n  OrderService->A: x\n  forEach("quoted cond") {\n    User.doIt({a: 1})\n    User->ünï.ünï(1.5);\n    try {\n    }\n  }\n  DB-->用户: [rocket] launch\n}\n
+669f3a49553c72b0	20434	ok
+>>> zenuml\ngroup G1 #123456 {\n@Lambda OrderService as Z\nB\nC }\n<<svc>> a_b as Z\n@Starter(C)\nx = new Ünï(a, b)\n
+354458a00d23cdcf	8253	ok
+>>> zenuml\ntitle x\nif("quoted cond") {\n  "Order Service".pay(b.c())\n  if("quoted cond") {\n    ünï(a, b)\n  } else {\n    section(n in list) {\n    }\n    return a.b()\n  }\n} else {\n  "Order Service".find_by("text (x") {\n    a_b.[check] ok(items[2], next)\n    opt {\n    }\n    "a b" = await User.ünï {\n      if([check]) {}\n      find_by(id)\n      try {\n      }\n    }\n  }\n}\n// x\n// emoji 🎉\n// emoji 🎉\ntry {\n  return a.b()\n  == **bold** and `code` ==\n  @return A->B: done\n} finally {\n  par() {\n    A->用户: emoji 🎉\n    forEach(a && !b) {\n      ref(Login)\n    }\n  }\n}\nA.\n
+7a847025acf254a2	41563	ok
+>>> zenuml\ntitle a long message label that needs a lot of room to be drawn\nx as "Long Alias Name"\n@Lambda Ünï\nref("Do it", B, A, "Order Service")\n// - [x] done\n// [red] warn\n// 1 + 2\n// [bold, blue]\n// ~~gone~~ [link](https://a.b)\nawait 用户.get(1.5) {\n  ref(Login, 用户, a_b, User)\n  user1.[check] ok(x=1, y) {\n    DB -> a_b: **bold** and `code`\n    ret = "Order Service"->OrderService."save it"(1.5)\n  }\n  User->a_b.doIt() {\n  }\n}\ntry {\n  User-->C: hello world\n  return x\n}\nret = get(items[2], next)\n[rocket]Prod-->A: ok\nref(Login, A)\n
+b68b8de30bbe03f0	28960	ok
+>>> zenuml\nloop {\n  == hello world\n  @reply B->A: r\n}\ntry {\n  user1->Ünï.get(x=1, y)\n  Ünï->B.find_by(id) {\n    doIt(new Foo())\n  }\n}\na_b->a_b.get(id) {\n}\nÜnï->C.[check] ok()\nwhile(user is logged in) {\n  C->OrderService: emoji 🎉\n  // - [x] done\n  // [rocket] launch\n  user1-->B: emoji 🎉\n}\n
+11c1815f3b8715fc	21559	ok
+>>> zenuml\n@Boundary [rocket]Prod\n@Foo <<a b>> user1 as Z\nUser->B.create({a: 1})\n
+7d8862556522260d	7232	ok
+>>> zenuml\nuser1.[check] ok(b.c())\npay({a: 1}) {\n  frame {\n    critical() {\n      // a long message label that needs a lot of room to be drawn\n      // <<x>>\n      for(i < 10) {\n      }\n      B -> A: [rocket] launch\n    }\n  }\n  if(n in list) {\n  }\n  if(n in list) {\n    用户-->user1: ok\n  } else {\n    // \n    // **bold** and `code`\n    // x\n    par(user is logged in) {\n      // ok\n      // * item\n      // * other\n      Foo f = new x(a, b)\n      x = new User(items[1])\n    }\n    int n = DB->DB.go(id) {\n      go(a, b) {}\n    }\n    == emoji 🎉 ==\n  }\n}\nOrderService->a_b.[check] ok(b.c())\n
+aa75dfb4aa5e232d	33030	ok
+>>> ---\nconfig:\n  htmlLabels: false\n---\nzenuml\n@Boundary x 200\n@Foo B as Z\n@Entity <<a b>> A as Z\ngroup "My group" #eee { <<svc>> C #0f0\nOrderService\nC }\nopt {\n  ref(Login, A)\n  Ünï.find_by(a, b);\n  @return\n  A->B: later\n}\n// > quote\nref(Login, "Order Service", OrderService, A)\nFoo f = new Ünï {\n  @return A->B: done\n}\n
+b1d7e4372f17ebcb	20061	ok
+>>> ---\nconfig:\n  theme: neo\n---\nzenuml\n@Boundary <<svc>> A #ff0000\nB.doIt(new Foo()) {\n  pay(b.c()) {\n    "a b" = OrderService.ünï(a very long argument that widens things, second)\n  }\n  Ünï->user1: \n}\n
+4c8c3eb8c0e237fa	12680	ok
+>>> zenuml\nx = B.go()\ndoIt("text (x") {\n  await "save it"() {\n    user1->B.get(a, b) {\n      forEach() {}\n      for {}\n    }\n  }\n}\n
+55c212d5ee66b6d8	14223	ok
+>>> ---\nconfig:\n  theme: neutral\n  zenuml:\n    mirrorActors: true\n---\nzenuml\nA -> "Order Service": hello world\ntry {\n  User.go\n  try {\n  } finally {\n    int n = a_b.ünï() {\n      ref(Shipment, a_b, C)\n      par() {}\n      try {} finally {\n      }\n    }\n    par {\n      // - [x] done\n      // <<x>>\n      Foo f = new A\n      try {\n      }\n    }\n  }\n  await A.get(1.5) {\n  }\n}\nloop(user is logged in) {\n  forEach(a && !b) {\n    if {\n      C.get(a, b)\n    } else {\n      [check] ok(x=1, y) {\n      }\n      x->x.doIt(new Foo())\n      @return\n      A->B: later\n    }\n    A.find_by("text (x")\n    == <<x>> ==\n  }\n}\n
+e36a37171d6dc3f1	41243	ok
+>>> zenuml\nÜnï.create("text (x")\nnew user1\nFoo f = new x()\n
+b5493308f3010443	9262	ok
+>>> zenuml\ngroup Backend #123456 { @Lambda x as "Long Alias Name"\n用户 }\n@Foo B as Y #abc\n@Database <<a b>> 用户\n用户 -> user1: hello world\nA -> OrderService: ok\nfor([check]) {\n}\n
+8aba5f0392083f09	11450	ok
+>>> zenuml\ntitle hello world\n@Control <<svc>> B as "Long Alias Name"\n@Actor A\nfind_by("text (x")\nB."save it"(id)\nÜnï-->B: hello world\n
+ef8e58548f9e4426	10453	ok
+>>> zenuml\n@Entity <<svc>> C #0f0\nDB->User.doIt()\n
+5b50ca84c3330009	6431	ok
+>>> zenuml\ngroup G1 { @EC2 OrderService 200\nÜnï\nOrderService\n}\n@Lambda [rocket]Prod #ff0000\nawait 用户.create(new Foo());\n"a b" = Ünï->DB.pay(items[0])\ntry {\n} finally {\n  OrderService.get;\n  return\n}\n
+58e383d62b1a8bf2	14441	ok
+>>> zenuml\n@Database Ünï\n// ~~gone~~ [link](https://a.b)\n// - [x] done\ntry {\n  用户->user1: ok\n  B.find_by(id)\n}\n"Order Service"->[rocket]Prod.pay(1.5) {\n}\nret = x.get(a, b)\nUser.doIt("text (x")\n
+1d9a286d184e98e2	16989	ok
+>>> zenuml\nref("Do it", DB)\n
+af1610f1049cde43	4461	ok
+>>> zenuml\ntitle a long message label that needs a lot of room to be drawn\n<<svc>> user1 as Y #abc\nforEach(a && !b) {\n  // ok\n  "a b" = "save it"(1.5)\n  "Order Service"->C.pay(b.c()) {}\n}\n
+86994a1838f4dcab	10859	ok
+>>> zenuml\n@Entity <<svc>> DB 200\n@Database C 200\n== <<x>> ==\nforEach {\n  [check] ok(items[0])\n}\n
+65ad45deee641f97	9929	ok
+>>> zenuml\n@Control C #ff0000\n@Control OrderService as "Long Alias Name"\nx->A.[check] ok(b.c()) {\n  await user1.ünï(a very long argument that widens things, second)\n  try {\n    DB.get {\n    }\n    Ünï->User: \n  }\n  catch(n in list) {\n    opt {\n    }\n  }\n  catch {\n    ret = await create(items[2], next)\n  } catch(a == b) {\n  }\n}\nÜnï-->Ünï: \npay\n
+3de64f3e8ea4367a	22035	ok
+>>> zenuml\n@Database <<svc>> DB as Z\n@Database <<a b>> B 200\nOrderService.go(a very long argument that widens things, second)\nnew user1\nx = new B\nif() {\n  @return A->B: done\n  x = doIt\n  doIt(a, b)\n}\n
+10bc3a5505532de4	16655	ok
+>>> zenuml\nref(Login, OrderService, 用户)\nref(Shipment)\ntry {} finally {\n  x = new user1()\n  // # H\n  // hello world\n  // 1 + 2\n  Foo f = new DB() {\n    int n = await A.pay(a very long argument that widens things, second) {\n      Result r = A.create(1.5)\n      await get(1.5)\n      // 1. one\n      B."save it"(x=1, y)\n    }\n    x = new User() {\n      // [red] warn\n      // <<x>>\n      // **bold** and `code`\n      ==  ==\n    }\n  }\n}\n[rocket]Prod->B: **bold** and `code`\nResult r = get(new Foo()) {\n  Ünï->C.doIt(a very long argument that widens things, second) {}\n}\nOrderService.ünï(b.c())\n
+714c9e5bdc055063	31523	ok
+>>> zenuml\n@Lambda <<a b>> "Order Service" as Z\n==  ===\nA->用户: hello world\n
+363d2d9555d960a1	6012	ok
+>>> zenuml\ntitle [rocket] launch\naccTitle: t\naccDescr: d\nreturn "long result text"\n@reply B->A: r\n
+a32a64febd75ebbc	6973	ok
+>>> zenuml\n@Boundary a_b\n@Actor OrderService #0f0\n@Starter(C)\nuser1.find_by(new Foo())\nif {\n  new "Order Service"(items[1])\n  User->OrderService.doIt(a, b) {\n    create({a: 1}) {\n    }\n  }\n}\nuser1.get(a very long argument that widens things, second)\n
+51f3312a91214f88	14404	ok
+>>> zenuml\n@Foo B #0f0\n@Entity <<a b>> [rocket]Prod\n@EC2 <<svc>> x #0f0\n"Order Service".get(a, b);\nif() {\n  new a_b(a, b)\n}\n
+00250fb1af27da8c	11322	ok
+>>> zenuml\n@Database C #ff0000\nawait OrderService->A.create();\n
+b1b80e24aacdbefb	5873	ok
+>>> ---\nconfig:\n  theme: base\n---\nzenuml\ntitle x\n@Lambda <<svc>> a_b\n@Starter(C)\n"Order Service"-->A: [rocket] launch\n
+20aee011914d0512	6801	ok
+>>> zenuml\npay(id) {\n  if(n in list) {}\n}\npar {\n  a_b-->[rocket]Prod: **bold** and `code`\n}\nÜnï->用户: ok\n
+f2f59b0002118d30	11765	ok
+>>> ---\nconfig:\n  theme: neutral\n  zenuml:\n    mirrorActors: true\n---\nzenuml\nFoo f = new B() {\n  == **bold** and `code` ===\n  find_by(new Foo())\n}\n
+1883c08f2739f704	7800	ok
+>>> zenuml\n@Database <<a b>> "Order Service" 200\n@Database <<svc>> C\n"Order Service"->x: hello world\nUser.[check] ok {\n  forEach("quoted cond") {}\n  Result r = get(a very long argument that widens things, second)\n  [rocket]Prod->user1.go("text (x")\n}\nOrderService.doIt;\n
+8b0bd65462aafe7f	16997	ok
+>>> zenuml\nÜnï->用户: x\n== x\nOrderService->B: **bold** and `code`\nFoo f = new user1() {\n  x = new DB\n  doIt("text (x");\n  == [rocket] launch ==\n}\n
+96f8b2615c32c29f	15145	ok
+>>> zenuml\ngroup Backend #123456 { @Entity <<a b>> C\nC }\n@EC2 用户 #ff0000\nA.create(1.5)\ntry {\n  "a b" = DB."save it"(id);\n  @return\n  A->B: later\n  create(items[2], next) {\n    // [red] warn\n    if(a == b) {\n      user1->Ünï: \n      frame {}\n      x = await x.get\n    } else if {\n      return "long result text"\n      loop {\n      }\n    } else if {\n      find_by()\n      user1->Ünï.pay(1.5)\n    } else {\n      if(a && !b) {} else if(user is logged in) {} else if {\n      } else {\n      }\n      a_b->A.get(items[0])\n      int n = [rocket]Prod."save it"(b.c())\n    }\n  }\n}\n用户->用户.create(x=1, y)\n
+60643779a0d50a87	40871	ok
+>>> zenuml\ntitle \nx = get(x=1, y) {\n  "Order Service"->a_b.ünï()\n  ref(Login)\n  // a long message label that needs a lot of room to be drawn\n  // ~~gone~~ [link](https://a.b)\n  if() {} else {\n  }\n}\n
+d1e99b4ec62c73c2	10447	ok
+>>> zenuml\nif(user is logged in) {\n  for {}\n  C-->C: <<x>>\n} else {\n  a_b.find_by(x=1, y)\n  DB->x: \n  "save it"(items[2], next) {}\n}\nx = new user1()\nx = new B()\nB-->B: [rocket] launch\nResult r = await B."save it"(items[0]) {\n  if {\n    // **bold** and `code`\n    // - [x] done\n    if([check]) {} else if(n in list) {\n      try {}\n    }\n    // a long message label that needs a lot of room to be drawn\n    // a long message label that needs a lot of room to be drawn\n    // **bold** and `code`\n    "a b" = "save it"(x=1, y)\n    user1-->[rocket]Prod: ok\n  } else if(n in list) {\n    [check] ok(1.5);\n    A->OrderService.go(a, b) {\n      // * item\n      // * other\n      // <<x>>\n      // * item\n      // * other\n      if {\n      } else if([check]) {}\n    }\n  }\n}\n
+dc0df7122d8ba2ea	37137	ok
+>>> zenuml\ntitle <<x>>\nreturn x\n==  ===\npay {\n  return x\n  // \n  // [rocket] launch\n  User.create("text (x")\n}\n
+79f139396f3c6acf	9535	ok
+>>> ---\nconfig:\n  theme: neutral\n  zenuml:\n    mirrorActors: true\n---\nzenuml\n@Database <<svc>> 用户 as Y #abc\n@EC2 Ünï as "Long Alias Name"\ngroup  #f80 { @Control x as "Long Alias Name" }\n@reply B->A: r\n"a b" = await ünï\n
+b832210490024ab7	13570	ok
+>>> ---\nconfig:\n  theme: base\n---\nzenuml\n@Control <<a b>> a_b as Z\n@Boundary <<a b>> 用户 as "Long Alias Name"\n<<a b>> user1 as Z\n@Lambda B #0f0\n== <<x>> ===\n
+95db6cfd23b87cb8	7997	ok
+>>> zenuml\ntitle 1 + 2\n// 1 + 2\nx -> user1: \nünï(items[0])\n
+4667bd12871fb2c9	7363	ok
+>>> zenuml\n@EC2 <<a b>> C as "Long Alias Name"\n@Actor <<a b>> a_b as Y #abc\n@EC2 x #0f0\nawait get(id)\nif {\n  int n = OrderService.get\n  OrderService->A."save it"\n} else if(n in list) {\n  a_b-->OrderService: x\n  par {\n    A.find_by()\n  }\n}\nref(Shipment)\nuser1.create(a, b)\n@return\nA->B: later\n
+d8c4f8bcb4094663	21359	ok
+>>> zenuml\n@EC2 <<svc>> A as Y #abc\nsection("quoted cond") {}\nif(i < 10) {\n  opt {\n    if {}\n  }\n} else {\n  new [rocket]Prod(items[1])\n}\nfind_by(items[2], next) {\n  @return\n  A->B: later\n  return\n}\n
+202a4d977701fd89	15694	ok
+>>> zenuml\ntitle <<x>>\n@Control B 200\n@Entity [rocket]Prod\na_b -> User: hello world\n// 1. one\nloop(user is logged in) {}\nreturn\n
+5f0d878aa3d602bc	12525	ok
+>>> zenuml\ntitle hello world\n== hello world ==\n== [rocket] launch ===\nawait [rocket]Prod.create(x=1, y)\nsection() {\n  ref("Do it")\n  x = "Order Service".pay(items[2], next)\n  x = [rocket]Prod."save it"(items[0]) {\n    await user1.[check] ok;\n  }\n}\nreturn x\n
+c176c0400cd882f1	18371	ok
+>>> ---\nconfig:\n  theme: forest\n---\nzenuml\ntitle emoji 🎉\nref(Shipment)\n"save it"(x=1, y) {\n  await user1.[check] ok({a: 1}).find_by(items[2], next) {\n    x->user1.pay(items[0]) {\n      [rocket]Prod->B.doIt(a, b)\n    }\n  }\n  用户.ünï\n}\n
+00a77da6532125f0	13955	ok
+>>> zenuml\n"Order Service".get(a very long argument that widens things, second) {\n  if(a == b) {\n    ünï("text (x") {\n      await A.go("text (x") {}\n    }\n  } else {\n    if(n in list) {\n      loop("quoted cond") {}\n      new a_b(items[1])\n    } else if(i < 10) {\n    }\n    "Order Service".doIt(items[0]) {\n      用户 -> a_b: hello world\n    }\n  }\n  doIt {\n  }\n}\n[check] ok("text (x")\nuser1->[rocket]Prod.[check] ok("text (x") {\n  "Order Service"->Ünï.ünï()\n  Ünï.doIt\n  User->User: 1 + 2\n}\nref(Login)\nDB -> x: x\n
+c240451073f66ced	31497	ok
+>>> zenuml\nOrderService -> A: x\nC.find_by(a very long argument that widens things, second)\n[rocket]Prod -> 用户: <<x>>\n
+7f2ab7cf331afb50	9799	ok
+>>> zenuml\n<<a b>> user1\n@Lambda <<svc>> Ünï as "Long Alias Name"\n@Database C 200\nDB->[rocket]Prod.doIt(items[0]) {\n  return\n}\nif(n in list) {\n  new "Order Service"() {\n    user1.get(b.c())\n    critical {\n      forEach {\n      }\n      A-->Ünï: hello world\n      Foo f = new DB(a, b)\n    }\n    C -> OrderService: <<x>>\n  }\n  create(items[2], next);\n}\nref(Shipment)\nfind_by(new Foo())\n[rocket]Prod.[check] ok(b.c()) {\n  // > quote\n  // \n  // \n  section() {\n    if {\n      B->OrderService.pay({a: 1}) {}\n      if(a && !b) {} else if(a && !b) {\n      } else {\n      }\n      [check] ok("text (x") {\n      }\n    }\n  }\n  C-->用户: x\n}\n
+95483ea56eeb33e9	38341	ok
+>>> zenuml\nB.create(b.c()).pay("text (x")\n\n[rocket]Prod->x."save it"(id) {\n}\n
+81cd0f9859ec874c	7704	ok
+>>> zenuml\n@Lambda <<a b>> user1 as Z\n@Lambda A\n@Foo <<a b>> 用户 as Y #abc\nÜnï->DB: ok\nx."save it"(items[2], next) {\n  await DB.get(b.c())\n  Ünï."save it"()\n  == <<x>> ==\n}\nC.pay(new Foo()).find_by(b.c())\nif(i < 10) {\n  // # H\n  // * item\n  // * other\n  // **bold** and `code`\n  new A(items[1])\n} else if("quoted cond") {\n  x = new User()\n  "save it"(b.c())\n  A.doIt()\n} else {\n  Result r = Ünï.ünï(a very long argument that widens things, second)\n  if {}\n}\n[check] ok({a: 1})\nÜnï->a_b: [rocket] launch\n
+328814c96876ebcc	28512	ok
+>>> zenuml\n用户."save it"(b.c())\nfind_by()\nret = "Order Service".pay(b.c());\n用户->User: ok\n
+f932c279d14d9629	10652	ok
+>>> zenuml\n@Control a_b as Z\n@Foo DB\n@Control x\nUser."save it"(items[0]) {\n  User.create(a very long argument that widens things, second) {\n    new [rocket]Prod(items[1]) {\n      @return\n      A->B: later\n      "Order Service"-->DB: <<x>>\n      B->a_b.ünï({a: 1})\n    }\n    await user1.pay(new Foo()).doIt(b.c()) {\n      int n = x->DB.doIt(b.c());\n      Foo f = new [rocket]Prod(items[1])\n      int n = user1.go(b.c())\n    }\n    foreach {\n    }\n  }\n  "a b" = B.find_by(x=1, y);\n}\n
+77aaff24eab572be	26847	ok
+>>> ---\nconfig:\n  zenuml:\n    useMaxWidth: false\n---\nzenuml\nDB->[rocket]Prod: **bold** and `code`\nC.go().ünï(items[2], next)\nx->用户.[check] ok(1.5) {\n  return a.b()\n  "Order Service"->"Order Service": **bold** and `code`\n  Foo f = new OrderService(items[1])\n}\nx = new DB(a, b) {\n  try {\n  } finally {\n    "Order Service"-->C: x\n  }\n}\nopt {\n  // <<x>>\n  for([check]) {\n    try {\n      ref(Shipment)\n      return "long result text"\n    } finally {}\n    try {\n      用户.get(b.c())\n    }\n    用户-->"Order Service": [rocket] launch\n  }\n  "a b" = [rocket]Prod."save it"("text (x")\n  "save it"({a: 1})\n}\n
+918e6c41f0ba4100	37894	ok
+>>> zenuml\n<<a b>> user1 #0f0\n// 1. one\n// \nwhile(n in list) {\n  go(new Foo()) {\n    await User.create(x=1, y)\n  }\n  ünï(items[0]) {\n    try {\n      "Order Service" -> B: **bold** and `code`\n      DB."save it"\n      Foo f = new B(a, b) {}\n    }\n  }\n}\n
+6124ff3e9b99051d	18658	ok
+>>> zenuml\n@EC2 <<a b>> x as "Long Alias Name"\ngroup Backend #123456 {\n@Entity DB\n[rocket]Prod\n}\n@EC2 <<svc>> User\n@return\nA->B: later\n
+00b5e637772a8e40	8865	ok
+>>> zenuml\n@Boundary B as Y #abc\n@Foo <<svc>> User\nUser.create(items[2], next)\n
+78f822f54f582803	10241	ok
+>>> ---\nconfig:\n  zenuml:\n    mirrorActors: true\n    width: 90\n---\nzenuml\n@Database A as Z\n@Control <<a b>> [rocket]Prod #0f0\n@Database <<a b>> C as "Long Alias Name"\n@return A->B: done\n用户->a_b.[check] ok()\n
+b85a113d8e542d4e	14395	ok
+>>> zenuml\nreturn "long result text"\nOrderService-->User: \n
+57b1d85b49380dfd	6678	ok
+>>> zenuml\nUser->用户: x\nÜnï->C: x\n
+ab0cffd23e42b6e3	6719	ok
+>>> zenuml\nawait ünï({a: 1}) {\n}\nreturn "long result text"\n
+fd78d43fa3fbfb8c	5645	ok
+>>> zenuml\ntitle hello world\n<<svc>> A as Z\n@Boundary a_b\n@Lambda <<a b>> User 200\nframe([check]) {\n}\n
+1dc10ce5ff86d02d	8292	ok
+>>> ---\nconfig:\n  zenuml:\n    showSequenceNumbers: false\n---\nzenuml\n@return\nA->B: later\n
+5bd461fbcf8b77e8	4276	ok
+>>> zenuml\nuser1->user1.create(items[2], next)\nif {\n  用户 -> x: **bold** and `code`\n  try {\n    x = new DB()\n  } catch {\n    opt(a == b) {\n      C.create(id)\n    }\n  } finally {\n    await [check] ok(a very long argument that widens things, second) {\n      User.ünï(id) {}\n      critical(i < 10) {\n      }\n      OrderService->OrderService: x\n    }\n  }\n} else {\n  ref(Shipment)\n  x->user1.get(id)\n  find_by(items[2], next) {}\n}\nDB.ünï({a: 1})\ncritical("quoted cond") {\n  // ok\n  // 1 + 2\n  if {\n    OrderService->Ünï.pay() {\n      x.find_by\n      x = new C()\n      critical() {\n      }\n    }\n  }\n}\n
+8544ab779ec2a3ae	38100	ok
+>>> zenuml\nx.doIt(a, b) {\n}\n
+f6f5909d9019eeb3	5187	ok
+>>> zenuml\n@Database "Order Service" #ff0000\nframe("quoted cond") {\n  par() {\n  }\n  @reply B->A: r\n}\nloop(a && !b) {\n  await "save it"(items[0])\n  loop {}\n}\n用户-->OrderService: a long message label that needs a lot of room to be drawn\n
+acfb96f83b2f2283	18306	ok
+>>> zenuml\nUser->a_b: ok\nif() {\n}\n// **bold** and `code`\n[check] ok(x=1, y)\nOrderService->[rocket]Prod.[check] ok({a: 1})\nÜnï.doIt(b.c()) {\n  doIt(a very long argument that widens things, second) {\n  }\n}\nforEach(x) {\n  if() {}\n}\n
+09b8194659adb7aa	17343	ok
+>>> zenuml\ntitle [rocket] launch\nuser1->DB: \nC.ünï(id)\nif(x) {\n  User."save it"(1.5);\n  user1."save it"(1.5)\n  try {\n    x = DB.pay()\n    // 1 + 2\n    // [rocket] launch\n    [rocket]Prod->User: <<x>>\n    if {\n      C->x: <<x>>\n      "save it" {\n      }\n    }\n  } finally {\n    C->A.ünï(items[2], next) {\n      x = user1.go(id).find_by(x=1, y) {\n      }\n      user1->用户: [rocket] launch\n      [rocket]Prod."save it"(1.5) {\n      }\n    }\n    return "long result text"\n    find_by("text (x")\n  }\n}\n== a long message label that needs a lot of room to be drawn ===\nopt(x) {\n}\n
+282c021427dde985	31847	ok
+>>> zenuml\ntitle a long message label that needs a lot of room to be drawn\nDB #0f0\n@EC2 <<a b>> 用户 200\n@Entity <<svc>> a_b\n@Control <<a b>> Ünï\nx = a_b.ünï(a very long argument that widens things, second)\ntry {\n  doIt\n  pay(a very long argument that widens things, second) {\n    doIt(new Foo()) {\n      forEach {}\n    }\n    Ünï.go(1.5)\n  }\n  == emoji 🎉 ==\n}\n
+3ff0c2ca0289cf6d	19274	ok
+>>> ---\nconfig:\n  themeVariables:\n    fontSize: 20px\n---\nzenuml\n@Actor OrderService\nawait B.doIt(items[0])\nref("Do it")\na_b->User.go({a: 1})\n
+1cf9febbbb2b17f0	12551	ok
+>>> zenuml\n@Actor a_b 200\nreturn "long result text"\npar(a && !b) {\n}\n"a b" = "save it"("text (x")\n
+bddfd8a214c9ce36	8315	ok
+>>> ---\nconfig:\n  zenuml:\n    showSequenceNumbers: false\n---\nzenuml\nOrderService.find_by(b.c()).create({a: 1})\n
+c862e2b31bf59778	5103	ok
+>>> zenuml\n@Lambda 用户 as Y #abc\nB->A: \n"Order Service" -> C: emoji 🎉\n
+4260fce896d6c175	7426	ok
+>>> zenuml\n@return\nA->B: later\nDB.get(items[2], next).get(new Foo())\nforEach(x) {\n}\nOrderService."save it"\n
+9b3dab50e87cb2f1	11432	ok
+>>> zenuml\n@Foo User as Z\n<<a b>> OrderService\naccTitle: t\naccDescr: d\nünï(a very long argument that widens things, second) {\n  foreach {\n    if {\n      try {} finally {\n      }\n      A.[check] ok(items[2], next).pay(items[0])\n    } else {\n      @return A->B: done\n    }\n  }\n  用户->"Order Service"."save it"(1.5) {\n    OrderService->[rocket]Prod.pay(id)\n  }\n  @return A->B: done\n}\n
+d791d9a72631ab3a	22499	ok
+>>> zenuml\ntitle \nnew 用户()\nResult r = User."save it"(id)\n
+c0c593cb83bafc64	7715	ok
+>>> ---\nconfig:\n  themeVariables:\n    zenumlActorRadius: 9\n    zenumlFrameBkg: "#222"\n---\nzenuml\nawait User.ünï(items[2], next) {\n  x = new 用户\n  DB.get(b.c())\n  // hello world\n  // [bold, blue]\n  x = pay(a, b)\n}\n
+d5c4a6d53e990a35	10808	ok
+>>> zenuml\nOrderService->DB."save it"({a: 1})\nx = get(1.5) {\n  "Order Service"."save it"({a: 1})\n}\npar(n in list) {\n  DB.get(new Foo()).get(b.c())\n  find_by(x=1, y)\n}\nResult r = A.[check] ok(a, b) {\n  DB->B.go(1.5)\n}\n
+91c9e2bbb8177562	17191	ok
+>>> ---\nconfig:\n  fontFamily: monospace\n---\nzenuml\nx = new C(items[1]) {\n  // 1. one\n  ref(Shipment)\n}\nnew User(items[1])\n
+b8051760156a0c09	9134	ok
+>>> zenuml\n@EC2 "Order Service" #ff0000\n@Control A\n@Entity [rocket]Prod #0f0\nC->Ünï.create(1.5) {\n  critical("quoted cond") {\n    DB.find_by(a, b)\n    for() {\n      await A.doIt() {\n      }\n      "Order Service"->x: hello world\n      user1-->用户: \n    }\n  }\n  if(a == b) {\n    a_b->C.[check] ok()\n    ref(Shipment)\n    ref(Login, DB, A, "Order Service")\n  }\n  a_b -> User: emoji 🎉\n}\n
+ec5949709590f522	26299	ok
+>>> zenuml\ntitle x\ngroup G1 #f80 {\n@Entity <<svc>> B as "Long Alias Name"\n}\n@Foo 用户 #ff0000\nA->user1.find_by {\n}\nawait pay(id)\nref(Login, Ünï, C, User)\n== hello world ===\n
+39f412d94a5d39e6	14293	ok
+>>> zenuml\n@Lambda "Order Service" as Y #abc\nx = get(items[0])\n
+07a5864a570ba1ca	5405	ok
+>>> ---\nconfig:\n  zenuml:\n    showSequenceNumbers: false\n---\nzenuml\ntitle [rocket] launch\nUser.pay.create(b.c()) {\n  C -> DB: 1 + 2\n  "a b" = ünï(b.c())\n  // [rocket] launch\n  // [rocket] launch\n  // - [x] done\n  await x.pay(a, b);\n}\ndoIt({a: 1})\nref(Login)\nDB-->User: \nnew C()\n
+a7a2988fb96e5bab	13503	ok

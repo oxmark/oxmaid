@@ -1,8 +1,11 @@
 #![cfg(feature = "mermaid12")]
 
+mod support;
+
 use oxmaid::sequence::{LineType, ParticipantKind};
 use oxmaid::zenuml::{Marker, ZenUml};
-use oxmaid::{detect, parse, render, Diagram, DiagramKind, ErrorKind};
+use oxmaid::{detect, parse, Diagram, DiagramKind, ErrorKind};
+use support::render;
 
 fn model(source: &str) -> ZenUml {
     let Diagram::ZenUml(model) = parse(source).unwrap() else {
