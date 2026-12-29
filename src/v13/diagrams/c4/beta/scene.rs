@@ -10,7 +10,6 @@ use super::super::layout::{
 };
 use super::super::route::RouteKind;
 use super::super::shapes::{shape_size, Form, Rect, ShapeRoom, Size as ShapeSize};
-use super::super::{self as c4, C4Model};
 use super::paint::{keys_by_target, Keys};
 use super::{section, Element, Kind, Model, Relation};
 use crate::v13::core::config::value::Value;
@@ -24,6 +23,7 @@ use crate::v13::core::layout::units::PX_BUILDER;
 use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::svg::escape::{js_max, js_min, js_number};
 use crate::v13::core::text::{style, FontKey};
+use crate::v13::diagrams::c4::{self, C4Model};
 use crate::v13::shared::config::readers::config_number;
 use crate::v13::shared::layout::graph::labelled_edge;
 
