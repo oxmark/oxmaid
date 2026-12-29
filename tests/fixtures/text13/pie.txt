@@ -49,7 +49,7 @@ e407e5bef78557c1 f9c803c2cf30cf0d e407e5bef78557c1	ok
 >>> pie\n"a\nb": 1\n'c\n\nd': 2
 24e46371ee44c212 f876ab582973e022 24e46371ee44c212	ok
 >>> pie\n"<b class="x">bold</b>": 1\n"<i a="1" b="2">": 2
-e63d0ec9085e1b5b 1aed40ca095c0f3d e63d0ec9085e1b5b	gap
+e63d0ec9085e1b5b 1aed40ca095c0f3d e63d0ec9085e1b5b	ok
 >>> pie\n"a\\\nb": 1
 !SYNTAX !SYNTAX !SYNTAX	ok
 >>> pie\n"never closed: 1\n"b": 2

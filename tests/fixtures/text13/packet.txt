@@ -93,7 +93,7 @@ e83f2281c9fbcc7c be2f40236d7a945c e83f2281c9fbcc7c	ok
 >>> packet\n0: "a\\\nb"
 !SYNTAX !SYNTAX !SYNTAX	ok
 >>> packet\n0: "<b class="x">bold</b>"\n1: "<i a="1" b="2">"
-8f9c9ebfcc78c7a0 044e4a98c7e4b65e 8f9c9ebfcc78c7a0	gap
+8f9c9ebfcc78c7a0 044e4a98c7e4b65e 8f9c9ebfcc78c7a0	ok
 >>> packet\n0: a
 !SYNTAX !SYNTAX !SYNTAX	ok
 >>> packet\n0: "never closed\n1: "b"

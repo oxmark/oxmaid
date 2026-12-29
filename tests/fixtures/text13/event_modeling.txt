@@ -187,7 +187,7 @@ ffacfa74b585a35c 7e1cabed003d2aec ffacfa74b585a35c	ok
 >>> eventmodeling\ntf 01 cmd A { a \n b }
 !SYNTAX !SYNTAX !SYNTAX	ok
 >>> eventmodeling\ntf 01 cmd A { <a href="x">link</a> }
-e6802a24b6af9043 4680110dc218c2f3 e6802a24b6af9043	gap
+e6802a24b6af9043 4680110dc218c2f3 e6802a24b6af9043	ok
 >>> eventmodeling\ntf 01 cmd A { a #amp; b #59; }
 789b4f872b018e30 365e3e8ab78e3110 789b4f872b018e30	gap
 >>> eventmodeling\ntf 01 cmd A { a %% b }

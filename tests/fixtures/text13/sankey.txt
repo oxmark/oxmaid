@@ -113,9 +113,9 @@ d57979b204c89ac8 a87b638d1eb8dfc1 d57979b204c89ac8	ok
 >>> sankey\n<b>y</b>,&lt;x,1
 746f763ab4d20ff7 cc0f7f98a5508abe 746f763ab4d20ff7	ok
 >>> sankey\n<b c="x">,d,2
-66cebeca093307b7 7cc4602251163ae2 66cebeca093307b7	gap
+66cebeca093307b7 7cc4602251163ae2 66cebeca093307b7	ok
 >>> sankey\n"<b c="x">",d,2
-66cebeca093307b7 7cc4602251163ae2 66cebeca093307b7	gap
+66cebeca093307b7 7cc4602251163ae2 66cebeca093307b7	ok
 >>> sankey\n__proto__,constructor,1\nconstructor,prototype,2
 886d16cbe55054a9 034d867e9cd6f88b 886d16cbe55054a9	ok
 >>> sankey\nZürich,b,1

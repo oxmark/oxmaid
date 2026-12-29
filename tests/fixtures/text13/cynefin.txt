@@ -125,7 +125,7 @@ de1d403f1f1cb3c9 f09408a73969e51e b33df275e9b6f5d3	ok
 >>> cynefin-beta\ncomplex\n"a" "b" "c"
 d547ae730d7f2485 514f26a12e27af13 75f96d6fef62ae37	ok
 >>> cynefin-beta\ncomplex\n"<b class="x">bold</b>"
-7fc03fa465244c10 6612955907dedf00 59a0b8c8bf127fd6	gap
+7fc03fa465244c10 6612955907dedf00 59a0b8c8bf127fd6	ok
 >>> cynefin-beta\ncomplex\n"a\\"b"\n'c\\'d'
 f05df661e371e9a2 3fbe1de55955feca b737bc9e85ca092a	ok
 >>> cynefin-beta\ncomplex\n"  a  "
