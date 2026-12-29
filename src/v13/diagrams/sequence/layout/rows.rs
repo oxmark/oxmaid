@@ -289,8 +289,10 @@ impl<'e, 'a> Rows<'e, 'a> {
         if m.cells {
             return starty + m.fixed.message_lead;
         }
-        let n = label.lines.len() as f64;
-        let last = (n - 1.0) * label.line_height + label.baseline;
+        let last = match label.lines.len() {
+            0 => label.baseline - label.line_height,
+            n => label.baseline_of(n - 1),
+        };
         let rise = self.env.fonts.message.size + self.line_gap(self_msg)
             - m.fixed.message_lead
             - m.half(m.wrap_padding);
@@ -629,7 +631,7 @@ impl<'e, 'a> Rows<'e, 'a> {
         if m.cells {
             return top;
         }
-        top.min(y.max(top + m.half(m.box_text_margin.y) - label.baseline))
+        top.min(y.max(top + m.half(m.box_text_margin.y) - label.baseline_of(0)))
     }
 
     /// `inFrame`.

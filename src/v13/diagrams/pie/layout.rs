@@ -269,6 +269,7 @@ pub(super) fn layout(model: &PieModel, ctx: &RenderContext<'_>) -> PieLayout {
         text.push_str(suffix);
         let options = LabelOptions {
             markup: source.markup,
+            inline: Some(&ctx.inline),
             ..LabelOptions::default()
         };
         layout_label(&text, f, f64::INFINITY, &ctx.measurer, options)

@@ -134,6 +134,7 @@ impl Frame<'_, '_> {
             LabelOptions {
                 markup: source.markup,
                 style: st,
+                inline: Some(&self.ctx.inline),
                 ..LabelOptions::default()
             },
         );
@@ -141,7 +142,11 @@ impl Frame<'_, '_> {
         match as_written(&laid, &text, st) {
             None => {
                 let lines = laid.lines.len();
-                let height = self.line_height + (lines as f64 - 1.0) * laid.line_height;
+                let height = if laid.baselines.is_some() {
+                    laid.height
+                } else {
+                    self.line_height + (lines as f64 - 1.0) * laid.line_height
+                };
                 Text {
                     text: laid
                         .lines
@@ -180,6 +185,12 @@ fn as_written(laid: &MeasuredLabel, text: &str, st: u32) -> Option<(String, f64)
     }
     let line = laid.lines.first().map_or(&[][..], |l| &l[..]);
     if line.len() > 1 {
+        return None;
+    }
+    if line
+        .first()
+        .is_some_and(|r| r.is_box() || r.link().is_some())
+    {
         return None;
     }
     let (run_text, run_style, width) = match line.first() {

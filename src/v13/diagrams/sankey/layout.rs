@@ -240,6 +240,7 @@ pub(super) fn layout(model: &SankeyModel, ctx: &RenderContext<'_>) -> SankeyLayo
                 &ctx.measurer,
                 LabelOptions {
                     markup: source.markup,
+                    inline: Some(&ctx.inline),
                     ..LabelOptions::default()
                 },
             )

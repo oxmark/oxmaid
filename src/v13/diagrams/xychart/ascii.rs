@@ -180,7 +180,7 @@ fn plot_series<'a>(
     layout: &Layout,
     ctx: &RenderContext<'_>,
 ) -> Vec<Series<'a>> {
-    let texts = Texts::new(model, ctx.config, &ctx.measurer, String::new());
+    let texts = Texts::new(model, ctx.config, &ctx.measurer, &ctx.inline, String::new());
     let measure = |text: &str| match &texts.label(text, 1.0).label {
         Some(label) => chart_label(label),
         None => text.to_string(),
@@ -318,7 +318,14 @@ fn plot_marks(axes: &Axes, series: &[Series<'_>], stroke: char) -> Marks {
 }
 
 pub(crate) fn ascii(model: &XyChartModel, ctx: &RenderContext<'_>) -> Result<String> {
-    let layout = layout(model, ctx.config, &ctx.measurer, String::new(), 1.0);
+    let layout = layout(
+        model,
+        ctx.config,
+        &ctx.measurer,
+        &ctx.inline,
+        String::new(),
+        1.0,
+    );
     let glyphs = ctx.ascii.glyphs();
     let mut canvas = Canvas::with_max(ctx.limits.max_layout_work);
     let axes = Axes::new(&layout, ctx.ascii.max_width);

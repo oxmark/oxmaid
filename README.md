@@ -98,8 +98,9 @@ have the commands to rerun them.
 
 **Mermaid 13.** Mermaid 13.0.0 renders its own end-to-end test corpus, the
 sources of its unit tests and generated ones in Node with `deterministic: true`,
-and oxmaid writes the same SVG, byte for byte, on all 7,360 cases
-(`tests/svg13_conformance.rs`). The [text output](#text-output)
+and oxmaid writes the same SVG, byte for byte, on all 8,306 cases
+(`tests/svg13_conformance.rs`). 19,852 [formulas](#formulas) are drawn with the same
+paths as MathJax 4.1.3 (`tests/fixtures/math13.txt`). The [text output](#text-output)
 is checked on more of Mermaid's sources, in both charsets, both paddings and a
 width to fit: 14,053 of 14,201 draw the same characters
 (`tests/text13_conformance.rs`). Of the 148 others, 144 are odd spellings that
@@ -221,6 +222,31 @@ let text = oxmaid::render_text("flowchart LR\n  A[Start] --> B{Ok?}\n  B -->|yes
 The text has no colours: Mermaid 13's ANSI styles are not ported. The limits of
 `RenderOptions` apply, and a drawing that needs more than Mermaid 13's 8,000,000
 cells, or 4,000,000 characters, fails with `ErrorKind::LimitExceeded`.
+
+### Formulas
+
+A label can hold TeX between `$$`, in every diagram type:
+
+```rust
+let svg = oxmaid::render(r#"
+flowchart LR
+    A["Mass $$m$$"] --> B["$$E = mc^2$$"]
+"#)?;
+```
+
+Oxmaid draws it as Mermaid 13's math plugin does, with the layout and the TeX
+font of MathJax 4.1.3, as SVG paths that need no font or script. A formula
+that MathJax does not read stays as it is written, and so does one that goes
+past oxmaid's limits, such as 60 nested groups.
+
+The `math` Cargo feature, on by default, holds this; its font takes about
+440 kB. With `default-features = false`, ask for it:
+
+```toml
+oxmaid = { version = "...", default-features = false, features = ["math"] }
+```
+
+The Mermaid 12 renderer and the text output leave the TeX as text.
 
 ### Mermaid 12
 
@@ -424,7 +450,7 @@ a parser and a renderer. Layout and text measurement are shared.
 
 ## Roadmap
 
-For the Mermaid 13 renderer: `$$…$$` formulas and the text output of ZenUML.
+For the Mermaid 13 renderer: the text output of ZenUML.
 For the Mermaid 12 one:
 
 1. Close the known gaps in the conformance table, type by type, and the
@@ -462,6 +488,8 @@ diagram parse tables (`src/class/tables.rs`) and
 the sequence icons (`src/sequence/database_icon.txt`) are adapted from
 Mermaid's output and sources,
 © Knut Sveidqvist and contributors, under the MIT license.
+The formulas are a port of MathJax and its TeX font, © The MathJax Consortium,
+under the Apache-2.0 license (`src/v13/plugins/math/NOTICE`).
 License notices for the adapted Railroad, Sankey, Treemap and ZenUML code
 live beside those implementations.
 

@@ -6,14 +6,14 @@
 //! `tidy`, `wrap`, `split`, `finish`), markdown lines and bullets, inline links (`<a>` and
 //! Markdown links, `link_label.rs`) and images (`<img>` and Markdown images with
 //! `imageLabels`, else a `data:` payload drawn as `…`, `image_label.rs`) through
-//! `LabelOptions::inline`. Not ported: the inline boxes of extensions (`inline.rs`).
+//! `LabelOptions::inline`, as are the boxes of formulas (`inline.rs`).
 
 use std::rc::Rc;
 
 use super::breaks::{break_at, line_breaks, piece_end, pieces};
 use super::entities::entity_at;
 use super::image_label::{img_tag_at, md_image_at, ImageContext, ImgFound};
-use super::inline::InlineSpans;
+use super::inline::{placeholder_index, InlineSpans};
 use super::link_label::{apply_anchor, read_md_link, scan_anchor_at, LineMarks, LinkContext};
 use super::measurer::{glyph_end, style, units_width, FontKey, Measurer, SMALLER};
 use crate::v13::core::svg::escape::js_max;
@@ -119,9 +119,10 @@ impl Run {
         self
     }
 
-    /// No emphasis and no attributes: drawn as plain text (`plainSingle`).
+    /// Text without emphasis or attributes: drawn as plain text (`plainSingle`).
     pub(crate) fn is_plain(&self) -> bool {
-        self.style & (style::BOLD | style::ITALIC | style::UNDERLINE | style::STRIKE) == 0
+        !self.is_box()
+            && self.style & (style::BOLD | style::ITALIC | style::UNDERLINE | style::STRIKE) == 0
             && !self.has_attrs()
     }
 
@@ -183,6 +184,25 @@ pub(crate) struct MeasuredLabel {
     /// From the top of the label to each line's baseline, when an inline box taller than the
     /// font grew a line (`baselines`).
     pub baselines: Option<Vec<f64>>,
+}
+
+impl MeasuredLabel {
+    /// From the top of the label to the baseline of line `i`.
+    pub(crate) fn baseline_of(&self, i: usize) -> f64 {
+        match self.baselines.as_ref().and_then(|b| b.get(i)) {
+            Some(&y) => y,
+            None => i as f64 * self.line_height + self.baseline,
+        }
+    }
+
+    /// Sets `height` and `baselines` from the lines and their boxes.
+    pub(crate) fn measure_lines(&mut self) {
+        (self.height, self.baselines) =
+            match grown_baselines(&self.lines, self.baseline, self.line_height) {
+                Some((at, height)) => (height, Some(at)),
+                None => (self.lines.len() as f64 * self.line_height, None),
+            };
+    }
 }
 
 /// The shift of a run below the baseline, in em (D710).
@@ -438,13 +458,19 @@ pub(crate) fn layout_label(
     m: &Measurer,
     options: LabelOptions<'_>,
 ) -> MeasuredLabel {
+    let spans = options.inline.and_then(|i| i.extract(raw, font, m));
+    let raw = spans.as_ref().map_or(raw, |s| &s.source);
     let text = js_trim(raw);
     if text.is_empty() {
         return measured(Vec::new(), Vec::new(), Vec::new(), m, font, false, false);
     }
-    if let Some((lines, indents, widths)) = plain_label(raw, text, font, max_width, m, options) {
-        return measured(lines, indents, widths, m, font, false, false);
+    if spans.is_none() {
+        if let Some((lines, indents, widths)) = plain_label(raw, text, font, max_width, m, options)
+        {
+            return measured(lines, indents, widths, m, font, false, false);
+        }
     }
+    let formulas = spans.as_ref().map_or(&[][..], |s| &s.boxes);
     let base = options.style;
     let mut lines = Vec::new();
     let mut indents = Vec::new();
@@ -460,7 +486,7 @@ pub(crate) fn layout_label(
             ascent: metrics.ascent,
             line_height: metrics.line_height,
             cfg,
-            boxes: 0,
+            boxes: formulas.len(),
         });
     let mut link = options
         .inline
@@ -480,6 +506,7 @@ pub(crate) fn layout_label(
     for l in source {
         let env = Env {
             markup: options.markup,
+            formulas,
             img: img.as_mut(),
             link: link.as_mut(),
         };
@@ -516,7 +543,7 @@ pub(crate) fn layout_label(
             widths.push(x + w);
         }
     }
-    let boxes = img.is_some_and(|i| i.boxes > 0);
+    let boxes = spans.is_some() || img.is_some_and(|i| i.boxes > 0);
     measured(lines, indents, widths, m, font, left, boxes)
 }
 
@@ -708,6 +735,28 @@ impl Piece {
             boxed: None,
         }
     }
+
+    fn formula(formula: &Rc<InlineBox>, style: u32, link: Option<Rc<LabelLink>>) -> Piece {
+        Piece {
+            text: formula.text.clone(),
+            style,
+            link,
+            boxed: Some(Rc::clone(formula)),
+        }
+    }
+}
+
+/// `boxAt`: the box that the character at `i` stands for, and the character's length.
+fn formula_at<'f>(
+    source: &str,
+    i: usize,
+    formulas: &'f [Rc<InlineBox>],
+) -> Option<(&'f Rc<InlineBox>, usize)> {
+    if formulas.is_empty() || source.as_bytes()[i] != 0xef {
+        return None;
+    }
+    let c = source[i..].chars().next()?;
+    Some((formulas.get(placeholder_index(c)?)?, c.len_utf8()))
 }
 
 /// The same link object (`===`), or both none.
@@ -832,6 +881,8 @@ fn emphasis_at(source: &str, i: usize, ch: u8, marked: u32) -> usize {
 /// `InlineEnv`: a line's markup mode and the label's image and link state.
 struct Env<'e, 'a> {
     markup: Markup,
+    /// The boxes the label's placeholder characters stand for.
+    formulas: &'e [Rc<InlineBox>],
     img: Option<&'e mut ImageContext<'a>>,
     link: Option<&'e mut LinkContext<'a>>,
 }
@@ -944,6 +995,13 @@ fn inline(
             continue;
         }
         let ch = b[i];
+        if let Some((formula, len)) = formula_at(source, i, env.formulas) {
+            st.flush(env.link.as_deref());
+            let link = st.cur_link(env.link.as_deref());
+            st.out.push(Piece::formula(formula, st.style, link));
+            i += len;
+            continue;
+        }
         let next = if ch == b'<' {
             scan_angle(&mut st, &mut env, tags, &mut marks, &mut cut, i)
         } else {
@@ -1026,6 +1084,7 @@ fn scan_other(
                     let mut child_tags = *tags;
                     let child = Env {
                         markup: env.markup,
+                        formulas: env.formulas,
                         img: env.img.as_deref_mut(),
                         link: None,
                     };
@@ -1064,11 +1123,23 @@ fn scan_other(
         }
         st.flush(env.link.as_deref());
         let l = st.cur_link(env.link.as_deref());
-        st.out.push(Piece::new(
-            source[i + 1..end].to_string(),
-            st.style | style::MONO,
-            l,
-        ));
+        // `pushSource`.
+        let code = st.style | style::MONO;
+        let mut from = i + 1;
+        for at in i + 1..end {
+            if let Some((formula, len)) = formula_at(source, at, env.formulas) {
+                if at > from {
+                    let text = source[from..at].to_string();
+                    st.out.push(Piece::new(text, code, l.clone()));
+                }
+                st.out.push(Piece::formula(formula, code, l.clone()));
+                from = at + len;
+            }
+        }
+        if end > from {
+            let text = source[from..end].to_string();
+            st.out.push(Piece::new(text, code, l));
+        }
         return end + 1;
     }
     if emphasis && (ch == b'*' || ch == b'_') {

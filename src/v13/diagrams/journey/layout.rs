@@ -234,6 +234,7 @@ impl Env<'_, '_> {
             LabelOptions {
                 markup: source.markup,
                 keep_words,
+                inline: Some(&self.ctx.inline),
                 ..LabelOptions::default()
             },
         )
@@ -512,7 +513,7 @@ pub(super) fn layout(model: &JourneyModel, ctx: &RenderContext<'_>) -> JourneyLa
     let title = model.title.as_ref().and_then(|t| {
         let text = env.measure(t, &env.fonts.title, f64::INFINITY, false);
         let last = text.lines.len().checked_sub(1)?;
-        let shift = last as f64 * text.line_height;
+        let shift = text.baseline_of(last) - text.baseline_of(0);
         Some(Placed {
             x: left,
             y: TITLE_BASELINE - text.baseline - shift,

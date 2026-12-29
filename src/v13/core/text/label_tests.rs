@@ -12,7 +12,7 @@ use crate::v13::shared::shapes::tests::attrs_of;
 
 fn spans(name: &str) -> Option<InlineSpans> {
     let s = SecurityLevel::resolve;
-    Some(match name {
+    let mut spans = match name {
         "strict" => InlineSpans::new(s(Some("strict")), false, None),
         "images" => InlineSpans::new(s(Some("strict")), true, None),
         "loose" => InlineSpans::new(s(Some("loose")), true, None),
@@ -24,7 +24,10 @@ fn spans(name: &str) -> Option<InlineSpans> {
         ),
         "tagsOnly" => InlineSpans::new(s(Some("strict")), false, None).tags_only(),
         _ => return None,
-    })
+    };
+    // Recorded without the math extension.
+    spans.math = None;
+    Some(spans)
 }
 
 fn replay(text: &str, file: &str) -> (usize, Vec<String>) {

@@ -307,6 +307,7 @@ impl Typesetter<'_, '_> {
             &self.ctx.measurer,
             LabelOptions {
                 markup,
+                inline: Some(&self.ctx.inline),
                 ..LabelOptions::default()
             },
         );

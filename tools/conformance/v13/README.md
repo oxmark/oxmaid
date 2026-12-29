@@ -8,7 +8,7 @@ Mermaid 13's hashes in `tests/fixtures/svg13/<type>.txt`.
 Mermaid 13 renders without a DOM, so the oracle runs in Node, not Chromium:
 
 - `@mermaid-js/mermaid-max` (every first-party diagram, plus the hand-drawn,
-  ELK, grid and tidy-tree plugins; HTML labels need a browser and stay SVG
+  math, ELK, grid and tidy-tree plugins; HTML labels need a browser and stay SVG
   text);
 - `initialize({ deterministic: true })`, so text is measured with Mermaid's
   own font tables (`@mermaid-js/core/text`), never with a canvas;
@@ -57,6 +57,17 @@ OXMAID_TEXT_RESTATUS=1 cargo test --release --test text13_conformance
 ```
 
 `graphemes.mjs` writes the grapheme table of `src/v13/core/ascii/generated.rs`.
+
+## Formulas
+
+`math-oracle.mjs` typesets each formula of `tests/fixtures/math13.txt` with the
+engine of `@mermaid-js/plugin-math` and records the hash of its paths, which
+`cargo test --lib math` checks. `tests/fixtures/svg13/math.txt` holds diagrams of
+every type with formulas in their labels, which `oracle.mjs math` renders.
+
+`gen-math.mjs` writes the port's tables and font from the npm packages of
+MathJax 4.1.3: `operators.rs`, `tex/tables.rs`, `output/font_tables.rs` and
+`output/font.bin` in `src/v13/plugins/math`. Run `cargo fmt` after it.
 
 The TypeScript sources the port follows are in the Mermaid repository at
 the tag `mermaid@13.0.0` (`git clone --depth 1 --branch mermaid@13.0.0
