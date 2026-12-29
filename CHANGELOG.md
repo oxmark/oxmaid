@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.9.0](https://github.com/oxmark/oxmaid/compare/v0.8.0...v0.9.0) (2026-12-29)
+
+
+### Features
+
+* draw diagrams as text with the Mermaid 13 renderer ([#121](https://github.com/oxmark/oxmaid/issues/121)) ([2e440d3](https://github.com/oxmark/oxmaid/commit/2e440d3849c61be3bb235975093a603c81b9f873))
+* draw formulas in labels like Mermaid 13 ([#125](https://github.com/oxmark/oxmaid/issues/125)) ([2e6ff4a](https://github.com/oxmark/oxmaid/commit/2e6ff4ad174cd584b7496f8ca1cc606f0ff578cb))
+* draw ZenUML diagrams as text ([#124](https://github.com/oxmark/oxmaid/issues/124)) ([0de3ac3](https://github.com/oxmark/oxmaid/commit/0de3ac37239f4a074196d285f8afe8a564a84994))
+* port the Mermaid 13 ZenUML renderer ([#123](https://github.com/oxmark/oxmaid/issues/123)) ([a3e270c](https://github.com/oxmark/oxmaid/commit/a3e270c1b9f802c414b83bf31520b788a5b3f673))
+* support c4-beta diagrams in the Mermaid 13 renderer ([#120](https://github.com/oxmark/oxmaid/issues/120)) ([7a67e71](https://github.com/oxmark/oxmaid/commit/7a67e719f4fd01287d82a30e3fbc60f9b8c6aa48))
+* support embedded diagrams in the Mermaid 13 renderer ([#122](https://github.com/oxmark/oxmaid/issues/122)) ([1ab1fa0](https://github.com/oxmark/oxmaid/commit/1ab1fa02bddc8b52533f2bfe77fcab989ee715cb))
+* support theme auto in the Mermaid 13 renderer ([#117](https://github.com/oxmark/oxmaid/issues/117)) ([28f2990](https://github.com/oxmark/oxmaid/commit/28f2990d5c0d3558803e93f5a857a1c1bcfaabbf))
+* support YAML diagrams in the Mermaid 13 renderer ([#119](https://github.com/oxmark/oxmaid/issues/119)) ([3c40f31](https://github.com/oxmark/oxmaid/commit/3c40f310c47ff28bdc99b4ff76f1ef470b65332d))
+
+
+### Bug Fixes
+
+* read the attribute quotes of HTML tags in labels like Mermaid 13 ([#126](https://github.com/oxmark/oxmaid/issues/126)) ([2654f84](https://github.com/oxmark/oxmaid/commit/2654f846000e9f9dc1edd1fcdde84575bf2d5251))
+
 ## [0.8.0](https://github.com/oxmark/oxmaid/compare/v0.7.1...v0.8.0) (2026-12-29)
 
 
