@@ -126,6 +126,8 @@ fn deep_nesting_does_not_overflow_the_stack() {
                 "A->>B: x\n",
                 "end\n",
             ),
+            nested("zenuml\n", &|_| "opt {\n".into(), "A.b()\n", "}\n"),
+            nested("zenuml\n", &|_| "A.b() {\n".into(), "", "}\n"),
             nested("json-beta\n", &|_| "{\"a\":".into(), "1", "}"),
             nested("railroad-ebnf\nx = ", &|_| "[".into(), "\"a\"", "]") + " ;",
             indented("mindmap\n", "leaf"),
@@ -153,6 +155,9 @@ fn huge_lengths_end_quickly() {
         format!("flowchart LR\nA[{long}] -->|{long}| B"),
         format!("block-beta\na[\"{long}\"] b\na -- \"{long}\" --> b"),
         format!("C4Context\nPerson(a, \"A\")\nPerson(b, \"B\")\nRel(a, b, \"{long}\")"),
+        format!("zenuml\nA.b({long})\n// {long}\nref(\"{long}\", A)\n== {long} =="),
+        "zenuml\nA 1000000000\nB 1e300\nA->B: x".to_string(),
+        "---\nconfig:\n  zenuml:\n    actorMargin: 1e300\n---\nzenuml\nA->B: x".to_string(),
         "block-beta\ncolumns 100000000\na:90000000 b:3\na-->b".to_string(),
         "block-beta\nspace:100000000\na b\na-->b".to_string(),
         "wardley-beta\ncomponent a [5e8, 5e8]\ncomponent b [0.5, 0.5]\na->b".to_string(),
@@ -185,8 +190,11 @@ fn a_drawing_over_the_work_limit_is_an_error() {
     assert_eq!(err.kind(), ErrorKind::LimitExceeded);
 }
 
+#[cfg(feature = "mermaid12")]
 #[test]
-fn types_without_text_output_are_an_error() {
-    let err = oxmaid::render_text("zenuml\nA.b()").unwrap_err();
+fn mermaid_12_diagrams_have_no_text_output() {
+    let diagram = oxmaid::parse("zenuml\nA.b()").unwrap();
+    let text = diagram.try_to_text(&TextOptions::default(), &RenderOptions::default());
+    let err = text.unwrap_err();
     assert_eq!(err.kind(), ErrorKind::UnsupportedDiagram);
 }

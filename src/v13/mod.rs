@@ -251,14 +251,7 @@ impl Diagram {
             Model::Architecture(m) => architecture::ascii(m, &ctx)?,
             Model::C4(m) => c4::ascii(m, &ctx)?,
             Model::C4Beta(m) => c4::beta::ascii(m, &ctx)?,
-            Model::ZenUml(_) => {
-                return Err(Error::new(
-                    ErrorKind::UnsupportedDiagram,
-                    0,
-                    0,
-                    "ZenUML diagrams have no text output",
-                ));
-            }
+            Model::ZenUml(m) => zenuml::ascii(m, &ctx)?,
         };
         check_output(&out, "text", &Limits::of(options))?;
         Ok(out)
