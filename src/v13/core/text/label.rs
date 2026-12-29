@@ -111,6 +111,14 @@ impl Run {
         self.link.as_deref()
     }
 
+    /// The run in the font of the text around it: `{ ...run, style: run.style & ~Style.Mono }`
+    /// without its `font-family`.
+    pub(crate) fn without_mono(mut self) -> Run {
+        self.mono = false;
+        self.style &= !style::MONO;
+        self
+    }
+
     /// No emphasis and no attributes: drawn as plain text (`plainSingle`).
     pub(crate) fn is_plain(&self) -> bool {
         self.style & (style::BOLD | style::ITALIC | style::UNDERLINE | style::STRIKE) == 0

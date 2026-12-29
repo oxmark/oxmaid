@@ -13,9 +13,6 @@
 //! `@mermaid-js/mermaid-max` with `deterministic: true`
 //! (`tools/conformance/v13`), checked byte for byte by
 //! `tests/svg13_conformance.rs`.
-//!
-//! ZenUML is not ported yet: [`crate::parse_with`] draws it with the Mermaid 12
-//! renderer.
 
 pub(crate) mod core;
 pub(crate) mod diagrams;
@@ -35,7 +32,7 @@ use self::diagrams::{
     agentflow, architecture, block, c4, class, cynefin, er, eventmodeling, flowchart, gantt,
     gitgraph, info, ishikawa, journey, json, kanban, mindmap, packet, pie, quadrant, radar,
     railroad, requirement, sankey, sequence, state, timeline, treemap, treeview, usecase, venn,
-    wardley, xychart,
+    wardley, xychart, zenuml,
 };
 use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 
@@ -104,6 +101,7 @@ enum Model {
     Mindmap(mindmap::MindmapModel),
     Architecture(architecture::ArchitectureModel),
     EventModeling(eventmodeling::EventModel),
+    ZenUml(Box<zenuml::ZenumlModel>),
 }
 
 impl Model {
@@ -128,6 +126,7 @@ impl Model {
             Model::Block(m) => m.edges.len(),
             Model::Requirement(m) => m.relations.len(),
             Model::Architecture(m) => m.edges.len(),
+            Model::ZenUml(m) => m.edge_count,
             _ => 0,
         }
     }
@@ -189,6 +188,7 @@ impl Diagram {
             Model::Mindmap(_) => Some(mindmap::THEME),
             Model::Architecture(_) => Some(architecture::THEME),
             Model::EventModeling(_) => Some(eventmodeling::THEME),
+            Model::ZenUml(_) => Some(zenuml::THEME),
         };
         let mut ctx = RenderContext::new(&self.config, table, options);
         if !root {
@@ -242,6 +242,7 @@ impl Diagram {
             Model::Mindmap(m) => mindmap::render(m, &ctx),
             Model::Architecture(m) => architecture::render(m, &ctx),
             Model::EventModeling(m) => eventmodeling::render(m, &ctx),
+            Model::ZenUml(m) => zenuml::render(m, &ctx),
         }
     }
 }
@@ -462,14 +463,7 @@ fn parse_one(
         DiagramKind::Mindmap => mindmap::PLUGIN,
         DiagramKind::Architecture => architecture::PLUGIN,
         DiagramKind::EventModeling => eventmodeling::PLUGIN,
-        _ => {
-            return Err(Error::new(
-                ErrorKind::UnsupportedDiagram,
-                0,
-                0,
-                format!("{kind:?} diagrams are not ported to Mermaid 13 yet"),
-            ))
-        }
+        DiagramKind::ZenUml => zenuml::PLUGIN,
     };
     // The `swimlane` type reads its own section over flowchart's, `c4-beta` over c4's (D534).
     let chain = match kind {
@@ -542,6 +536,13 @@ fn parse_one(
         DiagramKind::Mindmap => Model::Mindmap(mindmap::parse(src, pre, &config, &limits)?),
         DiagramKind::Architecture => Model::Architecture(architecture::parse(src, pre, &limits)?),
         DiagramKind::EventModeling => Model::EventModeling(eventmodeling::parse(src, &limits)?),
+        DiagramKind::ZenUml => {
+            let model = zenuml::parse(src, pre, &limits)?;
+            zenuml::check_limits(&model, &limits, || {
+                RenderContext::new(&config, Some(zenuml::THEME), options)
+            })?;
+            Model::ZenUml(Box::new(model))
+        }
         _ => Model::Pie(pie::parse(src, pre, &limits)?),
     };
     if costly_layout {

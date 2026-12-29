@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 /// `esc`: `%`, `>`, `@` and `#` in a name as `%XX`.
-fn esc(name: &str) -> std::borrow::Cow<'_, str> {
+pub(crate) fn esc(name: &str) -> std::borrow::Cow<'_, str> {
     if !name.contains(['%', '>', '@', '#']) {
         return name.into();
     }
