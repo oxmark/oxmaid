@@ -94,7 +94,7 @@ fn main() {
     }
     let mut o = match args[0].as_str() {
         "v13" => oxmaid::RenderOptions::mermaid13(),
-        _ => oxmaid::RenderOptions::default(),
+        _ => oxmaid::RenderOptions::mermaid12(),
     };
     o.id_prefix = "d".into();
     o.now = Some(1_767_225_600_000);

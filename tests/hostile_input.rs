@@ -2,6 +2,9 @@
 //!
 //! A server may render Markdown it does not trust, so each of these must
 //! end quickly with either an SVG or an error.
+#![cfg(feature = "mermaid12")]
+
+mod support;
 
 use oxmaid::ErrorKind;
 
@@ -22,7 +25,7 @@ fn c4_boundary_without_alias_is_an_error() {
     // Used to recurse until the stack overflowed.
     for alias in ["", "global"] {
         let src = format!("C4Context\nBoundary({alias}, \"B\") {{\n  Person(p, \"P\")\n}}\n");
-        let err = oxmaid::render(&src).unwrap_err();
+        let err = support::render(&src).unwrap_err();
         assert_eq!(err.kind(), ErrorKind::Syntax, "{alias:?}");
     }
 }
@@ -31,13 +34,13 @@ fn c4_boundary_without_alias_is_an_error() {
 fn elk_flowchart_with_a_node_named_root_renders() {
     // Used to panic in the ELK graph importer.
     let src = "---\nconfig:\n  layout: elk\n---\nflowchart LR\nroot --> d\n";
-    assert!(oxmaid::render(src).is_ok());
+    assert!(support::render(src).is_ok());
 }
 
 #[test]
 fn subgraph_without_an_id_is_an_error() {
     let src = "flowchart LR\nsubgraph [T]\n  direction TB\n  subgraph inner\n    a\n  end\nend\n";
-    let err = oxmaid::render(src).unwrap_err();
+    let err = support::render(src).unwrap_err();
     assert_eq!(err.kind(), ErrorKind::Syntax);
 }
 
@@ -56,7 +59,7 @@ fn contradictory_architecture_alignments_render() {
   align column a2 b2
   align column a3 b3
 ";
-    assert!(oxmaid::render(src).is_ok());
+    assert!(support::render(src).is_ok());
 }
 
 fn architecture_groups(depth: usize) -> String {
@@ -103,8 +106,8 @@ fn venn(sets: usize) -> String {
 #[test]
 fn venn_set_pairs_count_as_edges() {
     // 32 sets make 496 pairs, 33 make 528: over the 500 edge limit.
-    assert!(oxmaid::parse_with(&venn(32), &Default::default()).is_ok());
-    let err = oxmaid::render(&venn(33)).unwrap_err();
+    assert!(oxmaid::parse_with(&venn(32), &oxmaid::RenderOptions::mermaid12()).is_ok());
+    let err = support::render(&venn(33)).unwrap_err();
     assert_eq!(err.kind(), ErrorKind::LimitExceeded);
 }
 
@@ -112,8 +115,8 @@ fn venn_set_pairs_count_as_edges() {
 fn repeated_venn_regions_count_with_each_repeat() {
     // 31 unions list 31 pairs and their 30 repeats make 465; 32 make 528.
     let repeats = |n: usize| format!("venn-beta\nset A\nset B\n{}", "union A,B\n".repeat(n));
-    oxmaid::render(&repeats(31)).unwrap();
-    let err = oxmaid::render(&repeats(32)).unwrap_err();
+    support::render(&repeats(31)).unwrap();
+    let err = support::render(&repeats(32)).unwrap_err();
     assert_eq!(err.kind(), ErrorKind::LimitExceeded);
     // Every overlap of five sets is far below the limit.
     let mut src = String::from("venn-beta\nset A\nset B\nset C\nset D\nset E\n");
@@ -127,10 +130,9 @@ fn repeated_venn_regions_count_with_each_repeat() {
             src.push_str(&format!("union {}\n", sets.join(",")));
         }
     }
-    oxmaid::parse_with(&src, &Default::default()).unwrap();
+    oxmaid::parse_with(&src, &oxmaid::RenderOptions::mermaid12()).unwrap();
 }
 
-#[cfg(feature = "mermaid13")]
 #[test]
 fn mermaid_13_venn_pairs_weigh_ten_edges() {
     let options = oxmaid::RenderOptions::mermaid13();
@@ -161,8 +163,8 @@ fn nodes_and_flows_without_edges_count_against_the_limit() {
         (sankey(500), sankey(501)),
         (architecture(500), architecture(501)),
     ] {
-        oxmaid::parse_with(&accepted, &Default::default()).unwrap();
-        let err = oxmaid::render(&refused).unwrap_err();
+        oxmaid::parse_with(&accepted, &oxmaid::RenderOptions::mermaid12()).unwrap();
+        let err = support::render(&refused).unwrap_err();
         assert_eq!(err.kind(), ErrorKind::LimitExceeded);
     }
 }
@@ -175,8 +177,8 @@ fn blocks(depth: usize) -> String {
 #[test]
 fn block_nesting_is_capped_by_layout_cost() {
     // Layout time doubled with each level.
-    oxmaid::parse_with(&blocks(22), &Default::default()).unwrap();
-    let err = oxmaid::parse_with(&blocks(23), &Default::default()).unwrap_err();
+    oxmaid::parse_with(&blocks(22), &oxmaid::RenderOptions::mermaid12()).unwrap();
+    let err = oxmaid::parse_with(&blocks(23), &oxmaid::RenderOptions::mermaid12()).unwrap_err();
     assert_eq!(err.kind(), ErrorKind::LimitExceeded);
 }
 
@@ -190,10 +192,10 @@ fn swimlane(links: usize) -> String {
 
 #[test]
 fn swimlane_links_count_once_like_mermaid() {
-    let options = Default::default();
+    let options = oxmaid::RenderOptions::mermaid12();
     let diagram = oxmaid::parse(&swimlane(500)).unwrap();
     assert!(diagram.check_limits(&options).is_ok());
-    let err = oxmaid::render(&swimlane(501)).unwrap_err();
+    let err = support::render(&swimlane(501)).unwrap_err();
     assert_eq!(err.kind(), ErrorKind::LimitExceeded);
     assert!(err
         .message()
@@ -203,13 +205,13 @@ fn swimlane_links_count_once_like_mermaid() {
 #[test]
 fn font_settings_cannot_load_external_resources() {
     let src = "---\nconfig:\n  fontFamily: \"x; background: url(https://example.com/t)\"\n  themeCSS: \"@import 'https://example.com/a.css';\"\n---\nflowchart LR\nA --> B\n";
-    let svg = oxmaid::render(src).unwrap();
+    let svg = support::render(src).unwrap();
     assert!(!svg.contains("example.com"));
 }
 
 /// Renders on a thread with the 2 MB stack that Rust gives its threads.
 fn render_on_a_thread(src: String) -> Result<String, oxmaid::Error> {
-    std::thread::spawn(move || oxmaid::render(&src))
+    std::thread::spawn(move || support::render(&src))
         .join()
         .unwrap()
 }
@@ -257,8 +259,8 @@ fn deeply_nested_configuration_does_not_overflow_the_stack() {
 #[test]
 fn nested_configuration_still_applies() {
     let src = "---\nconfig:\n  themeVariables:\n    primaryColor: \"#123456\"\n---\nclassDiagram\nclass A\n";
-    let with = oxmaid::render(src).unwrap();
-    assert_ne!(with, oxmaid::render("classDiagram\nclass A\n").unwrap());
+    let with = support::render(src).unwrap();
+    assert_ne!(with, support::render("classDiagram\nclass A\n").unwrap());
 }
 
 fn with_elk(setting: &str, body: &str) -> String {
@@ -297,7 +299,7 @@ fn elk_strategies_that_are_not_ported_render_with_the_default_ones() {
     for body in bodies {
         for setting in settings {
             let src = with_elk(setting, body);
-            assert!(oxmaid::render(&src).is_ok(), "{src}");
+            assert!(support::render(&src).is_ok(), "{src}");
         }
     }
 }
@@ -309,12 +311,12 @@ fn a_link_to_the_container_of_its_node_renders() {
         "flowchart LR\nsubgraph Outer\ndirection TB\nsubgraph Inner\nA --> Inner\nend\nend\n",
         "stateDiagram-v2\nstate Order {\nstate Payment {\nPayment --> Ship\n}\nstate Ship {\na --> b\n}\n}\n",
     ] {
-        assert!(oxmaid::render(src).unwrap().contains("marker-end"), "{src}");
+        assert!(support::render(src).unwrap().contains("marker-end"), "{src}");
     }
 }
 
 #[test]
 fn er_subgraphs_with_the_same_name_render() {
     let src = "erDiagram\nsubgraph orders\nA\nend\nsubgraph orders\nB\nend\n";
-    assert!(oxmaid::render(src).is_ok());
+    assert!(support::render(src).is_ok());
 }

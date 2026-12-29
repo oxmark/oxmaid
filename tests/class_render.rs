@@ -5,6 +5,9 @@
 //!
 //! `tests/fixtures/class-boxes-mermaid-12.3.txt` is written by
 //! `tools/conformance/class/boxes.py`.
+#![cfg(feature = "mermaid12")]
+
+mod support;
 
 fn unesc(s: &str) -> String {
     let mut out = String::new();
@@ -120,7 +123,7 @@ fn class_boxes_match_mermaid() {
     let mut failures = Vec::new();
     for (i, (src, lines)) in cases.iter().enumerate() {
         let want = parse_expected(lines);
-        let got = match oxmaid::render(src) {
+        let got = match support::render(src) {
             Ok(svg) => boxes(&svg),
             Err(e) => {
                 failures.push(format!("case {i}: {e}"));
@@ -147,7 +150,7 @@ fn class_boxes_match_mermaid() {
 
 #[test]
 fn class_svg_has_expected_parts() {
-    let svg = oxmaid::render(
+    let svg = support::render(
         "classDiagram\n\
          note \"A note\"\n\
          Animal <|-- Duck : extends\n\
@@ -181,7 +184,7 @@ fn class_svg_has_expected_parts() {
 #[test]
 fn namespace_named_like_its_class_renders() {
     for layout in ["elk", "dagre"] {
-        let svg = oxmaid::render(&format!(
+        let svg = support::render(&format!(
             "---\nconfig:\n  layout: {layout}\n---\n\
              classDiagram\n\
              namespace Foo {{\nclass Foo\nclass Bar\n}}\n\
@@ -196,7 +199,7 @@ fn namespace_named_like_its_class_renders() {
             assert!(svg.contains(part), "{layout}: missing {part} in\n{svg}");
         }
     }
-    let svg = oxmaid::render(
+    let svg = support::render(
         "classDiagram\n\
          namespace Foo {\nclass Foo\n}\n\
          class `Foo-namespace`\n\

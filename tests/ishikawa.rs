@@ -1,4 +1,9 @@
-use oxmaid::{detect, parse, render, Diagram, DiagramKind, ErrorKind};
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
+use oxmaid::{detect, parse, Diagram, DiagramKind, ErrorKind};
+use support::render;
 
 #[test]
 fn resolves_causes_relative_to_the_first_cause_indent() {

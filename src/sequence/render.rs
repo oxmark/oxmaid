@@ -3656,7 +3656,7 @@ impl JsRound for f64 {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "mermaid12"))]
 mod tests {
     #[test]
     fn participant_ids_follow_mermaid() {
@@ -3675,7 +3675,7 @@ mod tests {
             ),
             &crate::RenderOptions {
                 id_prefix: "first".into(),
-                ..crate::RenderOptions::default()
+                ..crate::RenderOptions::mermaid12()
             },
         )
         .unwrap();
@@ -3695,13 +3695,16 @@ mod tests {
 
     #[test]
     fn serializes_standalone_xml_references() {
-        let svg = crate::render(concat!(
-            "sequenceDiagram\n",
-            "participant A as A#nbsp;B\n",
-            "properties A: {\"icon\": \"https://example.test/icon.svg\"}\n",
-            "link A: Docs @ https://example.test/docs\n",
-            "A->>B: #lt;#copy; #169; #unknown; #0;"
-        ))
+        let svg = crate::render_with(
+            concat!(
+                "sequenceDiagram\n",
+                "participant A as A#nbsp;B\n",
+                "properties A: {\"icon\": \"https://example.test/icon.svg\"}\n",
+                "link A: Docs @ https://example.test/docs\n",
+                "A->>B: #lt;#copy; #169; #unknown; #0;"
+            ),
+            &crate::RenderOptions::mermaid12(),
+        )
         .unwrap();
         assert!(svg.contains(r#"xmlns:xlink="http://www.w3.org/1999/xlink""#));
         assert!(svg.contains(r#"xlink:href="https://example.test/icon.svg""#));

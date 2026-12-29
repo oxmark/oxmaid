@@ -1,4 +1,9 @@
-use oxmaid::{detect, parse, render, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
+use oxmaid::{detect, parse, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use support::render;
 
 #[test]
 fn parses_both_aliases_quoted_fields_and_numeric_prefixes() {
@@ -92,7 +97,7 @@ fn emits_safe_svg_for_node_labels_ids_and_zero_flows() {
         "sankey\n\"<i>Test</i>\",\"with \"\"quotes\"\" & text\",0",
         &RenderOptions {
             id_prefix: "san\"key".into(),
-            ..RenderOptions::default()
+            ..RenderOptions::mermaid12()
         },
     )
     .unwrap();

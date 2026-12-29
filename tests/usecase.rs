@@ -1,6 +1,11 @@
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
 use oxmaid::flowchart::Direction;
 use oxmaid::usecase::{ActorKind, Animation, Marker, NodeKind, RelationshipKind};
-use oxmaid::{detect, parse, render, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use oxmaid::{detect, parse, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use support::render;
 
 #[test]
 fn resolves_early_references_and_preserves_actor_variants() {
@@ -144,7 +149,7 @@ fn preserves_literal_text_and_scopes_accessible_svg_ids() {
         source,
         &RenderOptions {
             id_prefix: "review\"1".into(),
-            ..RenderOptions::default()
+            ..RenderOptions::mermaid12()
         },
     )
     .unwrap();
@@ -262,7 +267,7 @@ usecase-beta
     ];
     let options = RenderOptions {
         id_prefix: "d".into(),
-        ..RenderOptions::default()
+        ..RenderOptions::mermaid12()
     };
     for (n, (source, hash, len)) in cases.into_iter().enumerate() {
         let svg = render_with(source, &options).unwrap();

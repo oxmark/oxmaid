@@ -4,7 +4,7 @@ use std::hint::black_box;
 use std::time::{Duration, Instant};
 
 use oxmaid::layout::{layout, LayoutConfig, LayoutEdge, LayoutNode};
-use oxmaid::{detect, parse, render, RenderOptions};
+use oxmaid::{detect, parse_with, render, RenderOptions};
 
 fn layered_edges(width: usize) -> impl Iterator<Item = (usize, usize, usize)> {
     (0..5).flat_map(move |rank| {
@@ -87,7 +87,7 @@ fn main() {
     println!("workload,input_bytes,iterations,median_ns,min_ns,max_ns");
 
     let basic = include_str!("../examples/diagrams/basic.mmd");
-    let classic = format!("---\nconfig:\n  look: classic\n---\n{basic}");
+    let classic = format!("---\nconfig:\n  theme: classic\n---\n{basic}");
     let layered_small = flow_layers(32);
     let layered_large = flow_layers(128);
     let sequence_many = sequence(12, 256);
@@ -113,6 +113,7 @@ fn main() {
         ("sequence/participants-128", &sequence_wide),
         ("sequence/activations-1024", &activations),
     ];
+    let options = RenderOptions::default();
     for (workload, source) in workloads {
         let name = format!("detect/{workload}");
         if selected(&name) {
@@ -125,14 +126,13 @@ fn main() {
         if selected(&name) {
             matched = true;
             measure(&name, Some(source.len()), target, samples, || {
-                black_box(parse(black_box(source)).unwrap());
+                black_box(parse_with(black_box(source), &options).unwrap());
             });
         }
         let name = format!("svg/{workload}");
         if selected(&name) {
             matched = true;
-            let diagram = parse(source).unwrap();
-            let options = RenderOptions::default();
+            let diagram = parse_with(source, &options).unwrap();
             measure(&name, Some(source.len()), target, samples, || {
                 black_box(black_box(&diagram).to_svg(black_box(&options)));
             });

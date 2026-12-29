@@ -3643,6 +3643,7 @@ mod tests {
     /// `CLASS_ELK_DUMP=dir cargo test --lib class_elk_dump` writes the
     /// `LayoutData` of each class fixture case, before and after the ELK
     /// layout, to `dir/class-<n>.json`.
+    #[cfg(feature = "mermaid12")]
     #[test]
     fn class_elk_dump() {
         let Ok(dir) = std::env::var("CLASS_ELK_DUMP") else {
@@ -3655,7 +3656,7 @@ mod tests {
         .unwrap();
         let options = RenderOptions {
             id_prefix: "d".into(),
-            ..RenderOptions::default()
+            ..RenderOptions::mermaid12()
         };
         for (n, pair) in text.lines().collect::<Vec<_>>().chunks(2).enumerate() {
             let src = pair[0].strip_prefix(">>> ").unwrap();

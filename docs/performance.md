@@ -21,7 +21,7 @@ Allocation profiling can justify small inline collections or an arena for the re
 
 ## Reproduce the comparison
 
-Run the benchmark with default optimized Cargo settings. It reports CSV with the median, minimum and maximum nanoseconds per operation. Input construction and parsing for the `svg/` cases are outside the timer. Each workload calibrates to batches of at least 40 ms, then takes nine samples. `--quick` takes three samples after a 3 ms calibration for smoke checks. A substring filter selects cases.
+Run the benchmark with default optimized Cargo settings. It reports CSV with the median, minimum and maximum nanoseconds per operation. Input construction and parsing for the `svg/` cases are outside the timer. Each workload calibrates to batches of at least 40 ms, then takes nine samples. `--quick` takes three samples after a 3 ms calibration for smoke checks. A substring filter selects cases. The suite renders like Mermaid 13, the default; results recorded before 2026-12-27 are those of the Mermaid 12 renderer.
 
 ```sh
 cargo bench --bench performance
@@ -80,7 +80,7 @@ CARGO_PROFILE_BENCH_LTO=thin CARGO_PROFILE_BENCH_CODEGEN_UNITS=1 \
 
 ## Comparison with Mermaid
 
-`examples/timing.rs` times `oxmaid::render` and
+`examples/timing.rs` times `oxmaid::render` (Mermaid 12 with `MERMAID=12`) and
 `tools/conformance/bench-mermaid.js` times `mermaid.render` (Mermaid 12.3.0)
 in headless Chromium through Playwright, on the same files. Both report the
 best of 20 renders after 3 warm-up renders. Mermaid's numbers leave out the
@@ -88,7 +88,7 @@ browser start and script loading, which a command-line tool such as
 mermaid-cli pays on top, typically about a second per process.
 
 ```sh
-cargo run --release --example timing -- examples/diagrams/*.mmd
+MERMAID=12 cargo run --release --example timing -- examples/diagrams/*.mmd
 (cd tools/conformance && npm install && node bench-mermaid.js ../../examples/diagrams/*.mmd)
 ```
 
@@ -222,8 +222,8 @@ both alternating the builds of `7ba9553` (before) and `075ab00` (after):
 
 ```sh
 git worktree add --detach ../oxmaid-before 7ba9553
-(cd ../oxmaid-before && cargo run --release --example timing -- examples/diagrams/*.mmd)
-cargo run --release --example timing -- examples/diagrams/*.mmd
+(cd ../oxmaid-before && MERMAID=12 cargo run --release --example timing -- examples/diagrams/*.mmd)
+MERMAID=12 cargo run --release --example timing -- examples/diagrams/*.mmd
 ```
 
 Nine fixtures draw with rough.js without a seed, so their SVG changes from
@@ -232,7 +232,7 @@ runs before calling a difference a regression.
 
 ## The Mermaid 13 renderer (2026-12-20)
 
-`RenderOptions::mermaid13()` renders with the Mermaid 13.0.0 port
+`RenderOptions::default()` renders with the Mermaid 13.0.0 port
 (`src/v13`). The tricks that sped up the Mermaid 12 renderer were applied to
 it, then the profile was read again, with the same SVG on every case:
 

@@ -1,5 +1,10 @@
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
 use oxmaid::c4::{BoundaryKind, ElementKind, Kind, RelationshipKind, Shape};
-use oxmaid::{detect, parse, render, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use oxmaid::{detect, parse, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use support::render;
 
 #[test]
 fn c4_recognizes_each_header() {
@@ -58,7 +63,7 @@ BiRel(events, cloud, "Connects")
     assert_eq!(chart.elements[0].attributes["link"], "https://example.test");
     assert_eq!(chart.elements[1].shape, Shape::Queue);
     assert_eq!(chart.relationships[0].kind, RelationshipKind::Both);
-    let svg = Diagram::C4(chart).to_svg(&RenderOptions::default());
+    let svg = Diagram::C4(chart).to_svg(&RenderOptions::mermaid12());
     // Mermaid 12.3's output: deployment nodes draw solid boundaries, a
     // queue is a horizontal cylinder and a database a vertical one.
     assert!(svg.contains(r##"<rect x="150" y="315" fill="none" stroke="#444444" width="416" height="370.50733184814453" rx="2.5" ry="2.5" stroke-width="1"></rect>"##));
@@ -92,7 +97,7 @@ UpdateElementStyle(d, $shape="database")
     };
     assert_eq!(chart.layout.shapes_in_row, Some(2));
     assert_eq!(chart.layout.boundaries_in_row, Some(1));
-    let svg = Diagram::C4(chart).to_svg(&RenderOptions::default());
+    let svg = Diagram::C4(chart).to_svg(&RenderOptions::mermaid12());
     assert!(svg
         .contains(r#"width="832" xmlns="http://www.w3.org/2000/svg" height="548.5073318481445""#));
     assert!(svg.contains(r#"<g transform="translate(258, 203)">"#));
@@ -115,7 +120,7 @@ UpdateRelStyle(person, app, $textColor="red", $lineColor="blue", $offsetX="14", 
     };
     assert_eq!(chart.relationships[0].index.as_deref(), Some("50"));
     assert_eq!(chart.relationships[1].kind, RelationshipKind::Back);
-    let svg = Diagram::C4(chart).to_svg(&RenderOptions::default());
+    let svg = Diagram::C4(chart).to_svg(&RenderOptions::mermaid12());
     assert!(svg.contains(">1: Request</tspan>"));
     assert!(svg.contains(">2: Response</tspan>"));
     assert!(svg.contains(">[HTTPS]</tspan>"));
@@ -151,7 +156,7 @@ UpdateElementStyle(a, $bgColor="url(https://example.invalid)")
 "#,
         &RenderOptions {
             id_prefix: "c4\"safe".into(),
-            ..RenderOptions::default()
+            ..RenderOptions::mermaid12()
         },
     )
     .unwrap();

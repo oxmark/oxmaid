@@ -25,39 +25,34 @@ impl Default for Theme {
 }
 
 /// The Mermaid release whose output oxmaid reproduces.
-///
-/// [`V12`](Self::V12), the default, renders like Mermaid 12.4.1. [`V13`](Self::V13)
-/// renders like Mermaid 13.0.0 in Node with `deterministic: true` and the
-/// plugins of `@mermaid-js/mermaid-max` (hand-drawn look, ELK, grid and
-/// tidy-tree layouts): text is measured with Mermaid 13's own font tables, so
-/// the output does not depend on a browser. Mermaid 13 is a rewrite whose SVG
-/// differs from Mermaid 12's for every diagram type, and its renderer is being
-/// ported type by type: until a type is ported, [`parse_with`](crate::parse_with)
-/// and [`render_with`](crate::render_with) reject it with
-/// [`ErrorKind::UnsupportedDiagram`](crate::ErrorKind::UnsupportedDiagram) under
-/// `V13`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum MermaidVersion {
-    /// Mermaid 12.4.1.
-    #[default]
+    /// Mermaid 12.4.1. Needs the `mermaid12` Cargo feature (on by default).
+    #[cfg(feature = "mermaid12")]
     V12,
-    /// Mermaid 13.0.0. Needs the `mermaid13` Cargo feature (on by default).
-    #[cfg(feature = "mermaid13")]
+    /// Mermaid 13.0.0, the default, in Node with `deterministic: true` and the
+    /// plugins of `@mermaid-js/mermaid-max` (hand-drawn look, ELK, grid and
+    /// tidy-tree layouts): text is measured with Mermaid 13's own font tables,
+    /// so the output does not depend on a browser.
+    ///
+    /// Mermaid 13 has no `look` setting: the theme carries the look. Its
+    /// `default` theme draws every diagram type in the Neo look, and `classic`
+    /// is the default theme of Mermaid 12.
+    #[default]
     V13,
 }
 
 /// SVG rendering options.
 ///
-/// All renderers use [`Self::id_prefix`]. The font, spacing, padding and theme
-/// fields apply to classic flowcharts (`config.look: classic`). Neo flowcharts,
-/// sequence diagrams and class diagrams use their own drawing defaults and
-/// supported source configuration.
-///
 /// Under [`MermaidVersion::V13`], only [`Self::id_prefix`], the limits and
 /// [`Self::now`] apply: fonts, spacing and colours come from the diagram's
-/// configuration (front matter and directives), as in Mermaid 13. Start from
-/// [`RenderOptions::mermaid13`] for Mermaid 13's defaults.
+/// configuration (front matter and directives), as in Mermaid 13.
+///
+/// Under Mermaid 12, the font, spacing, padding and theme fields apply to
+/// classic flowcharts (`config.look: classic`). Neo flowcharts, sequence
+/// diagrams and class diagrams use their own drawing defaults and supported
+/// source configuration.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RenderOptions {
     pub font_family: String,
@@ -76,17 +71,22 @@ pub struct RenderOptions {
     /// [`render_with`](crate::render_with) fails with
     /// [`ErrorKind::LimitExceeded`](crate::ErrorKind::LimitExceeded) above it.
     pub max_text_size: usize,
-    /// Largest accepted number of edges (Mermaid: `maxEdges`, 500).
+    /// Largest accepted number of edges (Mermaid: `maxEdges`): 5,000 like
+    /// Mermaid 13, and 500 in `RenderOptions::mermaid12` like Mermaid 12.
     ///
-    /// Mermaid checks it for flowcharts and agentflows only. Oxmaid also
-    /// applies it to the relations of class, state, ER, requirement, use
+    /// Under [`MermaidVersion::V13`], where the layout cost of an edge grows
+    /// much faster than the diagram, only 500 are accepted, or a tenth of this
+    /// limit when that is more: the links of diagrams laid out by ELK or
+    /// `swimlane` (each node of a mindmap and each box of a JSON diagram hangs
+    /// from one) and the pairs of sets of Venn diagrams (32 sets).
+    ///
+    /// Mermaid 12 checks the limit for flowcharts and agentflows only. Oxmaid
+    /// also applies it to the relations of class, state, ER, requirement, use
     /// case, block, architecture and C4 diagrams, whose layout cost grows the
     /// same way, and counts as edges the nodes of mindmaps and architecture
     /// diagrams, the links of Sankey diagrams and the pairs of sets of Venn
-    /// diagrams: 32 sets at most by default, in Mermaid 13 too, where a pair
-    /// weighs like ten edges. Swimlane flowcharts accept 500 links like
-    /// Mermaid, but their router grows with the cube of the links: 500 dense
-    /// links take most of a minute.
+    /// diagrams. Its swimlane router grows with the cube of the links: 500
+    /// dense links take most of a minute.
     pub max_edges: usize,
     /// The Mermaid release to reproduce.
     pub mermaid_version: MermaidVersion,
@@ -107,22 +107,27 @@ impl Default for RenderOptions {
             id_prefix: "oxmaid".into(),
             theme: Theme::default(),
             max_text_size: 50_000,
-            max_edges: 500,
-            mermaid_version: MermaidVersion::V12,
+            max_edges: 5_000,
+            mermaid_version: MermaidVersion::V13,
             now: None,
         }
     }
 }
 
 impl RenderOptions {
-    /// Mermaid 13's defaults: [`MermaidVersion::V13`], and 5,000 edges at
-    /// most (Mermaid 13's `maxEdges`).
-    #[cfg(feature = "mermaid13")]
-    pub fn mermaid13() -> Self {
+    /// Mermaid 12.4.1's defaults: [`MermaidVersion::V12`], and 500 edges at
+    /// most.
+    #[cfg(feature = "mermaid12")]
+    pub fn mermaid12() -> Self {
         Self {
-            max_edges: 5_000,
-            mermaid_version: MermaidVersion::V13,
+            max_edges: 500,
+            mermaid_version: MermaidVersion::V12,
             ..Self::default()
         }
+    }
+
+    /// Mermaid 13's defaults, which are also [`Self::default`]'s.
+    pub fn mermaid13() -> Self {
+        Self::default()
     }
 }

@@ -7,6 +7,7 @@
 //! participant and title, or `error`.
 //!
 //! Set `OXMAID_CONFORMANCE_OUT=path` to write oxmaid's own dump for diffing.
+#![cfg(feature = "mermaid12")]
 
 use oxmaid::sequence::{Placement, SequenceDiagram};
 use oxmaid::{detect, parse, Diagram, DiagramKind};

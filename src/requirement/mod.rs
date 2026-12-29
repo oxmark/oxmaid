@@ -1,6 +1,6 @@
 //! SysML requirement diagrams.
 
-#[cfg(test)]
+#[cfg(all(test, feature = "mermaid12"))]
 mod elk_tests;
 mod ink;
 mod parser;

@@ -1,5 +1,10 @@
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
 use oxmaid::block::Direction;
-use oxmaid::{detect, parse, render, Diagram, DiagramKind, ErrorKind};
+use oxmaid::{detect, parse, Diagram, DiagramKind, ErrorKind};
+use support::render;
 
 fn block(input: &str) -> oxmaid::block::Block {
     let Diagram::Block(diagram) = parse(input).unwrap() else {
@@ -129,7 +134,7 @@ fn distinct_block_prefixes_keep_svg_ids_distinct() {
     ] {
         let options = oxmaid::RenderOptions {
             id_prefix: name.into(),
-            ..Default::default()
+            ..oxmaid::RenderOptions::mermaid12()
         };
         let svg = oxmaid::render_with("block\na[\"A\"] b[\"B\"]\na --> b", &options).unwrap();
         let marker = svg

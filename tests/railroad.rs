@@ -1,5 +1,10 @@
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
 use oxmaid::railroad::{Dialect, Expression, Predicate};
-use oxmaid::{detect, parse, render, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use oxmaid::{detect, parse, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use support::render;
 
 #[test]
 fn detects_all_railroad_headers_and_parses_ir_primitives() {
@@ -208,7 +213,7 @@ accDescr { First line
 value = optional(terminal('safe <script>removed()</script> #lt;text#gt;'));"#;
     let options = RenderOptions {
         id_prefix: "syntax\" <id>".into(),
-        ..RenderOptions::default()
+        ..RenderOptions::mermaid12()
     };
     let svg = render_with(src, &options).unwrap();
     assert!(svg.contains("chart-title-syntax&quot; &lt;id&gt;"));

@@ -676,6 +676,11 @@ fn json_number(config: &crate::v13::core::config::value::Map, key: &str) -> Opti
     }
 }
 
+/// The boxes [`lay_out`] draws.
+pub(super) fn box_count(model: &JsonModel, config: &crate::v13::core::config::value::Map) -> usize {
+    json_boxes(model, json_number(config, "collapseDepth")).len()
+}
+
 /// `layoutJson` in px: measures the model, lays it out, aligns the ranks.
 pub(super) fn lay_out<'m>(model: &'m JsonModel, ctx: &RenderContext<'_>) -> Laid<'m> {
     let theme = &ctx.theme;

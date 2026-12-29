@@ -1,4 +1,9 @@
-use oxmaid::{detect, parse, render, Diagram, DiagramKind, ErrorKind};
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
+use oxmaid::{detect, parse, Diagram, DiagramKind, ErrorKind};
+use support::render;
 
 #[test]
 fn renders_quadrants_axis_labels_and_points_at_mermaid_coordinates() {

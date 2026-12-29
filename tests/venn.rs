@@ -1,4 +1,9 @@
-use oxmaid::{detect, parse, render, Diagram, DiagramKind, ErrorKind};
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
+use oxmaid::{detect, parse, Diagram, DiagramKind, ErrorKind};
+use support::render;
 
 #[test]
 fn parses_weighted_sets_intersections_annotations_and_styles() {

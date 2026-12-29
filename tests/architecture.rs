@@ -1,5 +1,10 @@
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
 use oxmaid::architecture::{AlignmentDirection, Direction, Icon};
-use oxmaid::{detect, parse, render, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use oxmaid::{detect, parse, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use support::render;
 
 const SERVICES: &str = r#"architecture-beta title Layout
 accTitle: Metadata
@@ -148,7 +153,7 @@ service b '<script> & X' [Literal <tag>]
 a:R --> L:b"#;
     let opts = RenderOptions {
         id_prefix: "example\" <id>".into(),
-        ..RenderOptions::default()
+        ..RenderOptions::mermaid12()
     };
     let svg = render_with(src, &opts).unwrap();
     assert!(svg.contains("id=\"example&quot; &lt;id&gt;\""));

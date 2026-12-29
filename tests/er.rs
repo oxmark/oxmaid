@@ -1,5 +1,10 @@
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
 use oxmaid::er::{Cardinality, Direction};
-use oxmaid::{detect, parse, render, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use oxmaid::{detect, parse, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use support::render;
 
 #[test]
 fn er_parses_entity_aliases_rows_and_cardinalities() {
@@ -96,7 +101,7 @@ fn er_keeps_nested_subgraphs_and_styles_their_members() {
     assert_eq!(er.entities[0].classes, ["default", "highlight"]);
     assert_eq!(er.entities[1].classes, ["default", "highlight"]);
     assert_eq!(er.relationships[0].from, "stock");
-    let svg = Diagram::Er(er).to_svg(&RenderOptions::default());
+    let svg = Diagram::Er(er).to_svg(&RenderOptions::mermaid12());
     assert!(svg.contains("<p>Commerce Data</p>"));
     assert!(svg.contains("<p>Stock System</p>"));
     assert!(svg.contains(r#"<rect style="fill:#eef !important""#));
@@ -127,7 +132,7 @@ erDiagram
         source,
         &RenderOptions {
             id_prefix: "model\"er".into(),
-            ..RenderOptions::default()
+            ..RenderOptions::mermaid12()
         },
     )
     .unwrap();
@@ -181,7 +186,7 @@ B ||--o{ Z : leaves
 Q ||--o{ A : enters"#;
     let options = RenderOptions {
         id_prefix: "d".into(),
-        ..RenderOptions::default()
+        ..RenderOptions::mermaid12()
     };
     for source in [
         source.to_string(),
@@ -227,7 +232,7 @@ fn er_crossing_relationships_hop_like_mermaid() {
 ";
     let options = RenderOptions {
         id_prefix: "d".into(),
-        ..RenderOptions::default()
+        ..RenderOptions::mermaid12()
     };
     let svg = render_with(source, &options).unwrap();
     // Mermaid 12.3's path, with its two hops and the dash length of the

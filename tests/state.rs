@@ -1,6 +1,11 @@
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
 use oxmaid::flowchart::Direction;
 use oxmaid::state::{NoteSide, StateKind};
-use oxmaid::{detect, parse, render, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use oxmaid::{detect, parse, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use support::render;
 
 const REGIONS: &str = r#"---
 title: Region example
@@ -192,7 +197,7 @@ fn reports_malformed_state_statements_and_escapes_svg() {
     }
     let options = RenderOptions {
         id_prefix: "state\" <id>".into(),
-        ..RenderOptions::default()
+        ..RenderOptions::mermaid12()
     };
     let source = r#"stateDiagram-v2
  accTitle: A & B

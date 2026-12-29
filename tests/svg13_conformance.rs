@@ -17,7 +17,6 @@
 //! - `OXMAID_SVG_RESTATUS=1` rewrites the statuses from the current output;
 //! - `OXMAID_SVG13_TYPES=flowchart,state` checks only those fixture files;
 //! - `OXMAID_CONFORMANCE_OUT=dir` writes oxmaid's SVGs to `dir/<type>-<n>.svg`.
-#![cfg(feature = "mermaid13")]
 
 use std::path::{Path, PathBuf};
 
@@ -154,20 +153,4 @@ fn svgs_match_mermaid13() {
         failures.len(),
         failures.join("\n\n")
     );
-}
-
-#[test]
-fn json_needs_v13() {
-    let err = oxmaid::render("json\n{}").unwrap_err();
-    assert_eq!(err.kind(), oxmaid::ErrorKind::UnknownDiagram);
-}
-
-#[test]
-fn v12_stays_the_default() {
-    assert_eq!(
-        RenderOptions::default().mermaid_version,
-        oxmaid::MermaidVersion::V12
-    );
-    let svg = oxmaid::render("pie\n\"a\": 1").unwrap();
-    assert!(!svg.contains("data-mermaid-version"));
 }

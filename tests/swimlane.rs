@@ -1,4 +1,9 @@
-use oxmaid::{detect, parse, render, Diagram, DiagramKind};
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
+use oxmaid::{detect, parse, Diagram, DiagramKind};
+use support::render;
 
 #[test]
 fn uses_dedicated_lane_bands_and_preserves_flowchart_api() {

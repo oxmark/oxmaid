@@ -1,5 +1,10 @@
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
 use oxmaid::mindmap::Shape;
-use oxmaid::{detect, parse, render, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use oxmaid::{detect, parse, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use support::render;
 
 #[test]
 fn resolves_parentage_from_uneven_indentation() {
@@ -87,7 +92,7 @@ mindmap
 "#;
     let options = RenderOptions {
         id_prefix: "mind".into(),
-        ..RenderOptions::default()
+        ..RenderOptions::mermaid12()
     };
     let svg = render_with(input, &options).unwrap();
     assert_eq!(svg.matches("mindmap-node section-0").count(), 2);

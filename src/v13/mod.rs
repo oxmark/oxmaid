@@ -14,8 +14,8 @@
 //! (`tools/conformance/v13`), checked byte for byte by
 //! `tests/svg13_conformance.rs`.
 //!
-//! A diagram type that is not ported yet is rejected with
-//! [`ErrorKind::UnsupportedDiagram`].
+//! ZenUML is not ported yet: [`crate::parse_with`] draws it with the Mermaid 12
+//! renderer.
 
 pub(crate) mod core;
 pub(crate) mod diagrams;
@@ -178,7 +178,7 @@ impl Diagram {
 
 /// Parses `src` as Mermaid 13 does.
 pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
-    let limits = Limits::of(options);
+    let mut limits = Limits::of(options);
     check_source(src, &limits)?;
     let pre = preprocess(src).map_err(|e| syntax_error(src, e.at, e.message))?;
     let kind = detect(src)?;
@@ -231,6 +231,10 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         _ => None,
     };
     let config = Site::resolve_for(&plugin, chain, &pre);
+    let costly_layout = lays_out_a_graph(kind) && layout::is_costly(&config);
+    if costly_layout {
+        limits.max_edges = limits.costly_edges();
+    }
     let model = match kind {
         DiagramKind::Info => Model::Info(info::parse(src, &pre)?),
         DiagramKind::Sequence => Model::Sequence(sequence::parse(src, &pre, &limits)?),
@@ -272,11 +276,37 @@ pub(crate) fn parse(src: &str, options: &RenderOptions) -> Result<Diagram> {
         DiagramKind::EventModeling => Model::EventModeling(eventmodeling::parse(src, &limits)?),
         _ => Model::Pie(pie::parse(src, &pre, &limits)?),
     };
+    if costly_layout {
+        // Mermaid does not count the links of these trees.
+        let links = match &model {
+            Model::Mindmap(m) => m.nodes.len().saturating_sub(1),
+            Model::Json(m) => json::link_count(m, &config),
+            _ => 0,
+        };
+        crate::check_edges(links, limits.max_edges)?;
+    }
     Ok(Diagram {
         kind,
         config,
         model,
     })
+}
+
+/// Whether the layout that `config.layout` names lays the diagram out.
+fn lays_out_a_graph(kind: DiagramKind) -> bool {
+    matches!(
+        kind,
+        DiagramKind::Flowchart
+            | DiagramKind::Agentflow
+            | DiagramKind::Class
+            | DiagramKind::State
+            | DiagramKind::Er
+            | DiagramKind::Requirement
+            | DiagramKind::UseCase
+            | DiagramKind::Architecture
+            | DiagramKind::Mindmap
+            | DiagramKind::Json
+    )
 }
 
 /// Mermaid 13's diagram detection: Mermaid 12's, plus the JSON diagram.

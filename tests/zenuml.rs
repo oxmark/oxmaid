@@ -1,3 +1,5 @@
+#![cfg(feature = "mermaid12")]
+
 use oxmaid::sequence::{LineType, ParticipantKind};
 use oxmaid::zenuml::{Marker, ZenUml};
 use oxmaid::{detect, parse, render, Diagram, DiagramKind, ErrorKind};

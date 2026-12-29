@@ -6,7 +6,7 @@ use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
     if let Ok(src) = std::str::from_utf8(data) {
+        let _ = oxmaid::render_with(src, &oxmaid::RenderOptions::mermaid12());
         let _ = oxmaid::render(src);
-        let _ = oxmaid::render_with(src, &oxmaid::RenderOptions::mermaid13());
     }
 });

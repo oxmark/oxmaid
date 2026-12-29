@@ -16,9 +16,9 @@ raw performance and an idiomatic Rust API; bindings for other languages
 
 ## Diagram coverage
 
-Oxmaid targets **Mermaid 12.4.1** and its default appearance, including the
-`neo` look and `redux-color` theme where applicable. It renders these headers
-through the same Rust API.
+Oxmaid renders like **Mermaid 13.0.0**, whose default theme draws every diagram
+type in the Neo look. [Mermaid 12.4.1](#mermaid-12) is an option. These headers
+go through the same Rust API:
 
 | Diagram | Source headers |
 | --- | --- |
@@ -32,15 +32,34 @@ through the same Rust API.
 | Sankey, treemap, tree view and Venn | `sankey`, `sankey-beta`, `treemap`, `treemap-beta`, `treeView-beta`, `venn-beta` |
 | Cynefin, Ishikawa and Wardley map | `cynefin-beta`, `ishikawa`, `ishikawa-beta`, `wardley-beta` |
 | Railroad grammars | `railroad-beta`, `railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta` |
+| JSON (Mermaid 13 only) | `json`, `json-beta` |
 | Version display | `info` |
 
-Oxmaid uses native layout and text measurement. Placement, edge routing,
-text wrapping, available themes and hand-drawn effects can differ from
-Mermaid's browser output. Icon rendering depends on built-in assets and the
-fonts available to the SVG viewer.
+ZenUML diagrams are the exception: they are drawn as with Mermaid 12, until
+Mermaid 13's own renderer is ported. Icon rendering depends on built-in assets
+and the fonts available to the SVG viewer.
 
 ## Performance
 
+oxmaid writes the same SVG as Mermaid 13.0.0 **3 to 8 times faster than
+Mermaid 13.0.0 in Node** (warm, after warm-up renders), 2026-12-20, 4 vCPU
+cloud container:
+
+| Workload | oxmaid (Mermaid 13) | Mermaid 13.0.0 in Node | Speedup |
+| --- | ---: | ---: | ---: |
+| 2,617 fixture sources (`tests/fixtures/svg13`) | 458 ms | 3,500 ms | 7.6× |
+| 739 of them that set no config | 59.8 ms | 365 ms | 6.1× |
+| `examples/large/flowchart.mmd` (240 nodes, 6 subgraphs) | 7.07 ms | 19.9 ms | 2.8× |
+| `examples/large/sequence.mmd` (300 messages) | 1.76 ms | 6.91 ms | 3.9× |
+| `examples/large/class.mmd` (60 classes) | 0.97 ms | 4.53 ms | 4.7× |
+| `examples/large/gantt.mmd` (120 tasks) | 0.42 ms | 2.17 ms | 5.2× |
+
+The Mermaid 13 renderer reuses the Mermaid 12 optimizations (number
+spelling, cached built-in themes and configs, fast hashing): the fixture
+sources took 764 ms before them, 458 ms after
+([details](docs/performance.md#the-mermaid-13-renderer-2026-12-20)).
+
+**Mermaid 12.** Mermaid 12 needs a browser. With `RenderOptions::mermaid12()`,
 oxmaid renders the example diagrams **30 to 73 times faster than Mermaid
 12.4.1** in Chromium, before counting the browser start that a tool such as
 mermaid-cli adds on top. oxmaid `main` (`a98aa72`, after 0.4.0), best of 20
@@ -75,29 +94,14 @@ on every deterministic fixture. The
 [2026-12-08 measurement](docs/performance.md#before-and-after-the-2026-12-08-optimizations)
 have the commands to rerun them.
 
-**Mermaid 13.** Mermaid 13 renders without a browser, and much faster than
-Mermaid 12 did. With `RenderOptions::mermaid13()`, oxmaid writes the same SVG
-**3 to 8 times faster than Mermaid 13.0.0 in Node** (warm, after warm-up
-renders), 2026-12-20, same machine:
-
-| Workload | oxmaid (Mermaid 13) | Mermaid 13.0.0 in Node | Speedup |
-| --- | ---: | ---: | ---: |
-| 2,617 fixture sources (`tests/fixtures/svg13`) | 458 ms | 3,500 ms | 7.6× |
-| 739 of them that set no config | 59.8 ms | 365 ms | 6.1× |
-| `examples/large/flowchart.mmd` (240 nodes, 6 subgraphs) | 7.07 ms | 19.9 ms | 2.8× |
-| `examples/large/sequence.mmd` (300 messages) | 1.76 ms | 6.91 ms | 3.9× |
-| `examples/large/class.mmd` (60 classes) | 0.97 ms | 4.53 ms | 4.7× |
-| `examples/large/gantt.mmd` (120 tasks) | 0.42 ms | 2.17 ms | 5.2× |
-
-The Mermaid 13 renderer reuses the Mermaid 12 optimizations (number
-spelling, cached built-in themes and configs, fast hashing): the fixture
-sources took 764 ms before them, 458 ms after
-([details](docs/performance.md#the-mermaid-13-renderer-2026-12-20)).
-
 ## Conformance
 
-Each diagram type is checked against the SVGs that Mermaid 12.4.1 renders in
-Chromium for its own end-to-end test corpus. A case is *byte-identical* when
+**Mermaid 13.** Mermaid 13.0.0 renders its own end-to-end test corpus in Node
+with `deterministic: true`, and oxmaid writes the same SVG, byte for byte, on
+all 2,617 cases (`tests/svg13_conformance.rs`).
+
+**Mermaid 12.** Each diagram type is checked against the SVGs that Mermaid
+12.4.1 renders in Chromium for its own end-to-end test corpus. A case is *byte-identical* when
 oxmaid writes the same SVG, byte for byte; a *known gap* is a case that still
 differs. Some cases use `Math.random` in Mermaid (hand-drawn looks without a
 seed, generated ids): they are rendered again with `handDrawnSeed: 1`, which
@@ -163,56 +167,53 @@ flowchart LR
 ```
 
 - `oxmaid::render(src)` / `oxmaid::render_with(src, &RenderOptions)` return an SVG string.
-- `oxmaid::parse(src)` returns a typed `Diagram` for tools that need the model.
-  `oxmaid::parse_with(src, &RenderOptions)` also applies the size limits below.
+- `oxmaid::parse_with(src, &RenderOptions)` returns a `Diagram` to render later.
+  `oxmaid::parse(src)` returns Mermaid 12's typed model, for tools that need
+  it: `to_svg` then draws it like Mermaid 12.
 - Like Mermaid, rendering refuses sources above `RenderOptions::max_text_size`
-  (50,000 UTF-16 units without front matter and comments) and diagrams with
-  more than `RenderOptions::max_edges` edges (500), with
-  `ErrorKind::LimitExceeded`. Oxmaid applies the edge limit to every
-  graph-like diagram, not only flowcharts, and counts what costs its layout as
-  much as an edge: each mindmap node, each Sankey link, each architecture node
-  and each pair of Venn sets. That allows 32 Venn sets, in Mermaid 13 too,
-  where a pair counts as ten of its 5,000 edges.
-  State composites, class namespaces and architecture groups nest 128
-  levels deep at most, block diagrams 22 and configuration values 64. So
-  untrusted input cannot make layout run for minutes. Raise the limits for
-  trusted input.
-- Swimlane links count once, as in Mermaid, but 500 dense ones take most of a
-  minute: lower `max_edges` before rendering untrusted swimlanes.
+  (50,000 UTF-16 units) and diagrams with more than `RenderOptions::max_edges`
+  edges (5,000), with `ErrorKind::LimitExceeded`. Where an edge costs far more
+  to lay out, oxmaid accepts 500 of them, or a tenth of `max_edges` when that
+  is more: the links of ELK and swimlane layouts, and the pairs of sets of Venn
+  diagrams (32 sets). So untrusted input cannot make layout run for minutes.
+  Raise the limits for trusted input.
 - `oxmaid::detect(src)` returns the diagram kind from the header.
 - Errors carry a kind, a line and a column (`Error::kind()`, `line()`, `column()`, `message()`).
 - Set `RenderOptions::id_prefix` when several diagrams share one HTML page.
-  Its font, spacing, padding and color overrides apply to classic flowcharts.
-  Neo flowcharts, sequence diagrams and class diagrams use their renderer
-  defaults and any supported settings in the diagram source.
+- Fonts, colours and spacing come from the diagram's configuration (front
+  matter and `%%{init}%%` directives), as in Mermaid 13.
+- `RenderOptions::now` is the instant Gantt charts take as today.
 
-### Mermaid 13
+### Mermaid 12
 
 Mermaid 13.0.0 rewrote Mermaid, and its SVG differs from Mermaid 12's for
 every diagram type: no `<style>` element (colours read `--mermaid-*` CSS
 variables), SVG text labels, a new default theme and the Arimo font stack.
-Oxmaid renders like Mermaid 12.4.1 by default. Ask for Mermaid 13 with
-`RenderOptions::mermaid13()`:
+Ask for Mermaid 12.4.1's output with `RenderOptions::mermaid12()`:
 
 ```rust
-let options = oxmaid::RenderOptions::mermaid13();
+let options = oxmaid::RenderOptions::mermaid12();
 let svg = oxmaid::render_with("pie\n\"a\": 1", &options)?;
 ```
 
-The Mermaid 13 renderer is being ported type by type, and a type that is not
-ported yet fails with `ErrorKind::UnsupportedDiagram`. It reproduces Mermaid
-13 in Node with `deterministic: true` (see
-[tools/conformance/v13](tools/conformance/v13/README.md)). Under Mermaid 13,
-only `id_prefix`, the limits and `now` (the instant Gantt charts take as
-today) apply: fonts and colours come from the diagram's configuration.
+Its edge limit is 500, on every graph-like diagram, and counts mindmap nodes,
+Sankey links, architecture nodes and pairs of Venn sets. State composites,
+class namespaces and architecture groups nest 128 levels deep at most, block
+diagrams 22 and configuration values 64. 500 dense swimlane links take most of
+a minute: lower `max_edges` before rendering untrusted swimlanes. The font,
+spacing, padding and `theme` fields of `RenderOptions` apply to its classic
+flowcharts only.
 
-The Mermaid 13 renderer is behind the `mermaid13` Cargo feature, on by default.
-It adds several megabytes to a binary. Where size matters, such as in
-WebAssembly, leave it out:
+The Mermaid 12 renderer and `oxmaid::parse` are behind the `mermaid12` Cargo
+feature, on by default. Leave it out where size matters, such as in
+WebAssembly: it takes several megabytes.
 
 ```toml
 oxmaid = { version = "...", default-features = false }
 ```
+
+### Stack size
+
 Like Mermaid 13, the railroad parser reads groups nested up to 500 deep;
 unoptimized builds need about 4 MB of stack for that (release builds far
 less), so render such sources on a thread with a large enough stack.
@@ -294,23 +295,33 @@ emphasis in one member keeps only the outer level. See
 
 ## Looks and themes
 
-Mermaid 12 renders flowcharts with the `neo` look, the `redux-color` theme and
-the ELK layout by default, and so does oxmaid: same stylesheet, markers, shape
-geometry, Arial text metrics and spacing. Sequence diagrams follow the same
-look. The previous look is available with `look: classic` in the front
-matter, for both:
+Mermaid 13 has no `look` setting, and ignores the one of Mermaid 12: the theme
+carries the look. The `default` theme draws every diagram type in the Neo
+look, and so does oxmaid. Another theme is picked in the diagram:
 
 ```
 ---
 config:
-  look: classic
+  theme: classic
 ---
 flowchart LR
   A --> B
 ```
 
-Theme support varies by diagram family. Flowcharts, sequence diagrams and
-class diagrams primarily target `redux-color`.
+| Theme | Look |
+| --- | --- |
+| `default`, `dark` | Neo shapes, indigo nodes and a colour palette |
+| `redux`, `redux-dark`, `redux-color`, `redux-dark-color` | Neo shapes, monochrome or in colour |
+| `neo`, `neo-dark` | Neo shapes, gradient outlines |
+| `classic`, `classic-dark` | Mermaid 12's `default` and `dark` themes |
+| `neutral`, `forest`, `base` | Classic shapes |
+
+`handDrawn: true` (or Mermaid 12's `look: handDrawn`) draws any of them by
+hand.
+
+With `RenderOptions::mermaid12()`, flowcharts use the `neo` look, the
+`redux-color` theme and the ELK layout by default, as in Mermaid 12, and
+`look: classic` is the previous look.
 
 ## Architecture
 
@@ -318,6 +329,8 @@ class diagrams primarily target `redux-color`.
 src/
   lib.rs           public API: detect, parse, render, Diagram, Error
   source.rs        shared line splitting (front matter, comments)
+  v13/             the Mermaid 13 renderer, the default (see src/v13/README.md);
+                   every other diagram module is the Mermaid 12 one
   flowchart/
     mod.rs         flowchart model (nodes, edges, subgraphs, classes)
     parser.rs      hand-written parser with line/column errors
@@ -348,8 +361,8 @@ src/
   svg.rs           escaping and number formatting
 ```
 
-Each diagram type gets its own module with a model, a parser and a renderer.
-Layout and text measurement are shared.
+In the Mermaid 12 renderer, each diagram type gets its own module with a model,
+a parser and a renderer. Layout and text measurement are shared.
 
 - **Parser.** Mermaid uses Jison grammars. Flowcharts use a hand-written
   parser that follows the same syntax and reports precise positions; sequence
@@ -369,6 +382,9 @@ Layout and text measurement are shared.
   renderers. User styles are filtered to safe values in both.
 
 ## Roadmap
+
+For the Mermaid 13 renderer: ZenUML, `c4-beta`, YAML diagrams and text output.
+For the Mermaid 12 one:
 
 1. Close the known gaps in the conformance table, type by type, and the
    hand-drawn look (rough.js with Mermaid's seeded random generator).

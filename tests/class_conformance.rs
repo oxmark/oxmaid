@@ -4,6 +4,7 @@
 //! `tests/fixtures/class-mermaid-12.3.txt` is written by
 //! `tools/conformance/class/fixture.py`: each case is `>>> source` (escaped)
 //! followed by `error`, or by the dump lines that `dump` below reproduces.
+#![cfg(feature = "mermaid12")]
 
 use oxmaid::class::{ClassDiagram, MemberKind, RelationKind};
 use oxmaid::Diagram;

@@ -16,7 +16,7 @@ mod model;
 mod parser;
 mod render;
 
-use crate::v13::core::config::Plugin;
+use crate::v13::core::config::{Map, Plugin};
 use crate::v13::core::preprocess::{diagram_start, is_space, Preprocessed};
 use crate::v13::core::theme::DiagramTable;
 use crate::Result;
@@ -37,6 +37,11 @@ pub(crate) const PLUGIN: Plugin = Plugin {
 /// `json.parse`.
 pub(crate) fn parse(src: &str, pre: &Preprocessed) -> Result<JsonModel> {
     parser::parse(src, pre)
+}
+
+/// The links the layout draws between the boxes: one to each box but the first.
+pub(crate) fn link_count(model: &JsonModel, config: &Map) -> usize {
+    layout::box_count(model, config).saturating_sub(1)
 }
 
 /// `detectJson`: `/^\s*json(?:-beta)?(?![\w-])/` where the diagram starts.

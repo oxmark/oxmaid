@@ -1,5 +1,10 @@
+#![cfg(feature = "mermaid12")]
+
+mod support;
+
 use oxmaid::radar::Graticule;
-use oxmaid::{detect, parse, render, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use oxmaid::{detect, parse, render_with, Diagram, DiagramKind, ErrorKind, RenderOptions};
+use support::render;
 
 #[test]
 fn radar_resolves_named_entries_in_axis_order() {
@@ -88,7 +93,7 @@ graticule polygon, showLegend false
     };
     assert_eq!(chart.options.graticule, Graticule::Polygon);
     assert_eq!(chart.options.ticks, 2.0);
-    let svg = Diagram::Radar(chart).to_svg(&RenderOptions::default());
+    let svg = Diagram::Radar(chart).to_svg(&RenderOptions::mermaid12());
     assert!(svg.contains(r#"viewBox="0 0 500 350""#));
     assert!(svg.contains(r#"width="500" xmlns="http://www.w3.org/2000/svg" height="350""#));
     assert!(svg.contains(
@@ -143,7 +148,7 @@ ticks 100
         input,
         &RenderOptions {
             id_prefix: "radar\"safe".to_string(),
-            ..RenderOptions::default()
+            ..RenderOptions::mermaid12()
         },
     )
     .unwrap();
