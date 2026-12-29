@@ -223,6 +223,12 @@ kinds, shapes) over the parser kit of `packages/core/src/parser-kit` (`core/pars
 - **Shapes**: `kinds::SHAPE_GROUPS` (each v12 shape name and its aliases),
   `is_valid_shape`, `shape_group_head`.
 
+- **Embedded diagrams** (`mermaid id { … }` in a flowchart or a state diagram): the host's
+  parser lists its blocks (`embed::EmbeddedBlock`), `parse_level` in `mod.rs` parses each body
+  with the host's config under it, and the host's render splices the finished `<svg>` in with
+  `SvgWriter::embed`. An empty `usecase` block is drawn empty, where Mermaid 13 fails with an
+  internal error (its `<svg/>` is not a root element with an end tag).
+
 ## Not ported yet (core)
 
 - The extension hooks beyond the outline drawer (inline-box

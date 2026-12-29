@@ -22,3 +22,19 @@ a651bedfae1e3ea8	10423	ok
 51e25d17d8dafc4c	7259	ok
 >>> ---\ndescription: >-\n  Frontmatter overrides Cynefin-specific theme variables (complexBg, clearBg,\n  boundaryColor) under the base theme to verify per-domain color theming is\n  applied, using a minimal two-domain diagram.\nconfig:\n  theme: base\n  themeVariables:\n    cynefin:\n      complexBg: '#FFE4B5'\n      clearBg: '#E6E6FA'\n      boundaryColor: '#FF0000'\n---\ncynefin-beta\n  complex\n  "Test item"\n  clear\n  "Standard"\n
 7c43d1925444f8b7	6660	ok
+>>> ---\nconfig:\n  cynefin:\n    boundaryAmplitude: 0\n    padding: 12\n    height: 400.0\n---\ncynefin-beta\n  title T\n  complex\n  "A"\n  clear\n  "B"\n
+3abbb81bfa41401b	6509	ok
+>>> ---\nconfig:\n  cynefin:\n    boundaryAmplitude: 0\n    padding: 33.3\n    height: 400.0\n---\ncynefin-beta\n  title T\n  complex\n  "A"\n  clear\n  "B"\n
+a0412997d4579e3d	6510	ok
+>>> ---\nconfig:\n  cynefin:\n    boundaryAmplitude: 3\n    padding: 12\n    height: 421.9\n---\ncynefin-beta\n  title T\n  complex\n  "A"\n  clear\n  "B"\n
+27e1096354ca9325	6698	ok
+>>> ---\nconfig:\n  cynefin:\n    boundaryAmplitude: 3\n    padding: 33.3\n    height: 421.9\n---\ncynefin-beta\n  title T\n  complex\n  "A"\n  clear\n  "B"\n
+caf6f78ed0ad032a	6699	ok
+>>> ---\nconfig:\n  cynefin:\n    boundaryAmplitude: 7\n    padding: 12\n    height: 451.1\n---\ncynefin-beta\n  title T\n  complex\n  "A"\n  clear\n  "B"\n
+c82e89c08670c797	6705	ok
+>>> ---\nconfig:\n  cynefin:\n    boundaryAmplitude: 7\n    padding: 33.3\n    height: 451.1\n---\ncynefin-beta\n  title T\n  complex\n  "A"\n  clear\n  "B"\n
+ba5daaa4b6577951	6706	ok
+>>> ---\nconfig:\n  cynefin:\n    boundaryAmplitude: 11.5\n    padding: 12\n    height: 483.95\n---\ncynefin-beta\n  title T\n  complex\n  "A"\n  clear\n  "B"\n
+c3b2dac29cff5925	6700	ok
+>>> ---\nconfig:\n  cynefin:\n    boundaryAmplitude: 11.5\n    padding: 33.3\n    height: 483.95\n---\ncynefin-beta\n  title T\n  complex\n  "A"\n  clear\n  "B"\n
+96759689b47c90f5	6701	ok

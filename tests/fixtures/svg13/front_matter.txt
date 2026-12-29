@@ -1,0 +1,864 @@
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nagentflow-beta TB\n  triage["Triage"]@{ shape: decision }\n  triage -- bug --> bugfix["Bug Fix"]\n  triage -- feature --> feature_work["Feature Work"]\n  triage -- question --> answer["Answer"]\n
+86b006e9a0fa2897	4525	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nagentflow-beta TB\n  triage["Triage"]@{ shape: decision }\n  triage -- bug --> bugfix["Bug Fix"]\n  triage -- feature --> feature_work["Feature Work"]\n  triage -- question --> answer["Answer"]\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nagentflow-beta TB\n  triage["Triage"]@{ shape: decision }\n  triage -- bug --> bugfix["Bug Fix"]\n  triage -- feature --> feature_work["Feature Work"]\n  triage -- question --> answer["Answer"]\n
+7ef6617f997badc9	4562	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nagentflow-beta TB\n  triage["Triage"]@{ shape: decision }\n  triage -- bug --> bugfix["Bug Fix"]\n  triage -- feature --> feature_work["Feature Work"]\n  triage -- question --> answer["Answer"]\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nagentflow-beta TB\n  triage["Triage"]@{ shape: decision }\n  triage -- bug --> bugfix["Bug Fix"]\n  triage -- feature --> feature_work["Feature Work"]\n  triage -- question --> answer["Answer"]\n
+35a7fa82321b5bc2	4763	ok
+>>> %% c\n---\ntitle: x\nagentflow-beta TB\n  triage["Triage"]@{ shape: decision }\n  triage -- bug --> bugfix["Bug Fix"]\n  triage -- feature --> feature_work["Feature Work"]\n  triage -- question --> answer["Answer"]\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\narchitecture-beta\n  group api[API]\n  group public[Public API] in api\n  group private[Private API] in api\n\n  service serv1(server)[Server] in public\n\n  service serv2(server)[Server] in private\n  service db(database)[Database] in private\n\n  service gateway(internet)[Gateway] in api\n\n  serv1:B -- T:serv2\n  serv2:L -- R:db\n  serv1:L -- R:gateway\n
+3ed5592cc54af142	9261	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\narchitecture-beta\n  group api[API]\n  group public[Public API] in api\n  group private[Private API] in api\n\n  service serv1(server)[Server] in public\n\n  service serv2(server)[Server] in private\n  service db(database)[Database] in private\n\n  service gateway(internet)[Gateway] in api\n\n  serv1:B -- T:serv2\n  serv2:L -- R:db\n  serv1:L -- R:gateway\n
+9ea267af09e13ce7	9310	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\narchitecture-beta\n  group api[API]\n  group public[Public API] in api\n  group private[Private API] in api\n\n  service serv1(server)[Server] in public\n\n  service serv2(server)[Server] in private\n  service db(database)[Database] in private\n\n  service gateway(internet)[Gateway] in api\n\n  serv1:B -- T:serv2\n  serv2:L -- R:db\n  serv1:L -- R:gateway\n
+9ea267af09e13ce7	9310	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\narchitecture-beta\n  group api[API]\n  group public[Public API] in api\n  group private[Private API] in api\n\n  service serv1(server)[Server] in public\n\n  service serv2(server)[Server] in private\n  service db(database)[Database] in private\n\n  service gateway(internet)[Gateway] in api\n\n  serv1:B -- T:serv2\n  serv2:L -- R:db\n  serv1:L -- R:gateway\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\narchitecture-beta\n  group api[API]\n  group public[Public API] in api\n  group private[Private API] in api\n\n  service serv1(server)[Server] in public\n\n  service serv2(server)[Server] in private\n  service db(database)[Database] in private\n\n  service gateway(internet)[Gateway] in api\n\n  serv1:B -- T:serv2\n  serv2:L -- R:db\n  serv1:L -- R:gateway\n
+9ea267af09e13ce7	9310	ok
+>>> %% c\n---\ntitle: x\narchitecture-beta\n  group api[API]\n  group public[Public API] in api\n  group private[Private API] in api\n\n  service serv1(server)[Server] in public\n\n  service serv2(server)[Server] in private\n  service db(database)[Database] in private\n\n  service gateway(internet)[Gateway] in api\n\n  serv1:B -- T:serv2\n  serv2:L -- R:db\n  serv1:L -- R:gateway\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nblock\n  A["My text here"]\n  B\n  classDef blue fill:#66f,stroke:#333,stroke-width:2px,color:#ff6;\n  class A blue\n  style B fill:#f9F,stroke:#333,stroke-width:4px\n
+88efaf72743463bd	1362	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nblock\n  A["My text here"]\n  B\n  classDef blue fill:#66f,stroke:#333,stroke-width:2px,color:#ff6;\n  class A blue\n  style B fill:#f9F,stroke:#333,stroke-width:4px\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nblock\n  A["My text here"]\n  B\n  classDef blue fill:#66f,stroke:#333,stroke-width:2px,color:#ff6;\n  class A blue\n  style B fill:#f9F,stroke:#333,stroke-width:4px\n
+c1c04b3d313b3007	1588	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nblock\n  A["My text here"]\n  B\n  classDef blue fill:#66f,stroke:#333,stroke-width:2px,color:#ff6;\n  class A blue\n  style B fill:#f9F,stroke:#333,stroke-width:4px\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nblock\n  A["My text here"]\n  B\n  classDef blue fill:#66f,stroke:#333,stroke-width:2px,color:#ff6;\n  class A blue\n  style B fill:#f9F,stroke:#333,stroke-width:4px\n
+c1c04b3d313b3007	1588	ok
+>>> %% c\n---\ntitle: x\nblock\n  A["My text here"]\n  B\n  classDef blue fill:#66f,stroke:#333,stroke-width:2px,color:#ff6;\n  class A blue\n  style B fill:#f9F,stroke:#333,stroke-width:4px\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nblock-beta\n  columns 9\n  A space B\n  C space D\n  E space F\n  G space H\n  I space J\n  K space L\n  M space N\n  O space P\n  Q space R\n  A --- B\n  C --> D\n  E <--> F\n  G === H\n  I ==> J\n  K <==> L\n  M -.- N\n  O -.-> P\n  Q <-.-> R\n
+4ed53c0a0a79dcd6	10132	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nblock-beta\n  columns 9\n  A space B\n  C space D\n  E space F\n  G space H\n  I space J\n  K space L\n  M space N\n  O space P\n  Q space R\n  A --- B\n  C --> D\n  E <--> F\n  G === H\n  I ==> J\n  K <==> L\n  M -.- N\n  O -.-> P\n  Q <-.-> R\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nblock-beta\n  columns 9\n  A space B\n  C space D\n  E space F\n  G space H\n  I space J\n  K space L\n  M space N\n  O space P\n  Q space R\n  A --- B\n  C --> D\n  E <--> F\n  G === H\n  I ==> J\n  K <==> L\n  M -.- N\n  O -.-> P\n  Q <-.-> R\n
+d6acee406b024631	10355	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nblock-beta\n  columns 9\n  A space B\n  C space D\n  E space F\n  G space H\n  I space J\n  K space L\n  M space N\n  O space P\n  Q space R\n  A --- B\n  C --> D\n  E <--> F\n  G === H\n  I ==> J\n  K <==> L\n  M -.- N\n  O -.-> P\n  Q <-.-> R\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nblock-beta\n  columns 9\n  A space B\n  C space D\n  E space F\n  G space H\n  I space J\n  K space L\n  M space N\n  O space P\n  Q space R\n  A --- B\n  C --> D\n  E <--> F\n  G === H\n  I ==> J\n  K <==> L\n  M -.- N\n  O -.-> P\n  Q <-.-> R\n
+d6acee406b024631	10355	ok
+>>> %% c\n---\ntitle: x\nblock-beta\n  columns 9\n  A space B\n  C space D\n  E space F\n  G space H\n  I space J\n  K space L\n  M space N\n  O space P\n  Q space R\n  A --- B\n  C --> D\n  E <--> F\n  G === H\n  I ==> J\n  K <==> L\n  M -.- N\n  O -.-> P\n  Q <-.-> R\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nC4Component\ntitle Container boundary\nContainer_Boundary(b, "Container") {\n  Component(c, "Component", "Tech", "inside the container boundary")\n}\n
+df0bbbafa097c81e	2151	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nC4Component\ntitle Container boundary\nContainer_Boundary(b, "Container") {\n  Component(c, "Component", "Tech", "inside the container boundary")\n}\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nC4Component\ntitle Container boundary\nContainer_Boundary(b, "Container") {\n  Component(c, "Component", "Tech", "inside the container boundary")\n}\n
+9039095ce2b052ec	2251	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nC4Component\ntitle Container boundary\nContainer_Boundary(b, "Container") {\n  Component(c, "Component", "Tech", "inside the container boundary")\n}\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nC4Component\ntitle Container boundary\nContainer_Boundary(b, "Container") {\n  Component(c, "Component", "Tech", "inside the container boundary")\n}\n
+9039095ce2b052ec	2251	ok
+>>> %% c\n---\ntitle: x\nC4Component\ntitle Container boundary\nContainer_Boundary(b, "Container") {\n  Component(c, "Component", "Tech", "inside the container boundary")\n}\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nC4Container\ntitle UpdateElementStyle shape override (folder not yet supported)\nContainer(a, "Default", "Tech", "no override")\nContainer(b, "As Folder", "Tech", "shape override")\nContainer(c, "As Cylinder", "Tech", "shape override")\nUpdateElementStyle(b, $shape="folder")\nUpdateElementStyle(c, $shape="cylinder")\n
+dc5ca09f9077136b	2946	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nC4Container\ntitle UpdateElementStyle shape override (folder not yet supported)\nContainer(a, "Default", "Tech", "no override")\nContainer(b, "As Folder", "Tech", "shape override")\nContainer(c, "As Cylinder", "Tech", "shape override")\nUpdateElementStyle(b, $shape="folder")\nUpdateElementStyle(c, $shape="cylinder")\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nC4Container\ntitle UpdateElementStyle shape override (folder not yet supported)\nContainer(a, "Default", "Tech", "no override")\nContainer(b, "As Folder", "Tech", "shape override")\nContainer(c, "As Cylinder", "Tech", "shape override")\nUpdateElementStyle(b, $shape="folder")\nUpdateElementStyle(c, $shape="cylinder")\n
+a98539d3022bdcc6	3046	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nC4Container\ntitle UpdateElementStyle shape override (folder not yet supported)\nContainer(a, "Default", "Tech", "no override")\nContainer(b, "As Folder", "Tech", "shape override")\nContainer(c, "As Cylinder", "Tech", "shape override")\nUpdateElementStyle(b, $shape="folder")\nUpdateElementStyle(c, $shape="cylinder")\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nC4Container\ntitle UpdateElementStyle shape override (folder not yet supported)\nContainer(a, "Default", "Tech", "no override")\nContainer(b, "As Folder", "Tech", "shape override")\nContainer(c, "As Cylinder", "Tech", "shape override")\nUpdateElementStyle(b, $shape="folder")\nUpdateElementStyle(c, $shape="cylinder")\n
+a98539d3022bdcc6	3046	ok
+>>> %% c\n---\ntitle: x\nC4Container\ntitle UpdateElementStyle shape override (folder not yet supported)\nContainer(a, "Default", "Tech", "no override")\nContainer(b, "As Folder", "Tech", "shape override")\nContainer(c, "As Cylinder", "Tech", "shape override")\nUpdateElementStyle(b, $shape="folder")\nUpdateElementStyle(c, $shape="cylinder")\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nC4Context\ntitle Nested boundaries\nEnterprise_Boundary(e, "Enterprise") {\n  System_Boundary(s, "System") {\n    System(sys, "System", "deeply nested")\n  }\n}\n
+29fbcfadee501f14	2602	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nC4Context\ntitle Nested boundaries\nEnterprise_Boundary(e, "Enterprise") {\n  System_Boundary(s, "System") {\n    System(sys, "System", "deeply nested")\n  }\n}\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nC4Context\ntitle Nested boundaries\nEnterprise_Boundary(e, "Enterprise") {\n  System_Boundary(s, "System") {\n    System(sys, "System", "deeply nested")\n  }\n}\n
+541a0c67448ed45a	2702	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nC4Context\ntitle Nested boundaries\nEnterprise_Boundary(e, "Enterprise") {\n  System_Boundary(s, "System") {\n    System(sys, "System", "deeply nested")\n  }\n}\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nC4Context\ntitle Nested boundaries\nEnterprise_Boundary(e, "Enterprise") {\n  System_Boundary(s, "System") {\n    System(sys, "System", "deeply nested")\n  }\n}\n
+541a0c67448ed45a	2702	ok
+>>> %% c\n---\ntitle: x\nC4Context\ntitle Nested boundaries\nEnterprise_Boundary(e, "Enterprise") {\n  System_Boundary(s, "System") {\n    System(sys, "System", "deeply nested")\n  }\n}\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nC4Deployment\ntitle Deployment diagram\nDeployment_Node(dc, "Data Center", "us-east-1") {\n  Deployment_Node(srv, "App Server", "Ubuntu 22.04") {\n    Container(api, "API", "Java, Spring")\n  }\n  Deployment_Node(dbn, "DB Server", "Ubuntu 22.04") {\n    ContainerDb(db, "Database", "PostgreSQL")\n  }\n}\nRel(api, db, "reads/writes", "JDBC")\n
+8e5fa7a80e4bfba6	4884	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nC4Deployment\ntitle Deployment diagram\nDeployment_Node(dc, "Data Center", "us-east-1") {\n  Deployment_Node(srv, "App Server", "Ubuntu 22.04") {\n    Container(api, "API", "Java, Spring")\n  }\n  Deployment_Node(dbn, "DB Server", "Ubuntu 22.04") {\n    ContainerDb(db, "Database", "PostgreSQL")\n  }\n}\nRel(api, db, "reads/writes", "JDBC")\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nC4Deployment\ntitle Deployment diagram\nDeployment_Node(dc, "Data Center", "us-east-1") {\n  Deployment_Node(srv, "App Server", "Ubuntu 22.04") {\n    Container(api, "API", "Java, Spring")\n  }\n  Deployment_Node(dbn, "DB Server", "Ubuntu 22.04") {\n    ContainerDb(db, "Database", "PostgreSQL")\n  }\n}\nRel(api, db, "reads/writes", "JDBC")\n
+d357f7ee9746c9c1	4962	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nC4Deployment\ntitle Deployment diagram\nDeployment_Node(dc, "Data Center", "us-east-1") {\n  Deployment_Node(srv, "App Server", "Ubuntu 22.04") {\n    Container(api, "API", "Java, Spring")\n  }\n  Deployment_Node(dbn, "DB Server", "Ubuntu 22.04") {\n    ContainerDb(db, "Database", "PostgreSQL")\n  }\n}\nRel(api, db, "reads/writes", "JDBC")\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nC4Deployment\ntitle Deployment diagram\nDeployment_Node(dc, "Data Center", "us-east-1") {\n  Deployment_Node(srv, "App Server", "Ubuntu 22.04") {\n    Container(api, "API", "Java, Spring")\n  }\n  Deployment_Node(dbn, "DB Server", "Ubuntu 22.04") {\n    ContainerDb(db, "Database", "PostgreSQL")\n  }\n}\nRel(api, db, "reads/writes", "JDBC")\n
+d357f7ee9746c9c1	4962	ok
+>>> %% c\n---\ntitle: x\nC4Deployment\ntitle Deployment diagram\nDeployment_Node(dc, "Data Center", "us-east-1") {\n  Deployment_Node(srv, "App Server", "Ubuntu 22.04") {\n    Container(api, "API", "Java, Spring")\n  }\n  Deployment_Node(dbn, "DB Server", "Ubuntu 22.04") {\n    ContainerDb(db, "Database", "PostgreSQL")\n  }\n}\nRel(api, db, "reads/writes", "JDBC")\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nC4Dynamic\ntitle Dynamic diagram\nContainerDb(db, "Database", "SQL")\nContainer(api, "API", "Java")\nContainer(spa, "SPA", "Angular")\nRel(spa, api, "1. Submits credentials")\nRel(api, db, "2. Validates against")\nRel(api, spa, "3. Returns token")\n
+55a90cf02b220d5e	4892	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nC4Dynamic\ntitle Dynamic diagram\nContainerDb(db, "Database", "SQL")\nContainer(api, "API", "Java")\nContainer(spa, "SPA", "Angular")\nRel(spa, api, "1. Submits credentials")\nRel(api, db, "2. Validates against")\nRel(api, spa, "3. Returns token")\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nC4Dynamic\ntitle Dynamic diagram\nContainerDb(db, "Database", "SQL")\nContainer(api, "API", "Java")\nContainer(spa, "SPA", "Angular")\nRel(spa, api, "1. Submits credentials")\nRel(api, db, "2. Validates against")\nRel(api, spa, "3. Returns token")\n
+ec9b4f3c68631869	5180	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nC4Dynamic\ntitle Dynamic diagram\nContainerDb(db, "Database", "SQL")\nContainer(api, "API", "Java")\nContainer(spa, "SPA", "Angular")\nRel(spa, api, "1. Submits credentials")\nRel(api, db, "2. Validates against")\nRel(api, spa, "3. Returns token")\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nC4Dynamic\ntitle Dynamic diagram\nContainerDb(db, "Database", "SQL")\nContainer(api, "API", "Java")\nContainer(spa, "SPA", "Angular")\nRel(spa, api, "1. Submits credentials")\nRel(api, db, "2. Validates against")\nRel(api, spa, "3. Returns token")\n
+c72b5605c43219a0	4970	ok
+>>> %% c\n---\ntitle: x\nC4Dynamic\ntitle Dynamic diagram\nContainerDb(db, "Database", "SQL")\nContainer(api, "API", "Java")\nContainer(spa, "SPA", "Angular")\nRel(spa, api, "1. Submits credentials")\nRel(api, db, "2. Validates against")\nRel(api, spa, "3. Returns token")\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nc4-beta\ncomponent h0 "`**bold** and _it_`" "a <b> & \\"c\\""\nsoftwareSystem d1 "*star*" :::hot\n1: d1 --> d1 : "User"\n2: h0 --> h0 :::hot :::hot\nstyle deploymentNode fill:#123,shape:box,foo:navy\ndirection RL\ntitle My title\naccDescr {\n a\n b }
+32183ec4418100c4	4429	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nc4-beta\ncomponent h0 "`**bold** and _it_`" "a <b> & \\"c\\""\nsoftwareSystem d1 "*star*" :::hot\n1: d1 --> d1 : "User"\n2: h0 --> h0 :::hot :::hot\nstyle deploymentNode fill:#123,shape:box,foo:navy\ndirection RL\ntitle My title\naccDescr {\n a\n b }
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nc4-beta\ncomponent h0 "`**bold** and _it_`" "a <b> & \\"c\\""\nsoftwareSystem d1 "*star*" :::hot\n1: d1 --> d1 : "User"\n2: h0 --> h0 :::hot :::hot\nstyle deploymentNode fill:#123,shape:box,foo:navy\ndirection RL\ntitle My title\naccDescr {\n a\n b }
+401d47d453f5c1e2	4456	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nc4-beta\ncomponent h0 "`**bold** and _it_`" "a <b> & \\"c\\""\nsoftwareSystem d1 "*star*" :::hot\n1: d1 --> d1 : "User"\n2: h0 --> h0 :::hot :::hot\nstyle deploymentNode fill:#123,shape:box,foo:navy\ndirection RL\ntitle My title\naccDescr {\n a\n b }
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nc4-beta\ncomponent h0 "`**bold** and _it_`" "a <b> & \\"c\\""\nsoftwareSystem d1 "*star*" :::hot\n1: d1 --> d1 : "User"\n2: h0 --> h0 :::hot :::hot\nstyle deploymentNode fill:#123,shape:box,foo:navy\ndirection RL\ntitle My title\naccDescr {\n a\n b }
+401d47d453f5c1e2	4456	ok
+>>> %% c\n---\ntitle: x\nc4-beta\ncomponent h0 "`**bold** and _it_`" "a <b> & \\"c\\""\nsoftwareSystem d1 "*star*" :::hot\n1: d1 --> d1 : "User"\n2: h0 --> h0 :::hot :::hot\nstyle deploymentNode fill:#123,shape:box,foo:navy\ndirection RL\ntitle My title\naccDescr {\n a\n b }
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nclassDiagram\n  namespace Namespace1 {\n  class C1\n  class C2\n  }\n  C1 --> C2\n  class C3\n  class C4\n
+5b1185502153cce7	4138	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nclassDiagram\n  namespace Namespace1 {\n  class C1\n  class C2\n  }\n  C1 --> C2\n  class C3\n  class C4\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nclassDiagram\n  namespace Namespace1 {\n  class C1\n  class C2\n  }\n  C1 --> C2\n  class C3\n  class C4\n
+aa2bfe9c1d156ea0	4294	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nclassDiagram\n  namespace Namespace1 {\n  class C1\n  class C2\n  }\n  C1 --> C2\n  class C3\n  class C4\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nclassDiagram\n  namespace Namespace1 {\n  class C1\n  class C2\n  }\n  C1 --> C2\n  class C3\n  class C4\n
+d99ac33dcd80027d	4398	ok
+>>> %% c\n---\ntitle: x\nclassDiagram\n  namespace Namespace1 {\n  class C1\n  class C2\n  }\n  C1 --> C2\n  class C3\n  class C4\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nclassDiagram-v2\n  class Class10\n  class Class20\n\n  cssClass "Class10, class20" exClass2\n
+053c16d005dd0da5	2187	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nclassDiagram-v2\n  class Class10\n  class Class20\n\n  cssClass "Class10, class20" exClass2\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nclassDiagram-v2\n  class Class10\n  class Class20\n\n  cssClass "Class10, class20" exClass2\n
+204fc1d4400efd5e	2170	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nclassDiagram-v2\n  class Class10\n  class Class20\n\n  cssClass "Class10, class20" exClass2\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nclassDiagram-v2\n  class Class10\n  class Class20\n\n  cssClass "Class10, class20" exClass2\n
+f045e3e4cdc158bc	2275	ok
+>>> %% c\n---\ntitle: x\nclassDiagram-v2\n  class Class10\n  class Class20\n\n  cssClass "Class10, class20" exClass2\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\ncynefin-beta\n  title Incident Response\n\n  complex\n  "Investigate root cause"\n  "Run chaos experiment"\n\n  complicated\n  "Analyze performance data"\n  "Expert review needed"\n\n  clear\n  "Restart service"\n  "Apply known fix"\n\n  chaotic\n  "Page on-call immediately"\n\n  confusion\n  "Unknown failure mode"\n
+6fe13284e52277ff	9281	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\ncynefin-beta\n  title Incident Response\n\n  complex\n  "Investigate root cause"\n  "Run chaos experiment"\n\n  complicated\n  "Analyze performance data"\n  "Expert review needed"\n\n  clear\n  "Restart service"\n  "Apply known fix"\n\n  chaotic\n  "Page on-call immediately"\n\n  confusion\n  "Unknown failure mode"\n
+259f3b2438414f9c	9284	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\ncynefin-beta\n  title Incident Response\n\n  complex\n  "Investigate root cause"\n  "Run chaos experiment"\n\n  complicated\n  "Analyze performance data"\n  "Expert review needed"\n\n  clear\n  "Restart service"\n  "Apply known fix"\n\n  chaotic\n  "Page on-call immediately"\n\n  confusion\n  "Unknown failure mode"\n
+259f3b2438414f9c	9284	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\ncynefin-beta\n  title Incident Response\n\n  complex\n  "Investigate root cause"\n  "Run chaos experiment"\n\n  complicated\n  "Analyze performance data"\n  "Expert review needed"\n\n  clear\n  "Restart service"\n  "Apply known fix"\n\n  chaotic\n  "Page on-call immediately"\n\n  confusion\n  "Unknown failure mode"\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\ncynefin-beta\n  title Incident Response\n\n  complex\n  "Investigate root cause"\n  "Run chaos experiment"\n\n  complicated\n  "Analyze performance data"\n  "Expert review needed"\n\n  clear\n  "Restart service"\n  "Apply known fix"\n\n  chaotic\n  "Page on-call immediately"\n\n  confusion\n  "Unknown failure mode"\n
+259f3b2438414f9c	9284	ok
+>>> %% c\n---\ntitle: x\ncynefin-beta\n  title Incident Response\n\n  complex\n  "Investigate root cause"\n  "Run chaos experiment"\n\n  complicated\n  "Analyze performance data"\n  "Expert review needed"\n\n  clear\n  "Restart service"\n  "Apply known fix"\n\n  chaotic\n  "Page on-call immediately"\n\n  confusion\n  "Unknown failure mode"\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nerDiagram\n    ACTIVE_ENTITY\n    ISOLATED_ENTITY {\n        string id PK\n        string data\n    }\n    CONNECTED_A ||--|| CONNECTED_B : relates\n
+f507a3005e394f8b	4723	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nerDiagram\n    ACTIVE_ENTITY\n    ISOLATED_ENTITY {\n        string id PK\n        string data\n    }\n    CONNECTED_A ||--|| CONNECTED_B : relates\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nerDiagram\n    ACTIVE_ENTITY\n    ISOLATED_ENTITY {\n        string id PK\n        string data\n    }\n    CONNECTED_A ||--|| CONNECTED_B : relates\n
+62aff70d88ac3323	4766	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nerDiagram\n    ACTIVE_ENTITY\n    ISOLATED_ENTITY {\n        string id PK\n        string data\n    }\n    CONNECTED_A ||--|| CONNECTED_B : relates\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nerDiagram\n    ACTIVE_ENTITY\n    ISOLATED_ENTITY {\n        string id PK\n        string data\n    }\n    CONNECTED_A ||--|| CONNECTED_B : relates\n
+1c15b8e8bce5e649	4955	ok
+>>> %% c\n---\ntitle: x\nerDiagram\n    ACTIVE_ENTITY\n    ISOLATED_ENTITY {\n        string id PK\n        string data\n    }\n    CONNECTED_A ||--|| CONNECTED_B : relates\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\neventmodeling\n\ntf 01 ui CartScreen\ntf 02 cmd AddItem { productId: 7 }\ntf 03 evt ItemAdded [[ItemAddedData]]\n\ndata ItemAddedData\n{\n  productId: 7,\n  quantity: 1\n}\n
+4490c8ca0c71bad6	4319	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\neventmodeling\n\ntf 01 ui CartScreen\ntf 02 cmd AddItem { productId: 7 }\ntf 03 evt ItemAdded [[ItemAddedData]]\n\ndata ItemAddedData\n{\n  productId: 7,\n  quantity: 1\n}\n
+ea2e535ce0012758	4277	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\neventmodeling\n\ntf 01 ui CartScreen\ntf 02 cmd AddItem { productId: 7 }\ntf 03 evt ItemAdded [[ItemAddedData]]\n\ndata ItemAddedData\n{\n  productId: 7,\n  quantity: 1\n}\n
+ea2e535ce0012758	4277	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\neventmodeling\n\ntf 01 ui CartScreen\ntf 02 cmd AddItem { productId: 7 }\ntf 03 evt ItemAdded [[ItemAddedData]]\n\ndata ItemAddedData\n{\n  productId: 7,\n  quantity: 1\n}\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\neventmodeling\n\ntf 01 ui CartScreen\ntf 02 cmd AddItem { productId: 7 }\ntf 03 evt ItemAdded [[ItemAddedData]]\n\ndata ItemAddedData\n{\n  productId: 7,\n  quantity: 1\n}\n
+ea2e535ce0012758	4277	ok
+>>> %% c\n---\ntitle: x\neventmodeling\n\ntf 01 ui CartScreen\ntf 02 cmd AddItem { productId: 7 }\ntf 03 evt ItemAdded [[ItemAddedData]]\n\ndata ItemAddedData\n{\n  productId: 7,\n  quantity: 1\n}\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nflowchart LR\n  A --> B\n  A --> C\n  C --> D\n\n  linkStyle 0 stroke:#D50000\n  linkStyle 2 stroke:#D50000\n
+9f5ef68c8c1b4aea	3050	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nflowchart LR\n  A --> B\n  A --> C\n  C --> D\n\n  linkStyle 0 stroke:#D50000\n  linkStyle 2 stroke:#D50000\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nflowchart LR\n  A --> B\n  A --> C\n  C --> D\n\n  linkStyle 0 stroke:#D50000\n  linkStyle 2 stroke:#D50000\n
+b2ac47427e2a5918	3121	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nflowchart LR\n  A --> B\n  A --> C\n  C --> D\n\n  linkStyle 0 stroke:#D50000\n  linkStyle 2 stroke:#D50000\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nflowchart LR\n  A --> B\n  A --> C\n  C --> D\n\n  linkStyle 0 stroke:#D50000\n  linkStyle 2 stroke:#D50000\n
+3701e06290023953	3322	ok
+>>> %% c\n---\ntitle: x\nflowchart LR\n  A --> B\n  A --> C\n  C --> D\n\n  linkStyle 0 stroke:#D50000\n  linkStyle 2 stroke:#D50000\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\ngraph LR\n  id1(Start)-->id2(Stop)\n  style id1 fill:#f9f,stroke:#333,stroke-width:4px\n  style id2 fill:#bbf,stroke:#f66,stroke-width:2px,color:#fff,stroke-dasharray: 5 5\n
+87df618935cbe97a	1891	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\ngraph LR\n  id1(Start)-->id2(Stop)\n  style id1 fill:#f9f,stroke:#333,stroke-width:4px\n  style id2 fill:#bbf,stroke:#f66,stroke-width:2px,color:#fff,stroke-dasharray: 5 5\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\ngraph LR\n  id1(Start)-->id2(Stop)\n  style id1 fill:#f9f,stroke:#333,stroke-width:4px\n  style id2 fill:#bbf,stroke:#f66,stroke-width:2px,color:#fff,stroke-dasharray: 5 5\n
+2e5732caba6980e6	1946	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\ngraph LR\n  id1(Start)-->id2(Stop)\n  style id1 fill:#f9f,stroke:#333,stroke-width:4px\n  style id2 fill:#bbf,stroke:#f66,stroke-width:2px,color:#fff,stroke-dasharray: 5 5\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\ngraph LR\n  id1(Start)-->id2(Stop)\n  style id1 fill:#f9f,stroke:#333,stroke-width:4px\n  style id2 fill:#bbf,stroke:#f66,stroke-width:2px,color:#fff,stroke-dasharray: 5 5\n
+0cb2eae2e273d386	2148	ok
+>>> %% c\n---\ntitle: x\ngraph LR\n  id1(Start)-->id2(Stop)\n  style id1 fill:#f9f,stroke:#333,stroke-width:4px\n  style id2 fill:#bbf,stroke:#f66,stroke-width:2px,color:#fff,stroke-dasharray: 5 5\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\ngantt\n  title Gantt Digram\n  dateFormat  YYYY-MM-DD\n  section Section\n  ;A task with a semicolon           :a1, 2014-01-01, 30d\n  Another task     :after a1  , 20d\n  section Another\n  Task in sec      :2014-01-12  , 12d\n  another task      : 24d\n
+88e6fdc9f5126887	4455	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\ngantt\n  title Gantt Digram\n  dateFormat  YYYY-MM-DD\n  section Section\n  ;A task with a semicolon           :a1, 2014-01-01, 30d\n  Another task     :after a1  , 20d\n  section Another\n  Task in sec      :2014-01-12  , 12d\n  another task      : 24d\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\ngantt\n  title Gantt Digram\n  dateFormat  YYYY-MM-DD\n  section Section\n  ;A task with a semicolon           :a1, 2014-01-01, 30d\n  Another task     :after a1  , 20d\n  section Another\n  Task in sec      :2014-01-12  , 12d\n  another task      : 24d\n
+eefd2cba92f0d734	4722	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\ngantt\n  title Gantt Digram\n  dateFormat  YYYY-MM-DD\n  section Section\n  ;A task with a semicolon           :a1, 2014-01-01, 30d\n  Another task     :after a1  , 20d\n  section Another\n  Task in sec      :2014-01-12  , 12d\n  another task      : 24d\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\ngantt\n  title Gantt Digram\n  dateFormat  YYYY-MM-DD\n  section Section\n  ;A task with a semicolon           :a1, 2014-01-01, 30d\n  Another task     :after a1  , 20d\n  section Another\n  Task in sec      :2014-01-12  , 12d\n  another task      : 24d\n
+eefd2cba92f0d734	4722	ok
+>>> %% c\n---\ntitle: x\ngantt\n  title Gantt Digram\n  dateFormat  YYYY-MM-DD\n  section Section\n  ;A task with a semicolon           :a1, 2014-01-01, 30d\n  Another task     :after a1  , 20d\n  section Another\n  Task in sec      :2014-01-12  , 12d\n  another task      : 24d\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\ngitGraph TB:\n  commit id:"1-abcdefg"\n\n  branch branch-A\n  branch branch-B\n  commit id:"2-abcdefg"\n\n  checkout branch-A\n  merge branch-B\n\n  checkout branch-B\n  merge branch-A\n
+718b746ad4c0238c	5394	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\ngitGraph TB:\n  commit id:"1-abcdefg"\n\n  branch branch-A\n  branch branch-B\n  commit id:"2-abcdefg"\n\n  checkout branch-A\n  merge branch-B\n\n  checkout branch-B\n  merge branch-A\n
+7b90a5aaf975b24c	5334	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\ngitGraph TB:\n  commit id:"1-abcdefg"\n\n  branch branch-A\n  branch branch-B\n  commit id:"2-abcdefg"\n\n  checkout branch-A\n  merge branch-B\n\n  checkout branch-B\n  merge branch-A\n
+c2f1305c55a4c700	5224	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\ngitGraph TB:\n  commit id:"1-abcdefg"\n\n  branch branch-A\n  branch branch-B\n  commit id:"2-abcdefg"\n\n  checkout branch-A\n  merge branch-B\n\n  checkout branch-B\n  merge branch-A\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\ngitGraph TB:\n  commit id:"1-abcdefg"\n\n  branch branch-A\n  branch branch-B\n  commit id:"2-abcdefg"\n\n  checkout branch-A\n  merge branch-B\n\n  checkout branch-B\n  merge branch-A\n
+3f2ac1915ff84ddc	5334	ok
+>>> %% c\n---\ntitle: x\ngitGraph TB:\n  commit id:"1-abcdefg"\n\n  branch branch-A\n  branch branch-B\n  commit id:"2-abcdefg"\n\n  checkout branch-A\n  merge branch-B\n\n  checkout branch-B\n  merge branch-A\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nagentflow-beta\n  request["Receive request"]@{ shape: input, row: 1, column: 1 }\n  plan["Plan work"]@{ shape: task, row: 1, column: 2 }\n  run["Run tool"]@{ shape: tool, row: 1, column: 3 }\n  publish["Publish result"]@{ shape: action, row: 1, column: 4 }\n\n  request --> plan --> run --> publish\n
+71cfd0d6f132998e	3218	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nagentflow-beta\n  request["Receive request"]@{ shape: input, row: 1, column: 1 }\n  plan["Plan work"]@{ shape: task, row: 1, column: 2 }\n  run["Run tool"]@{ shape: tool, row: 1, column: 3 }\n  publish["Publish result"]@{ shape: action, row: 1, column: 4 }\n\n  request --> plan --> run --> publish\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nagentflow-beta\n  request["Receive request"]@{ shape: input, row: 1, column: 1 }\n  plan["Plan work"]@{ shape: task, row: 1, column: 2 }\n  run["Run tool"]@{ shape: tool, row: 1, column: 3 }\n  publish["Publish result"]@{ shape: action, row: 1, column: 4 }\n\n  request --> plan --> run --> publish\n
+05774114ec306301	3274	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nagentflow-beta\n  request["Receive request"]@{ shape: input, row: 1, column: 1 }\n  plan["Plan work"]@{ shape: task, row: 1, column: 2 }\n  run["Run tool"]@{ shape: tool, row: 1, column: 3 }\n  publish["Publish result"]@{ shape: action, row: 1, column: 4 }\n\n  request --> plan --> run --> publish\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nagentflow-beta\n  request["Receive request"]@{ shape: input, row: 1, column: 1 }\n  plan["Plan work"]@{ shape: task, row: 1, column: 2 }\n  run["Run tool"]@{ shape: tool, row: 1, column: 3 }\n  publish["Publish result"]@{ shape: action, row: 1, column: 4 }\n\n  request --> plan --> run --> publish\n
+922b9545657a6892	3478	ok
+>>> %% c\n---\ntitle: x\nagentflow-beta\n  request["Receive request"]@{ shape: input, row: 1, column: 1 }\n  plan["Plan work"]@{ shape: task, row: 1, column: 2 }\n  run["Run tool"]@{ shape: tool, row: 1, column: 3 }\n  publish["Publish result"]@{ shape: action, row: 1, column: 4 }\n\n  request --> plan --> run --> publish\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nclassDiagram\n  Customer --> Order : places\n  Customer --> Payment : makes\n  Order --> Payment : pays with\n  Order --> Shipment : creates\n
+d889d876ef110bef	6483	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nclassDiagram\n  Customer --> Order : places\n  Customer --> Payment : makes\n  Order --> Payment : pays with\n  Order --> Shipment : creates\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nclassDiagram\n  Customer --> Order : places\n  Customer --> Payment : makes\n  Order --> Payment : pays with\n  Order --> Shipment : creates\n
+1389d0f29a77f72c	6442	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nclassDiagram\n  Customer --> Order : places\n  Customer --> Payment : makes\n  Order --> Payment : pays with\n  Order --> Shipment : creates\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nclassDiagram\n  Customer --> Order : places\n  Customer --> Payment : makes\n  Order --> Payment : pays with\n  Order --> Shipment : creates\n
+c41380157a3c8602	6543	ok
+>>> %% c\n---\ntitle: x\nclassDiagram\n  Customer --> Order : places\n  Customer --> Payment : makes\n  Order --> Payment : pays with\n  Order --> Shipment : creates\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nerDiagram\n  CUSTOMER ||--o{ ORDER : places\n  ORDER ||--|{ LINE_ITEM : contains\n  ORDER ||--o| PAYMENT : has\n
+d9da1f822a6dba97	5569	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nerDiagram\n  CUSTOMER ||--o{ ORDER : places\n  ORDER ||--|{ LINE_ITEM : contains\n  ORDER ||--o| PAYMENT : has\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nerDiagram\n  CUSTOMER ||--o{ ORDER : places\n  ORDER ||--|{ LINE_ITEM : contains\n  ORDER ||--o| PAYMENT : has\n
+f07608d7ab9392d4	5618	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nerDiagram\n  CUSTOMER ||--o{ ORDER : places\n  ORDER ||--|{ LINE_ITEM : contains\n  ORDER ||--o| PAYMENT : has\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nerDiagram\n  CUSTOMER ||--o{ ORDER : places\n  ORDER ||--|{ LINE_ITEM : contains\n  ORDER ||--o| PAYMENT : has\n
+b0c9292511c1a54f	5807	ok
+>>> %% c\n---\ntitle: x\nerDiagram\n  CUSTOMER ||--o{ ORDER : places\n  ORDER ||--|{ LINE_ITEM : contains\n  ORDER ||--o| PAYMENT : has\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nflowchart TB\n  A["Start"]@{ row: 1, column: 1 }\n  B["Review"]@{ row: 2, column: 1 }\n  C["Docs"]@{ row: 2, column: 2 }\n  D["Callback"]@{ row: 3, column: 1 }\n  click C href "https://example.com/" "Open example page"\n  click D call gridCallback() "Run callback"\n  A --> B\n  B --> C\n  B --> D\n
+94c8a3aab1233b69	3175	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nflowchart TB\n  A["Start"]@{ row: 1, column: 1 }\n  B["Review"]@{ row: 2, column: 1 }\n  C["Docs"]@{ row: 2, column: 2 }\n  D["Callback"]@{ row: 3, column: 1 }\n  click C href "https://example.com/" "Open example page"\n  click D call gridCallback() "Run callback"\n  A --> B\n  B --> C\n  B --> D\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nflowchart TB\n  A["Start"]@{ row: 1, column: 1 }\n  B["Review"]@{ row: 2, column: 1 }\n  C["Docs"]@{ row: 2, column: 2 }\n  D["Callback"]@{ row: 3, column: 1 }\n  click C href "https://example.com/" "Open example page"\n  click D call gridCallback() "Run callback"\n  A --> B\n  B --> C\n  B --> D\n
+825e0f59349acd11	3246	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nflowchart TB\n  A["Start"]@{ row: 1, column: 1 }\n  B["Review"]@{ row: 2, column: 1 }\n  C["Docs"]@{ row: 2, column: 2 }\n  D["Callback"]@{ row: 3, column: 1 }\n  click C href "https://example.com/" "Open example page"\n  click D call gridCallback() "Run callback"\n  A --> B\n  B --> C\n  B --> D\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nflowchart TB\n  A["Start"]@{ row: 1, column: 1 }\n  B["Review"]@{ row: 2, column: 1 }\n  C["Docs"]@{ row: 2, column: 2 }\n  D["Callback"]@{ row: 3, column: 1 }\n  click C href "https://example.com/" "Open example page"\n  click D call gridCallback() "Run callback"\n  A --> B\n  B --> C\n  B --> D\n
+190ac111ddc9e622	3447	ok
+>>> %% c\n---\ntitle: x\nflowchart TB\n  A["Start"]@{ row: 1, column: 1 }\n  B["Review"]@{ row: 2, column: 1 }\n  C["Docs"]@{ row: 2, column: 2 }\n  D["Callback"]@{ row: 3, column: 1 }\n  click C href "https://example.com/" "Open example page"\n  click D call gridCallback() "Run callback"\n  A --> B\n  B --> C\n  B --> D\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nmindmap\n  root((Services))\n    service[First occurrence]\n    service[Second occurrence]\n    service[Automatically placed]\n
+57b5bb084eed217b	3244	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nmindmap\n  root((Services))\n    service[First occurrence]\n    service[Second occurrence]\n    service[Automatically placed]\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nmindmap\n  root((Services))\n    service[First occurrence]\n    service[Second occurrence]\n    service[Automatically placed]\n
+c43beb2b06ca6462	3145	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nmindmap\n  root((Services))\n    service[First occurrence]\n    service[Second occurrence]\n    service[Automatically placed]\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nmindmap\n  root((Services))\n    service[First occurrence]\n    service[Second occurrence]\n    service[Automatically placed]\n
+c43beb2b06ca6462	3145	ok
+>>> %% c\n---\ntitle: x\nmindmap\n  root((Services))\n    service[First occurrence]\n    service[Second occurrence]\n    service[Automatically placed]\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nrequirementDiagram\n  requirement checkout {\n    id: 1\n    text: "Customers can complete an order"\n    risk: high\n    verifymethod: test\n  }\n\n  element storefront {\n    type: service\n    docref: "checkout"\n  }\n\n  storefront - satisfies -> checkout\n
+257e714a476c73f7	4467	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nrequirementDiagram\n  requirement checkout {\n    id: 1\n    text: "Customers can complete an order"\n    risk: high\n    verifymethod: test\n  }\n\n  element storefront {\n    type: service\n    docref: "checkout"\n  }\n\n  storefront - satisfies -> checkout\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nrequirementDiagram\n  requirement checkout {\n    id: 1\n    text: "Customers can complete an order"\n    risk: high\n    verifymethod: test\n  }\n\n  element storefront {\n    type: service\n    docref: "checkout"\n  }\n\n  storefront - satisfies -> checkout\n
+33f70d9157551e99	4424	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nrequirementDiagram\n  requirement checkout {\n    id: 1\n    text: "Customers can complete an order"\n    risk: high\n    verifymethod: test\n  }\n\n  element storefront {\n    type: service\n    docref: "checkout"\n  }\n\n  storefront - satisfies -> checkout\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nrequirementDiagram\n  requirement checkout {\n    id: 1\n    text: "Customers can complete an order"\n    risk: high\n    verifymethod: test\n  }\n\n  element storefront {\n    type: service\n    docref: "checkout"\n  }\n\n  storefront - satisfies -> checkout\n
+031145fabb3f06df	4534	ok
+>>> %% c\n---\ntitle: x\nrequirementDiagram\n  requirement checkout {\n    id: 1\n    text: "Customers can complete an order"\n    risk: high\n    verifymethod: test\n  }\n\n  element storefront {\n    type: service\n    docref: "checkout"\n  }\n\n  storefront - satisfies -> checkout\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nstateDiagram-v2\n  Draft --> Review\n  Review --> Published\n  Review --> Draft : changes requested\n
+1e95bb0e2c9b2ffb	3657	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nstateDiagram-v2\n  Draft --> Review\n  Review --> Published\n  Review --> Draft : changes requested\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nstateDiagram-v2\n  Draft --> Review\n  Review --> Published\n  Review --> Draft : changes requested\n
+bcb0d7d29dc4c547	3701	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nstateDiagram-v2\n  Draft --> Review\n  Review --> Published\n  Review --> Draft : changes requested\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nstateDiagram-v2\n  Draft --> Review\n  Review --> Published\n  Review --> Draft : changes requested\n
+5f8a5223288f2a73	3907	ok
+>>> %% c\n---\ntitle: x\nstateDiagram-v2\n  Draft --> Review\n  Review --> Published\n  Review --> Draft : changes requested\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nusecase-beta\n  actor Customer\n  Browse("Browse products")\n  Checkout("Complete checkout")\n  Track("Track order")\n\n  Customer --> Browse\n  Customer --> Checkout\n  Customer --> Track\n
+de92fdb0a98fde43	4303	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nusecase-beta\n  actor Customer\n  Browse("Browse products")\n  Checkout("Complete checkout")\n  Track("Track order")\n\n  Customer --> Browse\n  Customer --> Checkout\n  Customer --> Track\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nusecase-beta\n  actor Customer\n  Browse("Browse products")\n  Checkout("Complete checkout")\n  Track("Track order")\n\n  Customer --> Browse\n  Customer --> Checkout\n  Customer --> Track\n
+f6d398a4fb0ff6e9	4022	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nusecase-beta\n  actor Customer\n  Browse("Browse products")\n  Checkout("Complete checkout")\n  Track("Track order")\n\n  Customer --> Browse\n  Customer --> Checkout\n  Customer --> Track\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nusecase-beta\n  actor Customer\n  Browse("Browse products")\n  Checkout("Complete checkout")\n  Track("Track order")\n\n  Customer --> Browse\n  Customer --> Checkout\n  Customer --> Track\n
+33f439114d7d5b9e	4222	ok
+>>> %% c\n---\ntitle: x\nusecase-beta\n  actor Customer\n  Browse("Browse products")\n  Checkout("Complete checkout")\n  Track("Track order")\n\n  Customer --> Browse\n  Customer --> Checkout\n  Customer --> Track\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\ninfo showInfo
+69e36225e4f2084b	492	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\ninfo showInfo
+08e0da807fda7b47	541	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\ninfo showInfo
+08e0da807fda7b47	541	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\ninfo showInfo
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\ninfo showInfo
+08e0da807fda7b47	541	ok
+>>> %% c\n---\ntitle: x\ninfo showInfo
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nishikawa-beta\n  Manufacturing Defect\n  Machine\n      Worn tooling\n      Calibration\n  Method\n      Missing step\n  Material\n      Contamination\n      Wrong grade\n  Manpower\n      Insufficient training\n
+2d05d0d003c4feca	6358	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nishikawa-beta\n  Manufacturing Defect\n  Machine\n      Worn tooling\n      Calibration\n  Method\n      Missing step\n  Material\n      Contamination\n      Wrong grade\n  Manpower\n      Insufficient training\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nishikawa-beta\n  Manufacturing Defect\n  Machine\n      Worn tooling\n      Calibration\n  Method\n      Missing step\n  Material\n      Contamination\n      Wrong grade\n  Manpower\n      Insufficient training\n
+7540a2960e618f13	6426	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nishikawa-beta\n  Manufacturing Defect\n  Machine\n      Worn tooling\n      Calibration\n  Method\n      Missing step\n  Material\n      Contamination\n      Wrong grade\n  Manpower\n      Insufficient training\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nishikawa-beta\n  Manufacturing Defect\n  Machine\n      Worn tooling\n      Calibration\n  Method\n      Missing step\n  Material\n      Contamination\n      Wrong grade\n  Manpower\n      Insufficient training\n
+986b8ab3258c8812	6407	ok
+>>> %% c\n---\ntitle: x\nishikawa-beta\n  Manufacturing Defect\n  Machine\n      Worn tooling\n      Calibration\n  Method\n      Missing step\n  Material\n      Contamination\n      Wrong grade\n  Manpower\n      Insufficient training\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\njourney\n  title User Journey Example\n  section Onboarding\n      Sign Up: 5:\n      Browse Features: 3:\n      Use Core Functionality: 4:\n  section Engagement\n      Browse Features: 3\n      Use Core Functionality: 4\n
+c5c4670d434fb987	5724	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\njourney\n  title User Journey Example\n  section Onboarding\n      Sign Up: 5:\n      Browse Features: 3:\n      Use Core Functionality: 4:\n  section Engagement\n      Browse Features: 3\n      Use Core Functionality: 4\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\njourney\n  title User Journey Example\n  section Onboarding\n      Sign Up: 5:\n      Browse Features: 3:\n      Use Core Functionality: 4:\n  section Engagement\n      Browse Features: 3\n      Use Core Functionality: 4\n
+320fb58eda50e775	5773	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\njourney\n  title User Journey Example\n  section Onboarding\n      Sign Up: 5:\n      Browse Features: 3:\n      Use Core Functionality: 4:\n  section Engagement\n      Browse Features: 3\n      Use Core Functionality: 4\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\njourney\n  title User Journey Example\n  section Onboarding\n      Sign Up: 5:\n      Browse Features: 3:\n      Use Core Functionality: 4:\n  section Engagement\n      Browse Features: 3\n      Use Core Functionality: 4\n
+320fb58eda50e775	5773	ok
+>>> %% c\n---\ntitle: x\njourney\n  title User Journey Example\n  section Onboarding\n      Sign Up: 5:\n      Browse Features: 3:\n      Use Core Functionality: 4:\n  section Engagement\n      Browse Features: 3\n      Use Core Functionality: 4\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\njson\n[[1], [2]]\n
+06c7cc2828cf2892	5669	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\njson\n[[1], [2]]\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\njson\n[[1], [2]]\n
+338566fe1ffe280f	5274	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\njson\n[[1], [2]]\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\njson\n[[1], [2]]\n
+e60be6c085961f29	5660	ok
+>>> %% c\n---\ntitle: x\njson\n[[1], [2]]\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\njson-beta\ndirection BT\n{ "x": { "y": { "z": [1, { "w": 2 }] } } }\n
+ebf5918202bd4aae	7981	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\njson-beta\ndirection BT\n{ "x": { "y": { "z": [1, { "w": 2 }] } } }\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\njson-beta\ndirection BT\n{ "x": { "y": { "z": [1, { "w": 2 }] } } }\n
+51de58e21d91d408	7723	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\njson-beta\ndirection BT\n{ "x": { "y": { "z": [1, { "w": 2 }] } } }\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\njson-beta\ndirection BT\n{ "x": { "y": { "z": [1, { "w": 2 }] } } }\n
+a9c53638dde38e04	8107	ok
+>>> %% c\n---\ntitle: x\njson-beta\ndirection BT\n{ "x": { "y": { "z": [1, { "w": 2 }] } } }\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nkanban\n  id1[Todo]\n  id2[One line]\n  id3[Title of diagram is more than 100 chars when user duplicates diagram with 100 char, wrapping]\n  id4[One line]\n
+6742476d14c2dd9c	3873	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nkanban\n  id1[Todo]\n  id2[One line]\n  id3[Title of diagram is more than 100 chars when user duplicates diagram with 100 char, wrapping]\n  id4[One line]\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nkanban\n  id1[Todo]\n  id2[One line]\n  id3[Title of diagram is more than 100 chars when user duplicates diagram with 100 char, wrapping]\n  id4[One line]\n
+8d37b4c3fd703d14	3658	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nkanban\n  id1[Todo]\n  id2[One line]\n  id3[Title of diagram is more than 100 chars when user duplicates diagram with 100 char, wrapping]\n  id4[One line]\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nkanban\n  id1[Todo]\n  id2[One line]\n  id3[Title of diagram is more than 100 chars when user duplicates diagram with 100 char, wrapping]\n  id4[One line]\n
+8d37b4c3fd703d14	3658	ok
+>>> %% c\n---\ntitle: x\nkanban\n  id1[Todo]\n  id2[One line]\n  id3[Title of diagram is more than 100 chars when user duplicates diagram with 100 char, wrapping]\n  id4[One line]\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nagentflow\na --> b
+d2305f6fdca464f4	1854	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nagentflow\na --> b
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nagentflow\na --> b
+6e1cb5e6ff3fc97f	1920	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nagentflow\na --> b
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nagentflow\na --> b
+b3fc49aee481f603	2120	ok
+>>> %% c\n---\ntitle: x\nagentflow\na --> b
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\narchitecture-beta\nservice a(server)[A]\nservice b(server)[B]\na:R -- L:b
+769a939437aa05f4	5579	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\narchitecture-beta\nservice a(server)[A]\nservice b(server)[B]\na:R -- L:b
+493ebc426e12f305	5628	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\narchitecture-beta\nservice a(server)[A]\nservice b(server)[B]\na:R -- L:b
+493ebc426e12f305	5628	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\narchitecture-beta\nservice a(server)[A]\nservice b(server)[B]\na:R -- L:b
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\narchitecture-beta\nservice a(server)[A]\nservice b(server)[B]\na:R -- L:b
+493ebc426e12f305	5628	ok
+>>> %% c\n---\ntitle: x\narchitecture-beta\nservice a(server)[A]\nservice b(server)[B]\na:R -- L:b
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nclassDiagram\nA <|-- B\nA "1" --> "2" C : has
+d74d26d004c0cde5	4425	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nclassDiagram\nA <|-- B\nA "1" --> "2" C : has
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nclassDiagram\nA <|-- B\nA "1" --> "2" C : has
+ed147623bb4452df	4385	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nclassDiagram\nA <|-- B\nA "1" --> "2" C : has
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nclassDiagram\nA <|-- B\nA "1" --> "2" C : has
+0f36b8116e990412	4488	ok
+>>> %% c\n---\ntitle: x\nclassDiagram\nA <|-- B\nA "1" --> "2" C : has
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nerDiagram\nA ||--o{ B : x\nB ||--|| C : y
+a5032c600feee4e3	3899	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nerDiagram\nA ||--o{ B : x\nB ||--|| C : y
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nerDiagram\nA ||--o{ B : x\nB ||--|| C : y
+07cb81d818988b32	3955	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nerDiagram\nA ||--o{ B : x\nB ||--|| C : y
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nerDiagram\nA ||--o{ B : x\nB ||--|| C : y
+b6813f4d70099935	4140	ok
+>>> %% c\n---\ntitle: x\nerDiagram\nA ||--o{ B : x\nB ||--|| C : y
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nflowchart LR\na-->b-->c-->a
+5f51c2034e225308	2858	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nflowchart LR\na-->b-->c-->a
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nflowchart LR\na-->b-->c-->a
+68762bf550cce9ed	2928	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nflowchart LR\na-->b-->c-->a
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nflowchart LR\na-->b-->c-->a
+f12eac5ee0db3d35	3130	ok
+>>> %% c\n---\ntitle: x\nflowchart LR\na-->b-->c-->a
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\njson\n{"a":{"b":{"x":[1,2]}},"c":{"d":2},"e":[{"a":1},{"b":2}]}
+0da1f8a631682e4a	10818	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\njson\n{"a":{"b":{"x":[1,2]}},"c":{"d":2},"e":[{"a":1},{"b":2}]}
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\njson\n{"a":{"b":{"x":[1,2]}},"c":{"d":2},"e":[{"a":1},{"b":2}]}
+65f8071ceecd501d	10506	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\njson\n{"a":{"b":{"x":[1,2]}},"c":{"d":2},"e":[{"a":1},{"b":2}]}
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\njson\n{"a":{"b":{"x":[1,2]}},"c":{"d":2},"e":[{"a":1},{"b":2}]}
+5256d9aac8786de9	10899	ok
+>>> %% c\n---\ntitle: x\njson\n{"a":{"b":{"x":[1,2]}},"c":{"d":2},"e":[{"a":1},{"b":2}]}
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nmindmap\n root\n  a\n  b
+2fd2df3623cb7516	2501	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nmindmap\n root\n  a\n  b
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nmindmap\n root\n  a\n  b
+901242d4f4671ea6	2436	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nmindmap\n root\n  a\n  b
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nmindmap\n root\n  a\n  b
+901242d4f4671ea6	2436	ok
+>>> %% c\n---\ntitle: x\nmindmap\n root\n  a\n  b
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nrequirementDiagram\nrequirement r {\nid: 1\n}\nelement e {\ntype: x\n}\ne - satisfies -> r
+a4cc21765b2ff202	3953	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nrequirementDiagram\nrequirement r {\nid: 1\n}\nelement e {\ntype: x\n}\ne - satisfies -> r
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nrequirementDiagram\nrequirement r {\nid: 1\n}\nelement e {\ntype: x\n}\ne - satisfies -> r
+f875a87a3ed34232	3911	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nrequirementDiagram\nrequirement r {\nid: 1\n}\nelement e {\ntype: x\n}\ne - satisfies -> r
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nrequirementDiagram\nrequirement r {\nid: 1\n}\nelement e {\ntype: x\n}\ne - satisfies -> r
+ca8e52e8bee55f20	4020	ok
+>>> %% c\n---\ntitle: x\nrequirementDiagram\nrequirement r {\nid: 1\n}\nelement e {\ntype: x\n}\ne - satisfies -> r
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nstateDiagram-v2\n[*] --> A\nA --> B : go\nB --> [*]
+bb023ff0c2642685	3784	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nstateDiagram-v2\n[*] --> A\nA --> B : go\nB --> [*]
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nstateDiagram-v2\n[*] --> A\nA --> B : go\nB --> [*]
+30cef55e68868d36	3831	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nstateDiagram-v2\n[*] --> A\nA --> B : go\nB --> [*]
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nstateDiagram-v2\n[*] --> A\nA --> B : go\nB --> [*]
+6d087ccd2c4ad64d	4034	ok
+>>> %% c\n---\ntitle: x\nstateDiagram-v2\n[*] --> A\nA --> B : go\nB --> [*]
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nyaml\na: &x {b: *x}\n
+593093051dad9c38	4057	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nyaml\na: &x {b: *x}\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nyaml\na: &x {b: *x}\n
+64378c059aaa9fb2	3665	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nyaml\na: &x {b: *x}\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nyaml\na: &x {b: *x}\n
+665c421398901579	4049	ok
+>>> %% c\n---\ntitle: x\nyaml\na: &x {b: *x}\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nmindmap\n  root((MindMap))\n  ::icon(mdi:fire)\n    square[I am a square]\n    ::icon(mdi:fire)\n    rounded(I am a rounded square)\n    ::icon(mdi:fire)\n    circle((I am a circle))\n    ::icon(mdi:fire)\n    bang))I am a bang((\n    ::icon(mdi:fire)\n    cloud)I am a cloud(\n    ::icon(mdi:fire)\n    hex{{I am a hexagon}}\n    ::icon(mdi:fire)\n    I am the default shape\n    ::icon(mdi:fire)\n
+f23d691ed983422c	7616	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nmindmap\n  root((MindMap))\n  ::icon(mdi:fire)\n    square[I am a square]\n    ::icon(mdi:fire)\n    rounded(I am a rounded square)\n    ::icon(mdi:fire)\n    circle((I am a circle))\n    ::icon(mdi:fire)\n    bang))I am a bang((\n    ::icon(mdi:fire)\n    cloud)I am a cloud(\n    ::icon(mdi:fire)\n    hex{{I am a hexagon}}\n    ::icon(mdi:fire)\n    I am the default shape\n    ::icon(mdi:fire)\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nmindmap\n  root((MindMap))\n  ::icon(mdi:fire)\n    square[I am a square]\n    ::icon(mdi:fire)\n    rounded(I am a rounded square)\n    ::icon(mdi:fire)\n    circle((I am a circle))\n    ::icon(mdi:fire)\n    bang))I am a bang((\n    ::icon(mdi:fire)\n    cloud)I am a cloud(\n    ::icon(mdi:fire)\n    hex{{I am a hexagon}}\n    ::icon(mdi:fire)\n    I am the default shape\n    ::icon(mdi:fire)\n
+c9dfc0ac90cdc64d	7381	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nmindmap\n  root((MindMap))\n  ::icon(mdi:fire)\n    square[I am a square]\n    ::icon(mdi:fire)\n    rounded(I am a rounded square)\n    ::icon(mdi:fire)\n    circle((I am a circle))\n    ::icon(mdi:fire)\n    bang))I am a bang((\n    ::icon(mdi:fire)\n    cloud)I am a cloud(\n    ::icon(mdi:fire)\n    hex{{I am a hexagon}}\n    ::icon(mdi:fire)\n    I am the default shape\n    ::icon(mdi:fire)\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nmindmap\n  root((MindMap))\n  ::icon(mdi:fire)\n    square[I am a square]\n    ::icon(mdi:fire)\n    rounded(I am a rounded square)\n    ::icon(mdi:fire)\n    circle((I am a circle))\n    ::icon(mdi:fire)\n    bang))I am a bang((\n    ::icon(mdi:fire)\n    cloud)I am a cloud(\n    ::icon(mdi:fire)\n    hex{{I am a hexagon}}\n    ::icon(mdi:fire)\n    I am the default shape\n    ::icon(mdi:fire)\n
+c9dfc0ac90cdc64d	7381	ok
+>>> %% c\n---\ntitle: x\nmindmap\n  root((MindMap))\n  ::icon(mdi:fire)\n    square[I am a square]\n    ::icon(mdi:fire)\n    rounded(I am a rounded square)\n    ::icon(mdi:fire)\n    circle((I am a circle))\n    ::icon(mdi:fire)\n    bang))I am a bang((\n    ::icon(mdi:fire)\n    cloud)I am a cloud(\n    ::icon(mdi:fire)\n    hex{{I am a hexagon}}\n    ::icon(mdi:fire)\n    I am the default shape\n    ::icon(mdi:fire)\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\npacket\n  0-7: "DATA"\n  8-11: "TYPE"\n  12: "EN"\n  13-15: "RESERVED"\n
+f19b7822893d418e	3209	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\npacket\n  0-7: "DATA"\n  8-11: "TYPE"\n  12: "EN"\n  13-15: "RESERVED"\n
+7cea172ff619a3bd	3082	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\npacket\n  0-7: "DATA"\n  8-11: "TYPE"\n  12: "EN"\n  13-15: "RESERVED"\n
+df15e524b1db7c25	2925	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\npacket\n  0-7: "DATA"\n  8-11: "TYPE"\n  12: "EN"\n  13-15: "RESERVED"\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\npacket\n  0-7: "DATA"\n  8-11: "TYPE"\n  12: "EN"\n  13-15: "RESERVED"\n
+1f20014ac43aaee0	3082	ok
+>>> %% c\n---\ntitle: x\npacket\n  0-7: "DATA"\n  8-11: "TYPE"\n  12: "EN"\n  13-15: "RESERVED"\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\npacket-beta\n  title Hello world\n  0-10: "hello"\n
+2b416080ba431e67	1423	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\npacket-beta\n  title Hello world\n  0-10: "hello"\n
+a743d10d81403e02	1398	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\npacket-beta\n  title Hello world\n  0-10: "hello"\n
+a743d10d81403e02	1398	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\npacket-beta\n  title Hello world\n  0-10: "hello"\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\npacket-beta\n  title Hello world\n  0-10: "hello"\n
+a743d10d81403e02	1398	ok
+>>> %% c\n---\ntitle: x\npacket-beta\n  title Hello world\n  0-10: "hello"\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\npie showData\n  "Dogs": 50\n  "Cats": 25\n
+e437e0043be0db8f	2392	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\npie showData\n  "Dogs": 50\n  "Cats": 25\n
+6d4d07958c1bbc86	2441	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\npie showData\n  "Dogs": 50\n  "Cats": 25\n
+5ce5cf2becbe15fd	2285	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\npie showData\n  "Dogs": 50\n  "Cats": 25\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\npie showData\n  "Dogs": 50\n  "Cats": 25\n
+881403a5b29ddf93	2441	ok
+>>> %% c\n---\ntitle: x\npie showData\n  "Dogs": 50\n  "Cats": 25\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nquadrantChart\n  x-axis Low Reach --> High Reach\n  y-axis Low Engagement --> High Engagement\n  quadrant-1 We should expand\n  quadrant-2 Need to promote\n  quadrant-3 Re-evaluate\n  quadrant-4 May be improved\n
+cba0304f95a76b51	4587	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nquadrantChart\n  x-axis Low Reach --> High Reach\n  y-axis Low Engagement --> High Engagement\n  quadrant-1 We should expand\n  quadrant-2 Need to promote\n  quadrant-3 Re-evaluate\n  quadrant-4 May be improved\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nquadrantChart\n  x-axis Low Reach --> High Reach\n  y-axis Low Engagement --> High Engagement\n  quadrant-1 We should expand\n  quadrant-2 Need to promote\n  quadrant-3 Re-evaluate\n  quadrant-4 May be improved\n
+5163d9f5c2e73d6b	4316	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nquadrantChart\n  x-axis Low Reach --> High Reach\n  y-axis Low Engagement --> High Engagement\n  quadrant-1 We should expand\n  quadrant-2 Need to promote\n  quadrant-3 Re-evaluate\n  quadrant-4 May be improved\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nquadrantChart\n  x-axis Low Reach --> High Reach\n  y-axis Low Engagement --> High Engagement\n  quadrant-1 We should expand\n  quadrant-2 Need to promote\n  quadrant-3 Re-evaluate\n  quadrant-4 May be improved\n
+5b8b8003943a79fd	4538	ok
+>>> %% c\n---\ntitle: x\nquadrantChart\n  x-axis Low Reach --> High Reach\n  y-axis Low Engagement --> High Engagement\n  quadrant-1 We should expand\n  quadrant-2 Need to promote\n  quadrant-3 Re-evaluate\n  quadrant-4 May be improved\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nradar-beta\n  title Best Radar Ever\n  axis A, B, C\n  curve c1{1, 2, 3}\n  curve c2{2, 3, 1}\n
+a81084b6e1bc35f3	3168	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nradar-beta\n  title Best Radar Ever\n  axis A, B, C\n  curve c1{1, 2, 3}\n  curve c2{2, 3, 1}\n
+d9b47003cb0be68c	3217	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nradar-beta\n  title Best Radar Ever\n  axis A, B, C\n  curve c1{1, 2, 3}\n  curve c2{2, 3, 1}\n
+d9b47003cb0be68c	3217	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nradar-beta\n  title Best Radar Ever\n  axis A, B, C\n  curve c1{1, 2, 3}\n  curve c2{2, 3, 1}\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nradar-beta\n  title Best Radar Ever\n  axis A, B, C\n  curve c1{1, 2, 3}\n  curve c2{2, 3, 1}\n
+d9b47003cb0be68c	3217	ok
+>>> %% c\n---\ntitle: x\nradar-beta\n  title Best Radar Ever\n  axis A, B, C\n  curve c1{1, 2, 3}\n  curve c2{2, 3, 1}\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nrailroad-abnf-beta\nscheme = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ) ;\ndigit = "0" / "1" / "2" / "3" ;\n
+864630a7ece2427e	9683	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nrailroad-abnf-beta\nscheme = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ) ;\ndigit = "0" / "1" / "2" / "3" ;\n
+5cac09d18f1fa1a0	10105	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nrailroad-abnf-beta\nscheme = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ) ;\ndigit = "0" / "1" / "2" / "3" ;\n
+5cac09d18f1fa1a0	10105	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nrailroad-abnf-beta\nscheme = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ) ;\ndigit = "0" / "1" / "2" / "3" ;\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nrailroad-abnf-beta\nscheme = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ) ;\ndigit = "0" / "1" / "2" / "3" ;\n
+5cac09d18f1fa1a0	10105	ok
+>>> %% c\n---\ntitle: x\nrailroad-abnf-beta\nscheme = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ) ;\ndigit = "0" / "1" / "2" / "3" ;\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nrailroad-beta\nsign = choice(terminal("+"), terminal("-")) ;\nnumber = sequence(optional(nonterminal("sign")), oneOrMore(nonterminal("digit"))) ;\nlist = sequence(terminal("["), optional(sequence(nonterminal("number"), zeroOrMore(sequence(terminal(","), nonterminal("number"))))), terminal("]")) ;\ndigit = choice(terminal("0"), terminal("1"), terminal("2"), terminal("3")) ;\n
+2bdbd3c4348a5885	13220	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nrailroad-beta\nsign = choice(terminal("+"), terminal("-")) ;\nnumber = sequence(optional(nonterminal("sign")), oneOrMore(nonterminal("digit"))) ;\nlist = sequence(terminal("["), optional(sequence(nonterminal("number"), zeroOrMore(sequence(terminal(","), nonterminal("number"))))), terminal("]")) ;\ndigit = choice(terminal("0"), terminal("1"), terminal("2"), terminal("3")) ;\n
+d77cd778cbc555a3	13642	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nrailroad-beta\nsign = choice(terminal("+"), terminal("-")) ;\nnumber = sequence(optional(nonterminal("sign")), oneOrMore(nonterminal("digit"))) ;\nlist = sequence(terminal("["), optional(sequence(nonterminal("number"), zeroOrMore(sequence(terminal(","), nonterminal("number"))))), terminal("]")) ;\ndigit = choice(terminal("0"), terminal("1"), terminal("2"), terminal("3")) ;\n
+d77cd778cbc555a3	13642	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nrailroad-beta\nsign = choice(terminal("+"), terminal("-")) ;\nnumber = sequence(optional(nonterminal("sign")), oneOrMore(nonterminal("digit"))) ;\nlist = sequence(terminal("["), optional(sequence(nonterminal("number"), zeroOrMore(sequence(terminal(","), nonterminal("number"))))), terminal("]")) ;\ndigit = choice(terminal("0"), terminal("1"), terminal("2"), terminal("3")) ;\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nrailroad-beta\nsign = choice(terminal("+"), terminal("-")) ;\nnumber = sequence(optional(nonterminal("sign")), oneOrMore(nonterminal("digit"))) ;\nlist = sequence(terminal("["), optional(sequence(nonterminal("number"), zeroOrMore(sequence(terminal(","), nonterminal("number"))))), terminal("]")) ;\ndigit = choice(terminal("0"), terminal("1"), terminal("2"), terminal("3")) ;\n
+d77cd778cbc555a3	13642	ok
+>>> %% c\n---\ntitle: x\nrailroad-beta\nsign = choice(terminal("+"), terminal("-")) ;\nnumber = sequence(optional(nonterminal("sign")), oneOrMore(nonterminal("digit"))) ;\nlist = sequence(terminal("["), optional(sequence(nonterminal("number"), zeroOrMore(sequence(terminal(","), nonterminal("number"))))), terminal("]")) ;\ndigit = choice(terminal("0"), terminal("1"), terminal("2"), terminal("3")) ;\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nrailroad-ebnf-beta\nexpression = term ( "+" term | "-" term )* ;\nterm = number | "(" expression ")" ;\nnumber = digit+ ;\ndigit = "0" | "1" | "2" ;\n
+d1f5931f3d1561a5	12701	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nrailroad-ebnf-beta\nexpression = term ( "+" term | "-" term )* ;\nterm = number | "(" expression ")" ;\nnumber = digit+ ;\ndigit = "0" | "1" | "2" ;\n
+315cfe1c528c4613	13123	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nrailroad-ebnf-beta\nexpression = term ( "+" term | "-" term )* ;\nterm = number | "(" expression ")" ;\nnumber = digit+ ;\ndigit = "0" | "1" | "2" ;\n
+315cfe1c528c4613	13123	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nrailroad-ebnf-beta\nexpression = term ( "+" term | "-" term )* ;\nterm = number | "(" expression ")" ;\nnumber = digit+ ;\ndigit = "0" | "1" | "2" ;\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nrailroad-ebnf-beta\nexpression = term ( "+" term | "-" term )* ;\nterm = number | "(" expression ")" ;\nnumber = digit+ ;\ndigit = "0" | "1" | "2" ;\n
+315cfe1c528c4613	13123	ok
+>>> %% c\n---\ntitle: x\nrailroad-ebnf-beta\nexpression = term ( "+" term | "-" term )* ;\nterm = number | "(" expression ")" ;\nnumber = digit+ ;\ndigit = "0" | "1" | "2" ;\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nrailroad-peg-beta\nExpression <- Term (("+" / "-") Term)* ;\nTerm <- Factor (("*" / "/") Factor)* ;\nFactor <- Number / "(" Expression ")" ;\nNumber <- Digit+ ;\nDigit <- "0" / "1" / "2" / "3" ;\n
+56bc08d290c0877c	16631	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nrailroad-peg-beta\nExpression <- Term (("+" / "-") Term)* ;\nTerm <- Factor (("*" / "/") Factor)* ;\nFactor <- Number / "(" Expression ")" ;\nNumber <- Digit+ ;\nDigit <- "0" / "1" / "2" / "3" ;\n
+9f5723e6a64e2006	17053	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nrailroad-peg-beta\nExpression <- Term (("+" / "-") Term)* ;\nTerm <- Factor (("*" / "/") Factor)* ;\nFactor <- Number / "(" Expression ")" ;\nNumber <- Digit+ ;\nDigit <- "0" / "1" / "2" / "3" ;\n
+9f5723e6a64e2006	17053	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nrailroad-peg-beta\nExpression <- Term (("+" / "-") Term)* ;\nTerm <- Factor (("*" / "/") Factor)* ;\nFactor <- Number / "(" Expression ")" ;\nNumber <- Digit+ ;\nDigit <- "0" / "1" / "2" / "3" ;\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nrailroad-peg-beta\nExpression <- Term (("+" / "-") Term)* ;\nTerm <- Factor (("*" / "/") Factor)* ;\nFactor <- Number / "(" Expression ")" ;\nNumber <- Digit+ ;\nDigit <- "0" / "1" / "2" / "3" ;\n
+9f5723e6a64e2006	17053	ok
+>>> %% c\n---\ntitle: x\nrailroad-peg-beta\nExpression <- Term (("+" / "-") Term)* ;\nTerm <- Factor (("*" / "/") Factor)* ;\nFactor <- Number / "(" Expression ")" ;\nNumber <- Digit+ ;\nDigit <- "0" / "1" / "2" / "3" ;\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nrequirementDiagram\n    direction TB\n    requirement req_a {\n        id: 1\n        text: req A.\n        risk: low\n        verifymethod: analysis\n    }\n    requirement req_b {\n        id: 2\n        text: req B.\n        risk: medium\n        verifymethod: inspection\n    }\n    req_a - derives -> req_b\n
+25a6c30374096c7a	4557	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nrequirementDiagram\n    direction TB\n    requirement req_a {\n        id: 1\n        text: req A.\n        risk: low\n        verifymethod: analysis\n    }\n    requirement req_b {\n        id: 2\n        text: req B.\n        risk: medium\n        verifymethod: inspection\n    }\n    req_a - derives -> req_b\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nrequirementDiagram\n    direction TB\n    requirement req_a {\n        id: 1\n        text: req A.\n        risk: low\n        verifymethod: analysis\n    }\n    requirement req_b {\n        id: 2\n        text: req B.\n        risk: medium\n        verifymethod: inspection\n    }\n    req_a - derives -> req_b\n
+7fee007992a0d2bb	4515	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nrequirementDiagram\n    direction TB\n    requirement req_a {\n        id: 1\n        text: req A.\n        risk: low\n        verifymethod: analysis\n    }\n    requirement req_b {\n        id: 2\n        text: req B.\n        risk: medium\n        verifymethod: inspection\n    }\n    req_a - derives -> req_b\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nrequirementDiagram\n    direction TB\n    requirement req_a {\n        id: 1\n        text: req A.\n        risk: low\n        verifymethod: analysis\n    }\n    requirement req_b {\n        id: 2\n        text: req B.\n        risk: medium\n        verifymethod: inspection\n    }\n    req_a - derives -> req_b\n
+6fcf40e49b24434e	4624	ok
+>>> %% c\n---\ntitle: x\nrequirementDiagram\n    direction TB\n    requirement req_a {\n        id: 1\n        text: req A.\n        risk: low\n        verifymethod: analysis\n    }\n    requirement req_b {\n        id: 2\n        text: req B.\n        risk: medium\n        verifymethod: inspection\n    }\n    req_a - derives -> req_b\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nsankey\n  a,b,10\n
+0e103feeb3ba1fac	1365	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nsankey\n  a,b,10\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nsankey\n  a,b,10\n
+ed1ad5475767e300	1359	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nsankey\n  a,b,10\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nsankey\n  a,b,10\n
+3347feb7931c1d36	1414	ok
+>>> %% c\n---\ntitle: x\nsankey\n  a,b,10\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nsankey-beta\n\n  sourceNode,targetNode,10\n
+5305d11b0be1f3ba	1473	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nsankey-beta\n\n  sourceNode,targetNode,10\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nsankey-beta\n\n  sourceNode,targetNode,10\n
+73393daa7842897e	1467	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nsankey-beta\n\n  sourceNode,targetNode,10\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nsankey-beta\n\n  sourceNode,targetNode,10\n
+8dbeb95c5b1fb3b4	1522	ok
+>>> %% c\n---\ntitle: x\nsankey-beta\n\n  sourceNode,targetNode,10\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nsequenceDiagram\n  Alice->>Bob:wrap:Extremely utterly long line of longness which had previously overflown the actor box as it is much longer than what it should be\n  Bob->>Alice: I'm short though\n
+358fc4cd192242bd	3981	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nsequenceDiagram\n  Alice->>Bob:wrap:Extremely utterly long line of longness which had previously overflown the actor box as it is much longer than what it should be\n  Bob->>Alice: I'm short though\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nsequenceDiagram\n  Alice->>Bob:wrap:Extremely utterly long line of longness which had previously overflown the actor box as it is much longer than what it should be\n  Bob->>Alice: I'm short though\n
+5c581ed241210160	3926	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nsequenceDiagram\n  Alice->>Bob:wrap:Extremely utterly long line of longness which had previously overflown the actor box as it is much longer than what it should be\n  Bob->>Alice: I'm short though\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nsequenceDiagram\n  Alice->>Bob:wrap:Extremely utterly long line of longness which had previously overflown the actor box as it is much longer than what it should be\n  Bob->>Alice: I'm short though\n
+a939543c7802ff8b	4020	ok
+>>> %% c\n---\ntitle: x\nsequenceDiagram\n  Alice->>Bob:wrap:Extremely utterly long line of longness which had previously overflown the actor box as it is much longer than what it should be\n  Bob->>Alice: I'm short though\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\ninfo
+69e36225e4f2084b	492	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\ninfo
+08e0da807fda7b47	541	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\ninfo
+08e0da807fda7b47	541	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\ninfo
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\ninfo
+08e0da807fda7b47	541	ok
+>>> %% c\n---\ntitle: x\ninfo
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nstateDiagram\n  state  Parent {\n  C\n  }\n
+6bd1d95e9109a032	2220	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nstateDiagram\n  state  Parent {\n  C\n  }\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nstateDiagram\n  state  Parent {\n  C\n  }\n
+97c226a7fb1c9685	2594	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nstateDiagram\n  state  Parent {\n  C\n  }\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nstateDiagram\n  state  Parent {\n  C\n  }\n
+151c48ad409a6323	2797	ok
+>>> %% c\n---\ntitle: x\nstateDiagram\n  state  Parent {\n  C\n  }\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nstateDiagram-v2\n  state "A long long name" as long1\n  state "A" as longlonglongid\n
+34f5c7bc0f1ae27a	1847	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nstateDiagram-v2\n  state "A long long name" as long1\n  state "A" as longlonglongid\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nstateDiagram-v2\n  state "A long long name" as long1\n  state "A" as longlonglongid\n
+91bdf67f3a906216	1915	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nstateDiagram-v2\n  state "A long long name" as long1\n  state "A" as longlonglongid\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nstateDiagram-v2\n  state "A long long name" as long1\n  state "A" as longlonglongid\n
+1532c5a292977a2f	2119	ok
+>>> %% c\n---\ntitle: x\nstateDiagram-v2\n  state "A long long name" as long1\n  state "A" as longlonglongid\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nswimlane-beta LR\n  subgraph lane1[Performer A]\n    subgraph inner[Nested]\n      a["step one"]\n    end\n  end\n  subgraph lane2[Phase 1]\n    a\n  end\n
+f8b4880e035dea37	2825	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nswimlane-beta LR\n  subgraph lane1[Performer A]\n    subgraph inner[Nested]\n      a["step one"]\n    end\n  end\n  subgraph lane2[Phase 1]\n    a\n  end\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nswimlane-beta LR\n  subgraph lane1[Performer A]\n    subgraph inner[Nested]\n      a["step one"]\n    end\n  end\n  subgraph lane2[Phase 1]\n    a\n  end\n
+c5a374f253d4cec1	3059	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nswimlane-beta LR\n  subgraph lane1[Performer A]\n    subgraph inner[Nested]\n      a["step one"]\n    end\n  end\n  subgraph lane2[Phase 1]\n    a\n  end\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nswimlane-beta LR\n  subgraph lane1[Performer A]\n    subgraph inner[Nested]\n      a["step one"]\n    end\n  end\n  subgraph lane2[Phase 1]\n    a\n  end\n
+56767966a37de47a	3260	ok
+>>> %% c\n---\ntitle: x\nswimlane-beta LR\n  subgraph lane1[Performer A]\n    subgraph inner[Nested]\n      a["step one"]\n    end\n  end\n  subgraph lane2[Phase 1]\n    a\n  end\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\ntimeline TD\n  title History of Social Media Platform\n  2002 : LinkedIn\n  2004 : Facebook : Google\n  2005 : YouTube\n  2006 : Twitter\n
+4ac18ee2d980d0a9	6359	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\ntimeline TD\n  title History of Social Media Platform\n  2002 : LinkedIn\n  2004 : Facebook : Google\n  2005 : YouTube\n  2006 : Twitter\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\ntimeline TD\n  title History of Social Media Platform\n  2002 : LinkedIn\n  2004 : Facebook : Google\n  2005 : YouTube\n  2006 : Twitter\n
+4662a41bcf7da180	6226	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\ntimeline TD\n  title History of Social Media Platform\n  2002 : LinkedIn\n  2004 : Facebook : Google\n  2005 : YouTube\n  2006 : Twitter\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\ntimeline TD\n  title History of Social Media Platform\n  2002 : LinkedIn\n  2004 : Facebook : Google\n  2005 : YouTube\n  2006 : Twitter\n
+4662a41bcf7da180	6226	ok
+>>> %% c\n---\ntitle: x\ntimeline TD\n  title History of Social Media Platform\n  2002 : LinkedIn\n  2004 : Facebook : Google\n  2005 : YouTube\n  2006 : Twitter\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\ntreeView-beta\n  🚀 rocket-app/\n      📦 packages/\n          🎨 ui/\n      📝 README.md\n
+73bc38e7cff4660c	3128	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\ntreeView-beta\n  🚀 rocket-app/\n      📦 packages/\n          🎨 ui/\n      📝 README.md\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\ntreeView-beta\n  🚀 rocket-app/\n      📦 packages/\n          🎨 ui/\n      📝 README.md\n
+93c9cf6ddca0058e	3228	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\ntreeView-beta\n  🚀 rocket-app/\n      📦 packages/\n          🎨 ui/\n      📝 README.md\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\ntreeView-beta\n  🚀 rocket-app/\n      📦 packages/\n          🎨 ui/\n      📝 README.md\n
+93c9cf6ddca0058e	3228	ok
+>>> %% c\n---\ntitle: x\ntreeView-beta\n  🚀 rocket-app/\n      📦 packages/\n          🎨 ui/\n      📝 README.md\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\ntreemap\n  "Budget"\n    "Operations"\n      "Salaries": 700000\n      "Equipment": 200000\n      "Supplies": 100000\n    "Marketing"\n      "Advertising": 400000\n      "Events": 100000\n
+0343b264383c9520	7113	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\ntreemap\n  "Budget"\n    "Operations"\n      "Salaries": 700000\n      "Equipment": 200000\n      "Supplies": 100000\n    "Marketing"\n      "Advertising": 400000\n      "Events": 100000\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\ntreemap\n  "Budget"\n    "Operations"\n      "Salaries": 700000\n      "Equipment": 200000\n      "Supplies": 100000\n    "Marketing"\n      "Advertising": 400000\n      "Events": 100000\n
+63607f9c27c2cba3	6833	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\ntreemap\n  "Budget"\n    "Operations"\n      "Salaries": 700000\n      "Equipment": 200000\n      "Supplies": 100000\n    "Marketing"\n      "Advertising": 400000\n      "Events": 100000\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\ntreemap\n  "Budget"\n    "Operations"\n      "Salaries": 700000\n      "Equipment": 200000\n      "Supplies": 100000\n    "Marketing"\n      "Advertising": 400000\n      "Events": 100000\n
+a2f439307bdfac14	7278	ok
+>>> %% c\n---\ntitle: x\ntreemap\n  "Budget"\n    "Operations"\n      "Salaries": 700000\n      "Equipment": 200000\n      "Supplies": 100000\n    "Marketing"\n      "Advertising": 400000\n      "Events": 100000\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\ntreemap-beta\n  "Category A"\n    "Item A1": 10\n    "Item A2": 20\n  "Category B"\n    "Item B1": 15\n    "Item B2": 25\n
+43ce3dd24fafdc75	5455	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\ntreemap-beta\n  "Category A"\n    "Item A1": 10\n    "Item A2": 20\n  "Category B"\n    "Item B1": 15\n    "Item B2": 25\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\ntreemap-beta\n  "Category A"\n    "Item A1": 10\n    "Item A2": 20\n  "Category B"\n    "Item B1": 15\n    "Item B2": 25\n
+653d163dd7e067a6	5213	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\ntreemap-beta\n  "Category A"\n    "Item A1": 10\n    "Item A2": 20\n  "Category B"\n    "Item B1": 15\n    "Item B2": 25\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\ntreemap-beta\n  "Category A"\n    "Item A1": 10\n    "Item A2": 20\n  "Category B"\n    "Item B1": 15\n    "Item B2": 25\n
+69b29bb9bef2ef7d	5654	ok
+>>> %% c\n---\ntitle: x\ntreemap-beta\n  "Category A"\n    "Item A1": 10\n    "Item A2": 20\n  "Category B"\n    "Item B1": 15\n    "Item B2": 25\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nusecase-beta\n
+9508024d01d51443	589	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nusecase-beta\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nusecase-beta\n
+8c94f6613684c86a	388	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nusecase-beta\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nusecase-beta\n
+cff52b77d4085b0e	637	ok
+>>> %% c\n---\ntitle: x\nusecase-beta\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nvenn-beta\n  set A\n  set B\n  union A, B\n  style A fill:#ff6b6b\n  style B fill:#4ecdc4\n  style A,B fill:#ffe66d\n
+d501428701538faa	1654	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nvenn-beta\n  set A\n  set B\n  union A, B\n  style A fill:#ff6b6b\n  style B fill:#4ecdc4\n  style A,B fill:#ffe66d\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nvenn-beta\n  set A\n  set B\n  union A, B\n  style A fill:#ff6b6b\n  style B fill:#4ecdc4\n  style A,B fill:#ffe66d\n
+4758caf82b6b51f0	1447	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nvenn-beta\n  set A\n  set B\n  union A, B\n  style A fill:#ff6b6b\n  style B fill:#4ecdc4\n  style A,B fill:#ffe66d\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nvenn-beta\n  set A\n  set B\n  union A, B\n  style A fill:#ff6b6b\n  style B fill:#4ecdc4\n  style A,B fill:#ffe66d\n
+4f19f1812e59c8a6	1841	ok
+>>> %% c\n---\ntitle: x\nvenn-beta\n  set A\n  set B\n  union A, B\n  style A fill:#ff6b6b\n  style B fill:#4ecdc4\n  style A,B fill:#ffe66d\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nwardley-beta\ntitle Theme Test - base\nsize [1100, 800]\n\nanchor User [0.95, 0.85]\ncomponent App [0.75, 0.70]\ncomponent API [0.55, 0.55]\ncomponent Database [0.30, 0.60]\ncomponent Cache [0.50, 0.40]\n\nUser -> App\nApp -> API\nAPI -> Database\nAPI -> Cache\n\nevolve Database 0.80\n
+02ced4fce9d3bf17	5543	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nwardley-beta\ntitle Theme Test - base\nsize [1100, 800]\n\nanchor User [0.95, 0.85]\ncomponent App [0.75, 0.70]\ncomponent API [0.55, 0.55]\ncomponent Database [0.30, 0.60]\ncomponent Cache [0.50, 0.40]\n\nUser -> App\nApp -> API\nAPI -> Database\nAPI -> Cache\n\nevolve Database 0.80\n
+45a6f6516f539ae5	5507	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nwardley-beta\ntitle Theme Test - base\nsize [1100, 800]\n\nanchor User [0.95, 0.85]\ncomponent App [0.75, 0.70]\ncomponent API [0.55, 0.55]\ncomponent Database [0.30, 0.60]\ncomponent Cache [0.50, 0.40]\n\nUser -> App\nApp -> API\nAPI -> Database\nAPI -> Cache\n\nevolve Database 0.80\n
+45a6f6516f539ae5	5507	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nwardley-beta\ntitle Theme Test - base\nsize [1100, 800]\n\nanchor User [0.95, 0.85]\ncomponent App [0.75, 0.70]\ncomponent API [0.55, 0.55]\ncomponent Database [0.30, 0.60]\ncomponent Cache [0.50, 0.40]\n\nUser -> App\nApp -> API\nAPI -> Database\nAPI -> Cache\n\nevolve Database 0.80\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nwardley-beta\ntitle Theme Test - base\nsize [1100, 800]\n\nanchor User [0.95, 0.85]\ncomponent App [0.75, 0.70]\ncomponent API [0.55, 0.55]\ncomponent Database [0.30, 0.60]\ncomponent Cache [0.50, 0.40]\n\nUser -> App\nApp -> API\nAPI -> Database\nAPI -> Cache\n\nevolve Database 0.80\n
+45a6f6516f539ae5	5507	ok
+>>> %% c\n---\ntitle: x\nwardley-beta\ntitle Theme Test - base\nsize [1100, 800]\n\nanchor User [0.95, 0.85]\ncomponent App [0.75, 0.70]\ncomponent API [0.55, 0.55]\ncomponent Database [0.30, 0.60]\ncomponent Cache [0.50, 0.40]\n\nUser -> App\nApp -> API\nAPI -> Database\nAPI -> Cache\n\nevolve Database 0.80\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nxychart horizontal\n  title "Model Sizes"\n  x-axis ["Model A", "Model B", "Model C"]\n  y-axis "Parameters" 0 --> 100\n  line [20 "Small", 50 "Medium", 90 "Large"]\n
+f9bc78d0e389ae81	6105	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nxychart horizontal\n  title "Model Sizes"\n  x-axis ["Model A", "Model B", "Model C"]\n  y-axis "Parameters" 0 --> 100\n  line [20 "Small", 50 "Medium", 90 "Large"]\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nxychart horizontal\n  title "Model Sizes"\n  x-axis ["Model A", "Model B", "Model C"]\n  y-axis "Parameters" 0 --> 100\n  line [20 "Small", 50 "Medium", 90 "Large"]\n
+3b9f34e5b354370e	6105	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nxychart horizontal\n  title "Model Sizes"\n  x-axis ["Model A", "Model B", "Model C"]\n  y-axis "Parameters" 0 --> 100\n  line [20 "Small", 50 "Medium", 90 "Large"]\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nxychart horizontal\n  title "Model Sizes"\n  x-axis ["Model A", "Model B", "Model C"]\n  y-axis "Parameters" 0 --> 100\n  line [20 "Small", 50 "Medium", 90 "Large"]\n
+3b9f34e5b354370e	6105	ok
+>>> %% c\n---\ntitle: x\nxychart horizontal\n  title "Model Sizes"\n  x-axis ["Model A", "Model B", "Model C"]\n  y-axis "Parameters" 0 --> 100\n  line [20 "Small", 50 "Medium", 90 "Large"]\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nxychart-beta\n  title "An Example Chart"\n  x-axis ["90d", "60d", "30d", "7d", "1d", "Current"]\n  y-axis "Seconds" 0 --> 198.2\n  line "avg" [48.1, 41.5, 45.7, 72.8, 67.7, 59.9]\n  line "p50" [38.2, 36.8, 39.7, 54.5, 49.0, 38.4]\n  bar "p95" [112.2, 75.3, 103.0, 177.0, 180.2, 109.4]\n
+feeecf8fbc8084b4	8127	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nxychart-beta\n  title "An Example Chart"\n  x-axis ["90d", "60d", "30d", "7d", "1d", "Current"]\n  y-axis "Seconds" 0 --> 198.2\n  line "avg" [48.1, 41.5, 45.7, 72.8, 67.7, 59.9]\n  line "p50" [38.2, 36.8, 39.7, 54.5, 49.0, 38.4]\n  bar "p95" [112.2, 75.3, 103.0, 177.0, 180.2, 109.4]\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nxychart-beta\n  title "An Example Chart"\n  x-axis ["90d", "60d", "30d", "7d", "1d", "Current"]\n  y-axis "Seconds" 0 --> 198.2\n  line "avg" [48.1, 41.5, 45.7, 72.8, 67.7, 59.9]\n  line "p50" [38.2, 36.8, 39.7, 54.5, 49.0, 38.4]\n  bar "p95" [112.2, 75.3, 103.0, 177.0, 180.2, 109.4]\n
+adc190700ff7468d	8127	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nxychart-beta\n  title "An Example Chart"\n  x-axis ["90d", "60d", "30d", "7d", "1d", "Current"]\n  y-axis "Seconds" 0 --> 198.2\n  line "avg" [48.1, 41.5, 45.7, 72.8, 67.7, 59.9]\n  line "p50" [38.2, 36.8, 39.7, 54.5, 49.0, 38.4]\n  bar "p95" [112.2, 75.3, 103.0, 177.0, 180.2, 109.4]\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nxychart-beta\n  title "An Example Chart"\n  x-axis ["90d", "60d", "30d", "7d", "1d", "Current"]\n  y-axis "Seconds" 0 --> 198.2\n  line "avg" [48.1, 41.5, 45.7, 72.8, 67.7, 59.9]\n  line "p50" [38.2, 36.8, 39.7, 54.5, 49.0, 38.4]\n  bar "p95" [112.2, 75.3, 103.0, 177.0, 180.2, 109.4]\n
+adc190700ff7468d	8127	ok
+>>> %% c\n---\ntitle: x\nxychart-beta\n  title "An Example Chart"\n  x-axis ["90d", "60d", "30d", "7d", "1d", "Current"]\n  y-axis "Seconds" 0 --> 198.2\n  line "avg" [48.1, 41.5, 45.7, 72.8, 67.7, 59.9]\n  line "p50" [38.2, 36.8, 39.7, 54.5, 49.0, 38.4]\n  bar "p95" [112.2, 75.3, 103.0, 177.0, 180.2, 109.4]\n
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nyaml\nboundary/statement-after-sep-is-scalar
+1607a8b72aa111f8	2149	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nyaml\nboundary/statement-after-sep-is-scalar
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nyaml\nboundary/statement-after-sep-is-scalar
+891a7d53f7a350d9	1708	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nyaml\nboundary/statement-after-sep-is-scalar
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nyaml\nboundary/statement-after-sep-is-scalar
+5be8b9b53a525ffc	2096	ok
+>>> %% c\n---\ntitle: x\nyaml\nboundary/statement-after-sep-is-scalar
+!SYNTAX	0	ok
+>>> %%{init: {"theme":"dark"}}%%\n---\ntitle: T\nconfig:\n  theme: forest\n---\nyaml-beta\n"hello world"\n
+12e14af8096bf6c8	2117	ok
+>>> ---\ntitle: A\n---\n---\ntitle: B\n---\nyaml-beta\n"hello world"\n
+!SYNTAX	0	ok
+>>> %%{wrap}%%\n\n---\na: 1\n---\n\n%% c\nyaml-beta\n"hello world"\n
+5180cc823286a4ff	1680	ok
+>>> ---\na: 1\n---\n---\nb: 1\n---\n---\nc: 1\n---\nyaml-beta\n"hello world"\n
+!SYNTAX	0	ok
+>>> %% c\n---\ntitle: x\n---\nyaml-beta\n"hello world"\n
+b297b50ae9ca57ac	2064	ok
+>>> %% c\n---\ntitle: x\nyaml-beta\n"hello world"\n
+!SYNTAX	0	ok

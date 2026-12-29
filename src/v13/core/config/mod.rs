@@ -107,6 +107,55 @@ pub(crate) struct Plugin {
     pub(crate) layout: Option<&'static str>,
 }
 
+/// The host of the embedded diagrams being parsed: its config, which theirs start from.
+pub(crate) struct BlockHost<'a> {
+    config: &'a Map,
+    /// The configs of the blocks that set none, by section and chained section.
+    plain: RefCell<Vec<PlainConfig>>,
+}
+
+type PlainConfig = (&'static str, Option<&'static str>, Arc<Map>);
+
+impl<'a> BlockHost<'a> {
+    pub(crate) fn new(config: &'a Map) -> BlockHost<'a> {
+        BlockHost {
+            config,
+            plain: RefCell::default(),
+        }
+    }
+
+    /// `blockConfig`: a block's config over its host's: the host's theme, drawn at its natural
+    /// size (`useMaxWidth: false` in its sections).
+    fn resolve(&self, site: &Site, text: &Map) -> Arc<Map> {
+        let mut plain = self.plain.borrow_mut();
+        if text.is_empty() {
+            let hit = plain
+                .iter()
+                .find(|(s, c, _)| *s == site.section && *c == site.chain);
+            if let Some((_, _, config)) = hit {
+                return config.clone();
+            }
+        }
+        let mut config = site.resolve_text(text, Some(self.config));
+        if let Some(theme) = self.config.get("theme") {
+            config.insert("theme", theme.clone());
+        }
+        for section in site.chain.into_iter().chain([site.section]) {
+            let mut own = match config.remove(section) {
+                Some(Value::Obj(own)) => own,
+                _ => Map::new(),
+            };
+            own.insert("useMaxWidth", Value::Bool(false));
+            config.insert(section, Value::Obj(own));
+        }
+        let config = Arc::new(config);
+        if text.is_empty() {
+            plain.push((site.section, site.chain, config.clone()));
+        }
+        config
+    }
+}
+
 /// A chained type's own section and its default layout, if any.
 pub(crate) type Chain = (&'static str, Option<&'static str>);
 
@@ -168,8 +217,20 @@ impl Site {
         site
     }
 
+    /// `isSection`: whether `key` is a diagram section, all that an embedded diagram's front
+    /// matter and directives may set: one of the type's own, or one with the keys every diagram
+    /// has (`useMaxWidth`).
+    fn is_section(&self, key: &str) -> bool {
+        key == self.section
+            || self.chain == Some(key)
+            || generated::KEY_TREE
+                .child(key)
+                .is_some_and(|t| t.has("useMaxWidth"))
+    }
+
     /// The config the diagram text sets: front matter `config`, then the directives, checked.
-    fn text(&self, pre: &Preprocessed) -> Map {
+    /// An embedded diagram's (`block`) sets its diagram sections only (`blockLayers`).
+    fn text(&self, pre: &Preprocessed, block: bool) -> Map {
         let mut text = Map::new();
         let front = pre.front_matter.as_ref().and_then(|f| f.config.as_ref());
         let mut sources: Vec<Map> = Vec::new();
@@ -227,7 +288,11 @@ impl Site {
             }
         }
         for input in front.into_iter().chain(sources.iter()) {
-            let allowed = strip_secure_keys(input);
+            let mut allowed = strip_secure_keys(input);
+            if block {
+                let sections = allowed.iter().filter(|(k, _)| self.is_section(k));
+                allowed = Map::from_vec(sections.map(|(k, v)| (k.into(), v.clone())).collect());
+            }
             let mut aliased = apply_aliases(allowed);
             strip_look(&mut aliased);
             let checked = self.check(&aliased);
@@ -247,9 +312,10 @@ impl Site {
         text
     }
 
-    /// `resolveText`: the config the diagram text sets over the site.
-    fn resolve_text(&self, text: &Map) -> Map {
-        let mut config = self.layered(text);
+    /// `resolveText`: the config the diagram text sets over the site, with `under` (an embedded
+    /// diagram's host config) between the two.
+    fn resolve_text(&self, text: &Map, under: Option<&Map>) -> Map {
+        let mut config = self.layered(text, under);
         // Which `lineHops` keys the author set, for `hopStyle` (D537), which reads the author's
         // layers.
         if let Some(set) = crate::v13::core::layout::hops::style::authored_line_hops(text) {
@@ -263,11 +329,12 @@ impl Site {
 
     /// The resolved config of a plugin (with `chain`'s section and layout, see [`Site::chained`])
     /// for `pre`. The site and the config of a text that sets none are the same for every
-    /// source of a type, so each thread keeps them.
+    /// source of a type, so each thread keeps them. `host` is an embedded diagram's.
     pub(crate) fn resolve_for(
         plugin: &Plugin,
         chain: Option<Chain>,
         pre: &Preprocessed,
+        host: Option<&BlockHost<'_>>,
     ) -> Arc<Map> {
         type Entry = (
             &'static str,
@@ -294,20 +361,27 @@ impl Site {
             c.push((plugin.section, first, site.clone(), None));
             (c.len() - 1, site)
         });
-        let text = site.text(pre);
+        let text = site.text(pre, host.is_some());
+        if let Some(host) = host {
+            return host.resolve(&site, &text);
+        }
         if !text.is_empty() {
-            return Arc::new(site.resolve_text(&text));
+            return Arc::new(site.resolve_text(&text, None));
         }
         if let Some(hit) = SITES.with(|c| c.borrow()[i].3.clone()) {
             return hit;
         }
-        let config = Arc::new(site.resolve_text(&text));
+        let config = Arc::new(site.resolve_text(&text, None));
         SITES.with(|c| c.borrow_mut()[i].3 = Some(config.clone()));
         config
     }
 
-    fn layered(&self, text: &Map) -> Map {
+    fn layered(&self, text: &Map, under: Option<&Map>) -> Map {
         let mut config = self.base.clone();
+        if let Some(under) = under {
+            merge(&mut config, under);
+            config.remove(crate::v13::core::layout::hops::style::AUTHORED_LINE_HOPS);
+        }
         merge(&mut config, text);
         let layers = [text, &self.plugin, core_defaults()];
         if let Some(first) = self.chain {

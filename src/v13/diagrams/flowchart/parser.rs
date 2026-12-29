@@ -2,13 +2,11 @@
 //! `shapes.ts`): flowchart's dialect of the flow family (`shared::parser::flow`): its keywords,
 //! links and edge text, blanks and `}\s*\n`; `subgraph … end`; how it reads `@{ … }`; and its
 //! model builder (v12's FlowDB for vertices and subgraphs).
-//!
-//! Embedded diagram blocks (`mermaid id { … }`, ADR-15) are not ported: a source with one is
-//! rejected.
 
 use std::collections::{HashMap, HashSet};
 
 use crate::v13::core::config::value::{Map, Value};
+use crate::v13::core::embed::{closing_line, EmbeddedBlock};
 use crate::v13::core::parser_kit::chars::is_blank;
 use crate::v13::core::parser_kit::source_view::{SourceView, SourceViewOptions};
 use crate::v13::core::pipeline::{limit_error, syntax_error, Limits};
@@ -34,6 +32,8 @@ pub(crate) const SUBGRAPH: K = K::Own(0);
 /// `mermaid` opening an embedded block.
 const EMBED: K = K::Own(1);
 const EMBED_OPEN: K = K::Own(2);
+const EMBED_BODY: K = K::Own(3);
+const EMBED_END: K = K::Own(4);
 
 // ---- the lexer ---------------------------------------------------------------------------------
 
@@ -199,6 +199,9 @@ impl FlowchartLex {
     /// `mermaid` opening a block (ADR-15).
     fn embed_opener(lx: &mut FlowLexer<'_, Self>) -> bool {
         let p = lx.p;
+        if !lx.text[p..].starts_with(b"mermaid") || !is_blank(lx.c(p + 7)) {
+            return false;
+        }
         let mut b = p;
         while b > lx.d.from && is_blank(u32::from(lx.text[b - 1])) {
             b -= 1;
@@ -211,9 +214,6 @@ impl FlowchartLex {
             e += 1;
         }
         // `openerBrace`.
-        if !lx.text[p..].starts_with(b"mermaid") || !is_blank(lx.c(p + 7)) {
-            return false;
-        }
         let mut last = e - 1;
         while last > p + 7 && is_blank(u32::from(lx.text[last])) {
             last -= 1;
@@ -230,6 +230,31 @@ impl FlowchartLex {
         }
         lx.d.embed_brace = Some(last);
         lx.token(EMBED, 7)
+    }
+
+    /// `embedBody`: the opener's `{`, the body as one token, then the `}` that closes it.
+    fn embed_body(lx: &mut FlowLexer<'_, Self>) -> bool {
+        let p = lx.p;
+        lx.d.embed_brace = None;
+        lx.emit(EMBED_OPEN, p, p + 1);
+        let mut s = p + 1;
+        while s < lx.len && !is_nl(lx.text[s]) {
+            s += 1;
+        }
+        if lx.b(s) == b'\r' && lx.b(s + 1) == b'\n' {
+            s += 1;
+        }
+        let s = (s + 1).min(lx.len);
+        let line = closing_line(&lx.text, s, lx.len);
+        lx.emit(EMBED_BODY, s, line.unwrap_or(lx.len));
+        if let Some(line) = line {
+            let mut a = line;
+            while is_blank(lx.c(a)) {
+                a += 1;
+            }
+            lx.emit(EMBED_END, a, a + 1);
+        }
+        true
     }
 }
 
@@ -248,9 +273,7 @@ impl LexDialect for FlowchartLex {
         if let Some(brace) = lx.d.embed_brace {
             if lx.p >= brace {
                 if lx.p == brace {
-                    // The block's body is not ported: its `{` alone, so the parse rejects it.
-                    lx.d.embed_brace = None;
-                    return lx.token(EMBED_OPEN, 1);
+                    return Self::embed_body(lx);
                 }
                 lx.d.embed_brace = None;
             }
@@ -520,6 +543,8 @@ pub(crate) struct FlowModel {
     pub swimlane: bool,
     pub acc_title: String,
     pub acc_descr: String,
+    /// The embedded diagram blocks, in source order; each is a vertex too.
+    pub embeds: Vec<EmbeddedBlock>,
 }
 
 const INTERNAL_METADATA_KEYS: [&str; 3] = ["laneRole", "laneIndex", "drawnExtent"];
@@ -541,6 +566,10 @@ pub(crate) struct Builder {
     members: HashMap<String, String>,
     sub_count: usize,
     fold_ids: HashSet<String>,
+    embeds: Vec<EmbeddedBlock>,
+    block_ids: HashSet<String>,
+    /// The vertices given a label or a type of their own (`shapedAt`).
+    shaped: HashSet<String>,
 }
 
 impl FlowBuilder for Builder {
@@ -617,6 +646,9 @@ impl FlowBuilder for Builder {
             .get_mut(id)
             .expect("vertex was just made");
         // `applyParts`.
+        if (parts.label.is_some() || parts.ty.is_some()) && parts.ty.as_deref() != Some("embed") {
+            self.shaped.insert(id.to_string());
+        }
         if let Some(label) = &parts.label {
             vertex.label_type = label.ty;
             vertex.text = unquote_label(js_trim(&label.text)).to_string();
@@ -715,6 +747,9 @@ impl Builder {
             members: HashMap::new(),
             sub_count: 0,
             fold_ids: HashSet::new(),
+            embeds: Vec::new(),
+            block_ids: HashSet::new(),
+            shaped: HashSet::new(),
         }
     }
 
@@ -771,8 +806,45 @@ impl Builder {
         id
     }
 
+    /// `addEmbed`: a second block with an id is an error.
+    fn add_embed(&mut self, block: EmbeddedBlock) -> BuildResult {
+        if !self.block_ids.insert(block.id.clone()) {
+            return Err(BuildError::new(format!(
+                "Duplicate block id `{0}`: another `mermaid {0}` block has it. Give each block its own id.",
+                block.id
+            )));
+        }
+        self.embeds.push(block);
+        Ok(())
+    }
+
+    /// `finish`: folds the blocks a fold names, before or after it, and refuses a block's id
+    /// that names something else too.
+    fn finish(&mut self) -> BuildResult {
+        for b in &mut self.embeds {
+            if self.subgraph_by_id.contains_key(&b.id) {
+                return Err(BuildError::new(format!(
+                    "Duplicate id `{0}`: a subgraph has the id of the `mermaid {0}` block. Give the block its own id.",
+                    b.id
+                )));
+            }
+            if self.shaped.contains(&b.id) {
+                return Err(BuildError::new(format!(
+                    "Duplicate id `{0}`: it names the `mermaid {0}` block, so it cannot also be a node with its own shape or label. Rename the node, or drop its shape and label to connect to the block.",
+                    b.id
+                )));
+            }
+            if self.fold_ids.contains(&b.id) {
+                b.folded = true;
+                if let Some(v) = self.base.vertices.get_mut(&b.id) {
+                    v.folded = true;
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn model(self, title: Option<String>, swimlane: bool) -> FlowModel {
-        // A fold (`fold_ids`) names an embedded block; with no blocks it folds nothing.
         let vertices = self.base.vertices.list;
         FlowModel {
             direction: self.base.direction,
@@ -787,6 +859,7 @@ impl Builder {
             swimlane,
             acc_title: self.base.acc_title,
             acc_descr: self.base.acc_descr,
+            embeds: self.embeds,
         }
     }
 }
@@ -984,16 +1057,56 @@ impl ParseDialect for FlowchartParse {
     }
 
     fn own_statement(p: &mut P<'_>, t: K) -> Result<Option<DocItem>> {
-        if t == EMBED {
-            return Err(crate::Error::new(
-                crate::ErrorKind::UnsupportedDiagram,
-                0,
-                0,
-                "embedded diagram blocks are not ported to Mermaid 13 yet",
+        if t != EMBED {
+            return Ok(None);
+        }
+        // `mermaid id["Title"] {` body `}`: a vertex with the block's id, and the block.
+        let from = p.i;
+        p.i += 1;
+        p.expect(K::Space)?;
+        let name = p.id_string()?;
+        let mut label = None;
+        if p.kind() == K::Sqs {
+            p.i += 1;
+            let title = p.text()?;
+            p.expect(K::Sqe)?;
+            label = Some(LabelText {
+                text: title.text,
+                ty: title.ty,
+            });
+        }
+        while p.kind() == K::Space {
+            p.i += 1;
+        }
+        p.expect(EMBED_OPEN)?;
+        let body = p.expect(EMBED_BODY)?;
+        if p.kind() != EMBED_END {
+            return Err(syntax_error(
+                p.src,
+                p.at(from),
+                format!("Unclosed block: the `mermaid {name}` block has no closing `}}`. Add `}}` on its own line to close it."),
             ));
         }
-        let _ = p;
-        Ok(None)
+        p.i += 1;
+        let parts = VertexParts {
+            ty: Some("embed".into()),
+            label: Some(label.unwrap_or_default()),
+            ..Default::default()
+        };
+        let ast = p.node_ast(&name);
+        p.db.add_vertex(&name, &ast, parts)
+            .map_err(|e| p.build_error(e))?;
+        let (start, end) = p.view.source_range(p.toks[body].start, p.toks[body].end);
+        p.db.add_embed(EmbeddedBlock {
+            id: name.clone(),
+            start,
+            end,
+            folded: false,
+        })
+        .map_err(|e| p.build_error(e))?;
+        p.node_mention(&name);
+        p.separator()?;
+        Ok(Some(DocItem::List(vec![name])))
     }
 
     fn shape_data(p: &mut P<'_>) -> Result<Option<Map>> {
@@ -1077,6 +1190,7 @@ pub(crate) fn parse(
     );
     p.header()?;
     p.document()?;
+    p.db.finish().map_err(|e| p.build_error(e))?;
     let title = pre
         .front_matter
         .as_ref()
