@@ -2,8 +2,10 @@
 //!
 //! Ports `@mermaid-js/diagram-zenuml`: `src/model.ts` in [`model`], the lexer and the parser
 //! (`src/parser/*.ts`) in [`lexer`] and [`parser`], `src/emoji.ts` in [`emoji`], the layout
-//! (`src/layout/*.ts`) in [`layout`], the render (`src/render/**/*.ts`) in [`render`].
+//! (`src/layout/*.ts`) in [`layout`], the render (`src/render/**/*.ts`) in [`render`], the text
+//! output (`src/ascii.ts`) with its layout in cells in [`ascii`](mod@ascii).
 
+mod ascii;
 mod emoji;
 #[rustfmt::skip]
 #[allow(clippy::all)]
@@ -19,6 +21,7 @@ use crate::v13::core::pipeline::{Limits, RenderContext};
 use crate::v13::core::theme::DiagramTable;
 use crate::Result;
 
+pub(crate) use ascii::ascii;
 pub(crate) use model::ZenumlModel;
 pub(crate) use parser::parse;
 pub(crate) use render::render;

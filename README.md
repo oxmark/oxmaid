@@ -101,11 +101,10 @@ sources of its unit tests and generated ones in Node with `deterministic: true`,
 and oxmaid writes the same SVG, byte for byte, on all 7,360 cases
 (`tests/svg13_conformance.rs`). The [text output](#text-output)
 is checked on more of Mermaid's sources, in both charsets, both paddings and a
-width to fit: 14,053 of 14,201 draw the same characters
-(`tests/text13_conformance.rs`). Of the 148 others, 144 are odd spellings that
+width to fit: 15,154 of 15,300 draw the same characters
+(`tests/text13_conformance.rs`). Of the 146 others, 144 are odd spellings that
 oxmaid's parsers read, or accept, otherwise than Mermaid 13's, so their SVG
-differs too, 2 crash Mermaid 13 and 2 embed ZenUML, which has no text output
-yet.
+differs too, and 2 crash Mermaid 13.
 
 **Mermaid 12.** Each diagram type is checked against the SVGs that Mermaid
 12.4.1 renders in Chromium for its own end-to-end test corpus. A case is *byte-identical* when
@@ -195,9 +194,9 @@ flowchart LR
 
 ### Text output
 
-`oxmaid::render_text` draws any diagram type but ZenUML with characters, like
-Mermaid 13's `ascii` format: for a terminal, a log, a code comment or a plain
-text README.
+`oxmaid::render_text` draws any diagram type with characters, like Mermaid
+13's `ascii` format: for a terminal, a log, a code comment or a plain text
+README.
 
 ```rust
 let text = oxmaid::render_text("flowchart LR\n  A[Start] --> B{Ok?}\n  B -->|yes| C[End]")?;
@@ -424,7 +423,7 @@ a parser and a renderer. Layout and text measurement are shared.
 
 ## Roadmap
 
-For the Mermaid 13 renderer: `$$…$$` formulas and the text output of ZenUML.
+For the Mermaid 13 renderer: `$$…$$` formulas.
 For the Mermaid 12 one:
 
 1. Close the known gaps in the conformance table, type by type, and the

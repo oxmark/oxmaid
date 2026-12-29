@@ -245,7 +245,8 @@ cells, `ctx.ascii` holds the resolved `ascii` options) and calls the type's
   chart bars, and `finish`, which trims the drawing and puts the title over it.
 - A layout both outputs share reads its lengths from `ctx.units`, never from `PX_BUILDER`, and
   branches on `ctx.units.cells` only where the TypeScript does. Sequence, C4 and json keep a
-  table of lengths per profile; block and architecture have a grid of their own for text.
+  table of lengths per profile; block and architecture have a grid of their own for text,
+  and ZenUML a whole layout of its own (`zenuml/ascii/layout.rs`): only its px one follows Core.
 - Styles are not ported (`ctx.styleCells`, `CellOwnership`, ANSI colours): the port writes the
   plain text only.
 - Check with `OXMAID_TEXT13_TYPES=<type> OXMAID_TEXT_RESTATUS=1 cargo test --release --test
