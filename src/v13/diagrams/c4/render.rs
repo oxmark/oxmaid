@@ -4,7 +4,7 @@
 //! the author's styles.
 //!
 //! Ports `packages/diagram-c4/src/render/render.ts`, `render/paint.ts`, `render/shapes.ts`,
-//! `render/relations.ts`, `render/text.ts` and `render/metrics.ts` (no c4-beta legend).
+//! `render/relations.ts`, `render/text.ts` and `render/metrics.ts`.
 
 use crate::v13::core::config::ConfigExt;
 use crate::v13::core::layout::units::PX_BUILDER;
@@ -22,8 +22,8 @@ use crate::v13::shared::svg::document::{bounds_view_box, open_svg_root, RootOpti
 use crate::v13::shared::svg::graph::{edge_label, EdgeLabelPaint};
 
 use super::layout::{
-    layout, relation_path, section, BoundaryOut, C4Layout, ElementOut, End, PathCmd, Placed,
-    RelationOut, BOLD, M, NORMAL,
+    layout, relation_path, section, BoundaryOut, C4Layout, ElementOut, End, LegendOut, PathCmd,
+    Placed, RelationOut, BOLD, M, NORMAL,
 };
 use super::shapes::{person_parts, Form};
 use super::{is_external, C4Model};
@@ -38,32 +38,34 @@ const ARROW_WIDTH: f64 = M::ARROW;
 /// The least contrast of text on its fill (`TEXT_CONTRAST`).
 const TEXT_CONTRAST: f64 = 4.5;
 
-struct ElementPaint {
-    fill: String,
-    stroke: String,
-    text: String,
+pub(super) struct ElementPaint {
+    pub fill: String,
+    pub stroke: String,
+    pub text: String,
 }
 
-struct BoundaryPaint {
-    fill: String,
-    stroke: String,
-    text: Option<String>,
+pub(super) struct BoundaryPaint {
+    pub fill: String,
+    pub stroke: String,
+    pub text: Option<String>,
 }
 
-struct RelationPaint {
-    stroke: String,
-    head: String,
-    text: Option<String>,
-    label_bkg: Option<String>,
+pub(super) struct RelationPaint {
+    pub stroke: String,
+    pub head: String,
+    pub text: Option<String>,
+    pub label_bkg: Option<String>,
+    /// The line's `stroke-dasharray`, which a c4-beta style sets.
+    pub dash: Option<&'static str>,
 }
 
 /// `Colours`: author and config colours checked, theme colours read.
-struct Colours<'c> {
-    ctx: &'c RenderContext<'c>,
+pub(super) struct Colours<'c> {
+    pub ctx: &'c RenderContext<'c>,
 }
 
 impl Colours<'_> {
-    fn theme(&self, name: &str) -> String {
+    pub(super) fn theme(&self, name: &str) -> String {
         self.ctx.theme.color(name)
     }
 
@@ -96,7 +98,7 @@ impl Colours<'_> {
     }
 
     /// `textOn`.
-    fn text_on(&self, fill: Option<&str>, name: &str) -> String {
+    pub(super) fn text_on(&self, fill: Option<&str>, name: &str) -> String {
         let Some(ink) = self.ink_on(fill) else {
             return self.theme(name);
         };
@@ -139,11 +141,18 @@ fn palette_variable(kind: &str, part: &str) -> String {
     out
 }
 
-struct Paints {
-    boundaries: Vec<BoundaryPaint>,
-    elements: Vec<ElementPaint>,
-    relations: Vec<RelationPaint>,
-    title: Option<String>,
+pub(super) struct Paints {
+    pub boundaries: Vec<BoundaryPaint>,
+    pub elements: Vec<ElementPaint>,
+    pub relations: Vec<RelationPaint>,
+    pub title: Option<String>,
+    pub legend: Option<LegendPaint>,
+}
+
+/// The legend's text, and each row's swatch: its fill and outline.
+pub(super) struct LegendPaint {
+    pub text: String,
+    pub rows: Vec<(String, String)>,
 }
 
 /// `paints`: every paint the layout's items need, read in drawing order.
@@ -227,6 +236,7 @@ fn paints(model: &C4Model, l: &C4Layout, ctx: &RenderContext<'_>) -> Paints {
                 head,
                 text,
                 label_bkg,
+                dash: None,
             }
         })
         .collect();
@@ -236,6 +246,7 @@ fn paints(model: &C4Model, l: &C4Layout, ctx: &RenderContext<'_>) -> Paints {
         elements,
         relations,
         title,
+        legend: None,
     }
 }
 
@@ -243,6 +254,20 @@ fn paints(model: &C4Model, l: &C4Layout, ctx: &RenderContext<'_>) -> Paints {
 pub(crate) fn render(model: &C4Model, ctx: &RenderContext<'_>) -> String {
     let l = layout(model, ctx);
     let paint = paints(model, &l, ctx);
+    let max_width = ctx.config.flag("c4.useMaxWidth") != Some(false);
+    draw_scene("c4", max_width, model, &l, &paint, ctx)
+}
+
+/// `drawScene`: the document of a laid-out scene and the paints its items need, read before the
+/// root is written. `name` is the root's class; the classic syntax and c4-beta both end here.
+pub(super) fn draw_scene(
+    name: &str,
+    max_width: bool,
+    model: &C4Model,
+    l: &C4Layout,
+    paint: &Paints,
+    ctx: &RenderContext<'_>,
+) -> String {
     let family = ctx.theme.value("fontFamily");
     let mut w = ctx.writer("c4");
     let font = ctx.theme.font("fontFamily");
@@ -250,10 +275,10 @@ pub(crate) fn render(model: &C4Model, ctx: &RenderContext<'_>) -> String {
         &mut w,
         ctx,
         &RootOptions {
-            name: "c4",
+            name,
             role_description: None,
             view_box: bounds_view_box(0.0, 0.0, l.width, l.height),
-            max_width: ctx.config.flag("c4.useMaxWidth") != Some(false),
+            max_width,
             title: js_trim(&model.acc_title),
             desc: js_trim(&model.acc_descr),
             attrs: &[("font-family", Attr::Str(&font))],
@@ -283,8 +308,35 @@ pub(crate) fn render(model: &C4Model, ctx: &RenderContext<'_>) -> String {
         }
         w.close();
     }
+    if let (Some(legend), Some(p)) = (&l.legend, &paint.legend) {
+        draw_legend(&mut w, &family, legend, p);
+    }
     w.close();
     w.finish()
+}
+
+/// `drawLegend`: c4-beta's `g.c4-legend`, its heading and, per row, a swatch and text.
+fn draw_legend(w: &mut SvgWriter, family: &str, l: &LegendOut, p: &LegendPaint) {
+    w.open("g", &[("class", Attr::Str("c4-legend"))]);
+    draw_text(w, family, &l.title, "c4-legend-title", &p.text, None);
+    for (row, (fill, stroke)) in l.rows.iter().zip(&p.rows) {
+        let r = &row.swatch;
+        w.leaf(
+            "rect",
+            &[
+                ("class", Attr::Str("c4-legend-swatch")),
+                ("x", Attr::Num(r.x)),
+                ("y", Attr::Num(r.y)),
+                ("width", Attr::Num(r.width)),
+                ("height", Attr::Num(r.height)),
+                ("fill", Attr::Str(fill)),
+                ("stroke", Attr::Str(stroke)),
+                ("stroke-width", Attr::Num(ELEMENT_STROKE)),
+            ],
+        );
+        draw_text(w, family, &row.label, "c4-legend-label", &p.text, None);
+    }
+    w.close();
 }
 
 /// `fontAttrs`: the font attributes of a label, beside the root's family.
@@ -618,6 +670,7 @@ fn draw_relation(
         ("fill", Attr::Str("none")),
         ("stroke", Attr::Str(&p.stroke)),
         ("stroke-width", Attr::Num(RELATION_STROKE)),
+        ("stroke-dasharray", p.dash.map_or(Attr::None, Attr::Str)),
     ]);
     if r.start_arrow {
         arrowhead(w, &r.start, &p.head);

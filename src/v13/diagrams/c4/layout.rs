@@ -125,7 +125,7 @@ pub(crate) fn section(config: &Map) -> Option<&Map> {
 }
 
 /// `c4LayoutConfig`.
-fn layout_config(config: &Map) -> Config {
+pub(super) fn layout_config(config: &Map) -> Config {
     let given = section(config);
     let get = |key: &str| given.and_then(|m| m.get(key));
     let num = |key: &str| config_number(get(key), f64::NEG_INFINITY, f64::INFINITY, false);
@@ -174,7 +174,7 @@ impl Fonts {
 }
 
 /// `c4Fonts`.
-fn fonts(config: &Map, family: &str) -> Fonts {
+pub(super) fn fonts(config: &Map, family: &str) -> Fonts {
     let c4 = section(config);
     let get = |key: &str| c4.and_then(|m| m.get(key));
     let font = |prefix: &str, size: f64| -> FontKey {
@@ -229,7 +229,7 @@ pub(crate) fn field_text(markdown: &[String], field: &str, value: Option<&str>) 
     })
 }
 
-fn has_text(p: &Part) -> bool {
+pub(super) fn has_text(p: &Part) -> bool {
     match p {
         Part::Fixed(t) | Part::Field { text: t, .. } => !t.is_empty(),
     }
@@ -332,7 +332,7 @@ pub(crate) struct Placed {
     pub font: FontKey,
 }
 
-fn placed(m: &Measured, x: f64, y: f64) -> Placed {
+pub(super) fn placed(m: &Measured, x: f64, y: f64) -> Placed {
     Placed {
         x,
         y,
@@ -345,8 +345,8 @@ fn placed(m: &Measured, x: f64, y: f64) -> Placed {
 
 /// The one way C4 text is measured (`textMeasure`).
 pub(crate) struct Texts<'c> {
-    ctx: &'c RenderContext<'c>,
-    always: bool,
+    pub(super) ctx: &'c RenderContext<'c>,
+    pub(super) always: bool,
 }
 
 impl Texts<'_> {
@@ -488,6 +488,18 @@ pub(crate) struct RelationOut {
     pub label_box: Option<Rect>,
 }
 
+/// c4-beta's legend (`C4LegendLayout`).
+pub(crate) struct LegendOut {
+    pub title: Placed,
+    pub rows: Vec<LegendRowOut>,
+}
+
+/// A legend row: its swatch and its text.
+pub(crate) struct LegendRowOut {
+    pub swatch: Rect,
+    pub label: Placed,
+}
+
 /// `C4Layout`.
 pub(crate) struct C4Layout {
     pub width: f64,
@@ -496,6 +508,8 @@ pub(crate) struct C4Layout {
     pub boundaries: Vec<BoundaryOut>,
     pub elements: Vec<ElementOut>,
     pub relations: Vec<RelationOut>,
+    /// c4-beta's alone.
+    pub legend: Option<LegendOut>,
 }
 
 /// What every step reads.
@@ -575,7 +589,7 @@ pub(crate) fn layout<'c>(model: &C4Model, ctx: &'c RenderContext<'c>) -> C4Layou
 }
 
 /// `shapeRoom`.
-fn shape_room(config: &Config, ctx: &RenderContext<'_>) -> ShapeRoom {
+pub(super) fn shape_room(config: &Config, ctx: &RenderContext<'_>) -> ShapeRoom {
     let total = 2.0 * config.c4_shape_padding;
     let pad = |name: &str, base: f64| ctx.theme.padding(name, base);
     ShapeRoom {
@@ -596,7 +610,7 @@ fn shape_room(config: &Config, ctx: &RenderContext<'_>) -> ShapeRoom {
     }
 }
 
-fn sized(font: &FontKey, scale: f64) -> FontKey {
+pub(super) fn sized(font: &FontKey, scale: f64) -> FontKey {
     FontKey {
         family: font.family.clone(),
         size: font.size * scale,
@@ -1210,6 +1224,7 @@ fn assemble(
         boundaries,
         elements,
         relations,
+        legend: None,
     }
 }
 

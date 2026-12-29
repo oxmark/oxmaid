@@ -25,7 +25,7 @@ go through the same Rust API:
 | Flowchart and swimlane | `flowchart`, `graph`, `flowchart-elk`, `swimlane-beta` |
 | Sequence and ZenUML | `sequenceDiagram`, `zenuml` |
 | Class, state, ER, requirement and use case | `classDiagram`, `stateDiagram`, `stateDiagram-v2`, `erDiagram`, `requirementDiagram`, `usecase-beta` |
-| Architecture and C4 | `architecture-beta`, `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment` |
+| Architecture and C4 | `architecture-beta`, `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment`, `c4-beta` (Mermaid 13 only) |
 | Agentflow, block, Git and mind map | `agentflow-beta`, `block`, `block-beta`, `gitGraph`, `mindmap` |
 | Gantt, journey, kanban, timeline and event modeling | `gantt`, `journey`, `kanban`, `timeline`, `eventmodeling` |
 | Pie, packet, quadrant, radar and XY | `pie`, `packet`, `packet-beta`, `quadrantChart`, `radar-beta`, `xychart`, `xychart-beta` |
@@ -384,7 +384,7 @@ a parser and a renderer. Layout and text measurement are shared.
 
 ## Roadmap
 
-For the Mermaid 13 renderer: ZenUML, `c4-beta` and text output.
+For the Mermaid 13 renderer: ZenUML and text output.
 For the Mermaid 12 one:
 
 1. Close the known gaps in the conformance table, type by type, and the
