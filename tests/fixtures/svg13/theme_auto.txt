@@ -1,0 +1,248 @@
+>>> ---\nconfig:\n  theme: auto\n---\n%% Without the `global` block, referencing A inside the flow would pull it\n%% into the container. Declaring it global anchors it at root level.\nagentflow-beta TB\n\nglobal\n  A["Shared input"]\nend\n\nflow pipeline["Pipeline"]\n  A --> B["Process"] --> C["Publish"]\nend\n
+0ce8bcb9c319a909	3432	ok
+>>> ---\nconfig:\n  theme: auto\n---\nagentflow-beta LR\n  brief["Brief"]@{ shape: input }\n  draft["Draft copy"]@{ shape: task }\n  spellcheck["spell_check"]@{ shape: tool }\n  guide["Style guide"]@{ shape: refdoc }\n  publish["Publish"]@{ shape: action }\n\n  brief --> draft --> spellcheck --> publish\n  draft -.- guide\n
+ee72f3b38e058128	4365	ok
+>>> ---\nconfig:\n  theme: auto\n---\nagentflow-beta TB\n  connector llm["LLM API"]\n  llm@{ protocol: "http", endpoint: "https://api.example.com/chat" }\n  connector crm["CRM"]\n  crm@{ protocol: "http", endpoint: "https://crm.example.com/v2" }\n\n  global\n    policy["Support Policy"]@{ shape: refdoc }\n  end\n\n  flow triage["Triage Agent"]\n    ticket["ticket"]@{ shape: input, value: "INC-4417" }\n    classify["classify_intent"]@{ shape: tool, connectorRef: "llm.chat", returns: "Intent" }\n    severity["Severity?"]@{ shape: decision }\n    ticket --> classify --> severity\n  end\n  triage@{ instruction: "Classify the ticket and decide how urgent it is." }\n\n  flow resolve["Resolution Agent"]\n    lookup["fetch_account"]@{ shape: tool, connectorRef: "crm.get", params: "id :: String" }\n    draft["draft_reply"]@{ shape: task }\n    send["send_reply"]@{ shape: tool, connectorRef: "crm.post" }\n    lookup --> draft --> send\n  end\n\n  flow escalate["Escalation Agent"]\n    page["page_oncall"]@{ shape: tool }\n    handoff["Handoff Notes"]@{ shape: refdoc }\n    page -.- handoff\n  end\n\n  flow audit["Audit"]\n    record["record_outcome"]@{ shape: task }\n  end\n  audit@{ view: "collapsed" }\n\n  severity -->|"low"| resolve\n  severity -->|"high"| escalate\n  classify -.- policy\n  resolve --> audit\n  escalate --x audit\n
+dd3f5afee3c06986	12427	ok
+>>> ---\nconfig:\n  theme: auto\n---\narchitecture-beta\n  service src1(server)[Source 1]\n  service src2(server)[Source 2]\n  service src3(server)[Source 3]\n  service proc(server)[Processor]\n  src1:B --> T:proc\n  src2:B --> T:proc\n  src3:B --> T:proc\n  align row src1 src2 src3\n
+8405c5e75a721011	11386	ok
+>>> ---\nconfig:\n  theme: auto\n---\narchitecture-beta\n  group api(cloud)[API]\n\n  service db(database)[Database] in api\n  service disk1(disk)[Storage] in api\n  service disk2(disk)[Storage] in api\n  service server(server)[Server] in api\n  service gateway(internet)[Gateway]\n\n  db:L -- R:server\n  disk1:T -- B:server\n  disk2:T -- B:db\n  server:T -- B:gateway\n
+910dd689eb462e78	9893	ok
+>>> ---\nconfig:\n  theme: auto\n---\narchitecture-beta\n  service a(server)[A]\n  service b(server)[B]\n  service c(server)[C]\n  a:R --> L:b\n  b:R --> L:c\n
+f4fc6f7814581fa2	8633	ok
+>>> ---\nconfig:\n  theme: auto\n---\nblock-beta\n  columns 10\n\n  arrow<["span 10"]>(x):10\n  A\n  B\n  C\n  D\n  E\n  F\n  G\n  H\n  I\n  J\n
+a6b2ef14f77436b1	5256	ok
+>>> ---\nconfig:\n  theme: auto\n---\nblock-beta\n  columns 3\n  Start(("Start")) space:2\n  down<[" "]>(down) space:2\n  Decision{{"Make Decision"}} right<["Yes"]>(right) Process1["Process A"]\n  downAgain<["No"]>(down) space r3<["Done"]>(down)\n  Process2["Process B"] r2<["Done"]>(right) End(("End"))\n\n  style Start fill:#969;\n  style End fill:#696;\n
+295ce0f0123e7016	5189	ok
+>>> ---\nconfig:\n  theme: auto\n---\nblock-beta\n  columns 1\n  block:palette\n    a["Palette"]\n  end\n  block:mine\n    b["Mine"]\n  end\n  style mine fill:#00ff00,stroke:#0000ff\n
+46e1fdb64b80ff3e	2502	ok
+>>> ---\nconfig:\n  theme: auto\n---\nC4Context\ntitle Enterprise boundary\nEnterprise_Boundary(b, "Enterprise") {\n  System(s, "System", "inside the enterprise boundary")\n}\n
+0488df901162f552	2695	ok
+>>> ---\nconfig:\n  theme: auto\n---\nC4Container\ntitle Sprite attribute (not shown by current renderer)\nContainer(a, "Browser", "Tech", "single-page app", $sprite="browser")\nContainer(b, "Terminal", "Tech", "server-side app", $sprite="terminal")\n
+aaa46732161fae18	2680	ok
+>>> ---\nconfig:\n  theme: auto\n---\nC4Context\ntitle UpdateLayoutConfig ($c4ShapeInRow=4)\nSystem(a, "A")\nSystem(b, "B")\nSystem(c, "C")\nSystem(d, "D")\nUpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")\n
+d9936767748150b8	3523	ok
+>>> ---\nconfig:\n  theme: auto\n---\nclassDiagram\n\n  classA -- classB : Inheritance\n  classA -- classC : link\n  classC -- classD : link\n  classB -- classD\n
+c7e102dbba738900	6261	ok
+>>> ---\nconfig:\n  theme: auto\n---\nclassDiagram\n  class Class10~T~ {\n  int[] id\n  test(int[] ids) bool\n  testArray() bool[]\n  }\n
+667e462ed54f7071	2262	ok
+>>> ---\nconfig:\n  theme: auto\n---\nclassDiagram\n  class Class01~T~\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label\n  class Class10~T~ {\n    &lt;&lt;service&gt;&gt;\n    int id\n    test()\n  }\n
+f008430d6774eefa	6070	ok
+>>> ---\nconfig:\n  theme: auto\n---\ncynefin-beta\n  title Straight Boundaries\n\n  complex\n  "Item A"\n  complicated\n  "Item B"\n  clear\n  "Item C"\n  chaotic\n  "Item D"\n
+2503d011cb197839	8284	ok
+>>> ---\nconfig:\n  theme: auto\n---\ncynefin-beta\n  accTitle: Cynefin framework for software delivery\n  accDescr: A Cynefin map categorizing software tasks by complexity domain\n\n  complex\n  "Feature discovery"\n  complicated\n  "Refactoring"\n  clear\n  "Hotfix"\n  chaotic\n  "Incident"\n
+17e7e81938e6d6ae	8383	ok
+>>> ---\nconfig:\n  theme: auto\n---\ncynefin-beta\n  complex\n  "Test item"\n  clear\n  "Standard"\n
+ecbe56ab50aefb0b	7366	ok
+>>> ---\nconfig:\n  theme: auto\n---\nerDiagram\n  p[Photograph] {\n  varchar(12) jobId\n  date dateCreated\n  }\n
+c5a98f787ee604d7	2536	ok
+>>> ---\nconfig:\n  theme: auto\n---\nerDiagram\n    BOOK {\n      int         *id\n      string      name\n      varchar(99) summary\n    }\n    BOOK }o..o{ STORE : soldBy\n    STORE {\n      int         *id\n      string      name\n      varchar(50) address\n    }\n
+001952248b1caf0e	6505	ok
+>>> ---\nconfig:\n  theme: auto\n---\nerDiagram\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n
+bcbba19d37b16ac6	5004	ok
+>>> ---\nconfig:\n  theme: auto\n---\neventmodeling\n\ntf 01 ui CartScreen\ntf 02 cmd AddItem\ntf 03 evt ItemAdded\ntf 04 cmd RemoveItem\ntf 05 evt ItemRemoved\n
+2c6247a47f61b5f9	6155	ok
+>>> ---\nconfig:\n  theme: auto\n---\neventmodeling\n\ntf 01 ui CartScreen\ntf 02 cmd AddItem { productId: 7 }\ntf 03 evt ItemAdded [[ItemAddedData]]\n\ndata ItemAddedData\n{\n  productId: 7,\n  quantity: 1\n}\n
+e9b0d5a19b506864	5471	ok
+>>> ---\nconfig:\n  theme: auto\n---\neventmodeling\n\ntf 01 ui CartScreen\ntf 02 cmd Inventory.AddItem\ntf 03 evt Inventory.ItemAdded\n
+3557161400cfa38c	5041	ok
+>>> ---\nconfig:\n  theme: auto\n---\nflowchart TD\n    A --> B{Decision}\n    B -- Yes --> C[Done]\n    B -- No --> D[Step 1]\n    D --> E{Again?}\n    E -- Yes --> C\n    E -- No --> F[Stop]\n
+9a42fbf487e348c2	6893	ok
+>>> ---\nconfig:\n  theme: auto\n---\nflowchart \n n0@{ shape: delay, label: "delay" }\n n1@{ shape: half-rounded-rectangle, label: "half-rounded-rectangle" }\n
+1f3627e6ea42fcaf	2104	ok
+>>> ---\nconfig:\n  theme: auto\n---\nflowchart TB\n  subgraph asub\n      aa\n  end\n  a\n  subgraph bsub\n      subgraph csub\n          subgraph dsub\n              da\n          end\n      end\n      subgraph esub\n          subgraph fsub\n              %%comment out subgraph below\n              subgraph gsub\n                  ga\n                  abc\n                  abcd\n              end\n          end\n      end\n  end\n  bsub-->a\n  da-->a\n
+01732111140d7a8c	6357	ok
+>>> ---\nconfig:\n  theme: auto\n---\ngantt\n  dateFormat  YYYY-MM-DD\n  axisFormat  %d/%m\n  title       GANTT diagram with multiline section titles\n  excludes    weekdays 2014-01-10\n\n  section A section<br>multiline\n  Completed task            : done,    des1, 2014-01-06,2014-01-08\n  Active task               : active,  des2, 2014-01-09, 3d\n  Future task               :          des3, after des2, 5d\n  Future task2              :          des4, after des3, 5d\n\n  section Critical tasks<br/>multiline\n  Completed task in the critical line : crit, done, 2014-01-06, 24h\n  Implement parser and jison          : crit, done, after des1, 2d\n  Create tests for parser             : crit, active, 3d\n  Future task in critical line        : crit, 5d\n  Create tests for renderer           : 2d\n  Add to mermaid                      : 1d\n\n  section Documentation<br />multiline\n  Describe gantt syntax               : active, a1, after des1, 3d\n  Add gantt diagram to demo page      : after a1, 20h\n  Add another diagram to demo page    : doc1, after a1, 48h\n\n  section Last section<br\t/>multiline\n  Describe gantt syntax               : after doc1, 3d\n  Add gantt diagram to demo page      : 20h\n  Add another diagram to demo page    : 48h\n
+84e7b095bc0f0b07	13514	ok
+>>> ---\nconfig:\n  theme: auto\n---\ngantt\n  title Gantt Digram\n  dateFormat  YYYY-MM-DD\n  section #Section With a Hashtag\n  A task           :a1, 2014-01-01, 30d\n  Another task     :after a1  , 20d\n  section Another\n  Task in sec      :2014-01-12  , 12d\n  another task      : 24d\n
+5c9f36156901dcca	5365	ok
+>>> ---\nconfig:\n  theme: auto\n---\ngantt\n  title Section banding\n  dateFormat YYYY-MM-DD\n  section Discovery\n    Interviews      :done, a1, 2024-01-01, 12d\n    Synthesis       :active, a2, after a1, 8d\n  section Design\n    Wireframes      :b1, 2024-01-10, 10d\n    Review          :crit, b2, after b1, 6d\n  section Build\n    Backend         :c1, 2024-01-20, 14d\n    Frontend        :c2, after c1, 12d\n  section Launch\n    Beta            :d1, 2024-02-10, 8d\n
+d090cded300cc02b	7951	ok
+>>> ---\nconfig:\n  theme: auto\n---\ngitGraph\n  commit id: "1"\n  commit id: "2"\n  commit id: "3"\n
+8406fb0bd60607dc	3836	ok
+>>> ---\nconfig:\n  theme: auto\n---\ngitGraph\n  commit id: "ZERO"\n  branch develop\n  commit id:"A"\n  checkout main\n  commit id:"ONE"\n  checkout develop\n  commit id:"B"\n  checkout main\n  merge develop id:"Release 1.0" type:HIGHLIGHT tag: "SAML v2.0" tag: "OpenID v1.1"\n  commit id:"TWO"\n  checkout develop\n  commit id:"C"\n
+b116d19e0feebae1	8250	ok
+>>> ---\nconfig:\n  theme: auto\n---\ngitGraph TB:\n  commit id: "init" tag: "v0.1"\n  branch staging\n  checkout staging\n  commit id: "s1"\n  commit id: "s2" type: HIGHLIGHT\n  checkout production\n  commit id: "p1"\n  merge staging id: "deploy-1" tag: "v1.0"\n  commit id: "p2" type: REVERSE\n  branch "hotfix/v1.1"\n  checkout "hotfix/v1.1"\n  commit id: "hf1"\n  checkout production\n  merge "hotfix/v1.1" id: "deploy-2" tag: "v1.1"\n
+!SYNTAX	0	ok
+>>> ---\nconfig:\n  theme: auto\n---\nagentflow-beta\n  request["Receive request"]@{ shape: input, row: 1, column: 1 }\n  plan["Plan work"]@{ shape: task, row: 1, column: 2 }\n  run["Run tool"]@{ shape: tool, row: 1, column: 3 }\n  publish["Publish result"]@{ shape: action, row: 1, column: 4 }\n\n  request --> plan --> run --> publish\n
+675737dd743692e2	3568	ok
+>>> ---\nconfig:\n  theme: auto\n---\nflowchart TB\n  A[A]\n  B[B]\n  C[C]\n  D[D]\n  E[E]\n\n  A --> B\n  A --> C\n  B --> D\n  C --> D\n  D --> E\n
+fe98a308d367911f	4260	ok
+>>> ---\nconfig:\n  theme: auto\n---\nflowchart TD\n  subgraph grp\n    P --> Q\n  end\n  grp@{ view: collapsed }\n
+5d58b0e4f2c2f827	2210	ok
+>>> ---\nconfig:\n  theme: auto\n---\nishikawa-beta\n    Blurry Photo\n        Process\n            Out of focus\n        User\n            Shaky hands\n
+b738109e222c498e	3399	ok
+>>> ---\nconfig:\n  theme: auto\n---\nishikawa-beta\n  Manufacturing Defect\n  Machine\n      Worn tooling\n      Calibration\n  Method\n      Missing step\n  Material\n      Contamination\n      Wrong grade\n  Manpower\n      Insufficient training\n
+58caafa8a71e0119	6630	ok
+>>> ---\nconfig:\n  theme: auto\n---\nishikawa-beta\n  Blurry Photo\n  Process\n      Out of focus\n  User\n      Shaky hands\n
+b738109e222c498e	3399	ok
+>>> ---\nconfig:\n  theme: auto\n---\njourney\n  title User Journey Example\n  section Onboarding\n      Sign Up: 5:\n      Browse Features: 3:\n      Use Core Functionality: 4:\n  section Engagement\n      Browse Features: 3\n      Use Core Functionality: 4\n
+fc7612e2e93f6501	6022	ok
+>>> ---\nconfig:\n  theme: auto\n---\njourney\n  title Task and section fills\n  section Browse\n    Land on site: 5: Visitor\n    Search: 3: Visitor\n  section Cart\n    Add item: 4: Visitor\n    View cart: 3: Visitor\n  section Pay\n    Enter card: 2: Visitor\n    Confirm: 5: Visitor\n  section Fulfil\n    Pack: 4: Warehouse\n    Ship: 3: Warehouse\n  section Deliver\n    Handover: 5: Courier\n  section Support\n    Contact: 2: Visitor\n  section Return\n    Request: 1: Visitor\n  section Close\n    Archive: 4: Visitor\n
+c0b237de1f0f2f28	16976	ok
+>>> ---\nconfig:\n  theme: auto\n---\njourney\n  title Adding journey diagram functionality to mermaid\n  section Order from website\n
+fa82e18a70c59b96	1108	ok
+>>> ---\nconfig:\n  theme: auto\n---\njson\ndirection LR\nclassDef accent fill:#fef3c7,stroke:#d97706\n\n{\n  "service": "checkout",\n  "version": 3,\n  "regions": ["us-east", "eu-west"],\n  "retry": {\n    "attempts": 3,\n    "backoff": "250ms"\n  },\n  "database": {\n    "engine": "postgres",\n    "poolSize": 20\n  }\n}\n\nclass retry accent\n
+bfeb71bf778df6a1	10515	ok
+>>> ---\nconfig:\n  theme: auto\n---\njson\n{\n  "name": "Apple",\n  "details": { "type": "Pome", "season": "Fall", "origin": { "country": "Kazakhstan", "wild": true } },\n  "tags": ["red", "green", "sweet"],\n  "variants": [ { "name": "Gala", "color": "#d9381e" }, { "name": "Fuji", "color": "#f4a460" } ],\n  "price": 1.25,\n  "stock": null,\n  "empty": {},\n  "none": []\n}\n
+eb0bee6f0dd0f6f6	17344	ok
+>>> ---\nconfig:\n  theme: auto\n---\njson\ndirection LR\ndirection TB\n{ "a": { "b": 1 } }\n
+21d7d0f33b169663	5396	ok
+>>> ---\nconfig:\n  theme: auto\n---\nkanban\n  id2[In progress]\n  vh[Very High]@{ priority: 'Very High' }\n  h[High]@{ priority: 'High' }\n  m[Default priority]\n  l[Low]@{ priority: 'Low' }\n  vl[Very Low]@{ priority: 'Very Low' }\n
+40328f4e4b3c17b5	7960	ok
+>>> ---\nconfig:\n  theme: auto\n---\nkanban\n  id1[Todo]\n  id2[One line]\n  id3[Title of diagram is more than 100 chars when user duplicates diagram with 100 char, wrapping]\n
+259abbcdbf23839b	4551	ok
+>>> ---\nconfig:\n  theme: auto\n---\nkanban\n  id2[In progress]\n  docs[Create Blog about the new diagram]@{ priority: 'Very Low', ticket: MC-2037, assigned: 'knsv' }\n
+56dc1fff2345fac6	3216	ok
+>>> ---\nconfig:\n  theme: auto\n---\nmindmap\nroot[A root with a long text that wraps to keep the node size in check]\n
+4467ab64c9b1ec45	1543	ok
+>>> ---\nconfig:\n  theme: auto\n---\nmindmap\nroot\n  child1((Circle))\n      grandchild 1\n      grandchild 2\n  child2(Round rectangle)\n      grandchild 3\n      grandchild 4\n  child3[Square]\n      grandchild 5\n      ::icon(mdi mdi-fire)\n      gc6((grand<br/>child 6))\n      ::icon(mdi mdi-fire)\n
+eb79b9c864e83df4	7444	ok
+>>> ---\nconfig:\n  theme: auto\n---\nmindmap\n  root\n    Photograph\n      Waterfall\n      Landscape\n    Geography\n      Mountains\n      Rocks\n
+3bd526c8a24b4e4d	5231	ok
+>>> ---\nconfig:\n  theme: auto\n---\npacket\n  0-15: "Source Port"\n  16-31: "Destination Port"\n  32-63: "Sequence Number"\n  64-95: "Acknowledgment Number"\n  96-99: "Data Offset"\n  100-105: "Reserved"\n  106: "URG"\n  107: "ACK"\n  108: "PSH"\n  109: "RST"\n  110: "SYN"\n  111: "FIN"\n  112-127: "Window"\n  128-143: "Checksum"\n  144-159: "Urgent Pointer"\n  160-191: "(Options and Padding)"\n  192-223: "data"\n
+34e0da3164bcbff1	12425	ok
+>>> ---\nconfig:\n  theme: auto\n---\npacket\n  0-7: "DATA"\n  8-11: "TYPE"\n  12: "EN"\n  13-15: "RESERVED"\n
+05e4827ecf3f9cb1	4074	ok
+>>> ---\nconfig:\n  theme: auto\n---\npacket\n  title Hello world\n  0-10: "hello"\n
+ec1c558708977ee2	1979	ok
+>>> ---\nconfig:\n  theme: auto\n---\npie title Sports in Sweden\n  accTitle: This is a title\n  accDescr: This is a description\n  "Bandy" : 40\n  "Ice-Hockey" : 80\n  "Football" : 90\n
+001e18e24a51f185	4266	ok
+>>> ---\nconfig:\n  theme: auto\n---\npie title NETFLIX\n  "Time spent looking for movie": 90\n  "Time spent watching it": 10\n
+1f94ab57ba7c8060	3395	ok
+>>> ---\nconfig:\n  theme: auto\n---\npie title Sports in Sweden\n  "Bandy": 40\n  "Ice-Hockey": 80\n  "Football": 90\n
+d96675bc0f8c01e5	4125	ok
+>>> ---\nconfig:\n  theme: auto\n---\nquadrantChart\n  title Reach and engagement of campaigns\n  x-axis Reach -->\n  y-axis Engagement -->\n  quadrant-1 We should expand\n  quadrant-2 Need to promote\n  quadrant-3 Re-evaluate\n  quadrant-4 May be improved\n  Campaign A: [0.3, 0.6]\n  Campaign B: [0.45, 0.23]\n  Campaign C: [0.57, 0.69]\n  Campaign D: [0.78, 0.34]\n  Campaign E: [0.40, 0.34]\n  Campaign F: [0.35, 0.78]\n
+4281435fecc598db	7760	ok
+>>> ---\nconfig:\n  theme: auto\n---\nquadrantChart\n  title Reach and engagement of campaigns\n  x-axis Low Reach --> High Reach\n  y-axis Low Engagement --> High Engagement\n  quadrant-1 We should expand\n  quadrant-2 Need to promote\n  quadrant-3 Re-evaluate\n  quadrant-4 May be improved\n  Campaign A: [0.3, 0.6]\n  Campaign B: [0.45, 0.23]\n  Campaign C: [0.57, 0.69]\n  Campaign D: [0.78, 0.34]\n  Campaign E: [0.40, 0.34]\n  Campaign F: [0.35, 0.78]\n
+949c3b8657125eb4	8210	ok
+>>> ---\nconfig:\n  theme: auto\n---\nquadrantChart\n  title Reach and engagement of campaigns\n  x-axis Low Reach\n  y-axis Low Engagement --> High Engagement\n  quadrant-1 We should expand\n  quadrant-2 Need to promote\n  quadrant-3 Re-evaluate\n  quadrant-4 May be improved\n  Campaign A: [0.3, 0.6]\n  Campaign B: [0.45, 0.23]\n  Campaign C: [0.57, 0.69]\n  Campaign D: [0.78, 0.34]\n  Campaign E: [0.40, 0.34]\n  Campaign F: [0.35, 0.78]\n
+3ce6d417eed1f646	7987	ok
+>>> ---\nconfig:\n  theme: auto\n---\nradar-beta\n  title My favorite ninjas\n  axis Agility, Speed, Strength\n  axis Stam["Stamina"] , Intel["Intelligence"]\n\n  curve Ninja1["Naruto Uzumaki"]{\n      Agility 2, Speed 2,\n      Strength 3, Stam 5,\n      Intel 0\n  }\n  curve Ninja2["Sasuke"]{2, 3, 4, 1, 5}\n  curve Ninja3 {3, 2, 1, 5, 4}\n\n  showLegend true\n  ticks 3\n  max 8\n  min 0\n  graticule polygon\n
+0e8f56a91b998aef	4450	ok
+>>> ---\nconfig:\n  theme: auto\n---\nradar-beta\n  title Best Radar Ever\n  axis A, B, C\n  curve c1{1, 2, 3}\n  curve c2{2, 3, 1}\n
+36410bdd7b966e6d	3481	ok
+>>> ---\nconfig:\n  theme: auto\n---\nradar-beta\n  title Best Radar Ever\n  axis A,B,C\n  curve mycurve{1,2,3}\n
+e3362a7f012096e6	2970	ok
+>>> ---\nconfig:\n  theme: auto\n---\nrailroad-abnf-beta\nscheme = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ) ;\ndigit = "0" / "1" / "2" / "3" ;\n
+e4540b64e071ab22	11049	ok
+>>> ---\nconfig:\n  theme: auto\n---\nrailroad-beta\njson = nonterminal("element") ;\nelement = choice(nonterminal("object"), nonterminal("array"), nonterminal("string"), nonterminal("number"), terminal("true"), terminal("false"), terminal("null")) ;\nobject = sequence(terminal("{"), optional(sequence(nonterminal("member"), zeroOrMore(sequence(terminal(","), nonterminal("member"))))), terminal("}")) ;\narray = sequence(terminal("["), optional(sequence(nonterminal("element"), zeroOrMore(sequence(terminal(","), nonterminal("element"))))), terminal("]")) ;\nmember = sequence(nonterminal("string"), terminal(":"), nonterminal("element")) ;\nnumber = oneOrMore(nonterminal("digit")) ;\ndigit = choice(terminal("0"), terminal("1"), terminal("2"), terminal("3"), terminal("4"), terminal("5"), terminal("6"), terminal("7"), terminal("8"), terminal("9")) ;\n
+284e70a30b16aa85	27778	ok
+>>> ---\nconfig:\n  theme: auto\n---\nrailroad-peg-beta\nExpression <- Term (("+" / "-") Term)* ;\nTerm <- Factor (("*" / "/") Factor)* ;\nFactor <- Number / "(" Expression ")" ;\nNumber <- Digit+ ;\nDigit <- "0" / "1" / "2" / "3" ;\n
+b955c78dbd63cf7c	17997	ok
+>>> ---\nconfig:\n  theme: auto\n---\nrequirementDiagram\n    requirement sys_req {\n        id: 1\n        text: the system shall perform the action.\n        risk: high\n        verifymethod: test\n    }\n    functionalRequirement func_req {\n        id: 1.1\n        text: the system shall respond within 100ms.\n        risk: medium\n        verifymethod: demonstration\n    }\n    performanceRequirement perf_req {\n        id: 1.2\n        text: throughput must exceed 1000 requests per second.\n        risk: high\n        verifymethod: test\n    }\n    element hw_element {\n        type: hardware\n        docRef: specs/hw_spec.pdf\n    }\n    element sw_element {\n        type: software\n        docRef: github.com/org/repo\n    }\n    hw_element - satisfies -> sys_req\n    sw_element - verifies -> func_req\n    sys_req - contains -> func_req\n    sys_req - contains -> perf_req\n    func_req - traces -> perf_req\n
+c5de00250c84f10a	11463	ok
+>>> ---\nconfig:\n  theme: auto\n---\nrequirementDiagram\n    direction TB\n    requirement req_a {\n        id: 1\n        text: req A.\n        risk: low\n        verifymethod: analysis\n    }\n    requirement req_b {\n        id: 2\n        text: req B.\n        risk: medium\n        verifymethod: inspection\n    }\n    req_a - derives -> req_b\n
+60e5ebbed4aa8e06	5584	ok
+>>> ---\nconfig:\n  theme: auto\n---\nrequirementDiagram\n  requirement test_req {\n  id: 1\n  text: the test text.\n  risk: high\n  verifymethod: test\n  }\n  element test_entity {\n  type: simulation\n  }\n  test_entity - satisfies -> test_req\n
+8b372dfb7accce3a	5384	ok
+>>> ---\nconfig:\n  theme: auto\n---\nsankey\n\n  a,b,8\n  b,c,8\n  c,d,8\n  d,e,8\n\n  x,c,4\n  c,y,4\n
+3e9491033a9eb646	4597	ok
+>>> ---\nconfig:\n  theme: auto\n---\nsankey\n\n  iPhone,Products,205\n  Mac,Products,40\n  iPad,Products,29\n  Wearables,Products,41\n  Products,Revenue,315\n  Services,Revenue,78\n  Revenue,Cost of Revenue,223\n  Revenue,Gross Profit,170\n  Gross Profit,Op Expenses,51\n  Gross Profit,Op Profit,119\n  Op Profit,Tax,19\n  Op Profit,Net Profit,100\n
+126bd3ff40bebc4b	8905	ok
+>>> ---\nconfig:\n  theme: auto\n---\nsequenceDiagram\n  participant P@{ "type": "participant" }\n  actor A\n  participant B@{ "type": "boundary" }\n  participant C@{ "type": "control" }\n  participant E@{ "type": "entity" }\n  participant D@{ "type": "database" }\n  participant Col@{ "type": "collections" }\n  participant Q@{ "type": "queue" }\n\n  P ->> A: Message 1\n  A ->> B: Message 2\n  B ->> C: Message 3\n  C ->> E: Message 4\n  E ->> D: Message 5\n  D ->> Col: Message 6\n  Col ->> Q: Message 7\n
+b5aefd45f31e987e	12229	ok
+>>> ---\nconfig:\n  theme: auto\n---\nsequenceDiagram\n  participant Alice@{ "type" : "entity" }\n  actor Bob\n  Alice->>Bob: Hola\n  Note right of Alice: Extremely utterly long line of longness which had previously overflown the actor box as it is much longer than what it should be\n  Bob->>Alice: I'm short though\n
+837f973594ef0d5a	5213	ok
+>>> ---\nconfig:\n  theme: auto\n---\nsequenceDiagram\n  box LightGrey Alice and Bob\n    participant Alice\n    participant Bob\n  end\n  participant John as John<br/>Second Line\n  Alice ->> Bob: Hello Bob, how are you?\n  Bob-->>John: How about you John?\n  Bob--x Alice: I am good thanks!\n  Bob-x John: I am good thanks!\n  Note right of John: Bob thinks a long<br/>long time, so long<br/>that the text does<br/>not fit on a row.\n  Bob-->Alice: Checking with John...\n  alt either this\n    Alice->>John: Yes\n  else or this\n    Alice->>John: No\n  else or this will happen\n    Alice->John: Maybe\n  end\n  par this happens in parallel\n    Alice -->> Bob: Parallel message 1\n  and\n    Alice -->> John: Parallel message 2\n  end\n
+6fcb327313888df3	13277	ok
+>>> ---\nconfig:\n  theme: auto\n---\nstateDiagram\n    [*] --> State1\n    State1 --> [*]\n
+cc11f70acf143ea5	3026	ok
+>>> ---\nconfig:\n  theme: auto\n---\nstateDiagram-v2\n  [*] --> Idle\n  Idle --> Working: start\n  state Working {\n    [*] --> Fetching\n    Fetching --> Parsing: bytes ready\n    Parsing --> [*]\n  }\n  Working --> Idle: done\n  Working --> Failed: error\n  Failed --> Idle: retry\n  Failed --> [*]\n
+1ade7820f3898781	9962	ok
+>>> ---\nconfig:\n  theme: auto\n---\nstateDiagram-v2\n  [*] --> A\n  A --> B: test({ foo#colon; 'far' })\n  B --> [*]\n  classDef badBadEvent fill:#f00,color:white,font-weight:bold\n  class B badBadEvent\n
+74a81eb13913117e	4905	ok
+>>> ---\nconfig:\n  theme: auto\n---\nswimlane-beta TD\n  A --> B --> C --> D --> E --> F --> G\n  D --> H --> I --Yes--> J --> E\n  I --No--> K --> L --> M & N\n  subgraph Car\n  A\n  end\n  subgraph Sales\n  B\n  M\n  end\n\n  subgraph Constr\n  C\n  D\n  E\n  H\n  L\n  N\n  end\n  subgraph Legal\n  I\n  J\n  K\n  end\n  subgraph Fun\n  F\n  G\n  end\n
+65ad80e380c56aba	13311	ok
+>>> ---\nconfig:\n  theme: auto\n---\nswimlane-beta LR\n  subgraph ThemeLane\n    A[Themed node]\n    B[Next node]\n  end\n  A --> B\n
+4d82556a0d8ccbe8	3228	ok
+>>> ---\nconfig:\n  theme: auto\n---\nswimlane-beta LR\n  subgraph lane1[Performer A]\n    subgraph inner[Nested]\n      a["step one"]\n    end\n  end\n  subgraph lane2[Phase 1]\n    a\n  end\n
+c91068c96906c22a	3476	ok
+>>> ---\nconfig:\n  theme: auto\n---\ntimeline\n  title Medical Device Lifecycle\n  section Pre-Development\n  Quality Management System : Regulatory Compliance : Risk Management\n  section Development\n  Management Responsibility : Planning Activities : Human Resources\n  Resource Management : Management Reviews : Infrastructure\n  section Post-Development\n  Product Realization Activities : Planning Activities : Customer-related Processes\n  Post-Production Activities : Feedback : Complaints : Adverse Events\n                            : Research and Development : Purchasing Activities\n                            : Production Activities : Installation Activities\n                            : Servicing Activities : Post-Market Surveillance\n
+521271e4a2e23884	14180	ok
+>>> ---\nconfig:\n  theme: auto\n---\ntimeline\n    title Space Exploration Milestones\n    section Early Era\n      1957 : Sputnik 1 launched\n           : First artificial satellite\n      1961 : Yuri Gagarin in space\n           : First human in orbit\n    section Moon Era\n      1969 : Apollo 11 moon landing\n           : Neil Armstrong's first steps\n      1972 : Last Apollo mission\n    section Modern Era\n      2012 : Curiosity rover on Mars\n      2020 : SpaceX Crew Dragon\n           : Commercial spaceflight\n      2021 : James Webb Space Telescope\n           : Perseverance rover on Mars\n
+072260453f53a65e	13053	ok
+>>> ---\nconfig:\n  theme: auto\n---\ntimeline\n  title England's History Timeline\n  section Stone Age\n  7600 BC : Britain's oldest known house was built in Orkney, Scotland\n  6000 BC : Sea levels rise and Britain becomes an island.<br> The people who live here are hunter-gatherers.\n  section Bronze Age\n  2300 BC : People arrive from Europe and settle in Britain. <br>They bring farming and metalworking.\n          : New styles of pottery and ways of burying the dead appear.\n  2200 BC : The last major building works are completed at Stonehenge.<br> People now bury their dead in stone circles.\n          : The first metal objects are made in Britain.Some other nice things happen. it is a good time to be alive.\n
+0ed1375ba2c45b68	8850	ok
+>>> ---\nconfig:\n  theme: auto\n---\ntreeView-beta\n  src/\n      index.js icon(none)\n      App.tsx icon()\n  package.json\n
+904cbe6065b53a3c	3033	ok
+>>> ---\nconfig:\n  theme: auto\n---\ntreeView-beta\n  "root"\n  "folder1"\n      "file1.js"\n      "file2.ts"\n  "folder2"\n      "file3.spec.ts"\n      "folder3"\n          "file4.ts"\n          "file5.ts"\n          "folder4"\n              "file6.ts"\n  "file7.ts"\n
+53b95b01b1c625d9	6720	ok
+>>> ---\nconfig:\n  theme: auto\n---\ntreeView-beta\n  "folder1"\n  "file1.js"\n  "file2.ts"\n  "folder2"\n  "file3.spec.ts"\n  "folder3"\n      "file4.ts"\n      "file5.ts"\n      "folder4"\n          "file6.ts"\n  "file7.ts"\n
+12faf9feea5bd8e1	5834	ok
+>>> ---\nconfig:\n  theme: auto\n---\ntreemap-beta\n  "Root"\n    "Item A": 30:::redClass\n    "Item B": 20\n    "Item C": 25:::blueClass\n\n  classDef redClass fill:#ff0000;\n  classDef blueClass fill:#0000ff;\n
+8a10bfbeef898d3d	4035	ok
+>>> ---\nconfig:\n  theme: auto\n---\ntreemap-beta\n  "Product Prices"\n    "Basic": 19.99\n    "Standard": 49.99\n    "Premium": 99.99\n    "Enterprise": 199.99\n
+cd788520ca76b65c	4771	ok
+>>> ---\nconfig:\n  theme: auto\n---\ntreemap-beta\n  "Company Budget"\n    "Engineering":::engineering\n      "Frontend": 300000\n      "Backend": 400000\n      "DevOps": 200000\n    "Marketing":::marketing\n      "Digital": 250000\n      "Print": 100000\n      "Events": 150000\n    "Sales":::sales\n      "Direct": 500000\n      "Channel": 300000\n\n  classDef engineering fill:#6b9bc3,stroke:#333;\n  classDef marketing fill:#c36b9b,stroke:#333;\n  classDef sales fill:#c3a66b,stroke:#333;\n
+259de50bbb6a1593	11312	ok
+>>> ---\nconfig:\n  theme: auto\n---\nusecase-beta\n    direction LR\n    actor Customer("Customer")\n    actor Admin("Administrator")\n    Browse("Browse catalog")\n    Checkout("Place order")\n    Manage[Manage catalog]\n    Customer --> Browse\n    Customer --> Checkout\n    Admin --> Manage\n
+cf70a2109f7b3864	5200	ok
+>>> ---\nconfig:\n  theme: auto\n---\nusecase-beta\n    direction LR\n\n    actor Operator\n    A("Animate true")\n    B("Fast animation")\n    C("Slow animation")\n    D("Animation disabled")\n\n    Operator trueEdge@--> A\n    Operator fastEdge@--> B\n    Operator slowEdge@--> C\n    Operator offEdge@--> D\n\n    trueEdge@{ animate: true }\n    fastEdge@{ animation: fast }\n    slowEdge@{ animation: slow }\n    offEdge@{ animate: false }\n
+e8d6d92d998ded88	5628	ok
+>>> ---\nconfig:\n  theme: auto\n---\nusecase-beta\n  accTitle: Themed use case example\n  accDescr: Exercises every themed element without any inline style overrides.\n  actor Normal("Normal User")\n  actor Hollow@{ type: hollow }\n  actor Business@{ business: true }\n\n  systemBoundary "Authentication System"\n    Login("Sign in")\n    Reset[Reset password]\n  end\n\n  Checkout("Checkout")@{ business: true }\n  Normal --> Login\n  Hollow --o Reset\n  Business --> Checkout\n  Login ..> : include Checkout\n  note for Login "Requires an active session"\n\n  json Payload@{\n    "region": "eu",\n    "tags": ["Red", "Green"]\n  }\n  Checkout --> Payload\n
+24ec098afb623779	13407	ok
+>>> ---\nconfig:\n  theme: auto\n---\nvenn-beta\n  title Fruits and Vegetables\n  set Fruits\n    text "Apple"\n    text "Banana"\n    text "Orange"\n  set Vegetables\n    text "Carrot"\n    text "Broccoli"\n  union Fruits, Vegetables\n    text "Tomato"\n
+b77c1bb0745928dc	3278	ok
+>>> ---\nconfig:\n  theme: auto\n---\nvenn-beta\n  title Innovation\n  set Desirable\n  set Feasible\n  set Viable\n  union Desirable,Feasible,Viable["Innovation"]\n
+b7fb4887e7265d37	3614	ok
+>>> ---\nconfig:\n  theme: auto\n---\nvenn-beta\n  title Programming Languages\n  set "JavaScript"\n  set "Python"\n  set "TypeScript"\n  union "JavaScript", "TypeScript"\n
+06be8fdee6f853c2	2728	ok
+>>> ---\nconfig:\n  theme: auto\n---\nwardley-beta\n  title Tea Shop\n  size [1100, 800]\n\n  anchor Business [0.95, 0.63]\n  anchor Public [0.95, 0.78]\n  component Cup of Tea [0.79, 0.61] label [19, -4]\n  component Cup [0.73, 0.78]\n  component Tea [0.63, 0.81]\n  component Hot Water [0.52, 0.80]\n  component Water [0.38, 0.82]\n  component Kettle [0.43, 0.35] label [-57, 4]\n  component Power [0.1, 0.7] label [-27, 20]\n\n  Business -> Cup of Tea\n  Public -> Cup of Tea\n  Cup of Tea -> Cup\n  Cup of Tea -> Tea\n  Cup of Tea -> Hot Water\n  Hot Water -> Water\n  Hot Water -> Kettle\n  Kettle -> Power\n\n  evolve Kettle 0.62\n  evolve Power 0.89\n\n  note "Standardising power allows Kettles to evolve faster" [0.30, 0.49]\n  note "Hot water is obvious and well known" [0.48, 0.80]\n  note "A generic note appeared" [0.23, 0.33]\n
+7f6179fb0ea4b9e4	9413	ok
+>>> ---\nconfig:\n  theme: auto\n---\nwardley-beta\n  title Custom Size Map\n  size [600, 800]\n\n  anchor User [0.95, 0.90]\n  component App [0.75, 0.85]\n  component API [0.50, 0.70]\n  component Database [0.30, 0.50]\n  component Cloud [0.15, 0.30]\n\n  User -> App\n  App -> API\n  API -> Database\n  Database -> Cloud\n\n  evolve Database 0.60\n
+7a7826173e92fc6b	6382	ok
+>>> ---\nconfig:\n  theme: auto\n---\nwardley-beta\ntitle Theme Test - neutral\nsize [1100, 800]\n\nanchor User [0.95, 0.85]\ncomponent App [0.75, 0.70]\ncomponent API [0.55, 0.55]\ncomponent Database [0.30, 0.60]\ncomponent Cache [0.50, 0.40]\n\nUser -> App\nApp -> API\nAPI -> Database\nAPI -> Cache\n\nevolve Database 0.80\n
+a07c4eb6295ed109	6397	ok
+>>> ---\nconfig:\n  theme: auto\n---\nxychart\n  x-axis 0 --> 2\n  line [0, 1, 0, 1]\n  bar [1, 0, 1, 0]\n
+c35c4ab9979a9ac5	8381	ok
+>>> ---\nconfig:\n  theme: auto\n---\n  xychart\n  title "Single Bar Chart"\n  x-axis Categories [A]\n  y-axis "Value" 0 --> 100\n  bar [75]\n
+32dd0598c4956b66	6263	ok
+>>> ---\nconfig:\n  theme: auto\n---\nxychart\n  title "Sales Revenue"\n  x-axis Months [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]\n  y-axis "Revenue (in $)" 4000 --> 11000\n  bar [5000, 6000, 7500, 8200, 9500, 10500, 11000, 10200, 9200, 8500, 7000, 6000]\n
+eaaaf63533dcf409	11442	ok
+>>> ---\nconfig:\n  theme: auto\n  themeVariables:\n    cScale0: "#102030"\n---\ntimeline\n title T\n section A\n 2002 : LinkedIn : b\n 2004 : Facebook : Google\n section B\n 2005 : Youtube\n
+53a350df8bbe63dc	5985	ok
+>>> ---\nconfig:\n  theme: auto\n  themeVariables:\n    useGradient: true\n---\ntimeline\n title T\n section A\n 2002 : LinkedIn : b\n 2004 : Facebook : Google\n section B\n 2005 : Youtube\n
+e5460df3cff24f64	5735	ok
+>>> ---\nconfig:\n  theme: auto\n  themeVariables:\n    useGradient: true\n    cScale0: "#102030"\n    cScaleLabel1: red\n---\ntimeline\n title T\n section A\n 2002 : LinkedIn : b\n 2004 : Facebook : Google\n section B\n 2005 : Youtube\n
+d92c856fe8b48d06	5727	ok
+>>> ---\nconfig:\n  theme: auto\n  themeVariables:\n    primaryColor: "#336699"\n    darkMode: true\n---\ntimeline\n title T\n section A\n 2002 : LinkedIn : b\n 2004 : Facebook : Google\n section B\n 2005 : Youtube\n
+8613970da2391f02	6310	ok
+>>> ---\nconfig:\n  theme: auto\n  themeVariables:\n    timelineTintedBoxes: false\n---\ntimeline\n title T\n section A\n 2002 : LinkedIn : b\n 2004 : Facebook : Google\n section B\n 2005 : Youtube\n
+e5460df3cff24f64	5735	ok
+>>> ---\nconfig:\n  theme: auto\n  themeVariables:\n    borderColorArray: ["#111111","#222222"]\n    cScale1: "#ff0000"\n---\ntimeline\n title T\n section A\n 2002 : LinkedIn : b\n 2004 : Facebook : Google\n section B\n 2005 : Youtube\n
+744e79d3ec58e01f	6037	ok
+>>> ---\nconfig:\n  theme: auto\n  themeVariables:\n    lineColor: "oklch(70% 0.1 200)"\n    mainBkg: "#abc"\n---\ntimeline\n title T\n section A\n 2002 : LinkedIn : b\n 2004 : Facebook : Google\n section B\n 2005 : Youtube\n
+c985fdfce3b07a31	6332	ok
+>>> ---\nconfig:\n  theme: auto\n  themeVariables:\n    cScale0: "#102030"\n---\nflowchart LR\n A --> B\n A@{shape: cyl}\n
+aed78644c5fbfe5b	2341	ok
+>>> ---\nconfig:\n  theme: auto\n  themeVariables:\n    useGradient: true\n---\nflowchart LR\n A --> B\n A@{shape: cyl}\n
+083d6875afea1713	2487	ok
+>>> ---\nconfig:\n  theme: auto\n  themeVariables:\n    useGradient: true\n    cScale0: "#102030"\n    cScaleLabel1: red\n---\nflowchart LR\n A --> B\n A@{shape: cyl}\n
+083d6875afea1713	2487	ok
+>>> ---\nconfig:\n  theme: auto\n  themeVariables:\n    primaryColor: "#336699"\n    darkMode: true\n---\nflowchart LR\n A --> B\n A@{shape: cyl}\n
+aed78644c5fbfe5b	2341	ok
+>>> ---\nconfig:\n  theme: auto\n  themeVariables:\n    timelineTintedBoxes: false\n---\nflowchart LR\n A --> B\n A@{shape: cyl}\n
+aed78644c5fbfe5b	2341	ok
+>>> ---\nconfig:\n  theme: auto\n  themeVariables:\n    borderColorArray: ["#111111","#222222"]\n    cScale1: "#ff0000"\n---\nflowchart LR\n A --> B\n A@{shape: cyl}\n
+aed78644c5fbfe5b	2341	ok
+>>> ---\nconfig:\n  theme: auto\n  themeVariables:\n    lineColor: "oklch(70% 0.1 200)"\n    mainBkg: "#abc"\n---\nflowchart LR\n A --> B\n A@{shape: cyl}\n
+3eaa230c356598dd	2357	ok
+>>> ---\nconfig:\n  theme: auto\n  themeVariables:\n    cScale0: "#102030"\n---\npie\n "a": 3\n "b": 4\n
+9df3b84f3353234c	2936	ok
+>>> ---\nconfig:\n  theme: auto\n  themeVariables:\n    useGradient: true\n---\npie\n "a": 3\n "b": 4\n
+9df3b84f3353234c	2936	ok
+>>> ---\nconfig:\n  theme: auto\n  themeVariables:\n    useGradient: true\n    cScale0: "#102030"\n    cScaleLabel1: red\n---\npie\n "a": 3\n "b": 4\n
+9df3b84f3353234c	2936	ok
+>>> ---\nconfig:\n  theme: auto\n  themeVariables:\n    primaryColor: "#336699"\n    darkMode: true\n---\npie\n "a": 3\n "b": 4\n
+9df3b84f3353234c	2936	ok
+>>> ---\nconfig:\n  theme: auto\n  themeVariables:\n    timelineTintedBoxes: false\n---\npie\n "a": 3\n "b": 4\n
+9df3b84f3353234c	2936	ok
+>>> ---\nconfig:\n  theme: auto\n  themeVariables:\n    borderColorArray: ["#111111","#222222"]\n    cScale1: "#ff0000"\n---\npie\n "a": 3\n "b": 4\n
+916171c5e44f208c	2936	ok
+>>> ---\nconfig:\n  theme: auto\n  themeVariables:\n    lineColor: "oklch(70% 0.1 200)"\n    mainBkg: "#abc"\n---\npie\n "a": 3\n "b": 4\n
+9df3b84f3353234c	2936	ok
+>>> ---\nconfig:\n  theme: auto\n  handDrawn: true\n---\nflowchart LR\n A --> B\n
+e41f38ae4a8e6ebc	17007	ok
+>>> %%{init: {"theme":"auto"}}%%\nflowchart LR\n A e1@--> B\n e1@{ animate: true }\n
+bc8599a95c0fb27c	2338	ok
