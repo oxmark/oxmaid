@@ -6,6 +6,7 @@
 //! (`src/render/{render,edges,assets,paint}.ts`) in [`render`] and the built-in icons
 //! (`src/render/builtins.ts`) in [`builtins`].
 
+mod ascii;
 mod builtins;
 #[rustfmt::skip]
 #[allow(clippy::all)]
@@ -17,6 +18,7 @@ mod render;
 use crate::v13::core::config::Plugin;
 use crate::v13::core::theme::DiagramTable;
 
+pub(crate) use ascii::ascii;
 pub(crate) use parser::parse;
 pub(crate) use render::render;
 

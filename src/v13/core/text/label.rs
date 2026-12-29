@@ -615,7 +615,7 @@ fn wrap_plain(
     out: &mut dyn FnMut(&str, f64),
 ) -> bool {
     let st = options.style;
-    let size = Measurer::size(font, st);
+    let size = m.size(font, st);
     let units = |from: usize, to: usize| m.units(&text[from..to], font, st);
     let width = |from: usize, to: usize| m.width(&text[from..to], font, st);
     let small = |t: &str| m.width(t, font, st);
@@ -1292,6 +1292,43 @@ fn finish(line: Vec<Piece>, broken: bool, font: &FontKey, m: &Measurer) -> Vec<R
         shift = shift_of(p.style);
     }
     runs
+}
+
+/// `layoutLiteralLine`: one written line laid out as it is, with no markup, wrapped at
+/// `max_width`.
+pub(crate) fn layout_literal_line(
+    text: &str,
+    font: &FontKey,
+    max_width: f64,
+    m: &Measurer,
+    style: u32,
+) -> MeasuredLabel {
+    let wrapped = wrap(
+        vec![Piece::new(text.to_string(), style, None)],
+        font,
+        m,
+        max_width,
+        false,
+    );
+    let last = wrapped.len().saturating_sub(1);
+    let lines: Vec<Vec<Run>> = wrapped
+        .into_iter()
+        .enumerate()
+        .map(|(i, line)| finish(line, i < last, font, m))
+        .collect();
+    let widths = lines
+        .iter()
+        .map(|line| line.iter().map(|r| r.width).sum())
+        .collect();
+    measured(
+        lines.clone(),
+        vec![0.0; lines.len()],
+        widths,
+        m,
+        font,
+        false,
+        false,
+    )
 }
 
 #[cfg(test)]

@@ -5,6 +5,7 @@
 //! the layout (`src/layout/{layout,metrics,extent}.ts`) in [`layout`], the render
 //! (`src/render/*.ts`) in [`render`].
 
+mod ascii;
 #[rustfmt::skip]
 #[allow(clippy::all)]
 mod generated;
@@ -17,6 +18,7 @@ use crate::v13::core::config::{ConfigExt, Plugin};
 use crate::v13::core::svg::style::js_trim;
 use crate::v13::core::theme::DiagramTable;
 
+pub(crate) use ascii::ascii;
 pub(crate) use parser::{is_treeview_header, parse};
 pub(crate) use render::render;
 

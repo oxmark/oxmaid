@@ -107,6 +107,8 @@ pub(super) struct PlacedText {
 }
 
 pub(super) struct Stage {
+    pub start: f64,
+    pub end: f64,
     pub label: PlacedText,
     pub divider: Option<Segment>,
 }
@@ -183,6 +185,8 @@ pub(super) struct WardleyLayout {
     pub axis_y: Segment,
     pub x_label: PlacedText,
     pub y_label: PlacedText,
+    /// The chart's left edge and width.
+    pub chart: (f64, f64),
     pub stages: Vec<Stage>,
     pub grid: Vec<Segment>,
     pub pipelines: Vec<PipelineLayout>,
@@ -464,6 +468,8 @@ pub(super) fn layout(model: &WardleyModel, ctx: &RenderContext<'_>) -> WardleyLa
                 0.0,
             );
             Stage {
+                start,
+                end,
                 label,
                 divider: (i > 0).then(|| (pt(start, padding), pt(start, height - padding))),
             }
@@ -896,6 +902,7 @@ pub(super) fn layout(model: &WardleyModel, ctx: &RenderContext<'_>) -> WardleyLa
         axis_y,
         x_label,
         y_label,
+        chart: (padding, chart_width),
         stages,
         grid,
         pipelines,

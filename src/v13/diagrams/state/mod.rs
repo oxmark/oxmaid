@@ -7,6 +7,7 @@
 //! layout (`src/layout/{prepare,layout,metrics,symbol-ends,curve}.ts`) in [`layout`] and the
 //! render (`src/render/{render,shapes}.ts`) in [`render`].
 
+mod ascii;
 #[rustfmt::skip]
 #[allow(clippy::all)]
 mod generated;
@@ -20,6 +21,7 @@ use crate::v13::core::embed::EmbeddedBlock;
 use crate::v13::core::layout::types::Dir;
 use crate::v13::core::theme::DiagramTable;
 
+pub(crate) use ascii::ascii;
 pub(crate) use parser::parse;
 pub(crate) use render::render;
 

@@ -6,6 +6,7 @@
 //! [`solver`], the layout (`src/layout/*.ts`) in [`layout`], the render (`src/render/*.ts`) in
 //! [`render`].
 
+mod ascii;
 #[rustfmt::skip]
 #[allow(clippy::all)]
 mod generated;
@@ -17,6 +18,7 @@ mod solver;
 use crate::v13::core::config::Plugin;
 use crate::v13::core::theme::DiagramTable;
 
+pub(crate) use ascii::ascii;
 pub(crate) use parser::parse;
 pub(crate) use render::render;
 
@@ -39,6 +41,8 @@ pub(crate) struct VennSubset {
     pub ast: String,
     pub sets: Vec<String>,
     pub size: f64,
+    /// The source gives no size: `size` is the default for that many sets.
+    pub default_size: bool,
     pub label: Option<String>,
     pub markdown: bool,
 }

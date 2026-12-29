@@ -1,6 +1,6 @@
 //! The requirement layout: `packages/diagram-requirement/src/layout/`
-//! `{prepare,metrics,curve,layout}.ts` for the px profile. Every box is measured as v12's
-//! `requirementBox` and every relation label measured, then the graph goes to the layout
+//! `{prepare,metrics,curve,layout}.ts`. Every box is measured as v12's `requirementBox` (in
+//! cells, as a text box) and every relation label measured, then the graph goes to the layout
 //! engine.
 
 use std::collections::HashMap;
@@ -8,16 +8,17 @@ use std::collections::HashMap;
 use super::{BoxDef, Fields, MarkdownField, Relation, RequirementModel};
 use crate::v13::core::config::ConfigExt;
 use crate::v13::core::layout::types::{
-    EdgeCurve, EndMarker, Heads, LayoutGraph, LayoutModel, LayoutNode, LayoutSpacing, Size,
+    EdgeCurve, EdgeRouting, EndMarker, Heads, LayoutGraph, LayoutModel, LayoutNode, LayoutSpacing,
+    Size,
 };
-use crate::v13::core::layout::units::{LayoutMetrics, PX_BUILDER, PX_ENGINE};
+use crate::v13::core::layout::units::{LayoutMetrics, PX_ENGINE};
 use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::svg::declarations::{check_style, CheckedStyle};
 use crate::v13::core::svg::style::js_trim;
 use crate::v13::core::text::measurer::style::BOLD;
 use crate::v13::core::text::{layout_label, FontKey, LabelOptions, Markup, MeasuredLabel};
 use crate::v13::diagrams::erreq_kit::{layout_graph, read_label};
-use crate::v13::shared::layout::graph::labelled_edge;
+use crate::v13::shared::layout::graph::{labelled_edge, sideways};
 use crate::v13::shared::layout::pin::{with_config_pins, with_placement_keys};
 use crate::v13::shared::svg::graph::text_style;
 use crate::v13::shared::svg::route::{curve_routing, resolve_curve};
@@ -39,6 +40,12 @@ pub(super) mod m {
     pub const TITLE_MARGIN: f64 = 25.0;
     pub const VIEW_BOX_PADDING: f64 = 8.0;
 }
+
+/// `REQUIREMENT_CELL_METRICS`: the cells a body value may take before it is cut, the width of
+/// the ASCII `contains` mark, the least rank gap.
+const CELL_VALUE: i64 = 40;
+const CELL_CONTAINS_WIDTH: f64 = 3.0;
+const CELL_RANK: f64 = 6.0;
 
 /// `MarkerGeometry`.
 #[derive(Debug, Clone, Copy)]
@@ -126,6 +133,8 @@ pub(super) struct LineView {
     pub x: f64,
     pub y: f64,
     pub start: bool,
+    /// Text output: the most cells of the label's first line, and of any other.
+    pub cuts: [i64; 2],
 }
 
 /// `BoxView`.
@@ -156,6 +165,8 @@ pub(super) struct RequirementLayout<'m> {
     pub curve: EdgeCurve,
     pub markers: MarkerGeometry,
     pub title: Option<MeasuredLabel>,
+    /// The graph the engine laid out.
+    pub graph: LayoutGraph,
 }
 
 struct Measure<'c, 'a> {
@@ -216,7 +227,12 @@ fn box_view<'m>(
         .entry(def.styles.join(";"))
         .or_insert_with(|| check_style(&def.styles, false))
         .clone();
-    let (f, bits) = text_style(&style, font);
+    let cells = m.ctx.units.cells;
+    let (f, bits) = if cells {
+        (font.clone(), 0)
+    } else {
+        text_style(&style, font)
+    };
     let (kind, fields): (&str, Vec<BodyField<'_>>) = match &def.fields {
         Fields::Requirement {
             kind,
@@ -256,17 +272,27 @@ fn box_view<'m>(
         (LinePart::Kind, m.label(&angled(kind), &f, bits, None)),
         (
             LinePart::Name,
-            m.label(&name, &f, bits | BOLD, Some(name_md)),
+            m.label(
+                &name,
+                &f,
+                if cells { 0 } else { bits | BOLD },
+                Some(name_md),
+            ),
         ),
     ];
+    let mut keys = Vec::new();
     let body: Vec<(LinePart, MeasuredLabel)> = fields
         .into_iter()
         .filter(|(_, _, v, _)| !v.is_empty())
         .map(|(part, key, v, field)| {
             let (text, md) = written(def, v, field);
+            keys.push(key.len() as i64 + 2);
             (part, m.label(&format!("{key}: {text}"), &f, bits, Some(md)))
         })
         .collect();
+    if cells {
+        return cell_box_view(def, style, head, body, &keys, m.ctx);
+    }
     let mut widest: f64 = 0.0;
     for (_, l) in head.iter().chain(body.iter()) {
         widest = widest.max(l.width);
@@ -284,6 +310,7 @@ fn box_view<'m>(
             y,
             label,
             start: false,
+            cuts: [i64::MAX; 2],
         });
         y += h;
     }
@@ -299,6 +326,7 @@ fn box_view<'m>(
             x: m::BODY_INSET,
             y,
             start: true,
+            cuts: [i64::MAX; 2],
         });
         y += h;
     }
@@ -309,6 +337,70 @@ fn box_view<'m>(
         height: y - top + m::PADDING,
         lines,
         divider: has_body.then_some(name_bottom + m::GAP - top),
+    }
+}
+
+/// `cellBoxView`: a text box, the keyword and the name centred over the body lines, each value
+/// cut at 40 cells.
+fn cell_box_view<'m>(
+    def: &'m BoxDef,
+    style: CheckedStyle,
+    head: [(LinePart, MeasuredLabel); 2],
+    body: Vec<(LinePart, MeasuredLabel)>,
+    keys: &[i64],
+    ctx: &RenderContext<'_>,
+) -> BoxView<'m> {
+    const BORDER: f64 = 1.0;
+    let pad = ctx.units.builder.node_pad;
+    let mut widest = head[0].1.width.max(head[1].1.width);
+    for ((_, l), key) in body.iter().zip(keys) {
+        for (i, w) in l.widths.iter().enumerate() {
+            let most = if i == 0 { key + CELL_VALUE } else { CELL_VALUE };
+            widest = widest.max(w.min(most as f64));
+        }
+    }
+    let has_body = !body.is_empty();
+    let mut lines = Vec::with_capacity(2 + body.len());
+    let mut y = BORDER + pad.1;
+    for (part, label) in head {
+        let rows = label.lines.len() as f64;
+        lines.push(LineView {
+            part,
+            x: BORDER + pad.0 + ((widest - label.width) / 2.0).floor(),
+            y,
+            label,
+            start: false,
+            cuts: [i64::MAX; 2],
+        });
+        y += rows;
+    }
+    y += pad.1;
+    let divider = y;
+    if has_body {
+        y += BORDER + pad.1;
+    }
+    for ((part, label), key) in body.into_iter().zip(keys) {
+        let rows = label.lines.len() as f64;
+        lines.push(LineView {
+            part,
+            label,
+            x: BORDER + pad.0,
+            y,
+            start: true,
+            cuts: [key + CELL_VALUE, CELL_VALUE],
+        });
+        y += rows;
+    }
+    if has_body {
+        y += pad.1;
+    }
+    BoxView {
+        def,
+        style,
+        width: widest + 2.0 * (pad.0 + BORDER),
+        height: y + BORDER,
+        lines,
+        divider: has_body.then_some(divider),
     }
 }
 
@@ -361,7 +453,9 @@ pub(super) fn layout<'m>(
     );
     let markers = marker_geometry(ctx);
     let room = marker_room(markers);
-    let b = &PX_BUILDER;
+    let units = ctx.units;
+    let b = &units.builder;
+    let marker_of = (!units.cells).then_some(room);
     let mut graph = LayoutGraph {
         direction: model.direction,
         nodes: boxes
@@ -389,13 +483,13 @@ pub(super) fn layout<'m>(
                     1.0,
                 );
                 if e.contains {
-                    edge.start_marker = Some(room);
+                    edge.start_marker = marker_of;
                     edge.heads = Some(Heads {
                         source: true,
                         target: false,
                     });
                 } else {
-                    edge.end_marker = Some(room);
+                    edge.end_marker = marker_of;
                 }
                 edge
             })
@@ -411,14 +505,35 @@ pub(super) fn layout<'m>(
         metrics: Some(requirement_metrics(room)),
         ..Default::default()
     };
+    if units.cells {
+        let e = &units.engine;
+        graph.spacing = LayoutSpacing {
+            node: b.spacing.0,
+            rank: b.spacing.1.max(CELL_RANK),
+            edge: b.spacing.2,
+        };
+        graph.diagram_padding = Some(b.diagram_padding);
+        graph.routing = Some(EdgeRouting::Stepped);
+        graph.head_room = Some(b.head_room);
+        graph.metrics = Some(LayoutMetrics {
+            r#loop: e.r#loop.max(CELL_CONTAINS_WIDTH + e.loop_gap),
+            port_pitch: if sideways(model.direction) {
+                e.port_pitch
+            } else {
+                e.port_pitch.max(CELL_CONTAINS_WIDTH + e.min_pitch)
+            },
+            ..*e
+        });
+        graph.grid = units.grid;
+    }
     with_config_pins(&mut graph, ctx.config, |id| {
         vec![format!("requirement:{id}"), format!("element:{id}")]
     });
     with_placement_keys(&mut graph, ctx.config, |id| {
         Some(id.find(':').map_or(id, |i| &id[i + 1..]).to_string())
     });
-    let laid = crate::v13::layout::plugin_layout(ctx.config, &graph)
-        .unwrap_or_else(|| layout_graph(&graph));
+    let laid =
+        crate::v13::layout::plugin_layout(ctx, &graph).unwrap_or_else(|| layout_graph(&graph));
     let title = model
         .title
         .as_deref()
@@ -444,5 +559,6 @@ pub(super) fn layout<'m>(
         curve,
         markers,
         title,
+        graph,
     }
 }

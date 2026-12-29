@@ -2,7 +2,7 @@
 //! every message and note with the activations open at that point, and the reach of each
 //! fragment, which its titles wrap to.
 
-use super::{half, Env, ARROW_GAP, CENTRAL_BIDI_OFFSET, CENTRAL_OFFSET, LIFELINE_HALF};
+use super::{Env, Frame};
 use crate::v13::core::text::MeasuredLabel;
 use crate::v13::diagrams::sequence::{Central, Message, Note, Placement, Statement};
 
@@ -48,10 +48,11 @@ struct Bar {
 
 /// The x of a new activation bar on column `c` with `depth` bars already open on it.
 pub(crate) fn bar_x(env: &Env<'_>, c: usize, depth: usize) -> f64 {
-    env.center(c) + half((depth as f64 - 1.0) * env.m.activation_width)
+    env.center(c) + env.m.half((depth as f64 - 1.0) * env.m.activation_width)
 }
 
 struct XPass<'e, 'a> {
+    borders: &'e [f64],
     env: &'e Env<'a>,
     g: Geometry,
     open: Vec<Bar>,
@@ -113,9 +114,10 @@ impl XPass<'_, '_> {
 
     /// The x span of a lifeline and the bars open on it.
     fn bar_bounds(&self, c: usize) -> (f64, f64) {
+        let m = &self.env.m;
         let center = self.env.center(c);
-        let mut left = center - LIFELINE_HALF;
-        let mut right = center + LIFELINE_HALF;
+        let mut left = center - m.fixed.lifeline_half;
+        let mut right = center + m.fixed.lifeline_half;
         for a in self.open.iter().filter(|a| a.actor == c) {
             left = left.min(a.startx);
             right = right.max(a.stopx);
@@ -129,7 +131,8 @@ impl XPass<'_, '_> {
             return;
         };
         let g = self.message_x(s, from, to);
-        let lbw = env.m.label_box_width;
+        let m = &env.m;
+        let lbw = m.label_box_width;
         let fx = env.columns[from].x;
         let fw = env.columns[from].width;
         let tx = env.columns[to].x;
@@ -138,8 +141,8 @@ impl XPass<'_, '_> {
                 continue;
             };
             if g.startx == g.stopx {
-                r.from = (fx - half(g.width)).min(fx - half(fw)).min(r.from);
-                r.to = (tx + half(g.width)).max(tx + half(fw)).max(r.to);
+                r.from = (fx - m.half(g.width)).min(fx - m.half(fw)).min(r.from);
+                r.to = (tx + m.half(g.width)).max(tx + m.half(fw)).max(r.to);
                 r.width = r.width.max((r.to - r.from).abs()) - lbw;
             } else {
                 r.from = g.startx.min(r.from);
@@ -153,6 +156,35 @@ impl XPass<'_, '_> {
             Some(false) => self.deactivate(&s.from),
             None => {}
         }
+    }
+
+    /// `clearRoom`: the widest room for a label between the box borders a message crosses;
+    /// `None` when it crosses none.
+    fn clear_room(&self, from: usize, to: usize, startx: f64, stopx: f64) -> Option<f64> {
+        if from == to {
+            return None;
+        }
+        let (a, b) = (self.env.center(from), self.env.center(to));
+        let (lo, hi) = (a.min(b), a.max(b));
+        let mut between: Vec<f64> = self
+            .borders
+            .iter()
+            .copied()
+            .filter(|&c| c > lo && c < hi)
+            .collect();
+        if between.is_empty() {
+            return None;
+        }
+        between.sort_by(f64::total_cmp);
+        let left = (lo + 2.0).max(startx.min(stopx));
+        let right = (hi - 1.0).min(startx.max(stopx));
+        let mut cur = left;
+        let mut room: f64 = 0.0;
+        for b in between {
+            room = room.max(right.min(b - 1.0) - cur);
+            cur = left.max(b + 2.0);
+        }
+        Some(room.max(right - cur).max(1.0))
     }
 
     /// Whether no shown column stands between `a` and `b`.
@@ -176,38 +208,40 @@ impl XPass<'_, '_> {
             startx -= toward(m.message_end_gap);
         }
         if matches!(s.central, Some(Central::From | Central::Both)) {
-            startx += CENTRAL_OFFSET;
+            startx += m.fixed.central_offset;
             if s.arrow.is_bidirectional() && !right {
-                startx -= CENTRAL_BIDI_OFFSET;
+                startx -= m.fixed.central_bidi_offset;
             }
         }
         if s.from == s.to {
             stopx = startx;
         } else {
-            let to_bar = (to_left - to_right).abs() > 2.0 * LIFELINE_HALF;
+            let to_bar = (to_left - to_right).abs() > 2.0 * m.fixed.lifeline_half;
             let activates = s.activation == Some(true)
                 || matches!(s.central, Some(Central::To | Central::Both));
             if activates && !to_bar {
-                stopx += toward(half(m.activation_width) - LIFELINE_HALF);
+                stopx += toward(m.half(m.activation_width) - m.fixed.lifeline_half);
             }
             if !s.arrow.no_head_gap() {
-                stopx += toward(ARROW_GAP);
+                stopx += toward(m.fixed.arrow_gap);
             }
             if s.arrow.start_gap() {
-                startx -= toward(ARROW_GAP);
+                startx -= toward(m.fixed.arrow_gap);
             }
         }
         let span = (startx - stopx).abs();
         let wrap = s.wrap.unwrap_or(env.auto_wrap) && !s.text.is_empty();
-        let inside = s.from != s.to && self.neighbours(from, to);
+        let inside = s.from != s.to && (m.cells || self.neighbours(from, to));
         let (max, keep) = if !wrap {
             (f64::INFINITY, false)
+        } else if let Some(room) = self.clear_room(from, to, startx, stopx) {
+            (room, true)
         } else if inside {
-            ((span - 2.0 * m.wrap_padding).max(1.0), true)
+            ((span - 2.0 * m.wrap_padding).max(1.0), !m.cells)
         } else {
             ((span + 2.0 * m.wrap_padding).max(m.wrap_width()), false)
         };
-        let label = env.measure(&s.text, &env.fonts.message, max, keep, false);
+        let label = env.measure(&s.text, &env.fonts.message, max, keep, env.message_frame(s));
         let own = if wrap {
             0.0
         } else {
@@ -221,7 +255,7 @@ impl XPass<'_, '_> {
             from_bounds: all.iter().copied().fold(f64::INFINITY, f64::min),
             to_bounds: all.iter().copied().fold(f64::NEG_INFINITY, f64::max),
             label,
-            inside: keep,
+            inside: keep && !m.cells,
         }
     }
 
@@ -257,12 +291,12 @@ impl XPass<'_, '_> {
             font,
             if wrap { ww } else { f64::INFINITY },
             false,
-            false,
+            Frame::Plain,
         );
         let pad = 2.0 * m.note_margin.x;
         let fc = &env.columns[from];
         let tc = &env.columns[to];
-        let halves = half(fc.width) + half(tc.width);
+        let halves = m.half(fc.width) + m.half(tc.width);
         let (width, startx);
         match s.placement {
             Placement::Right => {
@@ -271,7 +305,7 @@ impl XPass<'_, '_> {
                 } else {
                     halves.max(text.width + pad)
                 };
-                startx = fc.x + half(fc.width + m.actor_margin);
+                startx = fc.x + m.half(fc.width + m.actor_margin);
             }
             Placement::Left => {
                 width = if wrap {
@@ -279,7 +313,7 @@ impl XPass<'_, '_> {
                 } else {
                     halves.max(text.width + pad)
                 };
-                startx = fc.x - width + half(fc.width - m.actor_margin);
+                startx = fc.x - width + m.half(fc.width - m.actor_margin);
             }
             Placement::Over if from == to => {
                 let wide = (if wrap { ww } else { m.width }).max(fc.width);
@@ -288,24 +322,37 @@ impl XPass<'_, '_> {
                     font,
                     if wrap { wide } else { f64::INFINITY },
                     false,
-                    false,
+                    Frame::Plain,
                 );
                 width = if wrap {
                     wide
                 } else {
                     wide.max(text.width + pad)
                 };
-                startx = fc.x + half(fc.width - width);
+                startx = fc.x + m.half(fc.width - width);
             }
             Placement::Over => {
                 let a = env.center(from);
                 let z = env.center(to);
-                width = (a - z).abs() + m.actor_margin;
-                startx = a.min(z) - half(m.actor_margin);
+                let gap = (a - z).abs() + m.actor_margin;
+                let left = a.min(z) - m.half(m.actor_margin);
+                if m.cells && text.width + pad > gap {
+                    width = text.width + pad;
+                    startx = left - m.half(width - gap);
+                } else {
+                    width = gap;
+                    startx = left;
+                }
             }
         }
         if wrap {
-            text = env.measure(&s.text, font, width - 2.0 * m.wrap_padding, false, false);
+            text = env.measure(
+                &s.text,
+                font,
+                width - 2.0 * m.wrap_padding,
+                false,
+                Frame::Plain,
+            );
         }
         NoteX {
             startx,
@@ -316,9 +363,10 @@ impl XPass<'_, '_> {
 }
 
 /// Runs the first pass over the model's statements.
-pub(crate) fn geometry_of(statements: &[Statement], env: &Env<'_>) -> Geometry {
+pub(crate) fn geometry_of(statements: &[Statement], env: &Env<'_>, borders: &[f64]) -> Geometry {
     let model = env.model;
     let mut pass = XPass {
+        borders,
         env,
         g: Geometry {
             messages: vec![None; model.messages],

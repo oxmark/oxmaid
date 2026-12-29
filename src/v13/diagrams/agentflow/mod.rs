@@ -3,8 +3,9 @@
 //! Ports `@mermaid-js/diagram-agentflow`: `src/plugin.ts` here, the parser (`src/parser/*.ts`)
 //! in [`parser`] and [`model`] over the shared flow family parser
 //! ([`crate::v13::shared::parser::flow`]), the layout (`src/layout/*.ts`) in [`layout`] and the
-//! render (`src/render/*.ts`) in [`render`]. Only SVG output is ported.
+//! render (`src/render/*.ts`) in [`render`]. Text output (`src/ascii.ts`) is in [`ascii`](mod@ascii).
 
+mod ascii;
 #[rustfmt::skip]
 #[allow(clippy::all)]
 mod generated;
@@ -20,6 +21,7 @@ use crate::v13::core::preprocess::Preprocessed;
 use crate::v13::core::theme::DiagramTable;
 use crate::Result;
 
+pub(crate) use ascii::ascii;
 pub(crate) use model::AgentflowModel;
 pub(crate) use render::render;
 

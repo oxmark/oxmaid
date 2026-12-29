@@ -8,6 +8,7 @@ use crate::v13::core::svg::escape::js_max;
 use crate::v13::core::svg::path::translate;
 use crate::v13::core::svg::writer::{get_attr, set_attr, OutlineRole, OutlineTag};
 use crate::v13::core::svg::{Attr, Attrs, SvgWriter};
+use crate::v13::core::text::MeasuredLabel;
 
 /// Space between the host outline and the inset panel.
 const INSET: f64 = 8.0;
@@ -120,4 +121,24 @@ pub(crate) fn draw_framed<'a>(
     w.embed(inner);
     w.close();
     top + s / 2.0
+}
+
+/// `embedTextSize`: a block's box in cells: a border, the title rows and a divider under them
+/// when there is a title, and the inner text with `pad` cells round it. A titled box is tall
+/// enough that its middle row, where a sideways edge meets it, is below the divider.
+pub(crate) fn embed_text_size(inner: (i64, i64), title: &MeasuredLabel, pad: (f64, f64)) -> Size {
+    let strip = if title.width > 0.0 {
+        title.lines.len() as f64 + 1.0
+    } else {
+        0.0
+    };
+    let height = strip + inner.1 as f64 + 2.0 * (pad.1 + 1.0);
+    Size {
+        width: js_max(inner.0 as f64, title.width) + 2.0 * (pad.0 + 1.0),
+        height: if strip > 0.0 {
+            js_max(height, 2.0 * strip + 3.0)
+        } else {
+            height
+        },
+    }
 }

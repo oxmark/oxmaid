@@ -9,7 +9,7 @@ use crate::v13::core::config::value::{Map, Value};
 use crate::v13::core::layout::types::{
     EdgeRouting, Heads, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode, Size,
 };
-use crate::v13::core::layout::units::{LayoutMetrics, PX_BUILDER, PX_ENGINE};
+use crate::v13::core::layout::units::{LayoutMetrics, PX_ENGINE};
 use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::svg::declarations::CheckedStyle;
 use crate::v13::core::text::{layout_label, FontKey, LabelOptions, MeasuredLabel};
@@ -89,6 +89,8 @@ pub(super) struct ErLayout<'m> {
     pub edges: Vec<EdgeView<'m>>,
     pub groups: Vec<GroupView<'m>>,
     pub pad_x: f64,
+    /// The graph the engine laid out.
+    pub graph: LayoutGraph,
 }
 
 /// The ER section's numeric defaults, `nodeSpacing` read as v12's gap (`configLengths`).
@@ -118,18 +120,27 @@ fn generated_default(key: &str) -> Option<f64> {
 
 struct Lengths<'a> {
     section: Option<&'a Map>,
+    /// Text output: a size left at its default takes the cell profile's.
+    cells: bool,
 }
 
 impl Lengths<'_> {
     fn get(&self, key: &str) -> Option<f64> {
-        config_length(self.section, key, section_default(key))
+        let default = if self.cells {
+            generated_default(key)
+        } else {
+            section_default(key)
+        };
+        config_length(self.section, key, default)
     }
 
-    /// `sizeKey` in px.
+    /// `sizeKey`.
     fn size_key(&self, key: &str) -> Option<f64> {
         let px = self.get(key);
         let unset = px.is_none() || px == generated_default(key);
-        if unset && key == "nodeSpacing" {
+        if self.cells {
+            px.filter(|_| !unset)
+        } else if unset && key == "nodeSpacing" {
             Some(V12_NODE_GAP)
         } else {
             px
@@ -266,6 +277,8 @@ fn entity_view<'m>(
     name_wrap: f64,
     min_width: f64,
 ) -> EntityView<'m> {
+    // A border cell on each side and at each rule (text output), nothing in px.
+    let rule = if m.ctx.units.cells { 1.0 } else { 0.0 };
     let mut classes = Vec::with_capacity(entity.classes.len() + 1);
     classes.push("default".to_string());
     classes.extend(entity.classes.iter().cloned());
@@ -283,7 +296,7 @@ fn entity_view<'m>(
     };
     let header_height = label.height + 2.0 * pad.1;
     if entity.attributes.is_empty() {
-        let width = (label.width + 2.0 * pad.0).max(min_width);
+        let width = (label.width + 2.0 * (pad.0 + rule)).max(min_width);
         return EntityView {
             entity,
             label,
@@ -291,9 +304,9 @@ fn entity_view<'m>(
             classes,
             order,
             width: if width.is_nan() { min_width } else { width },
-            height: header_height,
+            height: header_height + 2.0 * rule,
             header: Band {
-                at: 0.0,
+                at: rule,
                 size: header_height,
             },
             columns: Vec::new(),
@@ -332,10 +345,15 @@ fn entity_view<'m>(
         };
     }
     let used = widths.iter().filter(|&&w| w > 0.0).count();
-    let inner: f64 = widths.iter().sum();
+    let rules = (used as f64 - 1.0) * rule;
+    let inner = widths.iter().sum::<f64>() + rules;
     let spare = label.width + 2.0 * pad.0 - inner;
     if spare > 0.0 {
-        let share = spare / used as f64;
+        let share = if rule > 0.0 {
+            (spare / used as f64).floor()
+        } else {
+            spare / used as f64
+        };
         let mut left = spare;
         let mut last = 0;
         for (c, w) in widths.iter_mut().enumerate() {
@@ -348,18 +366,21 @@ fn entity_view<'m>(
         }
         widths[last] += left;
     }
-    let width: f64 = widths.iter().sum();
+    let width = widths.iter().sum::<f64>() + rules + 2.0 * rule;
     let header = Band {
-        at: 0.0,
+        at: rule,
         size: header_height,
     };
     let mut columns = Vec::with_capacity(4);
     let mut at = 0.0;
     for &size in &widths {
+        if size > 0.0 {
+            at += rule;
+        }
         columns.push(Band { at, size });
         at += size;
     }
-    let mut y = header.at + header.size;
+    let mut y = header.at + header.size + rule;
     let rows = cells
         .into_iter()
         .map(|row| {
@@ -379,7 +400,7 @@ fn entity_view<'m>(
         classes,
         order,
         width,
-        height: y,
+        height: y + rule,
         header,
         columns,
         rows,
@@ -393,17 +414,27 @@ pub(super) fn layout<'m>(model: &'m ErModel, ctx: &RenderContext<'_>) -> ErLayou
         size: ctx.theme.number("fontSize"),
         weight: 400.0,
     };
+    let units = ctx.units;
+    let b = &units.builder;
     let section = match ctx.config.get("er") {
         Some(Value::Obj(m)) => Some(m),
         _ => None,
     };
-    let lengths = Lengths { section };
-    let pad = match lengths.get("entityPadding") {
-        Some(px) => (px, px),
-        None => PX_BUILDER.node_pad,
+    let lengths = Lengths {
+        section,
+        cells: units.cells,
     };
-    let name_wrap = lengths.get("wrappingWidth").unwrap_or(120.0);
-    let min_width = lengths.size_key("minEntityWidth").unwrap_or(0.0);
+    let pad = match lengths.get("entityPadding").filter(|_| !units.cells) {
+        Some(px) => (px, px),
+        None => b.node_pad,
+    };
+    let name_wrap = match lengths.get("wrappingWidth") {
+        None | Some(120.0) if units.cells => b.wrap_width,
+        px => units.x_from_px(px.unwrap_or(120.0), 0.0),
+    };
+    let min_width = lengths
+        .size_key("minEntityWidth")
+        .map_or(0.0, |px| units.x_from_px(px, 0.0));
     let m = Measure { ctx, font };
     let styles = StyleCache::new(
         model
@@ -447,21 +478,24 @@ pub(super) fn layout<'m>(model: &'m ErModel, ctx: &RenderContext<'_>) -> ErLayou
             relationship: r,
             source,
             target,
-            label: m.label(
-                &r.label,
-                &m.font,
-                PX_BUILDER.edge_wrap,
-                0,
-                r.label_markdown,
-                false,
-            ),
+            label: m.label(&r.label, &m.font, b.edge_wrap, 0, r.label_markdown, false),
         });
     }
 
-    let b = &PX_BUILDER;
-    let spacing = graph_spacing(b, |key| lengths.size_key(key), 0.0);
+    // Room for both ends' marks and a cell of line on each side.
+    let ends_gap = if units.cells { 6.0 } else { 0.0 };
+    let (spacing, turned_spacing) = graph_spacing(
+        units,
+        model.direction,
+        |key| lengths.size_key(key),
+        ends_gap,
+    );
     let titles = GroupTitles::new(ctx.config, "er", true, false);
-    let metrics = er_metrics();
+    let metrics = if units.cells {
+        units.engine
+    } else {
+        er_metrics()
+    };
     let mut graph = LayoutGraph {
         direction: model.direction,
         nodes: entities
@@ -490,7 +524,7 @@ pub(super) fn layout<'m>(model: &'m ErModel, ctx: &RenderContext<'_>) -> ErLayou
                         width: g.label.width,
                         height: g.label.height,
                     },
-                    titles.read(None),
+                    if units.cells { None } else { titles.read(None) },
                 );
                 group.parent = g.parent.clone();
                 group.direction = g.subgraph.direction;
@@ -519,10 +553,17 @@ pub(super) fn layout<'m>(model: &'m ErModel, ctx: &RenderContext<'_>) -> ErLayou
             })
             .collect(),
         spacing,
-        diagram_padding: Some(lengths.get("diagramPadding").unwrap_or(b.diagram_padding)),
+        turned_spacing,
+        diagram_padding: Some(
+            lengths
+                .get("diagramPadding")
+                .filter(|_| !units.cells)
+                .unwrap_or(b.diagram_padding),
+        ),
         routing: Some(EdgeRouting::Stepped),
         head_room: Some(b.head_room),
         metrics: Some(metrics),
+        grid: units.grid,
         ..Default::default()
     };
     with_config_pins(&mut graph, ctx.config, |id| vec![format!("n:{id}")]);
@@ -538,14 +579,15 @@ pub(super) fn layout<'m>(model: &'m ErModel, ctx: &RenderContext<'_>) -> ErLayou
             subgraph_name.get(id).map(|s| s.to_string())
         }
     });
-    let laid = crate::v13::layout::plugin_layout(ctx.config, &graph)
-        .unwrap_or_else(|| layout_graph(&graph));
+    let laid =
+        crate::v13::layout::plugin_layout(ctx, &graph).unwrap_or_else(|| layout_graph(&graph));
     ErLayout {
         model: laid,
         entities,
         edges,
         groups,
         pad_x: pad.0,
+        graph,
     }
 }
 

@@ -23,18 +23,21 @@ pub(crate) mod plugins;
 pub(crate) mod shared;
 
 use self::core::config::{BlockHost, Map, Plugin, Site};
-use self::core::embed::{self, Drawn, Embed, EmbeddedBlock};
+use self::core::embed::{self, Drawn, DrawnText, Embed, EmbeddedBlock};
 use self::core::pipeline::{
     check_output, check_source, limit_error, syntax_error, Limits, RenderContext,
 };
 use self::core::preprocess::{diagram_start, hide_front_matter, preprocess, Preprocessed};
+use self::core::theme::DiagramTable;
 use self::diagrams::{
     agentflow, architecture, block, c4, class, cynefin, er, eventmodeling, flowchart, gantt,
     gitgraph, info, ishikawa, journey, json, kanban, mindmap, packet, pie, quadrant, radar,
     railroad, requirement, sankey, sequence, state, timeline, treemap, treeview, usecase, venn,
     wardley, xychart, zenuml,
 };
-use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
+use crate::{
+    DiagramKind, Error, ErrorKind, RenderOptions, Result, TextCharset, TextOptions, TextPadding,
+};
 
 /// A diagram parsed as Mermaid 13 parses it, ready to render.
 ///
@@ -45,6 +48,8 @@ use crate::{DiagramKind, Error, ErrorKind, RenderOptions, Result};
 pub struct Diagram {
     kind: DiagramKind,
     config: std::sync::Arc<Map>,
+    /// The front matter's title, which text output prints over the drawing.
+    title: Option<String>,
     model: Model,
     /// The diagrams embedded in this one (a flowchart or a state diagram).
     blocks: Vec<Block>,
@@ -138,23 +143,9 @@ impl Diagram {
         self.kind
     }
 
-    /// The SVG, then `checkOutput`: [`to_svg`](Self::to_svg) with Mermaid 13's last render
-    /// step, a `LIMIT` error for an SVG over `maxOutputLength` (4,000,000 characters).
-    pub(crate) fn render(&self, options: &RenderOptions) -> Result<String> {
-        let svg = self.to_svg(options);
-        check_output(&svg, &Limits::of(options))?;
-        Ok(svg)
-    }
-
-    /// The SVG, whatever its length: the output limit is [`render`](Self::render)'s.
-    pub(crate) fn to_svg(&self, options: &RenderOptions) -> String {
-        self.draw(options, true)
-    }
-
-    /// The SVG of a diagram, or of an embedded one (`root` false: its `<svg>` has no id), its
-    /// blocks drawn first.
-    fn draw(&self, options: &RenderOptions, root: bool) -> String {
-        let table = match &self.model {
+    /// The diagram type's theme table.
+    fn theme_table(&self) -> Option<&'static DiagramTable> {
+        match &self.model {
             Model::Info(_) => None,
             Model::Pie(_) => Some(pie::THEME),
             Model::Sequence(_) => Some(sequence::THEME),
@@ -189,7 +180,107 @@ impl Diagram {
             Model::Architecture(_) => Some(architecture::THEME),
             Model::EventModeling(_) => Some(eventmodeling::THEME),
             Model::ZenUml(_) => Some(zenuml::THEME),
+        }
+    }
+
+    /// The text output (`drawAscii`): the diagram laid out in character cells, drawn by its
+    /// type's `ascii` hook, then `checkOutput`.
+    pub(crate) fn render_text(
+        &self,
+        text: &TextOptions,
+        options: &RenderOptions,
+    ) -> Result<String> {
+        let title = self.title.as_deref();
+        let table = self.theme_table();
+        let mut ctx = RenderContext::for_text(&self.config, table, options, text, title);
+        for block in &self.blocks {
+            let embed = match &block.content {
+                BlockContent::Folded(name) => Embed::Folded(name.clone()),
+                BlockContent::Open(inner) => {
+                    // In the host's charset and padding; the width to fit is the host's alone.
+                    let text = TextOptions {
+                        charset: Some(if ctx.ascii.ascii {
+                            TextCharset::Ascii
+                        } else {
+                            TextCharset::Unicode
+                        }),
+                        padding: Some(if ctx.ascii.roomy {
+                            TextPadding::Roomy
+                        } else {
+                            TextPadding::Compact
+                        }),
+                        max_width: None,
+                    };
+                    Embed::Text(DrawnText::new(inner.render_text(&text, options)?))
+                }
+            };
+            ctx.embeds.insert(&block.id, embed);
+        }
+        let out = match &self.model {
+            Model::Info(m) => info::ascii(m, &ctx)?,
+            Model::Pie(m) => pie::ascii(m, &ctx)?,
+            Model::Packet(m) => packet::ascii(m, &ctx)?,
+            Model::Radar(m) => radar::ascii(m, &ctx)?,
+            Model::Flowchart(m) => flowchart::ascii(m, &ctx)?,
+            Model::Agentflow(m) => agentflow::ascii(m, &ctx)?,
+            Model::State(m) => state::ascii(m, &ctx)?,
+            Model::Class(m) => class::ascii(m, &ctx)?,
+            Model::Er(m) => er::ascii(m, &ctx)?,
+            Model::Requirement(m) => requirement::ascii(m, &ctx)?,
+            Model::UseCase(m) => usecase::ascii(m, &ctx)?,
+            Model::Mindmap(m) => mindmap::ascii(m, &ctx)?,
+            Model::Ishikawa(m) => ishikawa::ascii(m, &ctx)?,
+            Model::TreeView(m) => treeview::ascii(m, &ctx)?,
+            Model::Journey(m) => journey::ascii(m, &ctx)?,
+            Model::Timeline(m) => timeline::ascii(m, &ctx)?,
+            Model::Cynefin(m) => cynefin::ascii(m, &ctx)?,
+            Model::Venn(m) => venn::ascii(m, &ctx)?,
+            Model::Quadrant(m) => quadrant::ascii(m, &ctx)?,
+            Model::Sankey(m) => sankey::ascii(m, &ctx)?,
+            Model::GitGraph(m) => gitgraph::ascii(m, &ctx)?,
+            Model::XyChart(m) => xychart::ascii(m, &ctx)?,
+            Model::Wardley(m) => wardley::ascii(m, &ctx)?,
+            Model::Gantt(m) => gantt::ascii(m, &ctx)?,
+            Model::Railroad(m) => railroad::ascii(m, &ctx)?,
+            Model::EventModeling(m) => eventmodeling::ascii(m, &ctx)?,
+            Model::Kanban(m) => kanban::ascii(m, &ctx)?,
+            Model::Treemap(m) => treemap::ascii(m, &ctx)?,
+            Model::Json(m) => json::ascii(m, &ctx)?,
+            Model::Sequence(m) => sequence::ascii(m, &ctx)?,
+            Model::Block(m) => block::ascii(m, &ctx)?,
+            Model::Architecture(m) => architecture::ascii(m, &ctx)?,
+            Model::C4(m) => c4::ascii(m, &ctx)?,
+            Model::C4Beta(m) => c4::beta::ascii(m, &ctx)?,
+            Model::ZenUml(_) => {
+                return Err(Error::new(
+                    ErrorKind::UnsupportedDiagram,
+                    0,
+                    0,
+                    "ZenUML diagrams have no text output",
+                ));
+            }
         };
+        check_output(&out, "text", &Limits::of(options))?;
+        Ok(out)
+    }
+
+    /// The SVG, then `checkOutput`: [`to_svg`](Self::to_svg) with Mermaid 13's last render
+    /// step, a `LIMIT` error for an SVG over `maxOutputLength` (4,000,000 characters).
+    pub(crate) fn render(&self, options: &RenderOptions) -> Result<String> {
+        let svg = self.to_svg(options);
+        check_output(&svg, "SVG", &Limits::of(options))?;
+        Ok(svg)
+    }
+
+    /// The SVG, whatever its length: the output limit is [`render`](Self::render)'s.
+    pub(crate) fn to_svg(&self, options: &RenderOptions) -> String {
+        self.draw(options, true)
+    }
+
+    /// The SVG of a diagram, or of an embedded one (`root` false: its `<svg>` has no id), its
+    /// blocks drawn first.
+    fn draw(&self, options: &RenderOptions, root: bool) -> String {
+        let table = self.theme_table();
         let mut ctx = RenderContext::new(&self.config, table, options);
         if !root {
             ctx.root_id = None;
@@ -572,6 +663,7 @@ fn parse_one(
     Ok(Diagram {
         kind,
         config,
+        title: pre.front_matter.as_ref().and_then(|f| f.title.clone()),
         model,
         blocks: Vec::new(),
     })

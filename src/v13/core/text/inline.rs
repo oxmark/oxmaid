@@ -77,6 +77,17 @@ impl InlineSpans {
         InlineSpans::new(security, images, schemes)
     }
 
+    /// The spans of text output: links drawn as their text, images as their `alt`.
+    pub(crate) fn for_text(mut self) -> Self {
+        if let Some(image) = &mut self.image {
+            image.ascii = true;
+        }
+        if let Some(link) = &mut self.link {
+            link.ascii = true;
+        }
+        self
+    }
+
     /// `tagsOnly`: for a label that draws no inline boxes, images or links, such as a title.
     pub(crate) fn tags_only(&self) -> InlineSpans {
         InlineSpans {

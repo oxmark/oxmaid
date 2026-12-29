@@ -1,0 +1,304 @@
+7ddeff7fc722effa d0db7f18f9711988 7ddeff7fc722effa	ok
+d7bd59167a53498d 1ba4651863cdc089 d7bd59167a53498d	ok
+467ae1c0f6f32046 d17768b392a49bea 467ae1c0f6f32046	ok
+0dbf885d7eb72535 09c55024c5d5222b 0dbf885d7eb72535	ok
+7fd845a7778addc3 7b13cb74b0a7ef3e 7fd845a7778addc3	ok
+7fd845a7778addc3 7b13cb74b0a7ef3e 7fd845a7778addc3	ok
+0dbf885d7eb72535 09c55024c5d5222b 0dbf885d7eb72535	ok
+3b54e844ca37d785 ad903303f6aace8b 3b54e844ca37d785	ok
+efb4d4b6fa0e3afc ba4128567e053246 efb4d4b6fa0e3afc	ok
+efb4d4b6fa0e3afc ba4128567e053246 efb4d4b6fa0e3afc	ok
+7fd845a7778addc3 7b13cb74b0a7ef3e 7fd845a7778addc3	ok
+7fd845a7778addc3 7b13cb74b0a7ef3e 7fd845a7778addc3	ok
+7fd845a7778addc3 7b13cb74b0a7ef3e 7fd845a7778addc3	ok
+7fd845a7778addc3 7b13cb74b0a7ef3e 7fd845a7778addc3	ok
+efb4d4b6fa0e3afc ba4128567e053246 efb4d4b6fa0e3afc	ok
+d0417c1f75cd32c0 af8d2e3e8e24495a d0417c1f75cd32c0	ok
+4fec69396306e1e2 e6f91cd98233a30f d22850871714512c	ok
+003ceffd7dca9386 e88e85975686375f 7bdb26a17fa0a686	ok
+>>> sankey
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey-beta\na,b,1
+934550b45877b9d3 550058ac9ad5ea12 934550b45877b9d3	ok
+>>> sankey-Beta\na,b,1
+934550b45877b9d3 550058ac9ad5ea12 934550b45877b9d3	gap
+>>> sankeyx\nSANKEY\na,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey a,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankeyx\na,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey-betax\na,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey_beta\na,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey   \na,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\t\na,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>>    sankey\na,b,1
+934550b45877b9d3 550058ac9ad5ea12 934550b45877b9d3	ok
+>>> \n\n  \nsankey\na,b,1
+934550b45877b9d3 550058ac9ad5ea12 934550b45877b9d3	ok
+>>> sankey\nsankey\na,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\nsankey,sankey-beta,1
+8d784b1aea81f75b 35ad1c8cf5674659 8d784b1aea81f75b	ok
+>>> sankey\n"sankey",b,1
+7ba9c53de488013f 7c3e227aacd2a5e5 7ba9c53de488013f	ok
+>>> sankey,a,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankeyé\na,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na,b,1,2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na,b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\n,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na,,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na,b,
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na,b,1,
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\n  a , b , 1  
+934550b45877b9d3 550058ac9ad5ea12 934550b45877b9d3	ok
+>>> sankey\n"a" ,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\n"a"x,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\n a,"b",1
+934550b45877b9d3 550058ac9ad5ea12 934550b45877b9d3	ok
+>>> sankey\na, "b",1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\n"a","b","1"
+934550b45877b9d3 550058ac9ad5ea12 934550b45877b9d3	ok
+>>> sankey\n"",b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\n"a,1","b ""q""",3
+cd8f9c1a0d1a47a3 04f1840ad13e108e cd8f9c1a0d1a47a3	ok
+>>> sankey\n"""""",b,1
+db20ea934a32214e 92b051b73e262ebb db20ea934a32214e	ok
+>>> sankey\n"""a""",b,1
+415893bdf06db691 9e8e8a7d65bca62c 415893bdf06db691	ok
+>>> sankey\n"a\nb",c,1
+0fc0e364a14ed6d8 8a8b68c4ae358c51 0fc0e364a14ed6d8	ok
+>>> sankey\n"a\n\n\nb",c,1
+0fc0e364a14ed6d8 8a8b68c4ae358c51 0fc0e364a14ed6d8	ok
+>>> sankey\n"a\n  \nb",c,1
+0fc0e364a14ed6d8 8a8b68c4ae358c51 0fc0e364a14ed6d8	ok
+>>> sankey\n"c\n",d,2\n
+56e0b1f0bd809806 cfb1399a03c7e83f 56e0b1f0bd809806	ok
+>>> sankey\n"abc,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na,b,"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\n"a,b,1\nc,d,2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na"b,c,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na,b,1""
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\n"a""b",c,1
+d57979b204c89ac8 a87b638d1eb8dfc1 d57979b204c89ac8	ok
+>>> sankey\nAgricultural 'waste',b,1
+348f8ec6b0f791ff 86a37db620fc13bf 348f8ec6b0f791ff	ok
+>>> sankey\na!#$%&()*+-./:;<=>?@[\\]^_`{|}~,b,1
+80dd2cdb12798b30 b1ac1eb337b2d376 80dd2cdb12798b30	ok
+>>> sankey\n<b>y</b>,&lt;x,1
+746f763ab4d20ff7 cc0f7f98a5508abe 746f763ab4d20ff7	ok
+>>> sankey\n<b c="x">,d,2
+66cebeca093307b7 7cc4602251163ae2 66cebeca093307b7	gap
+>>> sankey\n"<b c="x">",d,2
+66cebeca093307b7 7cc4602251163ae2 66cebeca093307b7	gap
+>>> sankey\n__proto__,constructor,1\nconstructor,prototype,2
+886d16cbe55054a9 034d867e9cd6f88b 886d16cbe55054a9	ok
+>>> sankey\nZürich,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\n"Zürich",b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na,é,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na,b,1é
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na\tb,c,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\n"a\tb",c,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\n\ta,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na b,c,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na,b,1 
+934550b45877b9d3 550058ac9ad5ea12 934550b45877b9d3	gap
+>>> sankey\na😀,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\nab,c,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\nab,c,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\n﻿a,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\naéè\tàb,c,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na#9829;b,c,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\n#amp;,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\n"a#9829;",c,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na#b,#1,1\n#;,c,2\n# x;,d,3
+4f0e1c261ee4d28d d25093fe1f139a4f 4f0e1c261ee4d28d	ok
+>>> sankey\nstyle a:#f;,b,1
+c7e4159d549ea733 7c0c2242926f4465 c7e4159d549ea733	gap
+>>> sankey\nstyle,b,1 :#f;
+829fe1b76fceb92d 8aa0271544f140f2 829fe1b76fceb92d	gap
+>>> sankey\nclassDef a:#f;b,c,1
+6cee2e9799c7480c aeccb1490c6574fa 6cee2e9799c7480c	gap
+>>> sankey\n\n\na,b,1\n\n\nc,d,2\n\n
+6f5ce39787432fe1 e06b54a19990d483 6f5ce39787432fe1	ok
+>>> sankey\na,b,1\n   \nc,d,2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\n  \na,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na,b,1\n\n  \n\n
+934550b45877b9d3 550058ac9ad5ea12 934550b45877b9d3	ok
+>>> sankey\na,b,1   
+934550b45877b9d3 550058ac9ad5ea12 934550b45877b9d3	ok
+>>> sankey\na,b,1\nc,d,2\n
+6f5ce39787432fe1 e06b54a19990d483 6f5ce39787432fe1	ok
+>>> sankey\na,b,1\nc,d,2
+6f5ce39787432fe1 e06b54a19990d483 6f5ce39787432fe1	ok
+>>> sankey\n\na,b,1\n\n\nc,d,2
+6f5ce39787432fe1 e06b54a19990d483 6f5ce39787432fe1	ok
+>>> sankey\n  a,b,1\n    c,d,2
+6f5ce39787432fe1 e06b54a19990d483 6f5ce39787432fe1	ok
+>>> sankey\n\n\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na,b,1c,d,2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na,b,1\n
+934550b45877b9d3 550058ac9ad5ea12 934550b45877b9d3	ok
+>>> sankey\na,b,1e3
+f8a03003e7fbe473 8f67aa067beb028e f8a03003e7fbe473	ok
+>>> sankey\na,b,1;
+934550b45877b9d3 550058ac9ad5ea12 934550b45877b9d3	ok
+>>> sankey\na,b,1 2
+934550b45877b9d3 550058ac9ad5ea12 934550b45877b9d3	ok
+>>> sankey\na,b,1 %% c
+934550b45877b9d3 550058ac9ad5ea12 934550b45877b9d3	ok
+>>> sankey\na,b,abc
+dc3b6d1f8c1aae1c e487ccb5ad90fe8d dc3b6d1f8c1aae1c	ok
+>>> sankey\nc,c,-3\nd,e,0
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na,b,.5\nb,c,5.\nc,d,+2
+50174552a19fcc52 4cc695f417e4e62b 50174552a19fcc52	ok
+>>> sankey\na,b," 7 "
+763022e69ca09885 9935093bd2549b54 763022e69ca09885	ok
+>>> sankey\na,b,Infinity
+dc3b6d1f8c1aae1c e487ccb5ad90fe8d dc3b6d1f8c1aae1c	ok
+>>> sankey\n%% c\na,b,1\n%% d
+934550b45877b9d3 550058ac9ad5ea12 934550b45877b9d3	ok
+>>> sankey\n  %% x\na,b,1
+934550b45877b9d3 550058ac9ad5ea12 934550b45877b9d3	ok
+>>> sankey\na,b %% c,1
+df52249dc25433b6 6baad2c090c448c3 df52249dc25433b6	ok
+>>> sankey\na,b,1\n%%\nc,d,2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na,b,1\n%% c\n%%\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\n"a\n%% c\nb",d,1
+eefa6505d5c1a881 457df22c847b58dc eefa6505d5c1a881	ok
+>>> %% c\nsankey\na,b,1
+934550b45877b9d3 550058ac9ad5ea12 934550b45877b9d3	ok
+>>> sankey %% c\na,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\n%% a\n%% b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> %%{init: {"sankey": {"showValues": false}}}%%\nsankey\na,b,1
+27c1ee9e2d117cab 21c8479da9daab4a 27c1ee9e2d117cab	ok
+>>> sankey\na,%%{init: {}}%%b,1
+934550b45877b9d3 550058ac9ad5ea12 934550b45877b9d3	ok
+>>> sankey\n"a%%{init: {}}%%b",c,1
+d01d90603e2c61cc 3c864f56cf6458bd d01d90603e2c61cc	ok
+>>> ---\ntitle: T\n---\nsankey\n\n  a , b , 1  \n%% c\n\n\nb,c,2
+d93337eec908033d 978d79021a65219d d93337eec908033d	ok
+>>> ---\nconfig:\n  sankey:\n    width: 800\n---\nsankey-beta\na,b,1
+934550b45877b9d3 550058ac9ad5ea12 934550b45877b9d3	ok
+>>> sankey\ntitle T\na,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\naccTitle: x\na,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\naccDescr: x,y,1
+fcf22bdfe5533a2d 13ffbe6079019c18 fcf22bdfe5533a2d	ok
+>>> sankey\na,b,1\na,b,2
+b6aaeedbc2cf1f3b 7548bf8f8de529cb b6aaeedbc2cf1f3b	ok
+>>> sankey\na,a,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na,b,1\nb,a,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na,b,1\n a ,c,2\n" a ",d,3
+a353272aed941327 6a627ecab4360d0a a353272aed941327	ok
+>>> sankey\na,b,1 c,d,2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na,b,1 
+934550b45877b9d3 550058ac9ad5ea12 934550b45877b9d3	gap
+>>> sankey\n a,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\n"a b",c,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na,b,1\n %% c\nc,d,2
+6f5ce39787432fe1 e06b54a19990d483 6f5ce39787432fe1	gap
+>>> sankey\na,b,1 %% c\nc,d,2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na,b,1   %% c c,d,2
+934550b45877b9d3 550058ac9ad5ea12 934550b45877b9d3	gap
+>>> sankey a,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey \na,b,1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\na,b,1e999\nb,c,-1e999
+b6f086d949b6e4ef 23e20f4165750c5b b6f086d949b6e4ef	ok
+>>> sankey\na,b,"1 2"\nb,c,"3\n4"
+b783e76c7815bede 5706e95605cd7f82 b783e76c7815bede	ok
+>>> sankey\na,b,-0\nb,c,+0
+b6f086d949b6e4ef 23e20f4165750c5b b6f086d949b6e4ef	ok
+>>> sankey\na, ,1\n ,b,2
+2132229e519e9cfc 7625f6f07b36fb84 2132229e519e9cfc	ok
+>>> sankey\na,b,1\na,c,2\nb,d,1\nc,d,2\nd,e,3
+05eb46bfeedee857 0d564e8c869feac2 05eb46bfeedee857	ok
+>>> sankey\na,b,-3\nb,c,2
+5655dc18973b88a5 b471fda151c5f0cd 5655dc18973b88a5	ok
+>>> sankey-beta\n\n %% There are leading and trailing spaces, do not crop\n    Agricultural 'waste',Bio-conversion,124.729   \n%% line with a comment\n\n%% Normal line\nBio-conversion,Liquid,0.597\n\n%% Line with unquoted sankey keyword\nsankey,target,10\n\n%% Quoted sankey keyword\n"sankey",target,10\n\n%% Another normal line\nBio-conversion,Losses,26.862\n\n%% Line with integer amount\nBio-conversion,Solid,280\n\n%% Some blank lines in the middle of CSV\n\n\n%% Another normal line\nBio-conversion,Gas,81.144\n\n%% Quoted line\n"Biofuel imports",Liquid,35\n\n%% Quoted line with escaped quotes inside\n"""Biomass imports""",Solid,35\n\n%% Lines containing commas inside\n%% Quoted and unquoted values should be equal in terms of graph\n"District heating","Heating and cooling, commercial",22.505\nDistrict heating,"Heating and cooling, homes",46.184\n\n%% A bunch of lines, normal CSV\nCoal imports,Coal,11.606\nCoal reserves,Coal,63.965\nCoal,Solid,75.571\nDistrict heating,Industry,10.639\nElectricity grid,Over generation / exports,104.453\nElectricity grid,Heating and cooling - homes,113.726\nElectricity grid,H2 conversion,27.14\nElectricity grid,Industry,342.165\nElectricity grid,Road transport,37.797\nElectricity grid,Agriculture,4.412\nElectricity grid,Heating and cooling - commercial,40.858\nElectricity grid,Losses,56.691\nElectricity grid,Rail transport,7.863\nElectricity grid,Lighting & appliances - commercial,90.008\nElectricity grid,Lighting & appliances - homes,93.494\nGas imports,Ngas,40.719\nGas reserves,Ngas,82.233\nGas,Heating and cooling - commercial,0.129\nGas,Losses,1.401\nGas,Thermal generation,151.891\nGas,Agriculture,2.096\nGas,Industry,48.58\nGeothermal,Electricity grid,7.013\nH2 conversion,H2,20.897\nH2 conversion,Losses,6.242\nH2,Road transport,20.897\nHydro,Electricity grid,6.995\nLiquid,Industry,121.066\nLiquid,International shipping,128.69\nLiquid,Road transport,135.835\nLiquid,Domestic aviation,14.458\nLiquid,International aviation,206.267\nLiquid,Agriculture,3.64\nLiquid,National navigation,33.218\nLiquid,Rail transport,4.413\nMarine algae,Bio-conversion,4.375\nNgas,Gas,122.952\nNuclear,Thermal generation,839.978\nOil imports,Oil,504.287\nOil reserves,Oil,107.703\nOil,Liquid,611.99\nOther waste,Solid,56.587\nOther waste,Bio-conversion,77.81\nPumped heat,Heating and cooling - homes,193.026\nPumped heat,Heating and cooling - commercial,70.672\nSolar PV,Electricity grid,59.901\nSolar Thermal,Heating and cooling - homes,19.263\nSolar,Solar Thermal,19.263\nSolar,Solar PV,59.901\nSolid,Agriculture,0.882\nSolid,Thermal generation,400.12\nSolid,Industry,46.477\nThermal generation,Electricity grid,525.531\nThermal generation,Losses,787.129\nThermal generation,District heating,79.329\nTidal,Electricity grid,9.452\nUK land based bioenergy,Bio-conversion,182.01\n"""Wave""",Electricity grid,19.013\n"""Wind""",Electricity grid,289.366\n\n%% lines at the end, do not remove\n\n
+2645323f3e499781 6fcf7c0c7f954124 5127a587ed09c89b	ok
+>>> sankey\n\n %% There are leading and trailing spaces, do not crop\n    Agricultural 'waste',Bio-conversion,124.729   \n%% line with a comment\n\n%% Normal line\nBio-conversion,Liquid,0.597\n\n%% Line with unquoted sankey keyword\nsankey,target,10\n\n%% Quoted sankey keyword\n"sankey",target,10\n\n%% Another normal line\nBio-conversion,Losses,26.862\n\n%% Line with integer amount\nBio-conversion,Solid,280\n\n%% Some blank lines in the middle of CSV\n\n\n%% Another normal line\nBio-conversion,Gas,81.144\n\n%% Quoted line\n"Biofuel imports",Liquid,35\n\n%% Quoted line with escaped quotes inside\n"""Biomass imports""",Solid,35\n\n%% Lines containing commas inside\n%% Quoted and unquoted values should be equal in terms of graph\n"District heating","Heating and cooling, commercial",22.505\nDistrict heating,"Heating and cooling, homes",46.184\n\n%% A bunch of lines, normal CSV\nCoal imports,Coal,11.606\nCoal reserves,Coal,63.965\nCoal,Solid,75.571\nDistrict heating,Industry,10.639\nElectricity grid,Over generation / exports,104.453\nElectricity grid,Heating and cooling - homes,113.726\nElectricity grid,H2 conversion,27.14\nElectricity grid,Industry,342.165\nElectricity grid,Road transport,37.797\nElectricity grid,Agriculture,4.412\nElectricity grid,Heating and cooling - commercial,40.858\nElectricity grid,Losses,56.691\nElectricity grid,Rail transport,7.863\nElectricity grid,Lighting & appliances - commercial,90.008\nElectricity grid,Lighting & appliances - homes,93.494\nGas imports,Ngas,40.719\nGas reserves,Ngas,82.233\nGas,Heating and cooling - commercial,0.129\nGas,Losses,1.401\nGas,Thermal generation,151.891\nGas,Agriculture,2.096\nGas,Industry,48.58\nGeothermal,Electricity grid,7.013\nH2 conversion,H2,20.897\nH2 conversion,Losses,6.242\nH2,Road transport,20.897\nHydro,Electricity grid,6.995\nLiquid,Industry,121.066\nLiquid,International shipping,128.69\nLiquid,Road transport,135.835\nLiquid,Domestic aviation,14.458\nLiquid,International aviation,206.267\nLiquid,Agriculture,3.64\nLiquid,National navigation,33.218\nLiquid,Rail transport,4.413\nMarine algae,Bio-conversion,4.375\nNgas,Gas,122.952\nNuclear,Thermal generation,839.978\nOil imports,Oil,504.287\nOil reserves,Oil,107.703\nOil,Liquid,611.99\nOther waste,Solid,56.587\nOther waste,Bio-conversion,77.81\nPumped heat,Heating and cooling - homes,193.026\nPumped heat,Heating and cooling - commercial,70.672\nSolar PV,Electricity grid,59.901\nSolar Thermal,Heating and cooling - homes,19.263\nSolar,Solar Thermal,19.263\nSolar,Solar PV,59.901\nSolid,Agriculture,0.882\nSolid,Thermal generation,400.12\nSolid,Industry,46.477\nThermal generation,Electricity grid,525.531\nThermal generation,Losses,787.129\nThermal generation,District heating,79.329\nTidal,Electricity grid,9.452\nUK land based bioenergy,Bio-conversion,182.01\n"""Wave""",Electricity grid,19.013\n"""Wind""",Electricity grid,289.366\n\n%% lines at the end, do not remove\n\n
+2645323f3e499781 6fcf7c0c7f954124 5127a587ed09c89b	ok
+>>> sankey-beta\n      __proto__,A,0.597\n      A,__proto__,0.403\n      
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey\n      __proto__,A,0.597\n      A,__proto__,0.403\n      
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> sankey-beta\n      Agricultural 'waste',Bio-conversion,124.729\n      Bio-conversion,Liquid,0.597\n      Bio-conversion,Losses,26.862\n      Bio-conversion,Solid,280.322\n      Bio-conversion,Gas,81.144\n      Biofuel imports,Liquid,35\n      Biomass imports,Solid,35\n      Coal imports,Coal,11.606\n      Coal reserves,Coal,63.965\n      Coal,Solid,75.571\n      District heating,Industry,10.639\n      District heating,Heating and cooling - homes,22.505\n      District heating,Heating and cooling - commercial,46.184\n      Electricity grid,Over generation / exports,104.453\n      Electricity grid,Lighting & appliances - commercial,113.726\n      Electricity grid,Lighting & appliances - homes,27.14\n      
+d811332cd66fef5a b0fb36d6795873f9 d33dda7094c22330	ok
+>>> sankey\n      Agricultural 'waste',Bio-conversion,124.729\n      Bio-conversion,Liquid,0.597\n      Bio-conversion,Losses,26.862\n      Bio-conversion,Solid,280.322\n      Bio-conversion,Gas,81.144\n      Biofuel imports,Liquid,35\n      Biomass imports,Solid,35\n      Coal imports,Coal,11.606\n      Coal reserves,Coal,63.965\n      Coal,Solid,75.571\n      District heating,Industry,10.639\n      District heating,Heating and cooling - homes,22.505\n      District heating,Heating and cooling - commercial,46.184\n      Electricity grid,Over generation / exports,104.453\n      Electricity grid,Lighting & appliances - commercial,113.726\n      Electricity grid,Lighting & appliances - homes,27.14\n      
+d811332cd66fef5a b0fb36d6795873f9 d33dda7094c22330	ok
+>>> ---\nconfig:\n  sankey:\n    showValues: false\n---\nsankey\n\nAgricultural 'waste',Bio-conversion,124.729\nBio-conversion,Liquid,0.597\nBio-conversion,Losses,26.862\nBio-conversion,Solid,280.322\nBio-conversion,Gas,81.144\nBiofuel imports,Liquid,35\nBiomass imports,Solid,35\nCoal imports,Coal,11.606\nCoal reserves,Coal,63.965\nCoal,Solid,75.571\nDistrict heating,Industry,10.639\nDistrict heating,Heating and cooling - commercial,22.505\nDistrict heating,Heating and cooling - homes,46.184\nElectricity grid,Over generation / exports,104.453\nElectricity grid,Heating and cooling - homes,113.726\nElectricity grid,H2 conversion,27.14\nElectricity grid,Industry,342.165\nElectricity grid,Road transport,37.797\nElectricity grid,Agriculture,4.412\nElectricity grid,Heating and cooling - commercial,40.858\nElectricity grid,Losses,56.691\nElectricity grid,Rail transport,7.863\nElectricity grid,Lighting & appliances - commercial,90.008\nElectricity grid,Lighting & appliances - homes,93.494\nGas imports,Ngas,40.719\nGas reserves,Ngas,82.233\nGas,Heating and cooling - commercial,0.129\nGas,Losses,1.401\nGas,Thermal generation,151.891\nGas,Agriculture,2.096\nGas,Industry,48.58\nGeothermal,Electricity grid,7.013\nH2 conversion,H2,20.897\nH2 conversion,Losses,6.242\nH2,Road transport,20.897\nHydro,Electricity grid,6.995\nLiquid,Industry,121.066\nLiquid,International shipping,128.69\nLiquid,Road transport,135.835\nLiquid,Domestic aviation,14.458\nLiquid,International aviation,206.267\nLiquid,Agriculture,3.64\nLiquid,National navigation,33.218\nLiquid,Rail transport,4.413\nMarine algae,Bio-conversion,4.375\nNgas,Gas,122.952\nNuclear,Thermal generation,839.978\nOil imports,Oil,504.287\nOil reserves,Oil,107.703\nOil,Liquid,611.99\nOther waste,Solid,56.587\nOther waste,Bio-conversion,77.81\nPumped heat,Heating and cooling - homes,193.026\nPumped heat,Heating and cooling - commercial,70.672\nSolar PV,Electricity grid,59.901\nSolar Thermal,Heating and cooling - homes,19.263\nSolar,Solar Thermal,19.263\nSolar,Solar PV,59.901\nSolid,Agriculture,0.882\nSolid,Thermal generation,400.12\nSolid,Industry,46.477\nThermal generation,Electricity grid,525.531\nThermal generation,Losses,787.129\nThermal generation,District heating,79.329\nTidal,Electricity grid,9.452\nUK land based bioenergy,Bio-conversion,182.01\nWave,Electricity grid,19.013\nWind,Electricity grid,289.366\n
+d65c5c096574e281 a09324a5c390f042 aba048c534bac6a5	ok
+>>> sankey\n\n%% source,target,value\nElectricity grid,Over generation / exports,104.453\nElectricity grid,Heating and cooling - homes,113.726\nElectricity grid,H2 conversion,27.14\n
+38d4233a8dbd760f 32d4a59eeb3201b9 1916a23cbf200471	ok
+>>> sankey\n\nBio-conversion,Losses,26.862\n\nBio-conversion,Solid,280.322\n\nBio-conversion,Gas,81.144\n
+be9e364789171400 d63785080568c214 be9e364789171400	ok
+>>> sankey\n\nPumped heat,"Heating and cooling, homes",193.026\nPumped heat,"Heating and cooling, commercial",70.672\n
+ce8745948f0959f3 e95c3eb00c501a40 889d0d6fdada3ef7	ok
+>>> sankey\n\nPumped heat,"Heating and cooling, ""homes""",193.026\nPumped heat,"Heating and cooling, ""commercial""",70.672\n
+d450dc8e8b78d0d7 7d8c03cb5181d59e eac87952d8401e8f	ok
+>>> ---\nconfig:\n  sankey:\n    showValues: false\n    labelStyle: outlined\n---\nsankey\n\nElectricity grid,Heating and cooling - homes,113.726\nElectricity grid,Industry,342.165\nElectricity grid,Losses,56.691\n
+211403e0bea49e5c dcbbd130d1f2e43e 211403e0bea49e5c	ok
+>>> ---\nconfig:\n  sankey:\n    showValues: false\n    nodeWidth: 15\n    nodePadding: 20\n---\nsankey\n\nElectricity grid,Heating and cooling - homes,113.726\nElectricity grid,Industry,342.165\nElectricity grid,Losses,56.691\n
+211403e0bea49e5c dcbbd130d1f2e43e 211403e0bea49e5c	ok
+>>> ---\nconfig:\n  sankey:\n    showValues: false\n    nodeColors:\n      Electricity grid: "#4e79a7"\n      Industry: "#e15759"\n      Losses: "#bab0ab"\n---\nsankey\n\nElectricity grid,Heating and cooling - homes,113.726\nElectricity grid,Industry,342.165\nElectricity grid,Losses,56.691\n
+211403e0bea49e5c dcbbd130d1f2e43e 211403e0bea49e5c	ok

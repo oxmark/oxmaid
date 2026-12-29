@@ -420,6 +420,7 @@ pub(super) fn layout(model: &QuadrantModel, c: &Config) -> Layout {
                 QuadrantText {
                     text: title.to_string(),
                     markdown: false,
+                    trailing_arrow: false,
                 },
                 c.chart_width / 2.0,
                 c.title_padding,

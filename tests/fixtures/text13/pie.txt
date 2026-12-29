@@ -1,0 +1,372 @@
+f00440c877491042 1f92eb5aa09bcd5f f00440c877491042	ok
+f00440c877491042 1f92eb5aa09bcd5f f00440c877491042	ok
+f00440c877491042 1f92eb5aa09bcd5f f00440c877491042	ok
+2afdd6bbf8b85910 398dcc7f510cc8f8 2afdd6bbf8b85910	ok
+67e2f36b85d9463e ef5b419fda862336 67e2f36b85d9463e	ok
+f00440c877491042 1f92eb5aa09bcd5f f00440c877491042	ok
+bcef158cbf013c0f 2143813f2fab4b18 bcef158cbf013c0f	ok
+bcef158cbf013c0f 2143813f2fab4b18 bcef158cbf013c0f	ok
+bcef158cbf013c0f 2143813f2fab4b18 bcef158cbf013c0f	ok
+bcef158cbf013c0f 2143813f2fab4b18 bcef158cbf013c0f	ok
+7665affff6e91135 420944ebecdec7db 7665affff6e91135	ok
+7a0c7416fd0b29f3 bd789eed1b9e819b 7a0c7416fd0b29f3	ok
+99392d63a938d0ea 35f5f83c8bbd69fe 99392d63a938d0ea	ok
+f00440c877491042 1f92eb5aa09bcd5f f00440c877491042	ok
+8f039c6f4ec62bcb fa70de55bef59bec 8f039c6f4ec62bcb	ok
+adf9375713b48602 e1681ba869e99ff6 adf9375713b48602	ok
+39e8cb4b69ea076b 20fe3b7a28cb0c5d 39e8cb4b69ea076b	ok
+4910b8b1c47c2d18 efe033c96a6d4ac6 4910b8b1c47c2d18	ok
+051d4870bd99b92b b9551c407791148b 051d4870bd99b92b	ok
+f00440c877491042 1f92eb5aa09bcd5f f00440c877491042	ok
+845abef07ea3dc44 309760f26ee36240 845abef07ea3dc44	ok
+b5d35bf776ab12be 428b0c7ccc003e00 b5d35bf776ab12be	ok
+f00440c877491042 1f92eb5aa09bcd5f f00440c877491042	ok
+f00440c877491042 1f92eb5aa09bcd5f f00440c877491042	ok
+>>> pie "a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a": 1 "b": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\ntitle a b\n"a": 1
+fe394c4a0eb94dd3 57d57f67dc70a68f fe394c4a0eb94dd3	ok
+>>> pie\naccTitle: a b\naccDescr: c d\n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\naccDescr { a }\n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\n"a b": 1
+09f6085ea2ff9dba cb359d21f419784e 09f6085ea2ff9dba	ok
+>>> pie\n"a": 1\n %% c\n"b": 2
+352045b8ac52dcf9 8b07f1c1cb31fb41 352045b8ac52dcf9	gap
+>>> pie\n"a": 1 %% c "b": 2
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie showData title t
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>>  pie\n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	gap
+>>> pie\n'a': 1\n"b": 2\n' c ': 3
+e407e5bef78557c1 f9c803c2cf30cf0d e407e5bef78557c1	ok
+>>> pie\n"a\\"b": 1\n'c\\'d': 2\n"e\\\\": 3\n"f\\x": 4
+859af920949e622d dfdcdbc7090f685d 859af920949e622d	ok
+>>> pie\n"a\nb": 1\n'c\n\nd': 2
+24e46371ee44c212 f876ab582973e022 24e46371ee44c212	ok
+>>> pie\n"<b class="x">bold</b>": 1\n"<i a="1" b="2">": 2
+e63d0ec9085e1b5b 1aed40ca095c0f3d e63d0ec9085e1b5b	gap
+>>> pie\n"a\\\nb": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"never closed: 1\n"b": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n'never closed: 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a" : 1 "b": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\naccDescr {\n  line one\n\n  line two\n}\n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie accDescr{x}\n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\naccDescr\n\n{\nx\n}\n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\naccDescr: a %% b\naccTitle : c %% d\n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\n  accTitle:\n  accDescr:\n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\naccTitle x\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\naccDescr { never closed\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\naccDescription: x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\ntitle   a   b   %% c\n"a": 1
+27894ffae2a0d4b1 d3f882a005301e8d 27894ffae2a0d4b1	ok
+>>> pie\ntitle\n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\ntitle%%x\n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\ntitle \n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\ntitlex\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\ntitle one\ntitle two\n"a": 1
+b32240bd551c7a42 bc24df67076ba916 b32240bd551c7a42	ok
+>>> pie title t\n"a": 1 title u
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> ---\ntitle: Front\n---\npie\n"a": 1
+a61393b4839b331b 8cf6e722dd2f6957 a61393b4839b331b	ok
+>>> ---\ntitle: Front\n---\npie\ntitle\n"a": 1
+a61393b4839b331b 8cf6e722dd2f6957 a61393b4839b331b	ok
+>>> pie\n"a": 1\n"a": 2\n"b": 3
+3640cd0ab8c4ae6b 24ac725a0750b95b 3640cd0ab8c4ae6b	ok
+>>> pie showData\n"a": 0
+b2c57e761ed72fad b2c57e761ed72fad b2c57e761ed72fad	ok
+>>> pie\n"a": 12.
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a": 01
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a": 1e3
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a": -0
+bc905361e841cb23 bc905361e841cb23 bc905361e841cb23	ok
+>>> pie\n"a": 1;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a": 1;\n"b": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a": 1.23.
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a": 1.2.3
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a": 0.5\n"b": 00.5\n"c": 000\n"d": -12.50
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a": .5
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a": 1.\n"b": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a": --1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a": 0.
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a": 10.5
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\n"a": 100
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\n"a": -60.67
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie showData\n"a": 1
+f4c10b7e6ad3ac91 81bab6ff53974a6d f4c10b7e6ad3ac91	ok
+>>> pie  showData  %% c\n"a": 1
+f4c10b7e6ad3ac91 81bab6ff53974a6d f4c10b7e6ad3ac91	ok
+>>> pie%%c\n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie%c\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pieChart\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\nshowData\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie "a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\n"a": 1 showData
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> PIE\n"a": 1
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> pie\nshowdata
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie "a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a": 1 %% trailing\n"b": 2 %%
+352045b8ac52dcf9 8b07f1c1cb31fb41 352045b8ac52dcf9	ok
+>>> pie\n"a": 1 %%{init: {}}%%\n"b": 2
+352045b8ac52dcf9 8b07f1c1cb31fb41 352045b8ac52dcf9	gap
+>>> pie\n"a": 1 %%{ x }%%y\n"b": 2
+!SYNTAX !SYNTAX !SYNTAX	gap
+>>> pie\n---\nbody: yaml\n---\n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\n---\n---\n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\n---  \nx\n---x\n---\n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\n---\nnever closed\n"a": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a": 1 ---\n---
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\n"a": 1\n---\n---\n"b": 2\n---\n---\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n---\n---\n"a": 1\n---
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> pie\n"a": 1\n---\n---\n"b": 2\n--- \n"c": 3
+3545e8a4e22f9c4a d2cef16732bdeb86 3545e8a4e22f9c4a	ok
+>>> pie\ntitle a #quot;b#quot; #9829;\n"#amp;x": 1
+1eab25bd4600a0e0 278c0726867fb5b4 1eab25bd4600a0e0	gap
+>>> pie\n"a": 1#x;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\ntitle style a:#f00;\n"a": 1
+6204049343e2d49b 511390a98228c8d7 6204049343e2d49b	gap
+>>> pie\naccTitle: classDef x:#f00; y;\n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\n\n\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>>    pie   \n\t\n  "a"  :  1  \n
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\n"a": 1\n@\n"b": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a": 1\n\t\n  \n"b": 2
+352045b8ac52dcf9 8b07f1c1cb31fb41 352045b8ac52dcf9	ok
+>>> pie\n"a": 1\n"b": 😀
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a😀": 1
+aa390a32f34b186f fa7e640a4ddde3db aa390a32f34b186f	ok
+>>> pie\n"a": 1\n"b": 2
+352045b8ac52dcf9 8b07f1c1cb31fb41 352045b8ac52dcf9	ok
+>>> pie\n"a": 1\n\n"b": 2\n
+352045b8ac52dcf9 8b07f1c1cb31fb41 352045b8ac52dcf9	ok
+>>> pie\n"a": -1\n"b": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a": -1 "b": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a": -1\n"a": 2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a": -0.5\n"b": -2\n"c": 3
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"#amp;": 1\n"#amp;": 2
+1b3bee92e4dad677 8967bd2979e78743 1b3bee92e4dad677	gap
+>>> pie\n"a@2": 1\n"a": 2\n"a": 3\n"a#b": 4
+3187b9adb7ce670c aca50a6ac1ed4c7a 3187b9adb7ce670c	ok
+>>> pie\naccTitle: x\naccTitle: \n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\naccDescr: a\naccDescr {b}\n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\naccDescr {b}\naccDescr: a
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> ---\ntitle: Front\n---\npie\ntitle one\ntitle\n"a": 1
+a61393b4839b331b 8cf6e722dd2f6957 a61393b4839b331b	ok
+>>> pie\n"\\0\\b\\f\\v\\r\\u0041\\%": 1
+49988577872ff35c adb3b46aff3f2f88 49988577872ff35c	ok
+>>> pie\n"a\\nb\\tc": 1\n' d \\' ': 2
+1f8e4d35226b3213 3fd65bbdd65ce59b 1f8e4d35226b3213	ok
+>>> pie\ntitle   x  \n"a": 1
+6d2231891e4803cc 977bf4b807864170 6d2231891e4803cc	ok
+>>> pie\ntitle a\t\tb \t c\n"a": 1
+aa16b7ee5ef2cd64 72c3de548c7cad08 aa16b7ee5ef2cd64	ok
+>>> pie\naccDescr { a \n \n b  \n\n\n c}\n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\naccDescr {}\n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\naccDescr {\n}\n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\naccDescr {  a     b  }\n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\naccDescr {a    \n   b   c  \n\n}
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> pie\naccDescr {a} "b": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\naccDescr {a}\ttitle x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a": 99999999999999999999
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\n"a": 0.1000000000000000000001
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\n"": 1
+a29413aca01c722b 72c082380adeab27 a29413aca01c722b	ok
+>>> pie showData showData
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie pie
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n\n"a": 1\n\n
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie showData\n\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> pie title x accTitle: y
+1567b1fde0076acd 1567b1fde0076acd 1567b1fde0076acd	ok
+>>> pie accTitle: a\ntitle b\n"a": 1
+b3e6b08876e7e096 4b5a98039364285a b3e6b08876e7e096	ok
+>>> pie showData accDescr {\nx\n}
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> pie\n"a":\n1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a"\n: 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n: 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a": "b"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n"a" "b": 1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\ntitle a\n"x": 1 %% c\n"y": 2
+d9b3003ab5b141c0 04d1911bb6eb2830 d9b3003ab5b141c0	ok
+>>> pie\n"a": 1\n"b": 2 ---\n---
+352045b8ac52dcf9 8b07f1c1cb31fb41 352045b8ac52dcf9	ok
+>>> pie\n"a": 1\n"b": 2\n"c" 3\n"d": 4\n"e": x\n"f": 6
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie\n%%{ never closed\n"a": 1
+719333424372bbae a19ccff6e3dfd492 719333424372bbae	ok
+>>> pie\n%%{init: {\n"a": 1
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	gap
+>>> pie
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> pie\n      "ash": 100\n      
+d197ab83f882ca7d ff8b69fb2afe2ce9 d197ab83f882ca7d	ok
+>>> pie\n      "ash" : 60\n      "bat" : 40\n      
+132e2d9e93345784 40f6235f8e4b5a60 132e2d9e93345784	ok
+>>> pie showData\n      "ash" : 60\n      "bat" : 40\n      
+59653946bc241d4e 131e85e377b4a802 59653946bc241d4e	ok
+>>> pie\n      %% comments\n      "ash" : 60\n      "bat" : 40\n      
+132e2d9e93345784 40f6235f8e4b5a60 132e2d9e93345784	ok
+>>> pie title a 60/40 pie\n      "ash" : 60\n      "bat" : 40\n      
+f96dc3058563b600 673117cc478c521c f96dc3058563b600	ok
+>>> pie title a neat chart\n      accTitle: a neat acc title\n      "ash" : 60\n      "bat" : 40\n      
+ecb404c25c9ced5d f60cd84869f6b061 ecb404c25c9ced5d	ok
+>>> pie title a neat chart\n      accDescr: a neat description\n      "ash" : 60\n      "bat" : 40\n      
+ecb404c25c9ced5d f60cd84869f6b061 ecb404c25c9ced5d	ok
+>>> pie title a neat chart\n      accDescr {\n        a neat description\n        on multiple lines\n      }\n      "ash" : 60\n      "bat" : 40\n    
+ecb404c25c9ced5d f60cd84869f6b061 ecb404c25c9ced5d	ok
+>>> pie\n      "ash" : 60.67\n      "bat" : 40\n      
+132e2d9e93345784 40f6235f8e4b5a60 132e2d9e93345784	ok
+>>> pie\n        "ash" : -60.67\n        "bat" : 40.12\n        
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie title Default text position: Animal adoption\n        accTitle: simple pie char demo\n        accDescr: pie chart with 3 sections: dogs, cats, rats. Most are dogs.\n         "dogs" : 0\n        "rats" : 40.12\n      
+f0c528fb262a20ec 6860e67b95b1fd10 f0c528fb262a20ec	ok
+>>> pie title Default text position: Animal adoption\n        accTitle: simple pie char demo\n        accDescr: pie chart with 3 sections: dogs, cats, rats. Most are dogs.\n         "dogs" : -60.67\n        "rats" : 40.12\n    
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> pie title Unsafe props test\n        "__proto__" : 386\n        "constructor" : 85\n        "prototype" : 15
+66472ce0e8acf8cb 2d830d788a1580cb 66472ce0e8acf8cb	ok
+>>> pie\n      "A" : 10\n      "B" : 100\n      "C" : 50
+86d693d1e674eddd b02126c2b379b873 86d693d1e674eddd	ok
+>>> pie\n      "A" : 10\n      "B" : 100\n      "C" : 0.1\n      "D" : 50
+9773654f5526b94b 92f93d0304e58416 9773654f5526b94b	ok
+>>>   pie  
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> \tpie\t
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> \n    \tpie\n    
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> pie showData
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>>   pie  showData  
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> \tpie\tshowData\t
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> \n    pie\tshowData\n    
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> pie title sample title
+b089b9f8660b7709 b089b9f8660b7709 b089b9f8660b7709	ok
+>>>   pie  title sample title  
+b089b9f8660b7709 b089b9f8660b7709 b089b9f8660b7709	ok
+>>> \tpie\ttitle sample title\t
+b089b9f8660b7709 b089b9f8660b7709 b089b9f8660b7709	ok
+>>> pie\n        \ttitle sample title\n        
+b089b9f8660b7709 b089b9f8660b7709 b089b9f8660b7709	ok
+>>> pie\n        title sample title
+b089b9f8660b7709 b089b9f8660b7709 b089b9f8660b7709	ok
+>>> pie\n        title sample title\n        
+b089b9f8660b7709 b089b9f8660b7709 b089b9f8660b7709	ok
+>>> pie showData title sample title
+b089b9f8660b7709 b089b9f8660b7709 b089b9f8660b7709	ok
+>>> pie showData title sample title\n        
+b089b9f8660b7709 b089b9f8660b7709 b089b9f8660b7709	ok
+>>> pie showData\n        title sample title
+b089b9f8660b7709 b089b9f8660b7709 b089b9f8660b7709	ok
+>>> pie showData\n        title sample title\n        
+b089b9f8660b7709 b089b9f8660b7709 b089b9f8660b7709	ok
+>>> pie\n        "GitHub":100\n        "GitLab":50
+55a3d19f2803058a 1c9b261b24c6fde0 55a3d19f2803058a	ok
+>>> pie\n        "GitHub"   :   100\n        "GitLab"   :   50
+55a3d19f2803058a 1c9b261b24c6fde0 55a3d19f2803058a	ok
+>>> pie\n        "GitHub"\t:\t100\n        "GitLab"\t:\t50
+55a3d19f2803058a 1c9b261b24c6fde0 55a3d19f2803058a	ok
+>>> pie\n        \t"GitHub" \t : \t 100\n        \t"GitLab" \t : \t  50\n        
+55a3d19f2803058a 1c9b261b24c6fde0 55a3d19f2803058a	ok
+>>> pie showData\n        "GitHub": 100\n        "GitLab": 50
+2cff5df8ca440650 91744832efe8c0c6 2cff5df8ca440650	ok
+>>> pie title sample wow\n        "GitHub": 100\n        "GitLab": 50
+d27749579dcbfa17 003f6b5860ab0a85 d27749579dcbfa17	ok
+>>> pie\n        "ash": 60.67\n        "bat": 40
+132e2d9e93345784 40f6235f8e4b5a60 132e2d9e93345784	ok
+>>> pie accTitle: sample wow\n        "GitHub": 100\n        "GitLab": 50
+55a3d19f2803058a 1c9b261b24c6fde0 55a3d19f2803058a	ok
+>>> pie accDescr: sample wow\n        "GitHub": 100\n        "GitLab": 50
+55a3d19f2803058a 1c9b261b24c6fde0 55a3d19f2803058a	ok
+>>> pie accDescr {\n            sample wow\n        }\n        "GitHub": 100\n        "GitLab": 50
+55a3d19f2803058a 1c9b261b24c6fde0 55a3d19f2803058a	ok
+>>> pie title Pets adopted by volunteers\n    "Dogs" : 386\n    "Cats" : 85\n    "Rats" : 15\n
+1bfdd59b501804ec a440493d8906ee3e 1bfdd59b501804ec	ok
+>>> ---\nconfig:\n  pie:\n    textPosition: 0.5\n    donutHole: 0.2\n    highlightSlice: Potassium\n  themeVariables:\n    pieOuterStrokeWidth: "5px"\n---\npie showData\n    title Key elements in Product X\n    "Calcium" : 42.96\n    "Potassium" : 50.05\n    "Magnesium" : 10.01\n    "Iron" :  5\n
+0e49636fb378bcb6 98851699d3604c42 0e49636fb378bcb6	ok

@@ -1,6 +1,7 @@
 //! The c4-beta layout: the model measured and laid out by core's `layered` engine, then placed
 //! as the scene the classic painters draw (`beta/prepare.ts`, `beta/headers.ts`,
-//! `beta/legend.ts` and `beta/scene.ts`, the px profile).
+//! `beta/legend.ts` and `beta/scene.ts`). Text output lays the graph out in cells and reads the
+//! engine's answer back in px (`beta/cells.ts`).
 
 use std::collections::{HashMap, HashSet};
 
@@ -19,13 +20,14 @@ use crate::v13::core::layout::types::{
     EdgeRouting, Heads, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode, LayoutSpacing, Sides4,
     Size,
 };
-use crate::v13::core::layout::units::PX_BUILDER;
+use crate::v13::core::layout::units::{UnitProfile, PX_BUILDER};
 use crate::v13::core::pipeline::RenderContext;
-use crate::v13::core::svg::escape::{js_max, js_min, js_number};
+use crate::v13::core::svg::escape::{js_max, js_min, js_number, js_round};
+use crate::v13::core::text::measurer::Measurer;
 use crate::v13::core::text::{style, FontKey};
 use crate::v13::diagrams::c4::{self, C4Model};
 use crate::v13::shared::config::readers::config_number;
-use crate::v13::shared::layout::graph::labelled_edge;
+use crate::v13::shared::layout::graph::{graph_spacing, group_padding, labelled_edge};
 
 /// `C4_BETA_METRICS`.
 const NODE_SPACING: f64 = 80.0;
@@ -38,6 +40,8 @@ const LEGEND_GAP: f64 = 24.0;
 const LEGEND_SWATCH: f64 = 12.0;
 const LEGEND_SWATCH_GAP: f64 = 6.0;
 const LEGEND_ROW_GAP: f64 = 6.0;
+/// `cellTitleRows`: the rows above a text drawing that hold the title.
+const CELL_TITLE_ROWS: f64 = 3.0;
 /// `c4beta.diagramPadding`'s default.
 const DIAGRAM_PADDING: f64 = 10.0;
 
@@ -420,6 +424,109 @@ fn graph_of(model: &Model, items: &[Item], edges: &[Edge], pad: f64, margin: f64
     }
 }
 
+/// `cellGraph`: the graph on the character grid. A boundary's label sits on its top border, and
+/// the rows of its type and description are padding above its content.
+fn cell_graph(
+    model: &Model,
+    items: &[Item],
+    edges: &[Edge],
+    units: &UnitProfile,
+    available_width: Option<f64>,
+) -> LayoutGraph {
+    let (sx, sy) = units.px_per_unit;
+    let b = &units.builder;
+    let mut nodes = Vec::new();
+    let mut groups = Vec::new();
+    for (e, item) in model.elements.iter().zip(items) {
+        let parent = e.parent.map(|p| model.elements[p].id.clone());
+        match item {
+            Item::Frame(f) => {
+                let [label, below @ ..] = &f.header;
+                let rows: usize = below.iter().flatten().map(|m| m.text.lines.len()).sum();
+                groups.push(LayoutGroup {
+                    id: e.id.clone(),
+                    parent,
+                    padding: group_padding(b, true, rows as f64),
+                    title: Some(Size {
+                        width: js_round(header_width(f) / sx),
+                        height: if label.is_some() { 1.0 } else { 0.0 },
+                    }),
+                    ..Default::default()
+                });
+            }
+            Item::Leaf(l) => nodes.push(LayoutNode {
+                id: e.id.clone(),
+                parent,
+                width: js_round(l.size.w / sx),
+                height: js_round(l.size.h / sy),
+                ..Default::default()
+            }),
+        }
+    }
+    let length = |key: &str| match key {
+        "nodeSpacing" => Some(NODE_SPACING),
+        _ => Some(RANK_SPACING),
+    };
+    let (spacing, turned_spacing) = graph_spacing(units, model.direction, length, 0.0);
+    LayoutGraph {
+        direction: model.direction,
+        nodes,
+        groups,
+        edges: model
+            .relations
+            .iter()
+            .zip(edges)
+            .enumerate()
+            .map(|(i, (r, e))| {
+                let block = label_block(e).map(|s| Size {
+                    width: js_round(s.width / sx),
+                    height: js_round(s.height / sy),
+                });
+                labelled_edge(b, &format!("rel:{i}"), &r.from, &r.to, block, 1.0)
+            })
+            .collect(),
+        spacing,
+        turned_spacing,
+        routing: Some(EdgeRouting::Stepped),
+        head_room: Some(b.head_room),
+        diagram_padding: Some(b.diagram_padding),
+        metrics: Some(units.engine),
+        grid: units.grid,
+        available_width,
+        ..Default::default()
+    }
+}
+
+/// `laidInPx`: the engine's answer in cells, read in px: boxes from their first cell's edge,
+/// route points at the corner of their cell.
+fn laid_in_px(laid: &mut LayoutModel, (sx, sy): (f64, f64)) {
+    let ids: Vec<String> = laid.nodes.iter().map(|(id, _)| id.to_string()).collect();
+    for id in ids {
+        if let Some(n) = laid.nodes.get_mut(&id) {
+            (n.x, n.y) = ((n.x + 0.5) * sx, (n.y + 0.5) * sy);
+            (n.width, n.height) = (n.width * sx, n.height * sy);
+        }
+    }
+    let ids: Vec<String> = laid.groups.iter().map(|(id, _)| id.to_string()).collect();
+    for id in ids {
+        if let Some(g) = laid.groups.get_mut(&id) {
+            (g.x, g.y) = ((g.x + 0.5) * sx, (g.y + 0.5) * sy);
+            (g.width, g.height) = (g.width * sx, g.height * sy);
+        }
+    }
+    let ids: Vec<String> = laid.edges.iter().map(|(id, _)| id.to_string()).collect();
+    for id in ids {
+        if let Some(e) = laid.edges.get_mut(&id) {
+            for p in &mut e.points {
+                (p.x, p.y) = (p.x * sx, p.y * sy);
+            }
+            if let Some(l) = &mut e.label {
+                (l.x, l.y) = ((l.x + 0.5) * sx, (l.y + 0.5) * sy);
+            }
+        }
+    }
+}
+
 fn header_width(f: &Frame) -> f64 {
     f.header
         .iter()
@@ -431,13 +538,18 @@ fn header_width(f: &Frame) -> f64 {
 pub(super) fn layout(model: &Model, ctx: &RenderContext<'_>) -> Scene {
     let own = section(ctx.config);
     let get = |key: &str| own.and_then(|m| m.get(key));
-    let config = layout_config(ctx.config);
+    let units = ctx.units;
+    let mut config = layout_config(ctx.config);
+    if units.cells {
+        config = config.in_cells(units);
+    }
     let family = ctx.theme.value("fontFamily");
     let m = Measuring {
         fonts: fonts(ctx.config, &family),
         room: shape_room(&config, ctx),
         texts: Texts {
             ctx,
+            cells: units.cells.then(|| Measurer::cells_of(units.px_per_unit)),
             always: ctx.config.flag("markdownAlwaysOn") == Some(true),
         },
         config,
@@ -454,8 +566,11 @@ pub(super) fn layout(model: &Model, ctx: &RenderContext<'_>) -> Scene {
         },
         person_wrap: config_number(get("personWrappingWidth"), 0.0, f64::INFINITY, false),
     };
-    let margin =
-        config_number(get("diagramPadding"), 0.0, f64::INFINITY, false).unwrap_or(DIAGRAM_PADDING);
+    let margin = if units.cells {
+        units.builder.diagram_padding
+    } else {
+        config_number(get("diagramPadding"), 0.0, f64::INFINITY, false).unwrap_or(DIAGRAM_PADDING)
+    };
     let keys = keys_by_target(model);
     let cylinder: HashSet<&str> = model
         .styles
@@ -477,9 +592,16 @@ pub(super) fn layout(model: &Model, ctx: &RenderContext<'_>) -> Scene {
         })
         .collect();
     let edges: Vec<Edge> = model.relations.iter().map(|r| m.edge(r)).collect();
-    let graph = graph_of(model, &items, &edges, m.config.c4_shape_margin, margin);
+    let graph = if units.cells {
+        cell_graph(model, &items, &edges, units, ctx.available_width())
+    } else {
+        graph_of(model, &items, &edges, m.config.c4_shape_margin, margin)
+    };
     // An input the engine refuses (Mermaid 13 fails the render) lays out nothing.
-    let laid = layered(&graph).unwrap_or_default();
+    let mut laid = layered(&graph).unwrap_or_default();
+    if units.cells {
+        laid_in_px(&mut laid, units.px_per_unit);
+    }
     let title = model.title.as_ref().and_then(|t| {
         m.texts.measure(
             &[field(&[], "title", t)],
@@ -492,8 +614,32 @@ pub(super) fn layout(model: &Model, ctx: &RenderContext<'_>) -> Scene {
             0,
         )
     });
-    let legend = m.legend(legend_entries(model, &keys));
-    place(model, &items, &edges, &laid, title, legend, margin)
+    let legend = if units.cells {
+        None
+    } else {
+        m.legend(legend_entries(model, &keys))
+    };
+    let (patch, scale) = (units.builder.label_patch, units.px_per_unit);
+    let frame = Canvas {
+        margin,
+        title_row: if units.cells {
+            CELL_TITLE_ROWS * scale.1
+        } else {
+            M::TITLE_ROW
+        },
+        label_room: (patch.0 * scale.0, patch.1 * scale.1),
+        labels_wrap: m.config.wrap_all,
+    };
+    place(model, &items, &edges, &laid, title, legend, &frame)
+}
+
+/// What the placing reads of the profile and the config.
+struct Canvas {
+    margin: f64,
+    title_row: f64,
+    /// The room a relation's label box adds to its text (`labelRoomOf`).
+    label_room: (f64, f64),
+    labels_wrap: bool,
 }
 
 /// `segmentSpan`: the stretch of x where the segment p-q lies within the band.
@@ -568,7 +714,13 @@ fn rect_of(x: f64, y: f64, width: f64, height: f64) -> Rect {
 }
 
 /// `extent`: everything drawn in the engine's frame, as x0, y0, x1, y1.
-fn extent(edges: &[Edge], laid: &LayoutModel, items: &[Item], model: &Model) -> [f64; 4] {
+fn extent(
+    edges: &[Edge],
+    laid: &LayoutModel,
+    items: &[Item],
+    model: &Model,
+    room: (f64, f64),
+) -> [f64; 4] {
     let mut e = [
         f64::INFINITY,
         f64::INFINITY,
@@ -613,7 +765,7 @@ fn extent(edges: &[Edge], laid: &LayoutModel, items: &[Item], model: &Model) -> 
             });
         }
         if let (Some(at), Some(b)) = (&l.label, label_block(edge)) {
-            let (w, h) = patched(b);
+            let (w, h) = (b.width + room.0, b.height + room.1);
             add_rect(rect_of(at.x, at.y, w, h));
         }
     }
@@ -622,14 +774,6 @@ fn extent(edges: &[Edge], laid: &LayoutModel, items: &[Item], model: &Model) -> 
     } else {
         [0.0; 4]
     }
-}
-
-/// A label block with the room its box adds (`labelRoomOf`).
-fn patched(b: Size) -> (f64, f64) {
-    (
-        b.width + PX_BUILDER.label_patch.0,
-        b.height + PX_BUILDER.label_patch.1,
-    )
 }
 
 /// `endAt`: an arrowhead at `at` points the way `from` leads to it.
@@ -669,6 +813,7 @@ fn relation_out(
     edge: &Edge,
     laid: &LayoutModel,
     (ox, oy): (f64, f64),
+    room: (f64, f64),
 ) -> Option<RelationOut> {
     let e = laid.edges.get(&format!("rel:{index}"))?;
     if e.points.len() < 2 {
@@ -679,7 +824,7 @@ fn relation_out(
     let n = points.len();
     let (mut label, mut techn, mut label_box) = (None, None, None);
     if let (Some(at), Some(block)) = (&e.label, label_block(edge)) {
-        let (w, h) = patched(block);
+        let (w, h) = (block.width + room.0, block.height + room.1);
         let mut b = rect_of(at.x, at.y, w, h);
         b.x += ox;
         b.y += oy;
@@ -687,7 +832,7 @@ fn relation_out(
             m.as_ref()
                 .map(|m| placed(m, b.x + (b.width - m.text.width) / 2.0, y))
         };
-        let top = b.y + PX_BUILDER.label_patch.1 / 2.0;
+        let top = b.y + room.1 / 2.0;
         label = put(&edge.label, top);
         techn = put(
             &edge.techn,
@@ -722,14 +867,19 @@ fn place(
     laid: &LayoutModel,
     title: Option<Measured>,
     legend: Option<Legend>,
-    margin: f64,
+    canvas: &Canvas,
 ) -> Scene {
-    let [x0, y0, x1, y1] = extent(edges, laid, items, model);
+    let (margin, room) = (canvas.margin, canvas.label_room);
+    let [x0, y0, x1, y1] = extent(edges, laid, items, model, room);
     let content_w = js_max(
         js_max(x1 - x0, title.as_ref().map_or(0.0, |t| t.text.width)),
         legend.as_ref().map_or(0.0, |l| l.width),
     );
-    let title_row = if title.is_some() { M::TITLE_ROW } else { 0.0 };
+    let title_row = if title.is_some() {
+        canvas.title_row
+    } else {
+        0.0
+    };
     let shift = (
         margin - x0 + (content_w - (x1 - x0)) / 2.0,
         margin + title_row - y0,
@@ -746,7 +896,7 @@ fn place(
         .iter()
         .zip(edges)
         .enumerate()
-        .filter_map(|(i, (r, e))| relation_out(i, r, e, laid, shift))
+        .filter_map(|(i, (r, e))| relation_out(i, r, e, laid, shift, room))
         .collect();
     let mut scene = Scene {
         model: C4Model {
@@ -768,6 +918,7 @@ fn place(
             boundaries: Vec::new(),
             elements: Vec::new(),
             relations: Vec::new(),
+            labels_wrap: canvas.labels_wrap,
             legend: None,
         },
         boundaries: Vec::new(),
@@ -902,6 +1053,7 @@ fn boundary_out(index: usize, f: &Frame, rect: Rect, relations: &[RelationOut]) 
         label,
         ty,
         descr,
+        head: f.head,
     }
 }
 

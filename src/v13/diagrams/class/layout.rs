@@ -1,14 +1,13 @@
 //! The class layout: `src/layout/prepare.ts` (the model as a `LayoutGraph`, every box measured
-//! first) and `src/layout/box.ts` (a class box's rows and dividers), with the px profile.
+//! first) and `src/layout/box.ts` (a class box's rows and dividers).
 
 use super::member::member_label;
 use super::{ClassMember, ClassModel, ClassNode, RelationType};
 use crate::v13::core::config::{ConfigExt, Map, Value};
-use crate::v13::core::layout::types::EdgeCurve;
 use crate::v13::core::layout::types::{
-    EndMarker, Heads, LayoutEdge, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode, Sides4, Size,
+    EdgeCurve, EdgeRouting, EndMarker, Heads, LayoutEdge, LayoutGraph, LayoutGroup, LayoutModel,
+    LayoutNode, Sides4, Size,
 };
-use crate::v13::core::layout::units::{PX_BUILDER, PX_ENGINE};
 use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::text::{
     label_source, layout_label, style, FontKey, LabelOptions, LabelSource, MeasuredLabel,
@@ -117,6 +116,8 @@ pub(crate) struct ClassLayout {
     pub(crate) groups: Vec<NamespaceView>,
     pub(crate) edges: Vec<EdgeView>,
     pub(crate) curve: EdgeCurve,
+    /// The graph the engine laid out.
+    pub(crate) graph: LayoutGraph,
 }
 
 /// `MARKER_ROOM`.
@@ -194,23 +195,40 @@ fn read_member_label(text: &str, b: &Build<'_, '_>) -> LabelSource {
     }
 }
 
+/// `BoxMetrics`.
+struct BoxMetrics {
+    pad: (f64, f64),
+    row_gap: f64,
+    hide_empty: bool,
+    /// A border cell on each side and at each rule (text output), 0 in px.
+    border: f64,
+    /// `<<x>>` for `«x»`.
+    ascii_quotes: bool,
+}
+
 /// `measureBox`.
-fn measure_box(node: &ClassNode, pad: (f64, f64), hide_empty: bool, b: &Build<'_, '_>) -> BoxView {
+fn measure_box(node: &ClassNode, m: &BoxMetrics, b: &Build<'_, '_>) -> BoxView {
+    let BoxMetrics { pad, border, .. } = *m;
     let font = &b.font;
     let line_height = b.ctx.measurer.metrics(font).line_height;
     let tall = |l: &MeasuredLabel| l.height.max(line_height);
     let p = pad.1;
-    let mut y = p;
+    let mut y = p + border;
     let mut centred: Vec<(MeasuredLabel, f64)> = Vec::new();
     let mut has_annotation = false;
     if let Some(first) = node.annotations.first() {
-        let text = format!("«{first}»");
+        let text = if m.ascii_quotes {
+            format!("&lt;&lt;{first}&gt;&gt;")
+        } else {
+            format!("«{first}»")
+        };
         let label = b.lay(&b.read(&text, false), f64::INFINITY, font, 0);
         let h = tall(&label);
         centred.push((label, y));
         y += h;
         has_annotation = true;
     }
+    let name_style = if border > 0.0 { 0 } else { style::BOLD };
     let title_source = if node.markdown && node.label.len() >= 2 {
         b.read(
             &class_title(node, &node.label[1..node.label.len() - 1]),
@@ -219,7 +237,7 @@ fn measure_box(node: &ClassNode, pad: (f64, f64), hide_empty: bool, b: &Build<'_
     } else {
         b.read(&class_title(node, &node.label), false)
     };
-    let name = b.lay(&title_source, f64::INFINITY, font, style::BOLD);
+    let name = b.lay(&title_source, f64::INFINITY, font, name_style);
     let h = tall(&name);
     centred.push((name, y));
     y += h + p;
@@ -231,13 +249,13 @@ fn measure_box(node: &ClassNode, pad: (f64, f64), hide_empty: bool, b: &Build<'_
     let mut compartments = Vec::new();
     let mut dividers = Vec::new();
     for (methods, list) in [(false, &node.attributes), (true, &node.methods)] {
-        if hide_empty && list.is_empty() {
+        if m.hide_empty && list.is_empty() {
             continue;
         }
         dividers.push(y);
         let top = y;
         let mut rows = Vec::new();
-        let mut at = top + p;
+        let mut at = top + border + p;
         for member in list.iter() {
             let text = member_label(&parts(member));
             let st = match member.classifier {
@@ -247,25 +265,31 @@ fn measure_box(node: &ClassNode, pad: (f64, f64), hide_empty: bool, b: &Build<'_
             };
             let label = b.lay(&read_member_label(&text, b), f64::INFINITY, font, st);
             if !rows.is_empty() {
-                at += ROW_GAP;
+                at += m.row_gap;
             }
             let h = tall(&label);
             widest = crate::v13::core::svg::escape::js_max(widest, label.width);
             rows.push(ClassRow {
                 label,
-                x: pad.0,
+                x: pad.0 + border,
                 y: at,
                 middle: false,
                 ast: Some(member.ast.clone()),
             });
             at += h;
         }
-        let empty = if none { 1.5 * p } else { 2.0 * p };
+        let empty = if border > 0.0 {
+            border + 1.0 + 2.0 * p
+        } else if none {
+            1.5 * p
+        } else {
+            2.0 * p
+        };
         let height = if rows.is_empty() { empty } else { at + p - top };
         compartments.push(Compartment { methods, rows });
         y = top + height;
     }
-    let width = crate::v13::core::svg::escape::js_max(0.0, widest) + 2.0 * pad.0;
+    let width = crate::v13::core::svg::escape::js_max(border, widest) + 2.0 * (pad.0 + border);
     let mut it = centred.into_iter();
     let row = |(label, y): (MeasuredLabel, f64)| ClassRow {
         label,
@@ -284,7 +308,7 @@ fn measure_box(node: &ClassNode, pad: (f64, f64), hide_empty: bool, b: &Build<'_
         layout_id: format!("c:{}", node.id),
         node: 0,
         width,
-        height: y,
+        height: y + border,
         annotation,
         name,
         compartments,
@@ -313,6 +337,8 @@ fn section<'a>(ctx: &RenderContext<'a>) -> Option<&'a Map> {
 /// `prepare` and `ctx.layout`: the measured model, laid out.
 pub(crate) fn layout_class(model: &ClassModel, ctx: &RenderContext<'_>) -> ClassLayout {
     let conf = section(ctx);
+    let units = ctx.units;
+    let builder = &units.builder;
     let font = FontKey {
         family: ctx.theme.value("fontFamily"),
         size: ctx.theme.number("fontSize"),
@@ -342,6 +368,17 @@ pub(crate) fn layout_class(model: &ClassModel, ctx: &RenderContext<'_>) -> Class
         conf.and_then(|c| c.get("hideEmptyMembersBox")),
         Some(Value::Bool(true))
     );
+    let metrics = BoxMetrics {
+        pad: if units.cells {
+            builder.node_pad
+        } else {
+            (box_pad, box_pad)
+        },
+        row_gap: units.y_from_px(ROW_GAP, 0.0),
+        hide_empty,
+        border: if units.cells { 1.0 } else { 0.0 },
+        ascii_quotes: ctx.ascii.ascii,
+    };
 
     // `namespaceGroups`.
     let ns_index: std::collections::HashMap<&str, usize> = model
@@ -406,7 +443,7 @@ pub(crate) fn layout_class(model: &ClassModel, ctx: &RenderContext<'_>) -> Class
     let mut boxes = Vec::with_capacity(model.classes.len());
     let mut box_parent: Vec<Option<String>> = Vec::with_capacity(model.classes.len());
     for (i, node) in model.classes.iter().enumerate() {
-        let mut view = measure_box(node, (box_pad, box_pad), hide_empty, &b);
+        let mut view = measure_box(node, &metrics, &b);
         view.node = i;
         class_ids.insert(&node.id, view.layout_id.clone());
         box_parent.push(group_of(node.parent.as_deref()));
@@ -414,7 +451,12 @@ pub(crate) fn layout_class(model: &ClassModel, ctx: &RenderContext<'_>) -> Class
     }
     // Notes, and their edges.
     let mut edges: Vec<EdgeView> = Vec::new();
-    let note_pad = padding.unwrap_or(NOTE_PAD);
+    let note_pad = if units.cells {
+        (1.0 + builder.node_pad.0, 1.0 + builder.node_pad.1)
+    } else {
+        let pad = padding.unwrap_or(NOTE_PAD);
+        (pad, pad)
+    };
     let mut notes = Vec::with_capacity(model.notes.len());
     let mut note_parent = Vec::with_capacity(model.notes.len());
     for (i, note) in model.notes.iter().enumerate() {
@@ -426,8 +468,8 @@ pub(crate) fn layout_class(model: &ClassModel, ctx: &RenderContext<'_>) -> Class
         let view = NoteView {
             layout_id: format!("t:{}", note.id),
             note: i,
-            width: label.width + 2.0 * note_pad,
-            height: label.height + 2.0 * note_pad,
+            width: label.width + 2.0 * note_pad.0,
+            height: label.height + 2.0 * note_pad.1,
             label,
         };
         note_parent.push(group_of(note.parent.as_deref()));
@@ -449,7 +491,7 @@ pub(crate) fn layout_class(model: &ClassModel, ctx: &RenderContext<'_>) -> Class
         notes.push(view);
     }
     // Interfaces.
-    let patch = PX_BUILDER.label_patch;
+    let patch = builder.label_patch;
     let mut interfaces = Vec::with_capacity(model.interfaces.len());
     let mut iface_parent = Vec::new();
     let mut iface_size = Vec::new();
@@ -463,7 +505,10 @@ pub(crate) fn layout_class(model: &ClassModel, ctx: &RenderContext<'_>) -> Class
             .position(|c| c.id == iface.class_id)
             .and_then(|k| box_parent[k].clone());
         iface_parent.push(owner);
-        iface_size.push((label.width + patch.0, label.height + patch.1));
+        iface_size.push((
+            label.width + patch.0,
+            label.height + if units.cells { 2.0 } else { patch.1 },
+        ));
         let view = InterfaceView {
             layout_id: format!("i:{}", iface.id),
             iface: i,
@@ -504,7 +549,7 @@ pub(crate) fn layout_class(model: &ClassModel, ctx: &RenderContext<'_>) -> Class
             .label
             .as_deref()
             .filter(|l| !l.is_empty())
-            .map(|l| b.label(l, PX_BUILDER.edge_wrap, false));
+            .map(|l| b.label(l, builder.edge_wrap, false));
         let multiplicity = |t: &Option<String>| match t.as_deref() {
             None | Some("") | Some("none") => None,
             Some(t) => Some(b.lay(&b.read(t, false), f64::INFINITY, &terminal_font, 0)),
@@ -537,14 +582,31 @@ pub(crate) fn layout_class(model: &ClassModel, ctx: &RenderContext<'_>) -> Class
     };
 
     // `layoutGraph`.
-    let spacing = graph_spacing(&PX_BUILDER, length, 0.0);
+    let both_ends = |e: &EdgeView| e.start_label.is_some() && e.end_label.is_some();
+    let min_rank = if units.cells && edges.iter().any(both_ends) {
+        6.0
+    } else {
+        0.0
+    };
+    let (spacing, turned_spacing) = graph_spacing(units, model.direction, length, min_rank);
     let group_px = padding.unwrap_or(GROUP_PAD);
+    let group_pad = (
+        units.x_from_px(group_px, 0.0),
+        units.y_from_px(group_px, 0.0),
+    );
     let titles = GroupTitles::new(ctx.config, "class", true, false);
     let marker = |t: RelationType| {
         let length = marker_room(t);
-        (length != 0.0).then_some(EndMarker {
-            length,
-            width: MARKER_ACROSS,
+        (length != 0.0).then_some(if units.cells {
+            EndMarker {
+                length: 1.0,
+                width: 1.0,
+            }
+        } else {
+            EndMarker {
+                length,
+                width: MARKER_ACROSS,
+            }
         })
     };
     let mut graph_nodes = Vec::new();
@@ -585,10 +647,10 @@ pub(crate) fn layout_class(model: &ClassModel, ctx: &RenderContext<'_>) -> Class
             let mut lg = LayoutGroup {
                 id: g.layout_id.clone(),
                 padding: Sides4 {
-                    top: group_px,
-                    right: group_px,
-                    bottom: group_px,
-                    left: group_px,
+                    top: group_pad.1,
+                    right: group_pad.0,
+                    bottom: group_pad.1,
+                    left: group_pad.0,
                 },
                 parent: parent.clone(),
                 ..Default::default()
@@ -631,8 +693,8 @@ pub(crate) fn layout_class(model: &ClassModel, ctx: &RenderContext<'_>) -> Class
             ..Default::default()
         })
         .collect();
-    let diagram_padding = match length("diagramPadding") {
-        None => PX_BUILDER.diagram_padding,
+    let diagram_padding = match length("diagramPadding").filter(|_| !units.cells) {
+        None => builder.diagram_padding,
         Some(v) => crate::v13::core::svg::escape::js_max(0.0, v),
     };
     let mut graph = LayoutGraph {
@@ -641,16 +703,21 @@ pub(crate) fn layout_class(model: &ClassModel, ctx: &RenderContext<'_>) -> Class
         edges: graph_edges,
         groups: layout_groups,
         spacing,
+        turned_spacing,
         diagram_padding: Some(diagram_padding),
-        routing: Some(curve_routing(curve)),
-        head_room: Some(PX_BUILDER.head_room),
-        metrics: Some(PX_ENGINE),
+        routing: Some(if units.cells {
+            EdgeRouting::Stepped
+        } else {
+            curve_routing(curve)
+        }),
+        head_room: Some(builder.head_room),
+        metrics: Some(units.engine),
+        grid: units.grid,
         ..Default::default()
     };
     with_config_pins(&mut graph, ctx.config, |id| vec![format!("c:{id}")]);
     with_placement_keys(&mut graph, ctx.config, |id| id.get(2..).map(str::to_string));
-    let laid =
-        crate::v13::layout::plugin_layout(ctx.config, &graph).unwrap_or_else(|| layout(&graph));
+    let laid = crate::v13::layout::plugin_layout(ctx, &graph).unwrap_or_else(|| layout(&graph));
     ClassLayout {
         model: laid,
         diagram_padding,
@@ -660,5 +727,6 @@ pub(crate) fn layout_class(model: &ClassModel, ctx: &RenderContext<'_>) -> Class
         groups: groups.into_iter().map(|g| g.0).collect(),
         edges,
         curve,
+        graph,
     }
 }

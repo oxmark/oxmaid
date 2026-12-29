@@ -6,6 +6,7 @@
 //! [`parser`], the layout (`src/layout/{prepare,metrics,curve,layout}.ts`) in [`layout`] and the
 //! render (`src/render/{render,markers}.ts`) in [`render`]. SVG only.
 
+mod ascii;
 #[rustfmt::skip]
 #[allow(clippy::all)]
 mod generated;
@@ -18,6 +19,7 @@ use crate::v13::core::config::Plugin;
 use crate::v13::core::layout::types::Dir;
 use crate::v13::core::theme::DiagramTable;
 
+pub(crate) use ascii::ascii;
 pub(crate) use parser::parse;
 pub(crate) use render::render;
 

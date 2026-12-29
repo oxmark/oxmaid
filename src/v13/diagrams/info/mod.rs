@@ -104,6 +104,11 @@ fn layout(ctx: &RenderContext<'_>) -> (String, Rect) {
     (text, Rect::new(left, top, right - left, bottom - top))
 }
 
+/// The `ascii` hook: the version, without a title, as in the SVG.
+pub(crate) fn ascii(_model: &InfoModel, ctx: &RenderContext<'_>) -> Result<String> {
+    Ok(layout(ctx).0)
+}
+
 /// `renderInfo`.
 pub(crate) fn render(model: &InfoModel, ctx: &RenderContext<'_>, _config: &Map) -> String {
     let (text, bounds) = layout(ctx);

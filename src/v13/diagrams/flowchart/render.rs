@@ -174,8 +174,7 @@ pub(crate) fn render(model: &FlowModel, ctx: &RenderContext<'_>) -> String {
     let laid = if swim {
         crate::v13::core::layout::swimlane::layout_call(&flow.graph, ctx.config)
     } else {
-        crate::v13::layout::plugin_layout(ctx.config, &flow.graph)
-            .unwrap_or_else(|| layout(&flow.graph))
+        crate::v13::layout::plugin_layout(ctx, &flow.graph).unwrap_or_else(|| layout(&flow.graph))
     };
     let lanes = swim.then(|| Lanes::new(&laid, &flow));
     let mut w = ctx.writer("flowchart");
@@ -773,7 +772,7 @@ fn node_class(view: &NodeView<'_>) -> &'static str {
         return "node cluster collapsed";
     }
     match view.block {
-        Some(BlockView::Open(_)) => "node embed",
+        Some(BlockView::Open(_) | BlockView::Text(_)) => "node embed",
         Some(BlockView::Folded(_)) => "node embed folded",
         None => "node default",
     }

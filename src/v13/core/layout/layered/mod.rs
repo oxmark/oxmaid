@@ -2,8 +2,8 @@
 //! `layered` engine, [`LayoutGraph`] → [`LayoutModel`], over the compound
 //! layout of [`compound`] and the flat layered layout of [`mod@layered`].
 //!
-//! The grid mode (`graph.grid`, character cells for the ASCII backend) is
-//! not ported: such a graph is rejected.
+//! The grid mode (`graph.grid`, character cells for the text output) is in
+//! [`grid`].
 
 // The port indexes parallel arrays as the original does, to keep the two diffable.
 #![allow(clippy::needless_range_loop)]
@@ -15,6 +15,7 @@ pub(crate) mod compound_own;
 pub(crate) mod compound_place;
 pub(crate) mod crossings;
 pub(crate) mod end_markers;
+pub(crate) mod grid;
 #[allow(clippy::module_inception)]
 pub(crate) mod layered;
 pub(crate) mod ports;
@@ -183,9 +184,6 @@ pub(crate) fn check(graph: &LayoutGraph) -> Result<(), LayoutError> {
                 crate::v13::core::layout::js_number(g)
             )));
         }
-        return Err(LayoutError::new(
-            "layout: the grid mode (character cells) is not supported",
-        ));
     }
     Ok(())
 }
@@ -193,6 +191,11 @@ pub(crate) fn check(graph: &LayoutGraph) -> Result<(), LayoutError> {
 /// Lays out the graph and places the edge-end labels.
 fn grown(graph: &LayoutGraph, dir: Dir, tight: bool) -> LayoutModel {
     let mut first = run(graph, dir, tight, None);
+    if graph.grid.is_some() {
+        let (grown, mut model) = grid::grow_on_grid(graph, first, |g| run(g, dir, tight, None));
+        end_labels(grown.as_ref().unwrap_or(graph), &mut model, 1.0);
+        return model;
+    }
     titles::clear_titles(graph, &mut first);
     end_labels(graph, &mut first, 0.0);
     first
@@ -250,13 +253,13 @@ fn to_cedge(
 
 /// A group's title band (`titleBand`): sets the group's padding above and
 /// below, and returns the padding the title sits in.
-fn title_band(g: &LayoutGroup, c: &mut CNode, pad_top: f64, pad_bottom: f64) -> f64 {
+fn title_band(g: &LayoutGroup, c: &mut CNode, pad_top: f64, pad_bottom: f64, cell: f64) -> f64 {
     let title_h = g.title.map_or(0.0, |t| t.height);
     let at = g.title_position;
     c.title_low = at.is_some_and(|p| p.low());
     c.title_side = at.map_or(0.0, |p| p.align() as f64);
-    c.pad_top = pad_top + if c.title_low { 0.0 } else { title_h };
-    c.pad_bottom = pad_bottom + if c.title_low { title_h } else { 0.0 };
+    c.pad_top = pad_top + if c.title_low { 0.0 } else { title_h } + cell;
+    c.pad_bottom = pad_bottom + if c.title_low { title_h } else { 0.0 } + cell;
     if c.title_low {
         pad_bottom
     } else {
@@ -339,7 +342,9 @@ fn compound_nodes(
     graph: &LayoutGraph,
     tight: bool,
 ) -> (Vec<CNode>, std::collections::HashMap<&str, usize>, Vec<f64>) {
-    let pad_scale = if tight { TIGHT_PAD } else { 1.0 };
+    // On the grid the frame takes a cell of its own, and the padding is blank cells inside it.
+    let cell = if graph.grid.is_some() { 1.0 } else { 0.0 };
+    let pad = |v: f64| scaled(graph, v, if tight { TIGHT_PAD } else { 1.0 });
     let node_count = graph.nodes.len();
     let mut index: std::collections::HashMap<&str, usize> =
         std::collections::HashMap::with_capacity(node_count + graph.groups.len());
@@ -356,9 +361,9 @@ fn compound_nodes(
         let mut c = cnode(0.0, 0.0);
         c.is_group = true;
         c.dir = g.direction;
-        c.pad_x = jmax(g.padding.left, g.padding.right) * pad_scale;
-        let pad_bottom = g.padding.bottom * pad_scale;
-        bands.push(title_band(g, &mut c, g.padding.top * pad_scale, pad_bottom));
+        c.pad_x = pad(jmax(g.padding.left, g.padding.right)) + cell;
+        let pad_bottom = pad(g.padding.bottom);
+        bands.push(title_band(g, &mut c, pad(g.padding.top), pad_bottom, cell));
         c.min_w = g.title.map_or(0.0, |t| t.width) + 2.0 * c.pad_x;
         c.seq = (node_count + j) as f64;
         c.span = f64::INFINITY;
@@ -388,20 +393,40 @@ struct Loops {
     used: Vec<f64>,
 }
 
+/// A length scaled for a tight layout; on the grid it stays whole cells (`Scaled`).
+fn scaled(graph: &LayoutGraph, v: f64, scale: f64) -> f64 {
+    if graph.grid.is_some() && scale != 1.0 {
+        grid::scale(v, scale)
+    } else {
+        v * scale
+    }
+}
+
 fn layered_options(graph: &LayoutGraph, tight: bool, m: &LayoutMetrics) -> LayeredOptions {
     let routing = graph.routing.unwrap_or_default();
+    // On the grid every edge runs at right angles on tracks, whatever routing asks (D78).
+    let on_grid = graph.grid.is_some();
     LayeredOptions {
-        node_sep: graph.spacing.node * if tight { TIGHT_NODE } else { 1.0 },
+        node_sep: scaled(
+            graph,
+            graph.spacing.node,
+            if tight { TIGHT_NODE } else { 1.0 },
+        ),
         edge_sep: graph.spacing.edge,
-        rank_sep: graph.spacing.rank * if tight { TIGHT_RANK } else { 1.0 },
+        rank_sep: scaled(
+            graph,
+            graph.spacing.rank,
+            if tight { TIGHT_RANK } else { 1.0 },
+        ),
         port_sep: m.port_sep,
-        tracks: routing == EdgeRouting::Stepped,
-        straight: routing == EdgeRouting::Straight,
+        tracks: routing == EdgeRouting::Stepped || on_grid,
+        straight: routing == EdgeRouting::Straight && !on_grid,
         apart: false,
         head_room: graph.head_room.unwrap_or(0.0),
         groups: None,
         order_only: false,
         metrics: *m,
+        grid: on_grid,
     }
 }
 
@@ -429,6 +454,7 @@ fn run(
     again: Option<(Sides, u32)>,
 ) -> LayoutModel {
     let m = graph.metrics.unwrap_or_default();
+    let on_grid = graph.grid.is_some();
     let node_count = graph.nodes.len();
     let (mut cnodes, index, bands) = compound_nodes(graph, tight);
     let ends: Vec<(usize, usize)> = graph
@@ -436,6 +462,9 @@ fn run(
         .iter()
         .map(|e| (index[e.source.as_str()], index[e.target.as_str()]))
         .collect();
+    if on_grid {
+        grid::room_for_members(&mut cnodes, &ends);
+    }
     inherit_crossed_directions(&mut cnodes, &ends);
 
     let dirs: Vec<Dir> = (0..cnodes.len())
@@ -443,7 +472,9 @@ fn run(
         .collect();
     let dir_of = |i: usize| dirs[i];
     let sideways = |i: usize| dirs[i].runs_across();
-    let plans: Option<Plans> = {
+    let plans: Option<Plans> = if on_grid {
+        None
+    } else {
         let cn = &mut cnodes;
         let mut widen = |i: usize, room: f64| {
             let n = &graph.nodes[i];
@@ -483,7 +514,7 @@ fn run(
                 used: vec![0.0; 2 * cnodes.len()],
             });
             l.count[src] += 1;
-            let round = src >= node_count;
+            let round = src >= node_count || on_grid;
             let far = (l.count[src] & 1) == 0;
             let below = sideways(src);
             let label = (if below {
@@ -512,8 +543,13 @@ fn run(
     let opt = layered_options(graph, tight, &m);
     let total = compound_layout(&mut cnodes, &mut cedges, root_dir, &opt);
 
-    let margin = graph.diagram_padding.unwrap_or(0.0);
-    let pad = margin;
+    let mut margin = graph.diagram_padding.unwrap_or(0.0);
+    let mut pad = margin;
+    if on_grid {
+        // A coordinate is a cell index (D78).
+        margin = margin.ceil();
+        pad = margin - 0.5;
+    }
     let mut nodes = super::types::IdMap::with_capacity(node_count);
     let mut boxes: Vec<LayoutModelNode> = Vec::with_capacity(cnodes.len());
     for (i, n) in graph.nodes.iter().enumerate() {
@@ -538,13 +574,27 @@ fn run(
             let nth = l.seen[src];
             l.seen[src] += 1;
             let below = l.side[src] == 2;
+            if on_grid {
+                let (nth, count) = (f64::from(nth), f64::from(l.count[src]));
+                let model = grid::grid_loop(&boxes[src], below, e.label, &m, nth, count);
+                edges.set(&e.id, model);
+                continue;
+            }
             let used = &mut l.used[2 * src..2 * src + 2];
             edges.set(&e.id, self_loop(&boxes[src], below, e.label, &m, nth, used));
             continue;
         }
-        let points = compound_route(&ce.route, pad);
-        let source = side_of(&boxes[src], points.first(), flow_end(root_dir));
-        let target = side_of(&boxes[dst], points.last(), flow_start(root_dir));
+        let mut points = compound_route(&ce.route, pad);
+        let mut source = side_of(&boxes[src], points.first(), flow_end(root_dir));
+        let mut target = side_of(&boxes[dst], points.last(), flow_start(root_dir));
+        if on_grid {
+            // An edge between a group and its own member runs down from the group's top border
+            // into the member's top, whatever side the ends lie nearest.
+            if grid::is_own_edge(&cnodes, src, dst) {
+                (source, target) = (Side::Top, Side::Top);
+            }
+            points = grid::onto_cells(points, source, target);
+        }
         let mut model = LayoutModelEdge {
             points,
             label: None,
@@ -771,6 +821,12 @@ pub(crate) fn end_labels(graph: &LayoutGraph, model: &mut LayoutModel, grid: f64
             taken.push(marker_rect(&back, outward(placed.ports.1), mk, straight));
         }
     }
+    let around = if grid != 0.0 {
+        grid::grid_obstacles(&model.edges, &model.groups)
+    } else {
+        grid::GridObstacles::default()
+    };
+    taken.extend_from_slice(&around.ends);
     let across = m.end_label_across;
     for e in &graph.edges {
         if e.start_label.is_none() && e.end_label.is_none() {
@@ -788,14 +844,20 @@ pub(crate) fn end_labels(graph: &LayoutGraph, model: &mut LayoutModel, grid: f64
         let mut end = None;
         if let Some(size) = e.start_label {
             let along = before(graph, e, false);
-            let at = end_label_at(&points, ports.0, size, along, across, grid, &walls, &taken);
+            let at = {
+                let taken = past_borders(&taken, &around, ports.0);
+                end_label_at(&points, ports.0, size, along, across, grid, &walls, &taken)
+            };
             start = Some(at);
             taken.push(rect_of(at, size));
         }
         if let Some(size) = e.end_label {
             let back: Vec<RoutePoint> = points.iter().rev().copied().collect();
             let along = before(graph, e, true);
-            let at = end_label_at(&back, ports.1, size, along, across, grid, &walls, &taken);
+            let at = {
+                let taken = past_borders(&taken, &around, ports.1);
+                end_label_at(&back, ports.1, size, along, across, grid, &walls, &taken)
+            };
             end = Some(at);
             taken.push(rect_of(at, size));
         }
@@ -807,6 +869,23 @@ pub(crate) fn end_labels(graph: &LayoutGraph, model: &mut LayoutModel, grid: f64
             placed.end_label = end;
         }
     }
+}
+
+/// The labels `taken`, then the group borders a label beside an end on `side` moves across.
+fn past_borders<'a>(
+    taken: &'a [Rect],
+    around: &grid::GridObstacles,
+    side: Side,
+) -> std::borrow::Cow<'a, [Rect]> {
+    let borders = if outward(side).x {
+        &around.columns
+    } else {
+        &around.rows
+    };
+    if borders.is_empty() {
+        return taken.into();
+    }
+    [taken, borders].concat().into()
 }
 
 /// The centre of a label of `size` at the end `points[0]`, whose route

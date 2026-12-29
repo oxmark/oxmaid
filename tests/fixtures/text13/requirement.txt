@@ -1,0 +1,673 @@
+58b8bb7816d0596c 56c72f8bb1f7a50a 5978c6d63d63fd80	ok
+58b8bb7816d0596c 56c72f8bb1f7a50a 5978c6d63d63fd80	ok
+58b8bb7816d0596c 56c72f8bb1f7a50a 5978c6d63d63fd80	ok
+58b8bb7816d0596c 56c72f8bb1f7a50a 5978c6d63d63fd80	ok
+58b8bb7816d0596c 56c72f8bb1f7a50a 5978c6d63d63fd80	ok
+58b8bb7816d0596c 56c72f8bb1f7a50a 5978c6d63d63fd80	ok
+9e5f6aad42add281 9afde5099abb3b95 9e5f6aad42add281	ok
+9e5f6aad42add281 9afde5099abb3b95 9e5f6aad42add281	ok
+9e5f6aad42add281 9afde5099abb3b95 9e5f6aad42add281	ok
+9e5f6aad42add281 9afde5099abb3b95 9e5f6aad42add281	ok
+9e5f6aad42add281 9afde5099abb3b95 9e5f6aad42add281	ok
+9e5f6aad42add281 9afde5099abb3b95 9e5f6aad42add281	ok
+dcb495bf935ae6bb 2a32b3072d99fa96 0b9ef4abaede7cd9	ok
+dcb495bf935ae6bb 2a32b3072d99fa96 0b9ef4abaede7cd9	ok
+dcb495bf935ae6bb 2a32b3072d99fa96 0b9ef4abaede7cd9	ok
+dcb495bf935ae6bb 2a32b3072d99fa96 0b9ef4abaede7cd9	ok
+dcb495bf935ae6bb 2a32b3072d99fa96 0b9ef4abaede7cd9	ok
+dcb495bf935ae6bb 2a32b3072d99fa96 0b9ef4abaede7cd9	ok
+84d923418b9f7ee0 5441d950878b86b0 84d923418b9f7ee0	ok
+84d923418b9f7ee0 5441d950878b86b0 84d923418b9f7ee0	ok
+84d923418b9f7ee0 5441d950878b86b0 84d923418b9f7ee0	ok
+f8b31ed0091282ed 0d80d032eeb4911f f8b31ed0091282ed	ok
+f8b31ed0091282ed 0d80d032eeb4911f f8b31ed0091282ed	ok
+f8b31ed0091282ed 0d80d032eeb4911f f8b31ed0091282ed	ok
+ee7f635ee6f9c7ac 5455abf583a44344 0f0c172bc8b08a72	ok
+ee7f635ee6f9c7ac 5455abf583a44344 0f0c172bc8b08a72	ok
+ee7f635ee6f9c7ac 5455abf583a44344 0f0c172bc8b08a72	ok
+8557576a84a6eb45 cf71b62f71ea3128 0f0c172bc8b08a72	ok
+8557576a84a6eb45 cf71b62f71ea3128 0f0c172bc8b08a72	ok
+8557576a84a6eb45 cf71b62f71ea3128 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+5c216fa230fa91a1 d5c08682c8fcdd86 e2736514d2227b6f	ok
+5c216fa230fa91a1 d5c08682c8fcdd86 e2736514d2227b6f	ok
+5c216fa230fa91a1 d5c08682c8fcdd86 e2736514d2227b6f	ok
+5c216fa230fa91a1 d5c08682c8fcdd86 e2736514d2227b6f	ok
+5c216fa230fa91a1 d5c08682c8fcdd86 e2736514d2227b6f	ok
+5c216fa230fa91a1 d5c08682c8fcdd86 e2736514d2227b6f	ok
+46bcd966c52dfea4 eb8a6900c4373290 7285c215213d6328	ok
+46bcd966c52dfea4 eb8a6900c4373290 7285c215213d6328	ok
+46bcd966c52dfea4 eb8a6900c4373290 7285c215213d6328	ok
+46bcd966c52dfea4 eb8a6900c4373290 7285c215213d6328	ok
+46bcd966c52dfea4 eb8a6900c4373290 7285c215213d6328	ok
+46bcd966c52dfea4 eb8a6900c4373290 7285c215213d6328	ok
+9835ab48504a1420 a0ab71e74c66fa41 9835ab48504a1420	ok
+9835ab48504a1420 a0ab71e74c66fa41 9835ab48504a1420	ok
+9835ab48504a1420 a0ab71e74c66fa41 9835ab48504a1420	ok
+9835ab48504a1420 a0ab71e74c66fa41 9835ab48504a1420	ok
+9835ab48504a1420 a0ab71e74c66fa41 9835ab48504a1420	ok
+9835ab48504a1420 a0ab71e74c66fa41 9835ab48504a1420	ok
+be78e302541cc2ab fb8aaa0222807c57 be78e302541cc2ab	ok
+be78e302541cc2ab fb8aaa0222807c57 be78e302541cc2ab	ok
+be78e302541cc2ab fb8aaa0222807c57 be78e302541cc2ab	ok
+be78e302541cc2ab fb8aaa0222807c57 be78e302541cc2ab	ok
+be78e302541cc2ab fb8aaa0222807c57 be78e302541cc2ab	ok
+be78e302541cc2ab fb8aaa0222807c57 be78e302541cc2ab	ok
+77ab3b18404ca8dd e36e99f609be4e02 38b74f959e076e03	ok
+77ab3b18404ca8dd e36e99f609be4e02 38b74f959e076e03	ok
+77ab3b18404ca8dd e36e99f609be4e02 38b74f959e076e03	ok
+77ab3b18404ca8dd e36e99f609be4e02 38b74f959e076e03	ok
+77ab3b18404ca8dd e36e99f609be4e02 38b74f959e076e03	ok
+77ab3b18404ca8dd e36e99f609be4e02 38b74f959e076e03	ok
+4a8f2bd926948832 d4efc22d2bdfc724 38b74f959e076e03	ok
+4a8f2bd926948832 d4efc22d2bdfc724 38b74f959e076e03	ok
+4a8f2bd926948832 d4efc22d2bdfc724 38b74f959e076e03	ok
+4a8f2bd926948832 d4efc22d2bdfc724 38b74f959e076e03	ok
+4a8f2bd926948832 d4efc22d2bdfc724 38b74f959e076e03	ok
+4a8f2bd926948832 d4efc22d2bdfc724 38b74f959e076e03	ok
+38b74f959e076e03 4c765399965b2b5d 38b74f959e076e03	ok
+38b74f959e076e03 4c765399965b2b5d 38b74f959e076e03	ok
+38b74f959e076e03 4c765399965b2b5d 38b74f959e076e03	ok
+38b74f959e076e03 4c765399965b2b5d 38b74f959e076e03	ok
+38b74f959e076e03 4c765399965b2b5d 38b74f959e076e03	ok
+38b74f959e076e03 4c765399965b2b5d 38b74f959e076e03	ok
+eee92df04db28868 629d34f3825b3e4f eee92df04db28868	ok
+eee92df04db28868 629d34f3825b3e4f eee92df04db28868	ok
+eee92df04db28868 629d34f3825b3e4f eee92df04db28868	ok
+b2a46fad6868d5d2 0e288375cdb12064 b2a46fad6868d5d2	ok
+b2a46fad6868d5d2 0e288375cdb12064 b2a46fad6868d5d2	ok
+b2a46fad6868d5d2 0e288375cdb12064 b2a46fad6868d5d2	ok
+b2a46fad6868d5d2 0e288375cdb12064 b2a46fad6868d5d2	ok
+b2a46fad6868d5d2 0e288375cdb12064 b2a46fad6868d5d2	ok
+b2a46fad6868d5d2 0e288375cdb12064 b2a46fad6868d5d2	ok
+d7b1ff7898b6cc3c 08e3cdc2c0686fda d7b1ff7898b6cc3c	ok
+d7b1ff7898b6cc3c 08e3cdc2c0686fda d7b1ff7898b6cc3c	ok
+d7b1ff7898b6cc3c 08e3cdc2c0686fda d7b1ff7898b6cc3c	ok
+950ae7b678cfc404 6c6f52d7c79e10f4 addce3a3f8bfc92a	ok
+950ae7b678cfc404 6c6f52d7c79e10f4 addce3a3f8bfc92a	ok
+950ae7b678cfc404 6c6f52d7c79e10f4 addce3a3f8bfc92a	ok
+950ae7b678cfc404 6c6f52d7c79e10f4 addce3a3f8bfc92a	ok
+950ae7b678cfc404 6c6f52d7c79e10f4 addce3a3f8bfc92a	ok
+950ae7b678cfc404 6c6f52d7c79e10f4 addce3a3f8bfc92a	ok
+1c810c6c10764466 80ef0ae7176e9878 de0436437fc59c38	ok
+1c810c6c10764466 80ef0ae7176e9878 de0436437fc59c38	ok
+1c810c6c10764466 80ef0ae7176e9878 de0436437fc59c38	ok
+1c810c6c10764466 80ef0ae7176e9878 de0436437fc59c38	ok
+1c810c6c10764466 80ef0ae7176e9878 de0436437fc59c38	ok
+1c810c6c10764466 80ef0ae7176e9878 de0436437fc59c38	ok
+621c33d8dc383b10 842cf7aacdafe1bc 2592b86c34e1b76c	ok
+621c33d8dc383b10 842cf7aacdafe1bc 2592b86c34e1b76c	ok
+621c33d8dc383b10 842cf7aacdafe1bc 2592b86c34e1b76c	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+530ae2a2edf63781 f329fe7944adb963 530ae2a2edf63781	ok
+530ae2a2edf63781 f329fe7944adb963 530ae2a2edf63781	ok
+530ae2a2edf63781 f329fe7944adb963 530ae2a2edf63781	ok
+530ae2a2edf63781 f329fe7944adb963 530ae2a2edf63781	ok
+530ae2a2edf63781 f329fe7944adb963 530ae2a2edf63781	ok
+530ae2a2edf63781 f329fe7944adb963 530ae2a2edf63781	ok
+7e61eae8f53a2833 644cb3d56e3c1ed8 7e61eae8f53a2833	ok
+7e61eae8f53a2833 644cb3d56e3c1ed8 7e61eae8f53a2833	ok
+7e61eae8f53a2833 644cb3d56e3c1ed8 7e61eae8f53a2833	ok
+7e61eae8f53a2833 644cb3d56e3c1ed8 7e61eae8f53a2833	ok
+7e61eae8f53a2833 644cb3d56e3c1ed8 7e61eae8f53a2833	ok
+7e61eae8f53a2833 644cb3d56e3c1ed8 7e61eae8f53a2833	ok
+8d456ac13737d1ab 3048b37983106419 8d456ac13737d1ab	ok
+8d456ac13737d1ab 3048b37983106419 8d456ac13737d1ab	ok
+8d456ac13737d1ab 3048b37983106419 8d456ac13737d1ab	ok
+8d456ac13737d1ab 3048b37983106419 8d456ac13737d1ab	ok
+8d456ac13737d1ab 3048b37983106419 8d456ac13737d1ab	ok
+8d456ac13737d1ab 3048b37983106419 8d456ac13737d1ab	ok
+a466995b1c0faf12 c9c53be859d70a04 a466995b1c0faf12	ok
+a466995b1c0faf12 c9c53be859d70a04 a466995b1c0faf12	ok
+a466995b1c0faf12 c9c53be859d70a04 a466995b1c0faf12	ok
+a466995b1c0faf12 c9c53be859d70a04 a466995b1c0faf12	ok
+a466995b1c0faf12 c9c53be859d70a04 a466995b1c0faf12	ok
+a466995b1c0faf12 c9c53be859d70a04 a466995b1c0faf12	ok
+271a219441e74030 0ee598ad5e3c92bc 271a219441e74030	ok
+271a219441e74030 0ee598ad5e3c92bc 271a219441e74030	ok
+271a219441e74030 0ee598ad5e3c92bc 271a219441e74030	ok
+271a219441e74030 0ee598ad5e3c92bc 271a219441e74030	ok
+271a219441e74030 0ee598ad5e3c92bc 271a219441e74030	ok
+271a219441e74030 0ee598ad5e3c92bc 271a219441e74030	ok
+fe7b245a71d0cf91 b77059c16581091d 2ac82547de6157b9	ok
+c2fe368f03c0df04 50f093518435e35c 3b2a198cf563c02e	ok
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+>>> requirementDiagram
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\n\n   \n\t\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> \n\n  requirementDiagram\n\n\nrequirement a {\n}\n\n
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirement\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirement\nrequirement a {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> RequirementDiagram\nrequirement a {\n}
+!UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM !UNSUPPORTED_DIAGRAM	ok
+>>> requirementDiagram\na - satisfies -> b\nRequirementDiagram
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagramx\nrequirement a {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram requirement a {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram \nrequirement a {\n}
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\t\nrequirement a {\n}
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram  \n\nrequirement a {\n}
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> ---\ntitle: T\n---\nrequirementDiagram\nrequirement a {\n}
+f2ca8c58077b4f23 a1d4f4017b1ffc43 f2ca8c58077b4f23	ok
+>>> %%{init: {"theme": "forest"}}%%\nrequirementDiagram\nrequirement a {\n}
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\nelement test {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nelement test.x {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement test_req {\n}
+cb72fd348e9a56d9 f151f9a4a6f85d65 cb72fd348e9a56d9	ok
+>>> requirementDiagram\nrequirement a {\n  text: high quality\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n  text: textbox\n}
+4ed4a29cc49adc22 651f77c54997cf29 4ed4a29cc49adc22	ok
+>>> requirementDiagram\na - traces -> element
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirementx a {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nclassDefault x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nREQUIREMENT A {\n  ID: 1\n  TEXT: t\n  RISK: HIGH\n  VERIFYMETHOD: TEST\n}\nELEMENT E {\n  TYPE: t\n  DOCREF: d\n}\nA - SATISFIES -> E
+a66646e3e48490c1 e5e0324e465235c4 a66646e3e48490c1	ok
+>>> requirementDiagram\nrequirement a {\n}\nfunctionalRequirement b {\n}\ninterfaceRequirement c {\n}\nperformanceRequirement d {\n}\nphysicalRequirement e {\n}\ndesignConstraint f {\n}\nelement g {\n}
+18230303dff1a052 d0dcd1d6ba694542 4a01c26f6768d76e	ok
+>>> requirementDiagram\na - contains -> b\nb <- contains - a\na - copies -> b\nb <- copies - a\na - derives -> b\nb <- derives - a\na - satisfies -> b\nb <- satisfies - a\na - verifies -> b\nb <- verifies - a\na - refines -> b\nb <- refines - a\na - traces -> b\nb <- traces - a\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\nrequirement r0 {\n  risk: low\n  verifymethod: analysis\n}\nrequirement r1 {\n  risk: medium\n  verifymethod: demonstration\n}\nrequirement r2 {\n  risk: high\n  verifymethod: inspection\n}\nrequirement r3 {\n  risk: Low\n  verifymethod: test\n}\n
+a95f205d0d4449f5 7b4aae8d22c5ce30 e5dfd6cb0513441d	ok
+>>> requirementDiagram\ntitle x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n  text: title page\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\ntitle\nx
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\n  title x;y
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\ntitle x # y
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement idea {\n  id: identity\n}
+6398a277a74cc118 b12b4e265f8ad693 6398a277a74cc118	ok
+>>> requirementDiagram\nrequirement a {\n  id: 1, 2\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\n% c\nrequirement a {\n}
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\n# c\nrequirement a {\n}
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\n%% c\nrequirement a {\n%% d\n  id: 1\n}
+2f4c0589d70d07cf 67aa42c25ee9af84 2f4c0589d70d07cf	ok
+>>> requirementDiagram\nrequirement a {\n  text: issue #42 here\n}
+0c101a3e6414304c 7922e7ba3f89fd4e 0c101a3e6414304c	ok
+>>> requirementDiagram\nrequirement a {\n  text: 50% done\n}
+4804921223cb86c2 c13a551d533a2c39 4804921223cb86c2	ok
+>>> requirementDiagram\na - traces -> b %% c
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\nrequirement a { # c\n}
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\nrequirement a {\n  id: 1\n} %% c\n
+2f4c0589d70d07cf 67aa42c25ee9af84 2f4c0589d70d07cf	ok
+>>> requirementDiagram\nrequirement "a" # c\n{\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n  risk: high # c\n}
+c7f0b2aba89f69a2 a72fd6a8c349de29 c7f0b2aba89f69a2	ok
+>>> requirementDiagram\nrequirement a {\n  # c\n  % d\n  id: 1\n}
+2f4c0589d70d07cf 67aa42c25ee9af84 2f4c0589d70d07cf	ok
+>>> requirementDiagram\n   %% c\nrequirement a {\n}
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\na:b,c-d<e>f=g{h
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a   {\n  text: x   \n}
+4c7f6760b143113a ba09a5ce77ecd4e9 4c7f6760b143113a	ok
+>>> requirementDiagram\nrequirement a {\n\ttext: x\t\n}
+4c7f6760b143113a ba09a5ce77ecd4e9 4c7f6760b143113a	ok
+>>> requirementDiagram\nelement Ärende {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nelement aÄrende {\n}
+a75455da1e64932d 91d334a0da1118d3 a75455da1e64932d	ok
+>>> requirementDiagram\nrequirement "a\nb" {\n  text: "x\n  y"\n}
+66e806cbd7e3ba63 e9c924aa8fc386f4 66e806cbd7e3ba63	ok
+>>> requirementDiagram\nrequirement "" {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement "abc
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n  text: "x\n}\nelement b {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement "__a__" {\n  text: "*it* **bold**"\n}
+7a464ebbcb18a31a ce01cc9df92fe361 7a464ebbcb18a31a	ok
+>>> requirementDiagram\nrequirement "a:b,c-d<e>f=g{h}" {\n}
+e0ebefc0ede2fd82 2cf33de3703ddd14 e0ebefc0ede2fd82	ok
+>>> requirementDiagram\nrequirement a {\n  text: "<b class="x">t</b>"\n}
+698c6cc0922ad066 144ad751cc1b6c4d 698c6cc0922ad066	ok
+>>> requirementDiagram\nrequirement a {\n  text: a #amp; b #35; c\n}
+d48cbc0602bedff1 3ebc42ba32a8acde d48cbc0602bedff1	ok
+>>> requirementDiagram\nrequirement "a #9829; b" {\n}
+d8434254483c6e85 71d70542abe3c7b9 d8434254483c6e85	ok
+>>> requirementDiagram\nrequirement a {\n  #amp; x\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a"b {\n}
+f4f1831975452c29 573785aa575cbbf9 f4f1831975452c29	ok
+>>> requirementDiagram\nrequirement "a"b {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\n"a b" - satisfies -> "c d"\n"c d" <- copies - "a b"
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\na-satisfies->b\nb<-copies-a
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\n  a<-b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nx=y
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a { }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n  id: 1 }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n}\nelement b {\n}
+281e43343b0e96bb e6efd98d8b786c59 281e43343b0e96bb	ok
+>>> requirementDiagram\nrequirement a {\n  type: t\n}\nelement b {\n  risk: low\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n  id: 1\n  id: 2\n}
+2f4c0589d70d07cf 67aa42c25ee9af84 2f4c0589d70d07cf	ok
+>>> requirementDiagram\nrequirement a {\n\n  id: 1\n\n\n  text: t\n\n}
+cf9438c0f216c822 fd2c95ca51a35011 cf9438c0f216c822	ok
+>>> requirementDiagram\nelement e {\n  type: "x"\n  docref: y\n}
+2dcc9acaa1d36996 40432e8c0ac7fc25 2dcc9acaa1d36996	ok
+>>> requirementDiagram\nrequirement a\n{\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a:::c {\n}\nelement b:::c,d {\n}
+281e43343b0e96bb e6efd98d8b786c59 281e43343b0e96bb	ok
+>>> requirementDiagram\nrequirement a {\n  id: 1\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\n}\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nstyle a stroke-dasharray: 5 5;
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\nstyle a fill:50%
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nstyle a fill:a.b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nstyle a fill:rgb(1,2,3)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nstyle a fill:\tred
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nstyle a fill:#f00;
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\nstyle a fill:#f00;\nstyle a fill:#f00;stroke:#00f;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nstyle a,b fill:#f00 , color:red
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\nstyle "a b" fill:red
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\nstyle a fill:red\n  \nrequirement b {\n}
+aa4aab953a9e885c 6c0923bd75ebd5a4 aa4aab953a9e885c	ok
+>>> requirementDiagram\nstyle a fill:#f00;\n#x\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\nclassDef a,b fill:#f00,stroke:#0f0\nclass a,b c\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\n"a":::b,c
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\nrequirement a {\n}\nclassDef default fill:#fff\nclassDef c color:blue, font-weight:bold
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\nstyle a fill:red
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\nstyle a fill:#f9f,stroke:#333,stroke-width:4px
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\nstyle a fill:red b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nstyle a fill:red \nrequirement b {\n}
+aa4aab953a9e885c 6c0923bd75ebd5a4 aa4aab953a9e885c	ok
+>>> requirementDiagram\nstyle a fill:#amp;
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\na - traces -> b direction LR
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\nrequirement a {\n  text: go direction LR now\n}
+809e876aab6d88c1 197a0353c4eaa044 809e876aab6d88c1	ok
+>>> requirementDiagram\n  direction LR\nrequirement a {\n}
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\ndirection BT x direction TB
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\ndirection lr\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\ndirection TBX\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\ndirection LR foo bar\nrequirement a {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\ndirection\nTB foo\nx
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nfoo direction LR\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\ndirection LR a - traces -> b\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\ndirection LR;\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\ndirection\tRL # c\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\nxdirection LR\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\na - traces -> b\n  direction LR
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\nstyle a fill:red\ndirection LR\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\ndirection XY\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\ndirection\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\ntitle direction LR
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\naccTitle: direction LR\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\nrequirement "a\nb" direction LR {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\na direction LR\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\n direction LR\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\nrequirement a { \n}
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\nrequirement a {\n  risk: high \n  verifymethod: test\t\n}
+07fd9ff5360804e3 9d66fbc6834c34fd 07fd9ff5360804e3	ok
+>>> requirementDiagram\nrequirement a {\n  text: "x" \n}
+4c7f6760b143113a ba09a5ce77ecd4e9 4c7f6760b143113a	ok
+>>> requirementDiagram\nrequirement a {\n} \nelement b {\n}
+281e43343b0e96bb e6efd98d8b786c59 281e43343b0e96bb	ok
+>>> requirementDiagram\nrequirement a {\n}  
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\nrequirement a {\n  risk: \n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a { \n}
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\nrequirement \n a {\n}
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\na - traces \n-> b\na - \ntraces -> b
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\nrequirement a {\n  risk: \nhigh\n}
+c7f0b2aba89f69a2 a72fd6a8c349de29 c7f0b2aba89f69a2	ok
+>>> requirementDiagram\nrequirement "a" \n{\n}
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\n"a" \n- traces -> b
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\na - traces -> "b" \nrequirement c {\n}
+83c88abf7660fef5 28a924ea6a7d5e9d 83c88abf7660fef5	ok
+>>> requirementDiagram\naccDescr { x } \nrequirement a {\n}
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\nrequirement a:::c \n{\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a { \n  \n\t\n  id: 1\n}
+2f4c0589d70d07cf 67aa42c25ee9af84 2f4c0589d70d07cf	ok
+>>> requirementDiagram\naccTitle: My title\naccDescr: My description\nrequirement a {\n}
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\naccDescr {\n  line 1\n  line 2\n}\nrequirement a {\n}
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\naccTitle:
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\naccDescr {\nfoo
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\naccDescr {}\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\naccTitle:\n\n  t\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\naccTitle: t  \n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\naccDescr x\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\naccTitle: a # b ; c\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\nrequirement a b {\n}
+ecfc9321e36759e9 042700971e220e31 ecfc9321e36759e9	ok
+>>> requirementDiagram\nrequirement "a b" {\n}
+db9688369a8bc65c d5f120b5ddd57444 db9688369a8bc65c	ok
+>>> requirementDiagram\nrequirement a { \n}
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\nrequirement a {\n}\n%% c b\n
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\ntitle x\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\naccTitle: t u\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram requirement a {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n  id: 1\n}\n
+2f4c0589d70d07cf 67aa42c25ee9af84 2f4c0589d70d07cf	ok
+>>> requirementDiagram\nrequirement a {\n%% c\n}\n
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\nrequirement "a\nb" {\n}
+6b67d6d52980f32f 84f5ede9cc6321e7 6b67d6d52980f32f	ok
+>>> requirementDiagram\nrequirement a%%{init: {}}%%b {\n}
+30b75578bee76bd3 e7893cc5d96ecf27 30b75578bee76bd3	ok
+>>> requirementDiagram\nrequire%%{init: {}}%%ment a {\n}
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\nrequirement a {\n%%{init: {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n  @id: 1\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n}\n😀
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\na < b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n  id: 1\n}\na - contains -> a
+ecd1c7515a2d7d01 67cc5627399d703f ecd1c7515a2d7d01	ok
+>>> requirementDiagram\nrequirement a {\n  id: 1\n}\nx - traces -> y
+2f4c0589d70d07cf 67aa42c25ee9af84 2f4c0589d70d07cf	ok
+>>> requirementDiagram\nrequirement a {\n  id: 1\n}\nelement b {\n}\nb <- contains - a
+55dbd94d1dad4a01 bb398fc40bcdc829 55dbd94d1dad4a01	ok
+>>> requirementDiagram\nrequirement a {\n  id: 1\n}\nrequirement a {\n  id: 2\n}
+2f4c0589d70d07cf 67aa42c25ee9af84 2f4c0589d70d07cf	ok
+>>> requirementDiagram\nrequirement a {\n  id: 1\n}\nelement a {\n}
+24d7d10a478dbc12 92cb63fc7d4f7be9 24d7d10a478dbc12	ok
+>>> requirementDiagram\nstyle a fill:red\nclass a c\na:::c\nrequirement a {\n  id: 1\n}\n
+2f4c0589d70d07cf 67aa42c25ee9af84 2f4c0589d70d07cf	ok
+>>> requirementDiagram\nrequirement a {\n}\nstyle x,a fill:red\nstyle a stroke:blue\n
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\nrequirement a {\n}\nclass a,a c,c\nclassDef c fill:red,color:blue\nclass a c\n
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\nrequirement a {\n  id: 1\n}\nrequirement a:::c {\n  id: 2\n}\nelement e {\n}\nelement e:::d {\n  type: t\n}
+7522c27aea5b43b6 41a3894d767e1575 7522c27aea5b43b6	ok
+>>> requirementDiagram\nelement a {\n  type: t\n}\nrequirement a {\n}\nstyle a fill:red\na:::c\na - traces -> a
+d080ff455cfa5125 5f5e34cd9824baea 70549409253dec17	ok
+>>> requirementDiagram\nclassDef default fill:red\nrequirement a {\n}\nclassDef default stroke:blue\nrequirement b {\n}
+1a5f442daf3deae8 b9ecfb1f7572f27e 1a5f442daf3deae8	ok
+>>> requirementDiagram\n"a" - traces -> "b" "c" - copies -> "d"
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\nrequirement "a b" {\n}\nrequirement c {\n}\nstyle "a b",c fill:red\nclass "a b",c k
+7f1bc11d521df88f d408fabbad121a77 7f1bc11d521df88f	ok
+>>> requirementDiagram\nrequirement a:::c {\n}\nclassDef c fill:red\nclassDef c,c stroke:blue
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\nrequirement a {\n}\nstyle a fill:red "x"\n- traces -> a
+22a2ce455fffc197 1dfe9b149584b477 22a2ce455fffc197	ok
+>>> requirementDiagram\nrequirement a {\n  requirement b {\n  }\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n  id: 1\nelement b {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\na - traces ->\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nclass a\nrequirement b {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nelement e {\n  id: 1\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n  risk: extreme\n  verifymethod: guess\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n  risk: extreme\n  verifymethod: guess\n  id: 1\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n  type: t\n}\nelement e {\n  risk: low\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n  id: 1\nelement b {\n}\na - traces -> b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a { }\nrequirement b {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement "a" x\n{\n  id: 1\n}\nrequirement b {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nelement test {\n}\na - traces -> element\nrequirement ok {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\na - traces ->\na - foo -> b\nc - copies -> d\ne <- copies -> f
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\na<-b\nx=y\nc - traces -> d
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n}\nstyle a fill:50%\nstyle a fill:a.b\nstyle a fill:\tred\nstyle a stroke:#333
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nclass a\nrequirement b {\n}\nclass b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\ntitle x\nrequirement a {\n}\ntitle y
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\n}\nrequirement a {\n}\n{
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\ndirection LR a - traces -> b\ndirection TB;\nrequirement a {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement "" {\n}\n"" - traces -> a\nelement e {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n  id: 1, 2\n  text: "x" y\n  risk: low\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n}\nrequirement "b {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n}\naccDescr {\n  text
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n}\naccTitle:
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram requirement a {\n}\nb - traces -> a
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n  @id: 1\n  id: 2\n}\n😀\nelement e {\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\nrequirement a {\n}\na:::\na:::c
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> ---\n  title: simple Requirement diagram\n  ---\n    requirementDiagram\n\n    requirement test_req {\n    id: 1\n    text: the test text.\n    risk: high\n    verifymethod: test\n    }\n\n    element test_entity {\n    type: simulation\n    }\n\n    test_entity - satisfies -> test_req\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> requirementDiagram\n\nrequirement test_req {\nid: test_id\ntext: the test text.\nrisk: High\nverifymethod: Analysis\n}
+5e12f604162f4d63 dd8697efb586d6b5 5e12f604162f4d63	ok
+>>> requirementDiagram\n\nelement test_el {\ntype: test_type\ndocref: test_ref\n}
+fd30f7c02226da4d bd329079e7d5fff4 fd30f7c02226da4d	ok
+>>> requirementDiagram\n      accTitle: test title\n      accDescr: my chart description\n      element test_name {\n      type: test_type\n      docref: test_ref\n      }
+7d1f65f56d422f6f 6cd468eb52d9d3c6 7d1f65f56d422f6f	ok
+>>> requirementDiagram\n      accTitle: test title\n      accDescr {\n        my chart description\nline 2\n      }\n      element test_name {\n      type: test_type\n      docref: test_ref\n      }
+7d1f65f56d422f6f 6cd468eb52d9d3c6 7d1f65f56d422f6f	ok
+>>> requirementDiagram\n\na - contains -> b
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\n\nfunctionalRequirement test_req {\nid: test_id\ntext: the test text.\nrisk: High\nverifymethod: Analysis\n}
+e581d1d315d7a050 2a7f940a48999444 e581d1d315d7a050	ok
+>>> requirementDiagram\n\ninterfaceRequirement test_req {\nid: test_id\ntext: the test text.\nrisk: High\nverifymethod: Analysis\n}
+7b2d506374cb1152 0941e7593b575c93 7b2d506374cb1152	ok
+>>> requirementDiagram\n\nperformanceRequirement test_req {\nid: test_id\ntext: the test text.\nrisk: High\nverifymethod: Analysis\n}
+71288e07aee9ebcd 15b907975b885b1e 71288e07aee9ebcd	ok
+>>> requirementDiagram\n\nphysicalRequirement test_req {\nid: test_id\ntext: the test text.\nrisk: High\nverifymethod: Analysis\n}
+90d4b05833944982 051d7735ef292648 90d4b05833944982	ok
+>>> requirementDiagram\n\ndesignConstraint test_req {\nid: test_id\ntext: the test text.\nrisk: High\nverifymethod: Analysis\n}
+3908be69e3089ac7 bed7a244f337e3a1 3908be69e3089ac7	ok
+>>> requirementDiagram\n\ndesignConstraint test_req {\nid: test_id\ntext: the test text.\nrisk: Low\nverifymethod: Analysis\n}
+54da1ff3c43604d5 4cf1b3863a51a20f 54da1ff3c43604d5	ok
+>>> requirementDiagram\n\ndesignConstraint test_req {\nid: test_id\ntext: the test text.\nrisk: Medium\nverifymethod: Analysis\n}
+d547497b692d6b74 07ef958823325b68 d547497b692d6b74	ok
+>>> requirementDiagram\n\ndesignConstraint test_req {\nid: test_id\ntext: the test text.\nrisk: High\nverifymethod: Inspection\n}
+06c43349eab82203 45dde1e834309d9f 06c43349eab82203	ok
+>>> requirementDiagram\n\ndesignConstraint test_req {\nid: test_id\ntext: the test text.\nrisk: High\nverifymethod: Test\n}
+64291fc64f5082dd d48a482c54d67894 64291fc64f5082dd	ok
+>>> requirementDiagram\n\ndesignConstraint test_req {\nid: test_id\ntext: the test text.\nrisk: High\nverifymethod: Demonstration\n}
+4e04b432a8e98a6a 234226b5349e31c9 4e04b432a8e98a6a	ok
+>>> requirementDiagram\n\na - copies -> b
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\n\na - derives -> b
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\n\na - satisfies -> b
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\n\na - verifies -> b
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\n\na - refines -> b
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\n\na - traces -> b
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\n      requirement __proto__ {\n        id: 1\n        text: the test text.\n        risk: high\n        verifymethod: test\n      }
+513636b6c406fce1 629da94613246099 513636b6c406fce1	ok
+>>> requirementDiagram\n      element __proto__ {\n        type: simulation\n      }
+a572b247aabb4bb8 d3f914ed3c6275ae a572b247aabb4bb8	ok
+>>> requirementDiagram\n      requirement constructor {\n        id: 1\n        text: the test text.\n        risk: high\n        verifymethod: test\n      }
+cf24881ac8697737 bc42d7587f34004f cf24881ac8697737	ok
+>>> requirementDiagram\n      element constructor {\n        type: simulation\n      }
+03b5d9d4a46a6e4a 3d9771e82df44c68 03b5d9d4a46a6e4a	ok
+>>> requirementDiagram\n\nrequirement test_req {\n}\nstyle test_req fill:#f9f,stroke:#333,stroke-width:4px\n
+cb72fd348e9a56d9 f151f9a4a6f85d65 cb72fd348e9a56d9	ok
+>>> requirementDiagram\n\nelement test_element {\n}\nstyle test_element fill:#f9f,stroke:#333,stroke-width:4px\n
+635b39e2acf4ca0c 6e903cc0ceb1af26 635b39e2acf4ca0c	ok
+>>> requirementDiagram\n\nrequirement test_requirement {\n}\nelement test_element {\n}\nstyle test_requirement,test_element fill:#f9f,stroke:#333,stroke-width:4px\n
+11b5a12d19ed0dd5 197dec3fcc70cd91 11b5a12d19ed0dd5	ok
+>>> requirementDiagram\n\nclassDef myClass fill:#f9f,stroke:#333,stroke-width:4px\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\n\nclassDef firstClass,secondClass fill:#f9f,stroke:#333,stroke-width:4px\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\n\nrequirement myReq {\n}\nclassDef myClass fill:#f9f,stroke:#333,stroke-width:4px\nclass myReq myClass\n
+d7471be7c2bf2980 fe5e26f7635d5860 d7471be7c2bf2980	ok
+>>> requirementDiagram\n\nrequirement req {\n}\nelement elem {\n}\nclassDef class1,class2 fill:#f9f,stroke:#333,stroke-width:4px\nclass req,elem class1,class2\n
+5d2fd81233f18b65 0d79542fe710d119 5d2fd81233f18b65	ok
+>>> requirementDiagram\n\nrequirement myReq {\n}\nclassDef myClass fill:#f9f,stroke:#333,stroke-width:4px\nmyReq:::myClass\n
+d7471be7c2bf2980 fe5e26f7635d5860 d7471be7c2bf2980	ok
+>>> requirementDiagram\n\nrequirement myReq {\n}\nclassDef class1 fill:#f9f,stroke:#333,stroke-width:4px\nclassDef class2 color:blue\nmyReq:::class1,class2\n
+d7471be7c2bf2980 fe5e26f7635d5860 d7471be7c2bf2980	ok
+>>> requirementDiagram\n\nrequirement myReq:::class1 {\n}\nelement myElem:::class1,class2 {\n}\n\nclassDef class1 fill:#f9f,stroke:#333,stroke-width:4px\nclassDef class2 color:blue\n
+00481bd44a04aba3 7443aef8aaacd93b 00481bd44a04aba3	ok
+>>> requirementDiagram\n\ndirection TB\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\n\ndirection BT\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\n\ndirection LR\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> requirementDiagram\n\ndirection RL\n
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>>     requirementDiagram\n\n    requirement test_req {\n    id: 1\n    text: the test text.\n    risk: high\n    verifymethod: test\n    }\n\n    element test_entity {\n    type: simulation\n    }\n\n    test_entity - satisfies -> test_req\n
+0f0c172bc8b08a72 21180f65db417024 0f0c172bc8b08a72	ok
+>>> requirementDiagram\n  requirement checkout_req {\n    id: 1\n    text: Orders must be payable online.\n    risk: high\n    verifymethod: test\n  }\n  functionalRequirement payment_req {\n    id: 1.1\n    text: Card payments must be authorised.\n    risk: high\n    verifymethod: test\n  }\n  element checkout_service {\n    type: service\n  }\n  checkout_req - contains -> payment_req\n  checkout_service - satisfies -> payment_req\n
+5318f469be5d343a 6724c4b8f9aafb68 b171c2eeb810c92e	ok
+>>> ---\nconfig:\n  theme: default\n  look: classic\n  layout: dagre\n---\nrequirementDiagram\n  requirement checkout_req {\n    id: 1\n    text: Orders must be payable online.\n    risk: high\n    verifymethod: test\n  }\n  functionalRequirement payment_req {\n    id: 1.1\n    text: Card payments must be authorised.\n    risk: high\n    verifymethod: test\n  }\n  element checkout_service {\n    type: service\n  }\n  checkout_req - contains -> payment_req\n  checkout_service - satisfies -> payment_req\n
+5318f469be5d343a 6724c4b8f9aafb68 b171c2eeb810c92e	ok
+>>> requirementDiagram\n\nrequirement "__test_req__" {\n    id: 1\n    text: "*italicized text* **bold text**"\n    risk: high\n    verifymethod: test\n}\n
+0d3750d78d07728f 97d30f098bfefb10 0d3750d78d07728f	ok
+>>>     requirementDiagram\n\n    requirement test_req {\n    id: 1\n    text: the test text.\n    risk: high\n    verifymethod: test\n    }\n\n    functionalRequirement test_req2 {\n    id: 1.1\n    text: the second test text.\n    risk: low\n    verifymethod: inspection\n    }\n\n    performanceRequirement test_req3 {\n    id: 1.2\n    text: the third test text.\n    risk: medium\n    verifymethod: demonstration\n    }\n\n    interfaceRequirement test_req4 {\n    id: 1.2.1\n    text: the fourth test text.\n    risk: medium\n    verifymethod: analysis\n    }\n\n    physicalRequirement test_req5 {\n    id: 1.2.2\n    text: the fifth test text.\n    risk: medium\n    verifymethod: analysis\n    }\n\n    designConstraint test_req6 {\n    id: 1.2.3\n    text: the sixth test text.\n    risk: medium\n    verifymethod: analysis\n    }\n\n    element test_entity {\n    type: simulation\n    }\n\n    element test_entity2 {\n    type: word doc\n    docRef: reqs/test_entity\n    }\n\n    element test_entity3 {\n    type: "test suite"\n    docRef: github.com/all_the_tests\n    }\n\n\n    test_entity - satisfies -> test_req2\n    test_req - traces -> test_req2\n    test_req - contains -> test_req3\n    test_req3 - contains -> test_req4\n    test_req4 - derives -> test_req5\n    test_req5 - refines -> test_req6\n    test_entity3 - verifies -> test_req5\n    test_req <- copies - test_entity2\n
+dcb495bf935ae6bb 2a32b3072d99fa96 0b9ef4abaede7cd9	ok
+>>> requirementDiagram\n\ndirection LR\n\nrequirement test_req {\n    id: 1\n    text: the test text.\n    risk: high\n    verifymethod: test\n}\n\nelement test_entity {\n    type: simulation\n}\n\ntest_entity - satisfies -> test_req\n
+ee7f635ee6f9c7ac 5455abf583a44344 0f0c172bc8b08a72	ok
+>>> requirementDiagram\n\nrequirement test_req {\n    id: 1\n    text: styling example\n    risk: low\n    verifymethod: test\n}\n\nelement test_entity {\n    type: simulation\n}\n\nstyle test_req fill:#ffa,stroke:#000, color: green\nstyle test_entity fill:#f9f,stroke:#333, color: blue\n
+ee41788870adebe1 5078c85afd0dfae2 ee41788870adebe1	ok
+>>> requirementDiagram\n\nrequirement test_req {\n    id: 1\n    text: "class styling example"\n    risk: low\n    verifymethod: test\n}\n\nelement test_entity {\n    type: simulation\n}\n\nclassDef important fill:#f96,stroke:#333,stroke-width:4px\nclassDef test fill:#ffa,stroke:#000\n
+3b670f16ccbca3e1 c5487295c9a88d54 3b670f16ccbca3e1	ok
+>>> requirementDiagram\n\nrequirement test_req:::important {\n    id: 1\n    text: "class styling example"\n    risk: low\n    verifymethod: test\n}\n\nelement test_entity {\n    type: simulation\n}\n\nclassDef important font-weight:bold\n\nclass test_entity important\nstyle test_entity fill:#f9f,stroke:#333\n
+3b670f16ccbca3e1 c5487295c9a88d54 3b670f16ccbca3e1	ok

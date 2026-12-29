@@ -1,0 +1,460 @@
+2f3e9de2000993d8 e26a36aba6499d64 2f3e9de2000993d8	ok
+eddd9bb59df3586a 3b3e80c3a90b2934 eddd9bb59df3586a	ok
+5a24985585b9cda8 511e7a6a289a4429 5a24985585b9cda8	ok
+2de6d9375770845b 1d03c2d9505f86c1 2de6d9375770845b	ok
+7dd74d2da2ca8ed3 3fe1227a2f8f4f8c 7dd74d2da2ca8ed3	ok
+862496b0e17ff9c9 ce2459dab20f1887 862496b0e17ff9c9	ok
+2a6c997c97b4a07f 806ff717e481e677 2a6c997c97b4a07f	ok
+d2a7a41fe2114e5c 4f3eb065ae22d30c d2a7a41fe2114e5c	ok
+ab9e2e242414f037 d8d3cea9d61cff2f ab9e2e242414f037	ok
+928a2e231cc280fb 2c520a396288703b 928a2e231cc280fb	ok
+a90502efad3246f0 665a22e841201df5 a90502efad3246f0	ok
+a90502efad3246f0 665a22e841201df5 a90502efad3246f0	ok
+a90502efad3246f0 665a22e841201df5 a90502efad3246f0	ok
+a90502efad3246f0 665a22e841201df5 a90502efad3246f0	ok
+a90502efad3246f0 665a22e841201df5 a90502efad3246f0	ok
+a90502efad3246f0 665a22e841201df5 a90502efad3246f0	ok
+>>> wardley-beta
+ecc4d10425c87ebe b47b04e1f2cd2ff3 ecc4d10425c87ebe	ok
+>>> Wardley-Beta\ncomponent A [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> WARDLEY-BETA
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-betax\ncomponent A [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta-x\ncomponent A [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta   \ncomponent A [0.5,0.5]
+ee8714e4a7f3955f a7930eccbb95bebe ee8714e4a7f3955f	ok
+>>> wardley-beta %% c\ncomponent A [0.5, 0.5]
+ee8714e4a7f3955f a7930eccbb95bebe ee8714e4a7f3955f	ok
+>>> wardley-beta component A [0.5, 0.5]
+ee8714e4a7f3955f a7930eccbb95bebe ee8714e4a7f3955f	ok
+>>> \n\n  wardley-beta\n\n
+ecc4d10425c87ebe b47b04e1f2cd2ff3 ecc4d10425c87ebe	ok
+>>> wardley\ncomponent A [0.5, 0.5]
+ee8714e4a7f3955f a7930eccbb95bebe ee8714e4a7f3955f	gap
+>>> wardley-beta\ncomponent notebook [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent marketing [0.5, 0.5]\ncomponent buyer [0.1, 0.2]\nbuilder -> outsourced
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent labels [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent component [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent title x [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nannotationsX\nannotation1\nevolved\nevolutionary\nsizeable\nanchored\ninertial\npipelines\ndeaccelerators\naccelerators\nnoteX\ncomponentA
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent Campfire build note [0.5, 0.5]\nA note -> B market
+3e591737c9ba1167 a543c1c4e761f436 3e591737c9ba1167	ok
+>>> wardley-beta\ncomponent Note [0.5, 0.5]\nComponent Build [0.1, 0.1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent Kettle 2 [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent Tea & Cups [0.5, 0.5]\ncomponent Tea&Cups [0.1, 0.1]\ncomponent A &B [0.2, 0.2]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent Cup.Tea [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent 1A [0.5, 0.5]\ncomponent 0x [0.1, 0.1]\ncomponent 05 [0.1, 0.1]\ncomponent 1-2 [0.1, 0.1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent Campfire Kettle [0.5, 0.5]\ncomponent real-time processing [0.4, 0.4]\ncomponent byte pair encoding (BPE) [0.3, 0.3]\ncomponent A  B [0.2, 0.2]\ncomponent A\tB [0.1, 0.1]\ncomponent A \t (b) [0.1, 0.1]
+f9916738694ae1e4 e9c8ff78078eadf9 f9916738694ae1e4	ok
+>>> wardley-beta\ncomponent "Tea & Cups" [0.5, 0.5]\ncomponent 'single q' [0.1, 0.1]\ncomponent "esc \\" q" [0.2, 0.2]\ncomponent "a\\nb" [0.3, 0.3]\ncomponent "" [0.1, 0.1]
+8e5e4131c604685a f701137561f7c24b 8e5e4131c604685a	ok
+>>> wardley-beta\ncomponent (BPE) [0.5, 0.5]\ncomponent A(B)C [0.1, 0.1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent _a [0.5, 0.5]\ncomponent _a-b- [0.1, 0.1]\ncomponent __ [0.1, 0.1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent über [0.5, 0.5]\ncomponent Café [0.1, 0.1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\na-->b\na->b\na--b\na-.->b\na- b\nreal-time->x\na--->b\na- ->b
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent a- [0.5, 0.5]\ncomponent a-- [0.1, 0.1]
+331f4cc087d3567f 3744c1cbb891ad38 331f4cc087d3567f	ok
+>>> wardley-beta\ntitled -> titles\nTitle x\naccTitleX\naccDescrY\naccDescr-x\naccTitle-y\naccTitle_z
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ntitle Tea Shop\ntitle\ntitle\tTab\ntitle%%c\ntitle x %% c\n  title indented\ntitle  two  blanks  
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ntitle
+ecc4d10425c87ebe b47b04e1f2cd2ff3 ecc4d10425c87ebe	ok
+>>> wardley-beta\ntitle 
+ecc4d10425c87ebe b47b04e1f2cd2ff3 ecc4d10425c87ebe	ok
+>>> wardley-beta\naccTitle: T\naccTitle : spaced\naccTitle:\naccDescr: D\naccDescr { multi\nline }\naccDescr\n\n{ next }\naccDescr: x %% c\naccDescr{}
+ecc4d10425c87ebe b47b04e1f2cd2ff3 ecc4d10425c87ebe	ok
+>>> wardley-beta\naccDescr {\nnever closed
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\naccDescr\ncomponent A [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\naccTitle x
+ecc4d10425c87ebe b47b04e1f2cd2ff3 ecc4d10425c87ebe	ok
+>>> wardley-beta\ncomponent A [1, 0]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [1.0, 1.000001]\ncomponent B [00.5, 0.50]
+6d06666a27b7c0b6 06e661c1d8e63091 6d06666a27b7c0b6	ok
+>>> wardley-beta\ncomponent A [12., 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0., 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [1.2.3, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [-0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A[0.5,0.5]
+ee8714e4a7f3955f a7930eccbb95bebe ee8714e4a7f3955f	ok
+>>> wardley-beta\ncomponent A [0.5 , 0.5 ]\t\n   \n\t\ncomponent B\t[0.1,\t0.1]
+6f93ebe431f13069 0669a9b84967c69c 6f93ebe431f13069	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5] label [-10, 5]\ncomponent B [0.1, 0.1] label [10,-5]\ncomponent C [0.1, 0.1] label[0,0]
+343ff738ba14dc5d 204a1547fbb6927c 343ff738ba14dc5d	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5] label [- 10, +5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5] label [007, 10]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5] label [1.5, 10]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5] label [1, 2] (build) inertia\ncomponent B [0.1, 0.2] (buy) (inertia)\ncomponent C [0.3, 0.4] inertia (build)\ncomponent D [0.3, 0.4] (foo)\ncomponent E [0.1, 0.1] (outsource)\ncomponent F [0.2, 0.2] (market)\ncomponent G [0.2, 0.2] ( build )
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5] (buy) label [1, 2]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nA -> B\nA --> B\nA -.-> B\nA > B\nA->B\nA-->B\nA-.->B\nA>B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nA +> B\nA +< B\nA +<> B\nA +'backup'> B\nA +'x'< B\nA +'y'<> B\nA+>B
+ecc4d10425c87ebe b47b04e1f2cd2ff3 ecc4d10425c87ebe	ok
+>>> wardley-beta\nA -> B; label text\nA->B;x\nA -> B ; two  blanks\nA -> B; a ; b
+ecc4d10425c87ebe b47b04e1f2cd2ff3 ecc4d10425c87ebe	ok
+>>> wardley-beta\nA -> B;\nA -> B ;  
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\n"A" "B"\n"A" -> "B"\n'A' +> 'B'
+ecc4d10425c87ebe b47b04e1f2cd2ff3 ecc4d10425c87ebe	ok
+>>> wardley-beta\nA -> B -> A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nA +> -> B\nA +< --> B
+ecc4d10425c87ebe b47b04e1f2cd2ff3 ecc4d10425c87ebe	ok
+>>> wardley-beta\nA +'x'> B; y
+ecc4d10425c87ebe b47b04e1f2cd2ff3 ecc4d10425c87ebe	ok
+>>> wardley-beta\n+'x'>
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nA B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nA + B\nA +' B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nA +'multi\nline'> B\nA +'' > B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nA +'never closed > B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nA <- B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nA <> B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nA .-. B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nA -.- B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nA => B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5]\nevolve A 0.8\nevolve A 80\nevolve "A" 0.9\nevolve Campfire Kettle 0.1
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nevolution A@0.5/X -> "Q R" -> S T U\nevolution Genesis -> Custom Built -> Product -> Commodity\nevolution a @ 0.25 / b -> c@0.75
+80c5d0c10fc20359 880c0f354d1aaaf4 80c5d0c10fc20359	ok
+>>> wardley-beta\nsize [1100, 800]\nsize [0,0]\nsize [1.5, 2]\nsize[600,800]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nnote "a note" [0.5, 0.5]\nnote 'single' [0.1, 0.1]\nnote unquoted [0.1, 0.1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nnote "line one\nline two" [0.5, 0.5]
+3307e0feb759f3f7 45f8dc02d51b290e 3307e0feb759f3f7	ok
+>>> wardley-beta\nannotations [1, 0]\nannotations [0.5, 0.25]\nannotation 1,[0.5, 0.5] "text"\nannotation 2, [1, 0] 'x'\nannotation 01, [0,0] "y"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nannotations [0.1, 0.9]\nannotation 1,[0.5, 0.5] "a"\nannotation 1,[0.2, 0.2] "b"
+2012152a35a5b4e7 d5248e024ac6e5ea 2012152a35a5b4e7	ok
+>>> wardley-beta\naccelerator Fast [0.5, 0.5]\ndeaccelerator Slow [0.1, 0.2]\naccelerator "Q" [0.3, 0.3]
+8df3afc52eafe3fa 31890990178cc52b 8df3afc52eafe3fa	ok
+>>> wardley-beta\ncomponent K [0.5, 0.5]\npipeline K {\n  component A [0.3] label [-60, 35]\n  component B [0.6]\n}\npipeline K\n{\n}\npipeline K { component C [0.1] }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nanchor Business [0.95, 0.63]\nanchor "Public" [0.9, 0.2]\nanchor A [0.5, 0.5] label [1, 2]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A: [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5] # x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5] \\
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5] *
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5] ?!*$ B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent "A [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent 'A [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent "a\\\nb" [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent "a\\
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\n%% whole line\ncomponent A [0.5, 0.5] %% trailing\n  %% indented\ncomponent B [0.1, 0.1]%%glued\nA -> B ; label %% not a comment
+c7dcc5f0eeb9c38e 4ae3160f03c83979 c7dcc5f0eeb9c38e	ok
+>>> %%{init: {"theme": "dark"}}%%\nwardley-beta\ncomponent A [0.5, 0.5]\n%%{ init: {} }%%\ncomponent B [0.1, 0.1] %%{x}%%\ncomponent C [0.1, 0.1] %%{x}%%y
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5] %%{ never
+ee8714e4a7f3955f a7930eccbb95bebe ee8714e4a7f3955f	ok
+>>> wardley-beta\n%%{ never closed\ncomponent A [0.5, 0.5]
+ee8714e4a7f3955f a7930eccbb95bebe ee8714e4a7f3955f	ok
+>>> wardley-beta\n%%{init: {\ncomponent A [0.5, 0.5]
+ecc4d10425c87ebe b47b04e1f2cd2ff3 ecc4d10425c87ebe	gap
+>>> ---\ntitle: FM\n---\nwardley-beta\ncomponent A [0.5, 0.5]
+b5ed2731f976d640 1b73946ee39ca751 b5ed2731f976d640	ok
+>>> wardley-beta\n---\nx: 1\n---\ncomponent A [0.5, 0.5]
+ee8714e4a7f3955f a7930eccbb95bebe ee8714e4a7f3955f	ok
+>>> wardley-beta\n---\nx\ncomponent A [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\n---\n---\ncomponent A [0.5, 0.5]
+ee8714e4a7f3955f a7930eccbb95bebe ee8714e4a7f3955f	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5] label [--10, 5]\n----\n---x\n- - -
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent "Tea #amp; Cups" [0.5, 0.5]\nnote "#9829; love" [0.1, 0.1]\nA -> B ; #quot;q#quot;\ncomponent X #y; [0.1, 0.1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nA -> B ; style x:#fff;\nA -> B ; classDef y:#000;
+ecc4d10425c87ebe b47b04e1f2cd2ff3 ecc4d10425c87ebe	ok
+>>> wardley-beta\nnote "a <b class="c">d</b>" [0.5, 0.5]
+fb7acc5dc405cd14 c98f29cfefeeecff fb7acc5dc405cd14	gap
+>>> wardley-beta\ncomponent A [0.5, 0.5]\ncomponent B [0.1, 0.1]\n
+6f93ebe431f13069 0669a9b84967c69c 6f93ebe431f13069	ok
+>>> wardley-beta\n---\nx\n---\n
+ecc4d10425c87ebe b47b04e1f2cd2ff3 ecc4d10425c87ebe	ok
+>>> wardley-beta\ntitle x\n
+4184f39de4038198 b9df2e8c3887f5ad 4184f39de4038198	ok
+>>> ﻿wardley-beta\ncomponent A [0.5, 0.5]
+ee8714e4a7f3955f a7930eccbb95bebe ee8714e4a7f3955f	ok
+>>> wardley-beta component A [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5] component B [0.1, 0.1]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ntitle a b\ntitle x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\naccDescr {\na b\n}\naccDescr { x }
+ecc4d10425c87ebe b47b04e1f2cd2ff3 ecc4d10425c87ebe	ok
+>>> wardley-beta\nnote "a b" [0.5, 0.5]\nnote "a\\ b" [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	gap
+>>> wardley-beta\nA -> B; x y
+ecc4d10425c87ebe b47b04e1f2cd2ff3 ecc4d10425c87ebe	ok
+>>> wardley-beta\ncomponent A B [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A B [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ntitle x\ntitley\ntitlez
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5,0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ntitle Range\nanchor Business [1.5, 200.0]\ncomponent A [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ntitle Range\ncomponent Cup [300.0, 0.5]\ncomponent A [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ntitle Range\ncomponent Cup [300.0, 101.5]\ncomponent A [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5]\nnote "Hot" [0.5, 101.0]\nA -> A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent Kettle [0.5, 0.5]\npipeline Kettle {\n  component Gas [150.0]\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent Tea [0.5, 0.5]\nevolve Tea 120.0\nTea -> Tea
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5]\nannotations [500, 0.5]\nannotation 1, [0.5, 0.5] "x"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5]\nannotation 7, [0.5, 300] "Seven"\nannotation 8, [0.5, 0.5] "Eight"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5]\naccelerator Cloud [0.5, 102.0]\ndeaccelerator Legacy [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5]\naccelerator Cloud [0.5, 0.5]\ndeaccelerator Legacy [102.0, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\naccelerator Cloud [0.5, 102.0]\nnote "n" [0.5, 0.5]\nanchor User [103.0, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5]\ncomponent B [100.01, 0.5]\nA -> B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent Kettle [0.5, 0.5]\npipeline Pot {\n  component Gas [0.3]\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5] component B [0.4, 0.4]\ncomponent C [0.4, 0.4]\nC -> A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent P [0.5, 0.5]\npipeline P\n{\n  component c [0.2]\n}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent P [0.5, 0.5]\npipeline P {\n}\nP -> P
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent P [0.5, 0.5]\npipeline P {\n  component c [0.2] }\nP -> P
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nanchor User [150.0, 0.5]\ncomponent A [0.5, 0.5]\nUser -> A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5]\nnote "Hot" [150.0, 0.5]\nA -> A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5]\nannotations [0.5, 150.0]\nannotation 1, [0.5, 0.5] "x"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5]\nannotation 7, [150.0, 0.5] "Seven"\nannotation 8, [0.5, 0.5] "Eight"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5]\naccelerator Cloud [150.0, 0.5]\ndeaccelerator Legacy [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5]\naccelerator Cloud [0.5, 0.5]\ndeaccelerator Legacy [0.5, 150.0]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent "a\\nb" [0.5, 0.2]\ncomponent "a<br>b" [0.3, 0.5]\ncomponent "x &lt; y" [0.7, 0.5]\ncomponent "Tea #amp; #quot;Cups#quot;" [0.1, 0.8]\nnote "#9829; love<br/>x" [0.9, 0.1]\n"a\\nb" -> "a<br>b" ; x &amp; *y* <br> z
+fe431c4ac572d856 08a24073292e09c1 fe431c4ac572d856	gap
+>>> wardley-beta\nevolution A@0.8 -> B@0.3 -> C@1.0\ncomponent X [0.5, 0.5]
+34035dfa941a6874 b817c7a1b53b5bdd 34035dfa941a6874	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5]\ncomponent B [0.5, 0.5]\nA -> B\nB +> A
+92e2442478b75257 7c9c01cece71654a 92e2442478b75257	ok
+>>> wardley-beta\ncomponent P [0.5, 0.5]\ncomponent P_x [0.2, 0.3]\npipeline P {\n  component x_y [0.4]\n}\npipeline P_x {\n  component y [0.6]\n}
+2e19ed9cc8bf6f65 55b7a5d1f011a9c6 2e19ed9cc8bf6f65	ok
+>>> wardley-beta\ntitle <svg onload=alert(1)>\ncomponent A [0.5, 0.5]
+90abd60c6d0e6459 8b1541a312936768 90abd60c6d0e6459	ok
+>>> wardley-beta\ncomponent "<script>alert(1)</script>" [0.5, 0.5]\ncomponent "\\"><img src=x onerror=alert(1)>" [0.3, 0.3]\n"<script>alert(1)</script>" -> "\\"><img src=x onerror=alert(1)>" ; javascript:alert(1)\nnote "<a href='javascript:alert(1)'>x</a>" [0.1, 0.1]\naccelerator "<style>*{}</style>" [0.5, 0.2]
+20ecbe34bc226545 a835d4fa8633d3b0 20ecbe34bc226545	ok
+>>> wardley-beta\naccTitle: </title><script>alert(1)</script>\naccDescr {\n  ]]><svg onload=alert(1)>\n}\ncomponent A [0.5, 0.5]
+ee8714e4a7f3955f a7930eccbb95bebe ee8714e4a7f3955f	ok
+>>> wardley-beta\ncomponent "A #alpha; B" [0.5, 0.5]\nnote "#nbsp;#hellip; #frac12;" [0.1, 0.1]
+617d94beea839e1f 7fc3021519d46692 617d94beea839e1f	gap
+>>> wardley-beta\ntitle Test\nevolution Genesis -> Custom -> Product -> Commodity\ncomponent A [0.5, 0.5]
+d63f164ce1c66a7b 0c0fad570d4f507e d63f164ce1c66a7b	ok
+>>> wardley-beta\ntitle Test\nevolution Genesis / Concept -> Custom / Emerging -> Product / Converging -> Commodity / Accepted\ncomponent A [0.5, 0.5]
+1f11f60dd156922c d83b69dab34386bf 1f11f60dd156922c	ok
+>>> wardley-beta\ntitle Test Pipeline\ncomponent Kettle [0.45, 0.57]\npipeline Kettle {\n  component Campfire Kettle [0.35] label [-60, 35]\n  component Electric Kettle [0.53]\n}
+ab404121f74831f0 f3f10f5569330e29 ab404121f74831f0	ok
+>>> wardley-beta\ntitle Test Custom Widths\nevolution Genesis@0.3 -> Custom@0.6 -> Product@0.85 -> Commodity@1.0\ncomponent A [0.5, 0.5]
+9fd68952bbdefe4d 73c59691224376b0 9fd68952bbdefe4d	ok
+>>> wardley-beta\ntitle Test Notes\ncomponent API [0.6, 0.7]\nnote "Critical decision point" [0.65, 0.55]
+b1dbb9ab40bc765f d5baea1f506ed14c b1dbb9ab40bc765f	ok
+>>> wardley-beta\ntitle Test Annotations\ncomponent API [0.6, 0.7]\nannotations [0.1, 0.9]\nannotation 1,[0.6, 0.65] "Critical component"\nannotation 2,[0.5, 0.5] "Performance layer"
+1564a54380853aae c00b9b5941e53265 1564a54380853aae	ok
+>>> wardley-beta\ntitle Test Anchors\nanchor Business [0.95, 0.63]\nanchor Public [0.95, 0.78]\ncomponent Tea [0.63, 0.81]
+199bcaa885c9c6a9 8539f8915e0b3920 199bcaa885c9c6a9	ok
+>>> wardley-beta\ntitle Test Evolve\ncomponent Kettle [0.35, 0.43]\nevolve Kettle 0.62
+e1a3998feebe5a87 183c7c15901e1406 e1a3998feebe5a87	ok
+>>> wardley-beta\ntitle Test Decorators\ncomponent API [0.6, 0.7] (build)\ncomponent Database [0.4, 0.5] (buy)\ncomponent Cache [0.5, 0.6] (outsource)
+6874438767975a65 f7402c2c75dd9130 6874438767975a65	ok
+>>> wardley-beta\ntitle Test Size\nsize [1200, 900]\ncomponent A [0.5, 0.5]
+2aadb468e08baa36 57e23ed810079e4f 2aadb468e08baa36	ok
+>>> wardley-beta\ntitle Coordinate Handling\ncomponent "Mobile App" [0.2, 0.4] (build) (inertia)\ncomponent API [0.3, 0.5]\n"Mobile App" +<> API; constraint\nnote "Check dependencies" [0.25, 0.45]\nannotations [0.10, 0.90]\nannotation 1,[0.60, 0.65] "Critical component"\naccelerator "Cloud Native" [0.20, 0.85]\ndeaccelerator "Legacy Data" [0.40, 0.35]
+ad171fe45b538ce5 f18b8ee9165cee56 ad171fe45b538ce5	ok
+>>> wardley-beta\ncomponent real-time processing [0.5, 0.5]\ncomponent end-user [0.8, 0.9]
+6880b5c52c5053db 75a1b5c40668e0ea 6880b5c52c5053db	ok
+>>> wardley-beta\ncomponent real-time processing [0.5, 0.5]\ncomponent end-user [0.8, 0.9]\nreal-time processing -> end-user
+16ebe2f9dd5e5f29 442ccaf25ec32bdc 16ebe2f9dd5e5f29	ok
+>>> wardley-beta\nanchor on-call engineer [0.9, 0.95]
+936ae623245b5258 03d6fa1d1521a661 936ae623245b5258	ok
+>>> wardley-beta\ncomponent A [0.1, 0.1]\ncomponent B [0.2, 0.2]\nA->B
+68f9cdccafb39c4d 910d53d1c3475397 68f9cdccafb39c4d	ok
+>>> wardley-beta\ncomponent foo-bar [0.3, 0.3]\ncomponent baz [0.6, 0.6]\nfoo-bar->baz
+ce5d2f46a59a55ab 9bd6ea747e2a2fe4 ce5d2f46a59a55ab	ok
+>>> wardley-beta\ncomponent Data Store [0.5, 0.5]\npipeline Data Store {\n  component real-time queue [0.3] label [-40, 20]\n  component batch-loader [0.7]\n}
+8f09db37f869f363 cf9d7f3a552d292e 8f09db37f869f363	ok
+>>> wardley-beta\ncomponent foo--bar [0.3, 0.4]
+6210754416403c98 bffe493aeb24ae33 6210754416403c98	ok
+>>> wardley-beta\ncomponent foo- [0.2, 0.3]
+1a9ed7039af4860a 229d522db9c49c21 1a9ed7039af4860a	ok
+>>> wardley-beta\ntitle Tea Shop\nsize [1100, 800]\n\nanchor Business [0.95, 0.63]\nanchor Public [0.95, 0.78]\ncomponent Cup of Tea [0.79, 0.61] label [19, -4]\ncomponent Cup [0.73, 0.78]\ncomponent Tea [0.63, 0.81]\ncomponent Hot Water [0.52, 0.80]\ncomponent Water [0.38, 0.82]\ncomponent Kettle [0.43, 0.35] label [-57, 4]\ncomponent Power [0.1, 0.7] label [-27, 20]\n\nBusiness -> Cup of Tea\nPublic -> Cup of Tea\nCup of Tea -> Cup\nCup of Tea -> Tea\nCup of Tea -> Hot Water\nHot Water -> Water\nHot Water -> Kettle\nKettle -> Power\n\nevolve Kettle 0.62\nevolve Power 0.89\n\nnote "Standardising power allows Kettles to evolve faster" [0.30, 0.49]\nnote "Hot water is obvious and well known" [0.48, 0.80]\nnote "A generic note appeared" [0.23, 0.33]\n
+2f3e9de2000993d8 e26a36aba6499d64 2f3e9de2000993d8	ok
+>>> wardley-beta\ntitle Data Evolution Pipeline\nsize [1100, 800]\n\nevolution Unmodelled -> Divergent -> Convergent -> Modelled\n\ncomponent User Needs [0.95, 0.05]\ncomponent Data Collection [0.80, 0.15]\ncomponent Custom Analytics [0.70, 0.35]\ncomponent Standardized Reports [0.65, 0.65]\ncomponent Commodity Storage [0.60, 0.85]\n\nUser Needs -> Data Collection\nData Collection -> Custom Analytics\nCustom Analytics -> Standardized Reports\nStandardized Reports -> Commodity Storage\n\nevolve Custom Analytics 0.60\nevolve Standardized Reports 0.85\n
+eddd9bb59df3586a 3b3e80c3a90b2934 eddd9bb59df3586a	ok
+>>> wardley-beta\ntitle Kettle Evolution Pipeline\nsize [1100, 800]\n\ncomponent Kettle [0.57, 0.45]\ncomponent Power [0.10, 0.70]\n\nKettle -> Power\n\npipeline Kettle {\n  component Campfire Kettle [0.35] label [-60, 35]\n  component Electric Kettle [0.53] label [-60, 35]\n  component Smart Kettle [0.72] label [-30, 35]\n}\n\nCampfire Kettle -> Kettle\nElectric Kettle -> Kettle\nSmart Kettle -> Kettle\n
+78fb4b3d1e775b69 66038590d5f4c436 78fb4b3d1e775b69	ok
+>>> wardley-beta\ntitle GPT Tokeniser\nsize [1100, 800]\n\nanchor GPT Tokeniser [0.90, 0.58]\n\ncomponent tokeniser [0.81, 0.58]\ncomponent encoder [0.60, 0.32] label [1, -9]\ncomponent decoder [0.60, 0.72]\ncomponent methodology [0.72, 0.53]\ncomponent training code [0.68, 0.26] label [-90, 2]\ncomponent inference code [0.65, 0.37] label [-50, -12]\ncomponent algo [0.53, 0.50] label [-15, -17]\ncomponent GPT2 [0.81, 0.65] label [-14, 27]\ncomponent GPT3 [0.81, 0.73] label [-15, 27]\ncomponent GPT4 [0.81, 0.77] label [-14, 28]\ncomponent GPT5 [0.81, 0.37] label [-10, 28]\ncomponent GPT6 [0.81, 0.17] label [-20, 28]\ncomponent GPT7 [0.81, 0.13] label [-13, 27]\ncomponent tokeniser training data [0.29, 0.34] label [-74, -32]\ncomponent special tokens [0.59, 0.26] label [-61, 15]\ncomponent UTF8 [0.17, 0.74]\ncomponent token vocabulary [0.41, 0.56] label [-25, 16]\ncomponent byte pair encoding (BPE) [0.53, 0.76] label [-27, 19]\ncomponent english text data [0.15, 0.37] label [0, 10]\ncomponent code data [0.15, 0.30] label [-31, 23]\ncomponent foreign text data [0.15, 0.23] label [-51, 18]\ncomponent python [0.35, 0.84]\ncomponent sentencepiece [0.25, 0.80] label [-49, 19]\ncomponent IDE [0.27, 0.86]\ncomponent MEGABYTE [0.53, 0.18] label [-28, 28]\ncomponent text merging rules [0.60, 0.21] label [-64, -10]\ncomponent security framework [0.67, 0.58] label [-27, 10]\ncomponent Unicode Consortium [0.06, 0.55]\ncomponent Unicode License v3 [0.13, 0.72] label [-29, 11]\n\nGPT Tokeniser -> tokeniser\n\ntokeniser -> methodology\nmethodology -> training code\nmethodology -> inference code\nmethodology -> security framework\n\ntraining code -> special tokens\ntraining code -> python\n\nalgo -> tokeniser training data\ntraining code -> text merging rules\n\ntraining code -> encoder\ninference code -> decoder\nencoder -> algo\ndecoder -> algo\n\nalgo -> token vocabulary\n\nbyte pair encoding (BPE) -> UTF8\nMEGABYTE -> UTF8\nUTF8 -> Unicode License v3\nUnicode License v3 -> Unicode Consortium\n\ntokeniser training data -> english text data\ntokeniser training data -> code data\ntokeniser training data -> foreign text data\n\npython -> IDE\npython -> sentencepiece\n\npipeline tokeniser {\n  component tokeniser v1 [0.11]\n  component tokeniser v2 [0.80]\n}\n\npipeline methodology {\n  component methodology v1 [0.20]\n  component methodology v2 [0.80]\n}\n\npipeline algo {\n  component algo v1 [0.14]\n  component algo v2 [0.80]\n}\n\ndeaccelerator License Play [0.13, 0.78]\n\nannotations [1, 0]\nannotation 1,[0.57, 0.16] "Alternative algos in research"\nannotation 2,[0.57, 0.76] "Most popular, but not the most efficient"\nannotation 3,[0.20, 0.3] "Ensure balanced token vocabulary"\nannotation 4,[0.60, 0.28] "Required for delimiters"\nannotation 5,[0.70, 0.50] "A structured approach for achieving a goal"\n\nnote "Voting members: Adobe, Amazon, Apple, Google, Meta, Microsoft, Netflix, Salesforce" [0.04, 0.35]\n
+862496b0e17ff9c9 ce2459dab20f1887 862496b0e17ff9c9	ok
+>>> wardley-beta\n    title Kettle Evolution Pipeline\n    size [1100, 800]\n\n    component Kettle [0.57, 0.45]\n    component Power [0.10, 0.70]\n\n    Kettle -> Power\n\n    pipeline Kettle {\n      component Campfire Kettle [0.35] label [-60, 35]\n      component Electric Kettle [0.53] label [-60, 35]\n      component Smart Kettle [0.72] label [-30, 35]\n    }\n\n    Campfire Kettle -> Kettle\n    Electric Kettle -> Kettle\n    Smart Kettle -> Kettle
+78fb4b3d1e775b69 66038590d5f4c436 78fb4b3d1e775b69	ok
+>>> wardley-beta\ntitle Tea Shop Value Chain\n\nanchor Business [0.95, 0.63]\ncomponent Cup of Tea [0.79, 0.61]\ncomponent Tea [0.63, 0.81]\ncomponent Hot Water [0.52, 0.80]\ncomponent Kettle [0.43, 0.35]\ncomponent Power [0.10, 0.70]\n\nBusiness -> Cup of Tea\nCup of Tea -> Tea\nCup of Tea -> Hot Water\nHot Water -> Kettle\nKettle -> Power\n\nevolve Kettle 0.62\nevolve Power 0.89\n\nnote "Standardising power allows Kettles to evolve faster" [0.30, 0.49]\n
+bc42c022960c6b07 a55c1b3d5db277d5 bc42c022960c6b07	ok
+>>> wardley-beta\ntitle Your Map Title\nsize [1100, 600]\n
+b139606d3531439f 0ec4c8bda47b69c2 b139606d3531439f	ok
+>>> wardley-beta\ntitle Coordinate Examples\n\ncomponent Infrastructure [0.30, 0.20]        %% Low visibility, low evolution\ncomponent Product [0.70, 0.60]               %% High visibility, mid evolution\ncomponent User Need [0.90, 0.95]             %% High visibility, high evolution\n
+8adca88d8a22c4e7 687feca6137983d4 8adca88d8a22c4e7	ok
+>>> wardley-beta\ntitle Components\n\ncomponent API [0.60, 0.70]\ncomponent Database [0.40, 0.85] label [-50, 10]\ncomponent "Custom Service" [0.55, 0.35]\n
+341198271d24144d 8c8122910ef4b228 341198271d24144d	ok
+>>> wardley-beta\ntitle Hyphenated Names\n\ncomponent real-time processing [0.55, 0.40]\ncomponent end-user [0.90, 0.95]\n\nend-user -> real-time processing\n
+eb34db88541445e1 b3f757ed95ddf7dc eb34db88541445e1	ok
+>>> wardley-beta\ntitle Anchors\n\nanchor Customer [0.90, 0.95]\nanchor Business [0.85, 0.90]\n\ncomponent Service [0.70, 0.75]\n\nCustomer -> Service\nBusiness -> Service\n
+feac26e764b2587e e54d3745d66793b7 feac26e764b2587e	ok
+>>> wardley-beta\ntitle Inertia\n\ncomponent Legacy System [0.45, 0.40] (inertia)\ncomponent New Platform [0.65, 0.45]\n\nLegacy System -> New Platform\n
+c9c0a77b0e304fa6 e0c98b0f1a962a35 c9c0a77b0e304fa6	ok
+>>> wardley-beta\ntitle Sourcing Strategy\n\nanchor Customer [0.80, 0.95]\ncomponent Custom App [0.45, 0.85] (build)\ncomponent Off-the-shelf Tool [0.85, 0.65] (buy)\ncomponent Managed Service [0.60, 0.40] (outsource)\ncomponent Cloud Platform [0.95, 0.25] (market)\n\nCustomer -> Custom App\nCustom App -> Off-the-shelf Tool\nCustom App -> Managed Service\nOff-the-shelf Tool -> Cloud Platform\n
+03fa72b633e545d9 4b2c297ab6281a07 03fa72b633e545d9	ok
+>>> wardley-beta\ntitle Link Types\n\ncomponent User [0.90, 0.95]\ncomponent App [0.75, 0.75]\ncomponent API [0.60, 0.60]\ncomponent Cache [0.65, 0.45]\ncomponent Database [0.15, 0.80]\n\nUser -> App\nApp +> API\nAPI -> Database\nAPI +<> Cache\nCache +'backup'> Database\n
+5e9c5f8d3a334dda e43eba43ca573edf 5e9c5f8d3a334dda	ok
+>>> wardley-beta\ntitle Evolution\n\ncomponent Database [0.40, 0.50]\ncomponent API [0.55, 0.60]\n\nDatabase -> API\n\nevolve Database 0.75\nevolve API 0.80\n
+85512d46bacdc534 2e285857406eb13d 85512d46bacdc534	ok
+>>> wardley-beta\ntitle Pipeline Evolution\n\ncomponent Database [0.40, 0.60]\n\npipeline Database {\n  component "File System" [0.25]\n  component "SQL DB" [0.50]\n  component "NoSQL" [0.70]\n  component "Cloud DB" [0.85]\n}\n
+cf9bbe012d9b0805 d5d3782369693800 cf9bbe012d9b0805	ok
+>>> wardley-beta\ntitle Custom Stages\n\nevolution Unmodelled -> Divergent -> Convergent -> Modelled\n\ncomponent Raw Data [0.15, 0.20]\ncomponent Analysis [0.45, 0.50]\ncomponent Reports [0.75, 0.70]\n
+55bc1e59015c74a3 16545167e17db362 55bc1e59015c74a3	ok
+>>> wardley-beta\ntitle Dual Label Stages\n\nevolution Genesis / Concept -> Custom / Emerging -> Product / Converging -> Commodity / Accepted\n\ncomponent Novel Idea [0.05, 0.20]\ncomponent Custom Solution [0.35, 0.50]\ncomponent Product [0.65, 0.70]\ncomponent Utility [0.95, 0.90]\n
+f534031a4eb697e1 109144120be3833a f534031a4eb697e1	ok
+>>> wardley-beta\ntitle Custom Widths\n\nevolution Genesis@0.2 -> Custom@0.4 -> Product@0.75 -> Commodity@1.0\n\ncomponent Novel [0.75, 0.15]\ncomponent Bespoke [0.70, 0.35]\ncomponent Product [0.65, 0.65]\ncomponent Utility [0.60, 0.90]\n
+ce5ba9162ab51c92 24505d8cfbd24acf ce5ba9162ab51c92	ok
+>>> wardley-beta\ntitle Notes\n\ncomponent API [0.60, 0.70]\ncomponent Database [0.40, 0.50]\n\nAPI -> Database\n\nnote "Critical decision point" [0.65, 0.55]\nnote "High risk area" [0.40, 0.35]\n
+06ee0709e20710aa 1371b74c93a2b09f 06ee0709e20710aa	ok
+>>> wardley-beta\ntitle Annotations\n\ncomponent API [0.60, 0.70]\ncomponent Cache [0.50, 0.55]\ncomponent Database [0.40, 0.40]\n\nAPI -> Cache\nCache -> Database\n\nannotations [0.10, 0.90]\nannotation 1,[0.60, 0.65] "Critical component"\nannotation 2,[0.50, 0.50] "Performance layer"\nannotation 3,[0.40, 0.35] "Data persistence"\n
+408e7e3baf7c3d40 11869757314d4527 408e7e3baf7c3d40	ok
+>>> wardley-beta\ntitle Forces\n\ncomponent Legacy [0.20, 0.85]\ncomponent Modern [0.55, 0.60]\ncomponent AI [0.70, 0.35]\n\nLegacy -> Modern\nModern -> AI\n\naccelerator "AI Adoption" [0.55, 0.25]\ndeaccelerator "Legacy Constraints" [0.15, 0.75]\n
+076951388b3587a3 62dfcb9da9e9f824 076951388b3587a3	ok
+>>> wardley-beta\ntitle Custom Size\nsize [800, 1000]\n
+3193ae7ffe96d0fc 15c9b1191df06931 3193ae7ffe96d0fc	ok
+>>> wardley-beta\ntitle Software Platform Strategy\nsize [1100, 800]\n\nevolution Genesis@0.25 -> Custom@0.5 -> Product@0.75 -> Commodity@1.0\n\nanchor Customer [0.90, 0.95]\n\ncomponent "Mobile App" [0.80, 0.85] (build)\ncomponent "Web App" [0.75, 0.80] label [-60, 10] (build)\ncomponent "API Gateway" [0.70, 0.65] (buy)\ncomponent "Auth Service" [0.60, 0.55] (outsource)\ncomponent "Database" [0.50, 0.45] (buy) (inertia)\ncomponent "Cloud Platform" [0.30, 0.95] (market)\n\nCustomer -> "Mobile App"\nCustomer -> "Web App"\n"Mobile App" -> "API Gateway"\n"Web App" -> "API Gateway"\n"API Gateway" -> "Auth Service"\n"API Gateway" -> "Database"\n"Database" -> "Cloud Platform"\n\nevolve "API Gateway" 0.85\nevolve "Database" 0.75\n\naccelerator "Cloud Native" [0.20, 0.85]\ndeaccelerator "Legacy Data" [0.45, 0.35]\n\nannotations [0.10, 0.20]\nannotation 1,[0.78, 0.82] "User touchpoints"\nannotation 2,[0.70, 0.60] "Integration layer"\nannotation 3,[0.50, 0.40] "Data persistence"\n\nnote "Build mobile-first experience" [0.85, 0.90]\nnote "Migrate to cloud-native database" [0.60, 0.50]\n
+6893f76ffa82aa22 b9aef54ba5a2fae3 6893f76ffa82aa22	ok
+>>> wardley-beta\ncomponent Cup [300.0, 0.5]\ncomponent Tea [0.5, 0.5]\nnote "Hot" [0.5, 101.0]\nTea -> Cup
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent Cup [300.0, 101.5]\ncomponent Tea [0.5, 0.5]\nTea -> Cup
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nanchor User [1.5, 200.0]\ncomponent Tea [1, 0.5]\ncomponent Cup [0.5, 0.5]\nUser -> Cup
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nanchor User [0.5, 150.0]\ncomponent Tea [0.5, 150.0]\nnote "n" [0.5, 150.0]\npipeline Tea {\n  component Gas [150.0]\n}\nevolve Tea 150.0\nannotations [0.5, 150.0]\nannotation 1, [0.5, 150.0] "a"\naccelerator Fast [0.5, 150.0]\ndeaccelerator Slow [0.5, 150.0]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\naccelerator Cloud [0.5, 102.0]\nnote "n" [0.5, 0.5]\nanchor User [103.0, 0.5]\ncomponent Tea [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent notebook [0.5, 0.5]\ncomponent Tea [0.5, 0.5]\nbuyer -> Tea\ncomponent labels [0.4, 0.4]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent "Tea [0.5, 0.5]\ncomponent Cup [0.5, 0.5]\ncomponent Pot [0.5, .5]\nCup -> Cup
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent Kettle [0.5, 0.5]\npipeline Kettle {\n  component Gas [0.3, 0.5]\n  component Electric [0.6]\n}\ncomponent Tea [1, 0.5]\ncomponent Cup [0.4, 0.4]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent Kettle [0.5, 0.5]\npipeline Kettle\n{\n  component Gas [150.0]\n  component Electric [0.6]\n}\ncomponent Cup [0.4, 0.4]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent Kettle [0.5, 0.5]\npipeline Kettle {\n}\nKettle -> A -> B\ncomponent Cup [0.4, 0.4]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent Kettle [0.5, 0.5]\npipeline Kettle {\n  component Gas [0.3]\nanchor User [0.9, 0.5]\nsize [1.5, 2]\ncomponent Cup [0.4, 0.4]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent Kettle [0.5, 0.5]\npipeline Kettle {\n  component Gas [0.3] (build)\n  component Electric [0.6]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent Kettle [0.5, 0.5]\npipeline Kettle {\n  component Gas [0.3] }\nsize [1.5, 2]\ncomponent Cup [0.4, 0.4]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent Kettle [0.5, 0.5]\npipeline Pot {\n  component Gas [0.3]\n}\ncomponent Cup [0.4, 150.0]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nevolution Genesis\ncomponent Tea [0.5, 0.5]\nevolve Tea 80\nevolve Tea 0.8
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5]\ncomponent B [0.4, 0.4]\nA -> B -> A\nA B\nB -> A
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5] inertia (build)\ncomponent B [0.5, 0.5] (build) label [1, 2]\ncomponent C [0.5, 0.5] (foo)\ncomponent D [0.5, 0.5] label [1, 2] (buy) (inertia)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\naccTitle\ncomponent A [0.5, 0.5]\ncomponent B [0.6, 0.6]\naccDescr {\n  no end
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\naccDescr {\n  a description -> with arrows\n  and lines\ncomponent A [1, 0.5]\ncomponent B [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> Wardley-Beta\ncomponent A [0.5, 0.5]\ncomponent B [1, 0.5]\ncomponent C [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nannotations [0.5, 0.5]\nannotation x, [0.5, 0.5] "a"\nannotation 2, [0.5, 300] "b"\nannotation 3, [0.5, 0.5]\nannotation 4, [0.5, 0.5] "d"
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5]\naccelerator Cloud [0.5, 102.0]\ndeaccelerator Legacy [0.5]\naccelerator Edge [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\nsize [1.5, 2]\nsize [600 800]\ncomponent A [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A: [0.5, 0.5]\ncomponent B [0.5, 0.5]\nA * B\nA -> B # c\ncomponent C [0.5, 0.5]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5] component B [0.4, 0.4]\ncomponent C [0.4, 0.4] label [1.5, 2]\ncomponent D [0.3, 0.3]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5,\n0.5]\ncomponent B [0.4, 0.4]\nevolve B\ncomponent C [0.3, 0.3]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent A [0.5, 0.5]\n}\n{\ncomponent B [0.4, 0.4]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent über [0.5, 0.5]\ncomponent A B [0.5, 0.5]\ncomponent "über" [0.4, 0.4]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent Kettle [0.5, 0.5]\npipeline Kettle {\n  component Gas [150.0]\n  component Electric [0.6]\n}\nevolve Kettle 120.0\nevolve Pot 0.5
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent notebook [0.5, 0.5]\ncomponent Kettle [0.5, 0.5]\npipeline notebook {\n  component Gas [150.0]\n}\ncomponent Cup [0.4, 0.4]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent Kettle [0.5, 0.5]\npipeline 1A {\n  component Gas [150.0]\n  component Electric [0.6]\n}\ncomponent Cup [0.4, 0.4]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> wardley-beta\ncomponent Kettle [0.5, 0.5]\npipeline X {\n  component Y [150.0]\n}\ncomponent Cup [0.4, 0.4]
+!SYNTAX !SYNTAX !SYNTAX	ok

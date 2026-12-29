@@ -167,7 +167,21 @@ fn is_number_text(t: &str) -> bool {
     b.get(i) == Some(&b'.') && b.len() > i + 1 && b[i + 1..].iter().all(u8::is_ascii_digit)
 }
 
-impl Texts<'_> {
+impl<'a> Texts<'a> {
+    pub(super) fn new(
+        model: &XyChartModel,
+        config: &Map,
+        measurer: &'a Measurer,
+        family: String,
+    ) -> Texts<'a> {
+        Texts {
+            measurer,
+            family,
+            always: matches!(config.at("markdownAlwaysOn"), Some(Value::Bool(true))),
+            marked: model.markdown_strings.iter().cloned().collect(),
+        }
+    }
+
     pub(crate) fn font(&self, size: f64) -> FontKey {
         FontKey {
             family: self.family.clone(),
@@ -354,7 +368,12 @@ pub(crate) fn clamp(v: f64, a: f64, b: f64) -> f64 {
     js_min(js_max(v, js_min(a, b)), js_max(a, b))
 }
 
-fn finite_value(v: f64) -> f64 {
+/// `spansZero`: whether bars grow from zero.
+pub(super) fn spans_zero((a, b): (f64, f64)) -> bool {
+    js_min(a, b) < 0.0 && js_max(a, b) >= 0.0
+}
+
+pub(super) fn finite_value(v: f64) -> f64 {
     clamp(v, -VALUE_LIMIT, VALUE_LIMIT)
 }
 
@@ -478,6 +497,7 @@ pub(crate) enum Value2 {
 /// One drawn tick.
 #[derive(Debug, Clone)]
 pub(crate) struct Tick {
+    pub value: Value2,
     pub line: Option<Segment>,
     pub label: Option<XyText>,
 }
@@ -492,11 +512,73 @@ pub(crate) struct AxisLayout {
     pub line: Option<Segment>,
     pub line_width: f64,
     pub title: Option<XyText>,
+    /// A band axis's categories, duplicates kept.
+    pub categories: Option<Vec<String>>,
+    /// A linear axis's domain as the scale reads it: reversed on a left axis.
+    pub domain: (f64, f64),
 }
 
-enum Scale {
+pub(super) enum Scale {
     Band(HashMap<String, f64>),
     Linear { d0: f64, d1: f64, r0: f64, r1: f64 },
+}
+
+impl Scale {
+    /// `bandScale`.
+    pub(super) fn band(c: &[String], (r0, r1): (f64, f64)) -> Scale {
+        // d3 `scaleBand` with paddingInner 1, paddingOuter 0, align 0.5.
+        let mut unique: Vec<&str> = Vec::new();
+        let mut seen: HashMap<&str, ()> = HashMap::new();
+        for s in c {
+            if seen.insert(s.as_str(), ()).is_none() {
+                unique.push(s);
+            }
+        }
+        let n = unique.len() as f64;
+        let reverse = r1 < r0;
+        let mut start = if reverse { r1 } else { r0 };
+        let stop = if reverse { r0 } else { r1 };
+        let step = (stop - start) / js_max(1.0, n - 1.0);
+        start += (stop - start - step * (n - 1.0)) * 0.5;
+        let mut values: Vec<f64> = (0..unique.len()).map(|i| start + step * i as f64).collect();
+        if reverse {
+            values.reverse();
+        }
+        Scale::Band(
+            unique
+                .into_iter()
+                .zip(values)
+                .map(|(k, v)| (k.to_string(), v))
+                .collect(),
+        )
+    }
+
+    /// `linearScale`.
+    pub(super) fn linear(domain: (f64, f64), range: (f64, f64)) -> Scale {
+        let ((mut d0, mut d1), (mut r0, mut r1)) = (domain, range);
+        if d1 < d0 {
+            std::mem::swap(&mut d0, &mut d1);
+            std::mem::swap(&mut r0, &mut r1);
+        }
+        Scale::Linear { d0, d1, r0, r1 }
+    }
+
+    /// Where a linear scale puts a number.
+    pub(super) fn number(&self, x: f64) -> f64 {
+        match *self {
+            Scale::Linear { d0, d1, r0, r1 } => {
+                // d3 `normalize`: an empty (or NaN) span maps everything to the middle.
+                let span = d1 - d0;
+                let k = if span != 0.0 && !span.is_nan() {
+                    (x - d0) / span
+                } else {
+                    0.5
+                };
+                r0 * (1.0 - k) + r1 * k
+            }
+            Scale::Band(_) => 0.0,
+        }
+    }
 }
 
 /// v12's `BaseAxis` with `BandAxis` and `LinearAxis`.
@@ -611,43 +693,8 @@ impl<'a> Axis<'a> {
     fn rescale(&mut self) {
         let (r0, r1) = self.padded_range();
         self.scale = match self.categories {
-            Some(c) => {
-                // d3 `scaleBand` with paddingInner 1, paddingOuter 0, align 0.5.
-                let mut unique: Vec<&str> = Vec::new();
-                let mut seen: HashMap<&str, ()> = HashMap::new();
-                for s in c {
-                    if seen.insert(s.as_str(), ()).is_none() {
-                        unique.push(s);
-                    }
-                }
-                let n = unique.len() as f64;
-                let reverse = r1 < r0;
-                let mut start = if reverse { r1 } else { r0 };
-                let stop = if reverse { r0 } else { r1 };
-                let step = (stop - start) / js_max(1.0, n - 1.0);
-                start += (stop - start - step * (n - 1.0)) * 0.5;
-                let mut values: Vec<f64> =
-                    (0..unique.len()).map(|i| start + step * i as f64).collect();
-                if reverse {
-                    values.reverse();
-                }
-                Scale::Band(
-                    unique
-                        .into_iter()
-                        .zip(values)
-                        .map(|(k, v)| (k.to_string(), v))
-                        .collect(),
-                )
-            }
-            None => {
-                let (a, b) = self.scale_domain();
-                let (mut d0, mut d1, mut r0, mut r1) = (a, b, r0, r1);
-                if d1 < d0 {
-                    std::mem::swap(&mut d0, &mut d1);
-                    std::mem::swap(&mut r0, &mut r1);
-                }
-                Scale::Linear { d0, d1, r0, r1 }
-            }
+            Some(c) => Scale::band(c, (r0, r1)),
+            None => Scale::linear(self.scale_domain(), (r0, r1)),
         };
     }
 
@@ -660,22 +707,6 @@ impl<'a> Axis<'a> {
         }
     }
 
-    fn linear(&self, x: f64) -> f64 {
-        match self.scale {
-            Scale::Linear { d0, d1, r0, r1 } => {
-                // d3 `normalize`: an empty (or NaN) span maps everything to the middle.
-                let span = d1 - d0;
-                let k = if span != 0.0 && !span.is_nan() {
-                    (x - d0) / span
-                } else {
-                    0.5
-                };
-                r0 * (1.0 - k) + r1 * k
-            }
-            Scale::Band(_) => 0.0,
-        }
-    }
-
     fn scale_str(&self, v: &str) -> f64 {
         let r0 = self.padded_range().0;
         match &self.scale {
@@ -683,7 +714,7 @@ impl<'a> Axis<'a> {
             Scale::Linear { .. } => {
                 let n = js_number_of(v);
                 if n.is_finite() {
-                    self.linear(n)
+                    self.scale.number(n)
                 } else {
                     r0
                 }
@@ -696,7 +727,7 @@ impl<'a> Axis<'a> {
             Scale::Band(_) => self.scale_str(&js_number(v)),
             Scale::Linear { .. } => {
                 if v.is_finite() {
-                    self.linear(v)
+                    self.scale.number(v)
                 } else {
                     self.padded_range().0
                 }
@@ -929,6 +960,7 @@ impl<'a> Axis<'a> {
                 let j = if reversed { n - 1 - i } else { i };
                 let at = self.scale_value(&self.values[j]);
                 Tick {
+                    value: self.values[j].clone(),
                     line: self.show_tick.then(|| tick_at(at)),
                     label: self.show_label.then(|| label_at(at, &self.labels[j])),
                 }
@@ -942,6 +974,8 @@ impl<'a> Axis<'a> {
             line: axis_line,
             line_width: line,
             title,
+            categories: self.categories.map(<[String]>::to_vec),
+            domain: self.scale_domain(),
         }
     }
 }
@@ -1076,6 +1110,7 @@ pub(crate) enum PlotLayout {
 /// `XyChartLayout`.
 pub(crate) struct Layout {
     pub use_max_width: bool,
+    pub horizontal: bool,
     pub width: f64,
     pub height: f64,
     pub x_axis: AxisLayout,
@@ -1409,13 +1444,7 @@ pub(crate) fn layout(
     line_width: f64,
 ) -> Layout {
     let o = options_of(config);
-    let always = matches!(config.at("markdownAlwaysOn"), Some(Value::Bool(true)));
-    let texts = Texts {
-        measurer,
-        family,
-        always,
-        marked: model.markdown_strings.iter().cloned().collect(),
-    };
+    let texts = Texts::new(model, config, measurer, family);
     let horizontal = model.horizontal.unwrap_or(o.horizontal);
     let (categories, x_domain) = match &model.x_axis.data {
         XData::Band(c) => (Some(c.as_slice()), (0.0, 0.0)),
@@ -1549,8 +1578,7 @@ pub(crate) fn layout(
             x_axis: &x_axis,
             y_axis: &y_axis,
             horizontal,
-            from_zero: js_min(y_domain.0, y_domain.1) < 0.0
-                && js_max(y_domain.0, y_domain.1) >= 0.0,
+            from_zero: spans_zero(y_domain),
         },
         &o,
         y_domain.0 > y_domain.1,
@@ -1571,6 +1599,7 @@ pub(crate) fn layout(
     });
     let mut l = Layout {
         use_max_width: o.use_max_width,
+        horizontal,
         width: o.width,
         height: o.height,
         x_axis: x_axis.result(),

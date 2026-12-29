@@ -5,11 +5,12 @@
 //! one (`mermaid-base/src/block-pass.ts`), then the host draws what it gets ([`Embed`]).
 //! This module ports what both sides share: `core/src/parser-kit/{embed-block,embed-body}.ts`
 //! here, the open frame (`core/src/svg/framed.ts`) in [`framed`] and the folded box
-//! (`core/src/svg/folded.ts`) in [`folded`]. The text output of blocks is not ported.
+//! (`core/src/svg/folded.ts`) in [`folded`].
 
 pub(crate) mod folded;
 pub(crate) mod framed;
 
+use crate::v13::core::ascii::cell_width;
 use crate::v13::core::svg::style::is_js_space;
 use crate::Error;
 
@@ -32,6 +33,8 @@ pub(crate) struct EmbeddedBlock {
 pub(crate) enum Embed {
     /// The inner diagram's root `<svg>`.
     Open(Drawn),
+    /// The inner diagram as text.
+    Text(DrawnText),
     /// A folded block's diagram type.
     Folded(String),
 }
@@ -59,6 +62,25 @@ impl Drawn {
             });
         let (width, height) = size.unwrap_or((0.0, 0.0));
         Drawn { svg, width, height }
+    }
+}
+
+/// `EmbeddedText`: an inner diagram drawn as text, and its size in cells.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct DrawnText {
+    pub text: String,
+    pub columns: i64,
+    pub rows: i64,
+}
+
+impl DrawnText {
+    pub(crate) fn new(text: String) -> DrawnText {
+        let lines = || text.split('\n').filter(|_| !text.is_empty());
+        DrawnText {
+            columns: lines().map(cell_width).max().unwrap_or(0),
+            rows: lines().count() as i64,
+            text,
+        }
     }
 }
 
@@ -224,6 +246,7 @@ mod tests {
                 s
             };
             assert!(render_with(&deep(4), &options).is_ok());
+            assert!(crate::render_text(&deep(4)).is_ok());
             assert!(render_with(&deep(5), &options).is_err());
             let sources = [
                 deep(3000),
@@ -240,6 +263,7 @@ mod tests {
             ];
             for src in &sources {
                 let _ = render_with(src, &options);
+                let _ = crate::render_text(src);
             }
         }
     }

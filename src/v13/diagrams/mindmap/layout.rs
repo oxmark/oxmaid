@@ -2,7 +2,7 @@
 //! sizes each shape with v12's formulas, reserves the `::icon()` slot, joins each node to its
 //! parent and lays the graph out with the engine `layout` names (`tree` by default).
 
-use super::{MindmapModel, Shape};
+use super::{MindmapModel, MindmapNode, Shape};
 use crate::v13::core::config::ConfigExt;
 use crate::v13::core::layout::types::{
     LayoutEdge, LayoutError, LayoutGraph, LayoutModel, LayoutNode, LayoutSpacing, LayoutWarning,
@@ -314,26 +314,30 @@ fn bang_outline(w: f64, h: f64, arc_width: f64) -> Outline {
     )
 }
 
-fn node_view(b: &Build<'_, '_>, model: &MindmapModel, index: usize) -> NodeView {
-    let node = &model.nodes[index];
+fn label_of(b: &Build<'_, '_>, node: &MindmapNode) -> MeasuredLabel {
     let source = label_source(&node.label, node.markdown, b.always);
     let font = if node.section.is_none() {
         &b.root_font
     } else {
         &b.font
     };
-    let label = layout_label(
+    layout_label(
         &source.text,
         font,
         b.wrap,
         &b.ctx.measurer,
         LabelOptions {
             markup: source.markup,
-            keep_words: true,
+            keep_words: !b.ctx.units.cells,
             inline: Some(&b.ctx.inline),
             ..LabelOptions::default()
         },
-    );
+    )
+}
+
+fn node_view(b: &Build<'_, '_>, model: &MindmapModel, index: usize) -> NodeView {
+    let node = &model.nodes[index];
+    let label = label_of(b, node);
     let shape = if node.shape == Shape::Default && b.rounded {
         Shape::Rounded
     } else {
@@ -394,8 +398,8 @@ fn engine_of(name: &str) -> fn(&LayoutGraph) -> Result<LayoutModel, LayoutError>
     }
 }
 
-/// `layoutMindmap`: measures the model and lays it out.
-pub(crate) fn layout(model: &MindmapModel, ctx: &RenderContext<'_>) -> MindmapLayout {
+/// The fonts and lengths the nodes are measured with.
+fn build<'a, 'c>(ctx: &'a RenderContext<'c>) -> Build<'a, 'c> {
     let padding = length_of(ctx, "mindmap.padding", PADDING, false);
     let max_width = js_min(
         js_max(
@@ -409,18 +413,30 @@ pub(crate) fn layout(model: &MindmapModel, ctx: &RenderContext<'_>) -> MindmapLa
         size: ctx.theme.number("fontSize"),
         weight: FONT_WEIGHT_NORMAL,
     };
-    let b = Build {
+    Build {
         ctx,
         root_font: FontKey {
             weight: root_font_weight(ctx),
             ..font.clone()
         },
         font,
-        wrap: js_max(max_width, 1.0),
+        wrap: js_max(ctx.units.x_from_px(max_width, 0.0), 1.0),
         padding,
         rounded: ctx.theme.value("mindmapRoundedNodes") == "true",
         always: ctx.config.flag("markdownAlwaysOn") == Some(true),
-    };
+    }
+}
+
+/// Each node's label, all the text output needs of a layout.
+pub(crate) fn labels(model: &MindmapModel, ctx: &RenderContext<'_>) -> Vec<MeasuredLabel> {
+    let b = build(ctx);
+    model.nodes.iter().map(|n| label_of(&b, n)).collect()
+}
+
+/// `layoutMindmap`: measures the model and lays it out.
+pub(crate) fn layout(model: &MindmapModel, ctx: &RenderContext<'_>) -> MindmapLayout {
+    let b = build(ctx);
+    let padding = b.padding;
     let nodes: Vec<NodeView> = (0..model.nodes.len())
         .map(|i| node_view(&b, model, i))
         .collect();
@@ -471,7 +487,7 @@ pub(crate) fn layout(model: &MindmapModel, ctx: &RenderContext<'_>) -> MindmapLa
         "cose-bilkent" => "tree",
         n => n,
     };
-    let model = crate::v13::layout::plugin_layout(ctx.config, &graph).unwrap_or_else(|| {
+    let model = crate::v13::layout::plugin_layout(ctx, &graph).unwrap_or_else(|| {
         let engine = engine_of(name);
         let call = |g: &LayoutGraph, _w: &mut Vec<LayoutWarning>| engine(g);
         title_ladder::layout_titles(&call, &graph, &mut Vec::new()).unwrap_or_default()

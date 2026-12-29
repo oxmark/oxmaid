@@ -340,13 +340,13 @@ impl Bounds {
 }
 
 /// `Group`.
-struct Group {
-    section: Option<usize>,
-    periods: Vec<usize>,
+pub(super) struct Group {
+    pub section: Option<usize>,
+    pub periods: Vec<usize>,
 }
 
 /// `groupsOf`.
-fn groups_of(model: &TimelineModel) -> Vec<Group> {
+pub(super) fn groups_of(model: &TimelineModel) -> Vec<Group> {
     let mut by: HashMap<Option<usize>, Vec<usize>> = HashMap::new();
     for (i, p) in model.periods.iter().enumerate() {
         by.entry(p.section).or_default().push(i);

@@ -1,0 +1,1169 @@
+11db959cb9718f43 9badda4dbd4cbdd1 11db959cb9718f43	ok
+11db959cb9718f43 9badda4dbd4cbdd1 11db959cb9718f43	ok
+92994c6b184c6d39 95a52a2ae9d617ca 09f1c4c6f54d5ec7	ok
+92994c6b184c6d39 95a52a2ae9d617ca 09f1c4c6f54d5ec7	ok
+92994c6b184c6d39 95a52a2ae9d617ca 09f1c4c6f54d5ec7	ok
+eca578b6906c6c12 f98a7cf5165f34b1 147e4cefa0a04176	ok
+eca578b6906c6c12 f98a7cf5165f34b1 147e4cefa0a04176	ok
+eca578b6906c6c12 f98a7cf5165f34b1 147e4cefa0a04176	ok
+dbe00d09b5053612 ad24ba8477a853d4 dbe00d09b5053612	ok
+dbe00d09b5053612 ad24ba8477a853d4 dbe00d09b5053612	ok
+dbe00d09b5053612 ad24ba8477a853d4 dbe00d09b5053612	ok
+dbe00d09b5053612 ad24ba8477a853d4 dbe00d09b5053612	ok
+a8a974989e7d191d d0f25b608d4b59cd a8a974989e7d191d	ok
+a8a974989e7d191d d0f25b608d4b59cd a8a974989e7d191d	ok
+a8a974989e7d191d d0f25b608d4b59cd a8a974989e7d191d	ok
+a8a974989e7d191d d0f25b608d4b59cd a8a974989e7d191d	ok
+6b7d2f4f7796e6d1 c50b41ffb12b5b41 6b7d2f4f7796e6d1	ok
+6b7d2f4f7796e6d1 c50b41ffb12b5b41 6b7d2f4f7796e6d1	ok
+6b7d2f4f7796e6d1 c50b41ffb12b5b41 6b7d2f4f7796e6d1	ok
+6b7d2f4f7796e6d1 c50b41ffb12b5b41 6b7d2f4f7796e6d1	ok
+6b7d2f4f7796e6d1 c50b41ffb12b5b41 6b7d2f4f7796e6d1	ok
+6b7d2f4f7796e6d1 c50b41ffb12b5b41 6b7d2f4f7796e6d1	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+0eb50a5fa638841e e7202cd6c5d0d4c8 0eb50a5fa638841e	ok
+0eb50a5fa638841e e7202cd6c5d0d4c8 0eb50a5fa638841e	ok
+0eb50a5fa638841e e7202cd6c5d0d4c8 0eb50a5fa638841e	ok
+8ac78a65fb57f95a 73393f6f8045e9da 8ac78a65fb57f95a	ok
+8ac78a65fb57f95a 73393f6f8045e9da 8ac78a65fb57f95a	ok
+784a6dd086827983 6d8c750422966576 784a6dd086827983	ok
+784a6dd086827983 6d8c750422966576 784a6dd086827983	ok
+dbbd8ad09df4f4f5 2121ed7036fdb2e9 dbbd8ad09df4f4f5	ok
+cb7cd21c0cd887e5 5c3dce4c14e91c09 cb7cd21c0cd887e5	ok
+cb7cd21c0cd887e5 5c3dce4c14e91c09 cb7cd21c0cd887e5	ok
+430551ac0dd94b6d 1f817088353fea27 430551ac0dd94b6d	ok
+430551ac0dd94b6d 1f817088353fea27 430551ac0dd94b6d	ok
+430551ac0dd94b6d 1f817088353fea27 430551ac0dd94b6d	ok
+d1de97df98f35d1e 4892e31b3fb6c7f7 d1de97df98f35d1e	ok
+d1de97df98f35d1e 4892e31b3fb6c7f7 d1de97df98f35d1e	ok
+d1de97df98f35d1e 4892e31b3fb6c7f7 d1de97df98f35d1e	ok
+d1de97df98f35d1e 4892e31b3fb6c7f7 d1de97df98f35d1e	ok
+d1de97df98f35d1e 4892e31b3fb6c7f7 d1de97df98f35d1e	ok
+d1de97df98f35d1e 4892e31b3fb6c7f7 d1de97df98f35d1e	ok
+efc62ad96a319ea7 bbb2d72d6d78c81a efc62ad96a319ea7	ok
+efc62ad96a319ea7 bbb2d72d6d78c81a efc62ad96a319ea7	ok
+efc62ad96a319ea7 bbb2d72d6d78c81a efc62ad96a319ea7	ok
+efc62ad96a319ea7 bbb2d72d6d78c81a efc62ad96a319ea7	ok
+eca578b6906c6c12 f98a7cf5165f34b1 147e4cefa0a04176	ok
+eca578b6906c6c12 f98a7cf5165f34b1 147e4cefa0a04176	ok
+eca578b6906c6c12 f98a7cf5165f34b1 147e4cefa0a04176	ok
+eca578b6906c6c12 f98a7cf5165f34b1 147e4cefa0a04176	ok
+eca578b6906c6c12 f98a7cf5165f34b1 147e4cefa0a04176	ok
+eca578b6906c6c12 f98a7cf5165f34b1 147e4cefa0a04176	ok
+11db959cb9718f43 9badda4dbd4cbdd1 11db959cb9718f43	ok
+eca578b6906c6c12 f98a7cf5165f34b1 147e4cefa0a04176	ok
+dbe00d09b5053612 ad24ba8477a853d4 dbe00d09b5053612	ok
+dbe00d09b5053612 ad24ba8477a853d4 dbe00d09b5053612	ok
+a8a974989e7d191d d0f25b608d4b59cd a8a974989e7d191d	ok
+a8a974989e7d191d d0f25b608d4b59cd a8a974989e7d191d	ok
+6b7d2f4f7796e6d1 c50b41ffb12b5b41 6b7d2f4f7796e6d1	ok
+6b7d2f4f7796e6d1 c50b41ffb12b5b41 6b7d2f4f7796e6d1	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+0eb50a5fa638841e e7202cd6c5d0d4c8 0eb50a5fa638841e	ok
+8ac78a65fb57f95a 73393f6f8045e9da 8ac78a65fb57f95a	ok
+77165d41341de24b 0617a1d45c43fd32 77165d41341de24b	ok
+784a6dd086827983 6d8c750422966576 784a6dd086827983	ok
+dbbd8ad09df4f4f5 2121ed7036fdb2e9 dbbd8ad09df4f4f5	ok
+cb7cd21c0cd887e5 5c3dce4c14e91c09 cb7cd21c0cd887e5	ok
+430551ac0dd94b6d 1f817088353fea27 430551ac0dd94b6d	ok
+ece90ccbb852b21f 696ff7904b85220a ece90ccbb852b21f	ok
+ece90ccbb852b21f 696ff7904b85220a ece90ccbb852b21f	ok
+afc1155d35c6d63a 42fd75dd676d4c25 030e76be119e0c3a	ok
+2566a4ef74d1464c 6d31be9b1dca80f4 c08c8f86031fcbc8	ok
+d1de97df98f35d1e 4892e31b3fb6c7f7 d1de97df98f35d1e	ok
+d1de97df98f35d1e 4892e31b3fb6c7f7 d1de97df98f35d1e	ok
+d1de97df98f35d1e 4892e31b3fb6c7f7 d1de97df98f35d1e	ok
+d1de97df98f35d1e 4892e31b3fb6c7f7 d1de97df98f35d1e	ok
+efc62ad96a319ea7 bbb2d72d6d78c81a efc62ad96a319ea7	ok
+efc62ad96a319ea7 bbb2d72d6d78c81a efc62ad96a319ea7	ok
+eca578b6906c6c12 f98a7cf5165f34b1 147e4cefa0a04176	ok
+eca578b6906c6c12 f98a7cf5165f34b1 147e4cefa0a04176	ok
+dfd8c6d74bdfebca 791c63cbab2eb2cf dfd8c6d74bdfebca	ok
+b11efb5f8aee08e4 ee0cc39b8b009df1 b11efb5f8aee08e4	ok
+2ea41e3f4f7c9945 17dde0950a51dafa 2ea41e3f4f7c9945	ok
+f067ad53eefb539f cae666c79183f527 1caf311a4cda10ef	ok
+c7c4567d3ef507fd 6b1f83aceb9e8bb6 c7c4567d3ef507fd	ok
+92994c6b184c6d39 95a52a2ae9d617ca 09f1c4c6f54d5ec7	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+706cb3cddf8714b3 8e8a0217afb79f33 706cb3cddf8714b3	ok
+706cb3cddf8714b3 8e8a0217afb79f33 706cb3cddf8714b3	ok
+a6df72f849438aa3 980fafb9d00595b3 a6df72f849438aa3	ok
+99378b7d0eb507fe c6312326f6f0dc1a 99378b7d0eb507fe	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+8a0da117883ffcbc 3cef82fc3ad559d8 8a0da117883ffcbc	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+24e0403130e342eb cba68326aba0567b 26803d10508fa7c7	ok
+66dfffa765d2f25b 32d9c714b0d4520c 66dfffa765d2f25b	ok
+8c422685a6770d59 0e91041c87b23bf0 fb266421d2b21995	ok
+68e89a8a311fdf82 ef319ac759410e2e 68e89a8a311fdf82	ok
+98517df74d0f2f9d 57c61e1afac6d32b 2feaabfc4f8a10d5	ok
+a0c83b12e112714d d0190e43d4b5a98c a0c83b12e112714d	ok
+5d051ad67c504742 7bde2f17ae5b2803 5d051ad67c504742	ok
+c0b283d212922207 d535044198cbeb8d 67c1b5cea2dd80dd	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+11db959cb9718f43 9badda4dbd4cbdd1 11db959cb9718f43	ok
+eca578b6906c6c12 f98a7cf5165f34b1 147e4cefa0a04176	ok
+dbe00d09b5053612 ad24ba8477a853d4 dbe00d09b5053612	ok
+dbe00d09b5053612 ad24ba8477a853d4 dbe00d09b5053612	ok
+a8a974989e7d191d d0f25b608d4b59cd a8a974989e7d191d	ok
+a8a974989e7d191d d0f25b608d4b59cd a8a974989e7d191d	ok
+6b7d2f4f7796e6d1 c50b41ffb12b5b41 6b7d2f4f7796e6d1	ok
+6b7d2f4f7796e6d1 c50b41ffb12b5b41 6b7d2f4f7796e6d1	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+0eb50a5fa638841e e7202cd6c5d0d4c8 0eb50a5fa638841e	ok
+8ac78a65fb57f95a 73393f6f8045e9da 8ac78a65fb57f95a	ok
+77165d41341de24b 0617a1d45c43fd32 77165d41341de24b	ok
+784a6dd086827983 6d8c750422966576 784a6dd086827983	ok
+dbbd8ad09df4f4f5 2121ed7036fdb2e9 dbbd8ad09df4f4f5	ok
+cb7cd21c0cd887e5 5c3dce4c14e91c09 cb7cd21c0cd887e5	ok
+430551ac0dd94b6d 1f817088353fea27 430551ac0dd94b6d	ok
+d1de97df98f35d1e 4892e31b3fb6c7f7 d1de97df98f35d1e	ok
+d1de97df98f35d1e 4892e31b3fb6c7f7 d1de97df98f35d1e	ok
+d1de97df98f35d1e 4892e31b3fb6c7f7 d1de97df98f35d1e	ok
+d1de97df98f35d1e 4892e31b3fb6c7f7 d1de97df98f35d1e	ok
+efc62ad96a319ea7 bbb2d72d6d78c81a efc62ad96a319ea7	ok
+efc62ad96a319ea7 bbb2d72d6d78c81a efc62ad96a319ea7	ok
+eca578b6906c6c12 f98a7cf5165f34b1 147e4cefa0a04176	ok
+dfd8c6d74bdfebca 791c63cbab2eb2cf dfd8c6d74bdfebca	ok
+b11efb5f8aee08e4 ee0cc39b8b009df1 b11efb5f8aee08e4	ok
+2ea41e3f4f7c9945 17dde0950a51dafa 2ea41e3f4f7c9945	ok
+c7c4567d3ef507fd 6b1f83aceb9e8bb6 c7c4567d3ef507fd	ok
+abd53fce49a65e25 4d3e291f9a2d841c abd53fce49a65e25	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+706cb3cddf8714b3 8e8a0217afb79f33 706cb3cddf8714b3	ok
+706cb3cddf8714b3 8e8a0217afb79f33 706cb3cddf8714b3	ok
+a6df72f849438aa3 980fafb9d00595b3 a6df72f849438aa3	ok
+99378b7d0eb507fe c6312326f6f0dc1a 99378b7d0eb507fe	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+8a0da117883ffcbc 3cef82fc3ad559d8 8a0da117883ffcbc	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+24e0403130e342eb cba68326aba0567b 26803d10508fa7c7	ok
+66dfffa765d2f25b 32d9c714b0d4520c 66dfffa765d2f25b	ok
+8c422685a6770d59 0e91041c87b23bf0 fb266421d2b21995	ok
+68e89a8a311fdf82 ef319ac759410e2e 68e89a8a311fdf82	ok
+98517df74d0f2f9d 57c61e1afac6d32b 2feaabfc4f8a10d5	ok
+a0c83b12e112714d d0190e43d4b5a98c a0c83b12e112714d	ok
+5d051ad67c504742 7bde2f17ae5b2803 5d051ad67c504742	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+fa5bb6d7d10e4c25 d81b54080c463205 fa5bb6d7d10e4c25	ok
+48cc9b2921d16b72 a1d9e24fafe7a6fa 48cc9b2921d16b72	ok
+403abcfc251defe4 7e785343e662c6b5 acfb5592af96f1dc	ok
+f9cf7b2398ce35a6 87bd3958b00812f9 f9cf7b2398ce35a6	ok
+c7c4567d3ef507fd 6b1f83aceb9e8bb6 c7c4567d3ef507fd	ok
+8c422685a6770d59 0e91041c87b23bf0 fb266421d2b21995	ok
+98517df74d0f2f9d 57c61e1afac6d32b 2feaabfc4f8a10d5	ok
+a0c83b12e112714d d0190e43d4b5a98c a0c83b12e112714d	ok
+dfd8c6d74bdfebca 791c63cbab2eb2cf dfd8c6d74bdfebca	ok
+16a11d4531e3996f 26d788f37923772f 09b8ae758c5c9997	ok
+fb8a243567146ec7 226f67b264dfeeae fb8a243567146ec7	ok
+f34f4ca44c728254 44ed4430dc8709a1 f34f4ca44c728254	ok
+f805050f76320a8d 5d2ae29a6ac5d95b f805050f76320a8d	ok
+e089522cb973787f 2459204ce9630995 e089522cb973787f	ok
+b11efb5f8aee08e4 ee0cc39b8b009df1 b11efb5f8aee08e4	ok
+2ea41e3f4f7c9945 17dde0950a51dafa 2ea41e3f4f7c9945	ok
+c7c4567d3ef507fd 6b1f83aceb9e8bb6 c7c4567d3ef507fd	ok
+abd53fce49a65e25 4d3e291f9a2d841c abd53fce49a65e25	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+706cb3cddf8714b3 8e8a0217afb79f33 706cb3cddf8714b3	ok
+706cb3cddf8714b3 8e8a0217afb79f33 706cb3cddf8714b3	ok
+a6df72f849438aa3 980fafb9d00595b3 a6df72f849438aa3	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+99378b7d0eb507fe c6312326f6f0dc1a 99378b7d0eb507fe	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+8a0da117883ffcbc 3cef82fc3ad559d8 8a0da117883ffcbc	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+93ec7ddcefcf3af6 3a6e948fabf7a30a 93ec7ddcefcf3af6	ok
+a7e59f7d9770ffec a4c7ea8c957a7966 a7e59f7d9770ffec	ok
+8b36fb74eb7884bf f0c2b98add96ee36 8b36fb74eb7884bf	ok
+24e0403130e342eb cba68326aba0567b 26803d10508fa7c7	ok
+66dfffa765d2f25b 32d9c714b0d4520c 66dfffa765d2f25b	ok
+8c422685a6770d59 0e91041c87b23bf0 fb266421d2b21995	ok
+68e89a8a311fdf82 ef319ac759410e2e 68e89a8a311fdf82	ok
+98517df74d0f2f9d 57c61e1afac6d32b 2feaabfc4f8a10d5	ok
+a0c83b12e112714d d0190e43d4b5a98c a0c83b12e112714d	ok
+5d051ad67c504742 7bde2f17ae5b2803 5d051ad67c504742	ok
+92994c6b184c6d39 95a52a2ae9d617ca 09f1c4c6f54d5ec7	ok
+77165d41341de24b 0617a1d45c43fd32 77165d41341de24b	ok
+77165d41341de24b 0617a1d45c43fd32 77165d41341de24b	ok
+dbbd8ad09df4f4f5 2121ed7036fdb2e9 dbbd8ad09df4f4f5	ok
+afc1155d35c6d63a 42fd75dd676d4c25 030e76be119e0c3a	ok
+d1de97df98f35d1e 4892e31b3fb6c7f7 d1de97df98f35d1e	ok
+d1de97df98f35d1e 4892e31b3fb6c7f7 d1de97df98f35d1e	ok
+92994c6b184c6d39 95a52a2ae9d617ca 09f1c4c6f54d5ec7	ok
+92994c6b184c6d39 95a52a2ae9d617ca 09f1c4c6f54d5ec7	ok
+eca578b6906c6c12 f98a7cf5165f34b1 147e4cefa0a04176	ok
+a7dff934d447f194 4c03359b880a08ea a7dff934d447f194	ok
+4cd56b4688fe3c32 d9306ef27a4e3df1 4cd56b4688fe3c32	ok
+b918eb1e8eb5fd63 53a1457d5307dd3c 1a7c8f5208c8251b	ok
+b918eb1e8eb5fd63 53a1457d5307dd3c 1a7c8f5208c8251b	ok
+77165d41341de24b 0617a1d45c43fd32 77165d41341de24b	ok
+77165d41341de24b 0617a1d45c43fd32 77165d41341de24b	ok
+77165d41341de24b 0617a1d45c43fd32 77165d41341de24b	ok
+77165d41341de24b 0617a1d45c43fd32 77165d41341de24b	ok
+77165d41341de24b 0617a1d45c43fd32 77165d41341de24b	ok
+77165d41341de24b 0617a1d45c43fd32 77165d41341de24b	ok
+b918eb1e8eb5fd63 53a1457d5307dd3c 1a7c8f5208c8251b	ok
+efc62ad96a319ea7 bbb2d72d6d78c81a efc62ad96a319ea7	ok
+efc62ad96a319ea7 bbb2d72d6d78c81a efc62ad96a319ea7	ok
+efc62ad96a319ea7 bbb2d72d6d78c81a efc62ad96a319ea7	ok
+efc62ad96a319ea7 bbb2d72d6d78c81a efc62ad96a319ea7	ok
+efc62ad96a319ea7 bbb2d72d6d78c81a efc62ad96a319ea7	ok
+efc62ad96a319ea7 bbb2d72d6d78c81a efc62ad96a319ea7	ok
+b918eb1e8eb5fd63 53a1457d5307dd3c 1a7c8f5208c8251b	ok
+>>> classDiagram\nA direction TB\nB
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\nclass A {\n+x y\n}
+ed4cae47b2c9b9fe c2847e25fd66b6c8 ed4cae47b2c9b9fe	ok
+>>> classDiagram\naccTitle: hi there\nA
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> classDiagram\naccDescr: hi there\nA
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> classDiagram\nA\n%% c B\nC
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> classDiagram\nA\n %% c\nB
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> classDiagram\nA %% c\nB
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> classDiagram\nA : x y
+48ba44b35a2f5a4b aed7cbcae86d32e7 48ba44b35a2f5a4b	ok
+>>> classDiagram\nnamespace N {\nclass A\n}
+499c27627a656642 37b260c56cb7bd6a 499c27627a656642	ok
+>>> classDiagram\nnote "a b"
+b4fcbed59abe57dc 92a16679762eda08 b4fcbed59abe57dc	ok
+>>> classDiagram\nA <|-- B
+27cbc644cade3686 0ff13a47e63ec127 27cbc644cade3686	ok
+>>> classDiagram direction LR\nA
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\nclass A {\n  +int x\n}\nA --> B\n
+d39b40c58522214b 8d13aa8dce01aae2 d39b40c58522214b	ok
+>>> classDiagram\nclass A["<b class="x">y</b>"]\nstyle A fill:#f00;\nA : #35; x
+5a77b50cbfa147ef e92675fa771efeeb 5a77b50cbfa147ef	ok
+>>> classDiagram\n[*] --> A\nnamespace N {\n[*] --> B\n}\nclass C {\n[*]\n{\n}\n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\nnamespace N { } }\nA
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\nnamespace N {
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\nclass A {
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\nclass A {\n+x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\nA : \nB :\nC # % = x
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\nA :;
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\nA %% c\n\n B
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> classDiagram\nA é 中文
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> classDiagram\nA\n%%
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> classDiagram\naccDescr {
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\naccDescr {\n  two\n  lines\n}\nA
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> classDiagram\naccTitle
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> classDiagram\nclick A call
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\nclick A call f(
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\nclick A call f() "tip"
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> classDiagram\nnote "open
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\nclass A~T
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\nclass `A
+fdbe0bd42b32bd18 df15ac4c0296e934 fdbe0bd42b32bd18	ok
+>>> classDiagram\nA %%{init: {\n  %%x "a": 1}}%%\nB
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> classDiagram\nA : x %%{init: {"a":"style"}}%% :#y;\nB
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\nstyle A fill:#f00;stroke:#0f0;\nclassDef x fill:#f00;\nA : #quot;y#35;
+37a66e3d2670aeb4 4147b48d3663d140 37a66e3d2670aeb4	ok
+>>> classDiagram\n%%{init: {\n  %% c\n  "x": 1}}%%\nA
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> %%{init: {"theme": "dark"}}%%\n  %% c\n\nclassDiagram\nA
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> classDiagram\nclass A {\n  %% not a comment in a body\n}
+fdbe0bd42b32bd18 df15ac4c0296e934 fdbe0bd42b32bd18	ok
+>>> classDiagram\nA direction TB\nB direction LR x\nC
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> classDiagram\ndirection\n\nRL extra\nA
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> classDiagram\nA : x:#y; z\nA <|-- B : #y;\nclass C~#y;~\nnote "#y;"\nclass D["#y;"]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\nclass A {\n+x #y; y\n}\nA "#y;" --> "#9829;" B\naccTitle: #y;
+e6d9521452e1899d b459eeab138f7488 e6d9521452e1899d	ok
+>>> classDiagram\nA #y; B
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\nclass Class01:::exClass
+ed03bfc0f1bd259c f09476701cfd3a24 ed03bfc0f1bd259c	ok
+>>> classDiagram\nclass Class1:::exClass {\nint : test\nstring : foo\ntest()\nfoo()\n}
+67c220dc4639862e d2844fe874fdf5d8 67c220dc4639862e	ok
+>>> classDiagram\nClass01 <|-- Class02\ncssClass "Class01" exClass
+2655637382a973b4 6a12cc965491fb1f 2655637382a973b4	ok
+>>> classDiagram\nclass Class01\n cssClass "Class01" exClass
+ed03bfc0f1bd259c f09476701cfd3a24 ed03bfc0f1bd259c	ok
+>>> classDiagram\nclass Class01\n class Class02\n cssClass "Class01,Class02" exClass
+021da26ad4f772cc aaffe48b521da9c2 021da26ad4f772cc	ok
+>>> classDiagram\nclass Class01\n class Class02\n style Class01 fill:#f9f,stroke:#333,stroke-width:4px
+021da26ad4f772cc aaffe48b521da9c2 021da26ad4f772cc	ok
+>>> classDiagram\nclass Class01\n cssClass "Class01" pink\n classDef pink fill:#f9f
+ed03bfc0f1bd259c f09476701cfd3a24 ed03bfc0f1bd259c	ok
+>>> classDiagram\nclass Class01:::pink\n classDef pink fill:#f9f
+ed03bfc0f1bd259c f09476701cfd3a24 ed03bfc0f1bd259c	ok
+>>> classDiagram\nclass Class01:::pink\n classDef pink fill:#f9f,stroke:#333,stroke-width:6px
+ed03bfc0f1bd259c f09476701cfd3a24 ed03bfc0f1bd259c	ok
+>>> classDiagram\nclass Class01:::pink\n cssClass "Class01" bold\n classDef pink fill:#f9f\n classDef bold stroke:#333,stroke-width:6px
+ed03bfc0f1bd259c f09476701cfd3a24 ed03bfc0f1bd259c	ok
+>>> classDiagram\n        namespace Company.Project {\n          class User {\n            +login(username: String, password: String)\n            +logout()\n          }\n        }\n        namespace Company.Project.Module {\n          class Admin {\n            +addUser(user: User)\n            +removeUser(user: User)\n          }\n        }
+41f6d737cc50a680 7536e4f0eec7e36e 328d83c5d099c856	ok
+>>> classDiagram\n    namespace Company.Project.Module {\n        class GenericClass~T~ {\n            +addItem(item: T)\n            +getItem() T\n        }\n    }
+48cc9b2921d16b72 a1d9e24fafe7a6fa 48cc9b2921d16b72	ok
+>>>       classDiagram\n        namespace Company.Project.Module.SubModule {\n          class Report {\n            +generatePDF(data: List)\n            +generateCSV(data: List)\n          }\n        }\n        namespace Company.Project.Module {\n          class Admin {\n            +generateReport()\n          }\n        }\n        Admin --> Report : generates
+f9cf7b2398ce35a6 87bd3958b00812f9 f9cf7b2398ce35a6	ok
+>>> classDiagram\n        namespace Outer {\n          namespace Inner {\n            class Foo {\n              +bar()\n            }\n          }\n          class Baz {\n            +qux()\n          }\n        }
+52b353ef060dbe9a d3a6299c752e1cfe 52b353ef060dbe9a	ok
+>>> classDiagram\n          namespace Company.Engineering.Backend {\n            class Developer {\n              +writeCode()\n            }\n          }\n          namespace Company {\n            class CEO {\n              +makeDecisions()\n            }\n          }
+ce87c76ac6e794f3 0c747fd0c1c63af3 ce87c76ac6e794f3	ok
+>>> classDiagram\n          namespace Company.Engineering.Backend {\n            class Developer\n          }\n          namespace Company {\n            class CEO\n          }
+bade773f4200dbdc f8f55021518dd3cc bade773f4200dbdc	ok
+>>> classDiagram\n        namespace A.B {\n          class Foo\n        }
+e24a446570d268fc f307b1c493c745b8 e24a446570d268fc	ok
+>>> classDiagram\n        namespace Auth["Authentication Service"] {\n          class UserService {\n            +login()\n          }\n        }
+71caa695f517773b 2a28a7f765d54e1b 71caa695f517773b	ok
+>>> classDiagram\n            accTitle: My Title\n            accDescr: My Description
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> classDiagram\n            accTitle: My Title\n            accDescr {\n              This is my multi\n              line description\n            }
+cbf29ce484222325 cbf29ce484222325 cbf29ce484222325	ok
+>>> \nclassDiagram\nclass Car
+4299340a8dc4cfa9 d44db9fe1b701185 4299340a8dc4cfa9	ok
+>>> classDiagram\n        namespace Company.Project.Module {\n          class User\n          class Admin\n        }\n          Admin --> User : manages
+d06e212cf6d0d3ca 2ce54a45c999df0b d06e212cf6d0d3ca	ok
+>>> classDiagram\nclass `Car`
+4299340a8dc4cfa9 d44db9fe1b701185 4299340a8dc4cfa9	ok
+>>> classDiagram\nclass Ca-r
+cbda01a8abbbc940 23a0e94ee8809f0a cbda01a8abbbc940	ok
+>>> classDiagram\nclass `A_Car`
+f4adc837773abc05 0a6b9e399d7cb6c1 f4adc837773abc05	ok
+>>> classDiagram\nclass Foo1 {\n  You can use\n  several lines\n..\nas you want\nand group\n==\nthings together.\n__\nYou can have as many groups\nas you want\n--\nEnd of class\n}\n\nclass User {\n.. Simple Getter ..\n+ getName()\n+ getAddress()\n.. Some setter ..\n+ setName()\n__ private data __\nint age\n-- encrypted --\nString password\n}
+ace66457045cc16c 1957560315b52028 ace66457045cc16c	ok
+>>> classDiagram\nclass C1["Class 1 with text label"]
+c13265ea65357bb9 8e2ff6186f8d56b9 c13265ea65357bb9	ok
+>>> classDiagram\nclass C1["Class 1 with text label"]\nclass C2["Class 2 with chars @?"]\n
+2ad25cb91e1b815b 6218b8c015ad1eb5 2ad25cb91e1b815b	ok
+>>> classDiagram\nclass C1["Class 1 with text label"]\nC1: member1
+83a52994a14ced18 2ac1fb38ddddbb30 83a52994a14ced18	ok
+>>> classDiagram\nclass C1["Class 1 with text label"]\n<<interface>> C1\nC1 : int member1
+7df7e097d766bdea d25fcf6c083bf156 7df7e097d766bdea	ok
+>>> classDiagram\nclass C1["Class 1 with text label"]:::styleClass
+c13265ea65357bb9 8e2ff6186f8d56b9 c13265ea65357bb9	ok
+>>> classDiagram\nclass C1["Class 1 with text label"]\nC1 : int member1\ncssClass "C1" styleClass
+b0304038950b3b91 77121797361a4f25 b0304038950b3b91	ok
+>>> classDiagram\nclass C1["Class 1 with text label"]\nC1 : int member1\nclass C2["Long long long long long long long long long long label"]\ncssClass "C1,C2" styleClass
+d63e2f51f3014901 890c256c0ead95b3 fd5afce7a47952ef	ok
+>>> classDiagram\nclass C1["Class 1 with text label"]:::styleClass1\nclass C2["Class 2 !@#$%^&*() label"]:::styleClass2
+8d020d254b1c4c8f 10ed9541e02f6581 8d020d254b1c4c8f	ok
+>>> classDiagram\nclass C1~T~\ncssClass "C1~T~" styleClass
+0c2663cc901489e5 f45781c4a496dee9 0c2663cc901489e5	ok
+>>> classDiagram\nclass C1~T~:::styleClass
+0c2663cc901489e5 f45781c4a496dee9 0c2663cc901489e5	ok
+>>> classDiagram\nclass C1~T~\nclick C1~T~ call someFunction()
+0c2663cc901489e5 f45781c4a496dee9 0c2663cc901489e5	ok
+>>> classDiagram\nclass C1~T~\nclick C1~T~ call cb() "a tip"
+0c2663cc901489e5 f45781c4a496dee9 0c2663cc901489e5	ok
+>>> classDiagram\nclass C1~T~\nlink C1~T~ "https://example.com"
+0c2663cc901489e5 f45781c4a496dee9 0c2663cc901489e5	ok
+>>> classDiagram\nclass C1["Class with text label"]\nclass C2["Class with text label"]\nclass C3["Class with text label"]
+3a34ebfdb8c830ec 56ff000db6671c52 4b4f4f6c352734c2	ok
+>>> classDiagram\nclass C1["OneWord"]\nclass C2["With, Comma"]\nclass C3["With (Brackets)"]\nclass C4["With [Brackets]"]\nclass C5["With {Brackets}"]\nclass C6[" "]\nclass C7["With 1 number"]\nclass C8["With . period..."]\nclass C9["With - dash"]\nclass C10["With _ underscore"]\nclass C11["With ' single quote"]\nclass C12["With ~!@#$%^&*()_+=-/?"]\nclass C13["With Città foreign language"]\n
+402ada06fe0fb533 0b1ad42351732175 163865e1d72cf473	ok
+>>> classDiagram\nClass11 <|.. Class12\nnote for Class11 "test"\n
+557bc02526a39688 7f77a2918f7b3cda 557bc02526a39688	ok
+>>> classDiagram\nnote "test"\n
+2df0588b49ba4853 f3580f3d2781d605 2df0588b49ba4853	ok
+>>> classDiagram
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram-v2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                     note "This is a keyword: direction. It truly is."\n                  
+a09b86bacb2ce96f 514da5ca55c4f699 a09b86bacb2ce96f	ok
+>>> classDiagram\n                     note "This is a keyword: classDiagram. It truly is."\n                  
+3c859dc847cd0533 0e8df9758800d5a3 3c859dc847cd0533	ok
+>>> classDiagram\n                     note "This is a keyword: classDiagram-v2. It truly is."\n                  
+82d0f6de0449baa0 6366f5c0aa085724 82d0f6de0449baa0	ok
+>>> classDiagram\n                     note "This is a keyword: namespace. It truly is."\n                  
+c4bac81333238219 b52e09d10a9e2a1b c4bac81333238219	ok
+>>> classDiagram\n                     note "This is a keyword: {}. It truly is."\n                  
+63e2cd86a2a1caa2 c221f472f15eb702 63e2cd86a2a1caa2	ok
+>>> classDiagram\n                     note "This is a keyword: {. It truly is."\n                  
+985d8492d622d56f 2bdd4485154c722d 985d8492d622d56f	ok
+>>> classDiagram\n                     note "This is a keyword: }. It truly is."\n                  
+95b38de55ce837a1 2c2b98713a65784f 95b38de55ce837a1	ok
+>>> classDiagram\n                     note "This is a keyword: (). It truly is."\n                  
+df9395652f5af1ad c37e6d7edab49231 df9395652f5af1ad	ok
+>>> classDiagram\n                     note "This is a keyword: (. It truly is."\n                  
+031af8f5741ea7ec f01ada7bd9b057f0 031af8f5741ea7ec	ok
+>>> classDiagram\n                     note "This is a keyword: ). It truly is."\n                  
+9122a7bcc2cd372d 6083a724f1af397b 9122a7bcc2cd372d	ok
+>>> classDiagram\n                     note "This is a keyword: []. It truly is."\n                  
+69440d3381127a22 34718a0abce49282 69440d3381127a22	ok
+>>> classDiagram\n                     note "This is a keyword: [. It truly is."\n                  
+194b89507e8492cf 9ca1c235fa2a8e4d 194b89507e8492cf	ok
+>>> classDiagram\n                     note "This is a keyword: ]. It truly is."\n                  
+a34682c27b17c181 87e7bb591f8bf16f a34682c27b17c181	ok
+>>> classDiagram\n                     note "This is a keyword: class. It truly is."\n                  
+af49a86336fa27c4 5adb0bb459c25454 af49a86336fa27c4	ok
+>>> classDiagram\n                     note "This is a keyword: \n. It truly is."\n                  
+62ad53a10db28dbe ed59b02e08d71198 62ad53a10db28dbe	ok
+>>> classDiagram\n                     note "This is a keyword: cssClass. It truly is."\n                  
+cd3ed235b4f1bf9f 8c268d792faeb263 cd3ed235b4f1bf9f	ok
+>>> classDiagram\n                     note "This is a keyword: callback. It truly is."\n                  
+1226cd0393390855 79d092f73ca68ba5 1226cd0393390855	ok
+>>> classDiagram\n                     note "This is a keyword: link. It truly is."\n                  
+bd16b5c15e3fc442 b1495a5f4791e0ce bd16b5c15e3fc442	ok
+>>> classDiagram\n                     note "This is a keyword: click. It truly is."\n                  
+126c414ab4349724 81e841e584e38db4 126c414ab4349724	ok
+>>> classDiagram\n                     note "This is a keyword: note. It truly is."\n                  
+27874bbe61c95246 873369edbd6eaa72 27874bbe61c95246	ok
+>>> classDiagram\n                     note "This is a keyword: note for. It truly is."\n                  
+1b85cbd4ea4340e5 870810e661b6c5a9 1b85cbd4ea4340e5	ok
+>>> classDiagram\n                     note "This is a keyword: <<. It truly is."\n                  
+9adcb4551d0f10c6 2f42e4d3fbef7abe 9adcb4551d0f10c6	ok
+>>> classDiagram\n                     note "This is a keyword: >>. It truly is."\n                  
+f82a7c7b854d1ba2 aa50aa6b175a4e82 f82a7c7b854d1ba2	ok
+>>> classDiagram\n                     note "This is a keyword: call . It truly is."\n                  
+1e6ba94983b31afc 4260f60699c4b3b8 1e6ba94983b31afc	ok
+>>> classDiagram\n                     note "This is a keyword: ~. It truly is."\n                  
+0b3e001e4657720a 2a0413d2df9b44e6 0b3e001e4657720a	ok
+>>> classDiagram\n                     note "This is a keyword: ~Generic~. It truly is."\n                  
+58808d5f12e383e1 750106329c744507 58808d5f12e383e1	ok
+>>> classDiagram\n                     note "This is a keyword: _self. It truly is."\n                  
+37a808e7df4cca19 8e5366eba3f4ff03 37a808e7df4cca19	ok
+>>> classDiagram\n                     note "This is a keyword: _blank. It truly is."\n                  
+2185a1683604e8cf 7ace5788ed340f4f 2185a1683604e8cf	ok
+>>> classDiagram\n                     note "This is a keyword: _parent. It truly is."\n                  
+905e7add27c8f6eb 6460a40f6f912dc5 905e7add27c8f6eb	ok
+>>> classDiagram\n                     note "This is a keyword: _top. It truly is."\n                  
+ca4bbc5465896a26 984e7fcf5d83314a ca4bbc5465896a26	ok
+>>> classDiagram\n                     note "This is a keyword: <|. It truly is."\n                  
+6182a3daffe71a86 76e319ceb175f17e 6182a3daffe71a86	ok
+>>> classDiagram\n                     note "This is a keyword: |>. It truly is."\n                  
+71378d59fbd8ece0 b7378327411e80c4 71378d59fbd8ece0	ok
+>>> classDiagram\n                     note "This is a keyword: >. It truly is."\n                  
+b4c73a805ff9b34a d593871afb5f8ca6 b4c73a805ff9b34a	ok
+>>> classDiagram\n                     note "This is a keyword: <. It truly is."\n                  
+2c41f9f905a64b40 beb80d6e08e4c0b4 2c41f9f905a64b40	ok
+>>> classDiagram\n                     note "This is a keyword: *. It truly is."\n                  
+0f3a026d940cfae6 1cc618eff90785e2 0f3a026d940cfae6	ok
+>>> classDiagram\n                     note "This is a keyword: o. It truly is."\n                  
+22b3f667a4297033 277af820d6ec80f1 22b3f667a4297033	ok
+>>> classDiagram\n                     note "This is a keyword: \\. It truly is."\n                  
+f535b5892c0f3de0 6936414fd4aa7014 f535b5892c0f3de0	ok
+>>> classDiagram\n                     note "This is a keyword: --. It truly is."\n                  
+8aaad0e82bd9d610 d3062043ac2223f4 8aaad0e82bd9d610	ok
+>>> classDiagram\n                     note "This is a keyword: ... It truly is."\n                  
+dac4fce919563d62 bab4617c87b18742 dac4fce919563d62	ok
+>>> classDiagram\n                     note "This is a keyword: -->. It truly is."\n                  
+c8d952592c283048 257e33718e68c440 c8d952592c283048	ok
+>>> classDiagram\n                     note "This is a keyword: --|>. It truly is."\n                  
+137b2a7c4ca2c0ea 3de1f3ec553d8df2 137b2a7c4ca2c0ea	ok
+>>> classDiagram\n                     note "This is a keyword: : label. It truly is."\n                  
+1c0e92b9c0b75e00 971d29ebff18ebac 1c0e92b9c0b75e00	ok
+>>> classDiagram\n                     note "This is a keyword: :::. It truly is."\n                  
+547c43212c1608f6 c92470700d046342 547c43212c1608f6	ok
+>>> classDiagram\n                     note "This is a keyword: .. It truly is."\n                  
+1f5764ab0205425a 5188c2a60c2cd4b6 1f5764ab0205425a	ok
+>>> classDiagram\n                     note "This is a keyword: +. It truly is."\n                  
+22f0f90ba7474b7f 1f6b35e5f3d716fd 22f0f90ba7474b7f	ok
+>>> classDiagram\n                     note "This is a keyword: alphaNum. It truly is."\n                  
+0a861796f8fff8a6 468edc4cd991e27e 0a861796f8fff8a6	ok
+>>> classDiagram\n                     note "This is a keyword: !. It truly is."\n                  
+ac5a95184108e8a5 9ed21b8070ce3983 ac5a95184108e8a5	ok
+>>> classDiagram\n                     note "This is a keyword: 0123. It truly is."\n                  
+4720119383cc6e72 2cc121c8f2315046 4720119383cc6e72	ok
+>>> classDiagram\n                     note "This is a keyword: function(). It truly is."\n                  
+c7bec5419da98515 b7f012a73141f189 c7bec5419da98515	ok
+>>> classDiagram\n                     note "This is a keyword: function(arg1, arg2). It truly is."\n                  
+68da4846c8dca1ba aacd23265c213926 68da4846c8dca1ba	ok
+>>> classDiagram\n                      note "direction"
+68442e1cd0e0d022 171d2d22bdf642f2 68442e1cd0e0d022	ok
+>>> classDiagram\n                      note "classDiagram"
+b10c0b35ad71c8d4 23440c7d5a0f0a0c b10c0b35ad71c8d4	ok
+>>> classDiagram\n                      note "classDiagram-v2"
+00cb8a41a9d4ed6b 62f5d1c76222d3d3 00cb8a41a9d4ed6b	ok
+>>> classDiagram\n                      note "namespace"
+9e915708f019e388 623efa0748528620 9e915708f019e388	ok
+>>> classDiagram\n                      note "{}"
+5e96ba2bc43958c3 159d58a37f96942d 5e96ba2bc43958c3	ok
+>>> classDiagram\n                      note "{"
+26d8a81664911d46 d75528c025034142 26d8a81664911d46	ok
+>>> classDiagram\n                      note "}"
+722d13d4c79a42cc b51a3bc3a3f6a028 722d13d4c79a42cc	ok
+>>> classDiagram\n                      note "()"
+a8d244a07ddfed6e a83e780e71695eca a8d244a07ddfed6e	ok
+>>> classDiagram\n                      note "("
+07bd18b104511bcf 56fee7e12fad3fd7 07bd18b104511bcf	ok
+>>> classDiagram\n                      note ")"
+24aa0cf661afbea0 ad3eb99439b288dc 24aa0cf661afbea0	ok
+>>> classDiagram\n                      note "[]"
+0c9bb9a5e5893903 1d8877e1daf478ed 0c9bb9a5e5893903	ok
+>>> classDiagram\n                      note "["
+5d98a66842717126 7c33e048f2ce0ca2 5d98a66842717126	ok
+>>> classDiagram\n                      note "]"
+d52abc3395c7aaac 0412cc19c2bc0c88 d52abc3395c7aaac	ok
+>>> classDiagram\n                      note "class"
+5c715c83aa78d7c3 0e0388472d22da2f 5c715c83aa78d7c3	ok
+>>> classDiagram\n                      note "\n"
+de221867c952b929 55173c4103cc2fad de221867c952b929	ok
+>>> classDiagram\n                      note "cssClass"
+c7e0c78aabc274dc e981eeb876519e68 c7e0c78aabc274dc	ok
+>>> classDiagram\n                      note "callback"
+332587953bd40d0a 4bfc598e65264aa6 332587953bd40d0a	ok
+>>> classDiagram\n                      note "link"
+9da93cfafcaba09b 44bba05223436429 9da93cfafcaba09b	ok
+>>> classDiagram\n                      note "click"
+dc5f009fd4391853 9285d2aabaae1fff dc5f009fd4391853	ok
+>>> classDiagram\n                      note "note"
+7d658634ea710f07 c00ac85ae9c7d4c5 7d658634ea710f07	ok
+>>> classDiagram\n                      note "note for"
+a878c220919e98f6 bd7c5f4ab4eb17ca a878c220919e98f6	ok
+>>> classDiagram\n                      note "<<"
+0a60dd763ffa1743 28fb18559ce2bb29 0a60dd763ffa1743	ok
+>>> classDiagram\n                      note ">>"
+4a2132d1bee2f047 fb7765934fe076b1 4a2132d1bee2f047	ok
+>>> classDiagram\n                      note "call "
+0d27df2331a6290f eb7d0711ddfb6699 0d27df2331a6290f	ok
+>>> classDiagram\n                      note "~"
+7a175dc8ccee9a99 6b87a694c6c83519 7a175dc8ccee9a99	ok
+>>> classDiagram\n                      note "~Generic~"
+0634fd2fc22f2dcc 8b9518583abd25f8 0634fd2fc22f2dcc	ok
+>>> classDiagram\n                      note "_self"
+a8daacc9b8f91a80 855d806f382a9f40 a8daacc9b8f91a80	ok
+>>> classDiagram\n                      note "_blank"
+1367be31cbe53bd0 df86b9b67efcf0cc 1367be31cbe53bd0	ok
+>>> classDiagram\n                      note "_parent"
+d32abd74a52d6606 1e559f6db58b5956 d32abd74a52d6606	ok
+>>> classDiagram\n                      note "_top"
+a783ecf30d07234f f1d326481b059221 a783ecf30d07234f	ok
+>>> classDiagram\n                      note "<|"
+9e217242f6371803 05434b01ce11afe9 9e217242f6371803	ok
+>>> classDiagram\n                      note "|>"
+304d648e34050a19 c5bcd93ca166afb7 304d648e34050a19	ok
+>>> classDiagram\n                      note ">"
+2d4367394b729559 37732187631befd9 2d4367394b729559	ok
+>>> classDiagram\n                      note "<"
+6b97dd0a9692ecab 9ab49f931c836f43 6b97dd0a9692ecab	ok
+>>> classDiagram\n                      note "*"
+9ff7bed796ed7a0d 5ef7595278d78c2d 9ff7bed796ed7a0d	ok
+>>> classDiagram\n                      note "o"
+3b698c96b0ef1172 559260241048816e 3b698c96b0ef1172	ok
+>>> classDiagram\n                      note "\\"
+c8795577489ca24b 4b78ee30b3055263 c8795577489ca24b	ok
+>>> classDiagram\n                      note "--"
+e7c5499f1f10d2e5 f049b716940be45b e7c5499f1f10d2e5	ok
+>>> classDiagram\n                      note ".."
+c76de8e8125ac127 7af3f7f0bae8c5f1 c76de8e8125ac127	ok
+>>> classDiagram\n                      note "-->"
+9313ab85da7f387b ae68e7874042d8e3 9313ab85da7f387b	ok
+>>> classDiagram\n                      note "--|>"
+a9f5d9610fda77e7 cf57890a75bf6aad a9f5d9610fda77e7	ok
+>>> classDiagram\n                      note ": label"
+60d5b493aefc935f d844c43a86bc1457 60d5b493aefc935f	ok
+>>> classDiagram\n                      note ":::"
+7c8c81535435bff1 5f18d3e278e6318d 7c8c81535435bff1	ok
+>>> classDiagram\n                      note "."
+03c597d83db9b689 bcc6c368d40ba3c9 03c597d83db9b689	ok
+>>> classDiagram\n                      note "+"
+2e901014769262b6 76d3c3769bbef3f2 2e901014769262b6	ok
+>>> classDiagram\n                      note "alphaNum"
+4f00e26a05b8a183 0d0ea351c34fcb11 4f00e26a05b8a183	ok
+>>> classDiagram\n                      note "!"
+f02670c00f27b618 d6b671fcec7b0194 f02670c00f27b618	ok
+>>> classDiagram\n                      note "0123"
+923ef844f3a7b1a3 fd7d62906c49b531 923ef844f3a7b1a3	ok
+>>> classDiagram\n                      note "function()"
+7399914a76e0d01a e48f8c7e98034e7a 7399914a76e0d01a	ok
+>>> classDiagram\n                      note "function(arg1, arg2)"
+a49d7a96e6c6af83 4b2dd1801da30665 a49d7a96e6c6af83	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: direction. It truly is."\n                   
+eecaee5ea42b45dd 400c1ba68e60f5d9 eecaee5ea42b45dd	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: classDiagram. It truly is."\n                   
+8acf047871ef89fd 5f78e84b6beaea6d 8acf047871ef89fd	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: classDiagram-v2. It truly is."\n                   
+053db7ebbac6ad9e d0db7f4c1503e322 053db7ebbac6ad9e	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: namespace. It truly is."\n                   
+833c01adf8a5d2f7 2d0960f875a2cd27 833c01adf8a5d2f7	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: {}. It truly is."\n                   
+d0774062d0985ba0 7ce8821f1c2dced4 d0774062d0985ba0	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: {. It truly is."\n                   
+d4a5fc0069c99b5d 62247ee400157235 d4a5fc0069c99b5d	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: }. It truly is."\n                   
+f579c7964a8b47cf 66c6225fc5e7eb63 f579c7964a8b47cf	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: (). It truly is."\n                   
+201038779607287b 59ea8c8068b4c7d5 201038779607287b	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: (. It truly is."\n                   
+7fcc5aec8374e402 8eab961d76602ba6 7fcc5aec8374e402	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: ). It truly is."\n                   
+0b8a1d69650d0303 6d6382d6c820e07f 0b8a1d69650d0303	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: []. It truly is."\n                   
+7d1e169f5fa55320 748e99f79b232954 7d1e169f5fa55320	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: [. It truly is."\n                   
+d8eb22f503aef27d 3dda1d399e5372d5 d8eb22f503aef27d	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: ]. It truly is."\n                   
+dfc8e2b568d2cbef 994b60a10d55ff83 dfc8e2b568d2cbef	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: class. It truly is."\n                   
+7b4c7b5f9cb12e92 492d12521a27ff56 7b4c7b5f9cb12e92	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: \n. It truly is."\n                   
+73440822153b084c add72553b0d403de 73440822153b084c	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: cssClass. It truly is."\n                   
+068a3fa4805ad3b1 2f1e79c12ece6411 068a3fa4805ad3b1	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: callback. It truly is."\n                   
+e655bd78ceaf1acf 381ec1c19cb37ab3 e655bd78ceaf1acf	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: link. It truly is."\n                   
+b9af369652f972d0 a1d440bbca198d04 b9af369652f972d0	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: click. It truly is."\n                   
+45b79c5b20381032 1c02c90af543b6b6 45b79c5b20381032	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: note. It truly is."\n                   
+da89d16e6e7a3bcc dd5a211cb51730f0 da89d16e6e7a3bcc	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: note for. It truly is."\n                   
+760b3903f6536c5f 9536f5f67b83546f 760b3903f6536c5f	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: <<. It truly is."\n                   
+d67d3a7f603d1d1c d6dce290f7a28aa0 d67d3a7f603d1d1c	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: >>. It truly is."\n                   
+2e861a0cb0843ca0 a93e653be9949d54 2e861a0cb0843ca0	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: call . It truly is."\n                   
+45ba7cac95d2f7fa f61142d60cc73b1a 45ba7cac95d2f7fa	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: ~. It truly is."\n                   
+9b8b89ae5e6f24e0 bc80078c24cc75d8 9b8b89ae5e6f24e0	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: ~Generic~. It truly is."\n                   
+605c43194bcc76cf 17069c462a956ec3 605c43194bcc76cf	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: _self. It truly is."\n                   
+0f669e3cfd4f3017 6f8a84481083ad5b 0f669e3cfd4f3017	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: _blank. It truly is."\n                   
+4ce0be76eb527dc5 66abd8939b190f63 4ce0be76eb527dc5	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: _parent. It truly is."\n                   
+a81cffd8aea46e0d 462e0d0b46489563 a81cffd8aea46e0d	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: _top. It truly is."\n                   
+20867a7fdd76726c d01907ccac49ef08 20867a7fdd76726c	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: <|. It truly is."\n                   
+8c97c6224b10d5dc bc83d2b8ed3cb3e0 8c97c6224b10d5dc	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: |>. It truly is."\n                   
+1908cfb60101f89e c2881e187fcc989a 1908cfb60101f89e	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: >. It truly is."\n                   
+17764609e1ee3d20 e2e65b8fb951a218 17764609e1ee3d20	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: <. It truly is."\n                   
+37a572d4490ff05e ff04a122bfae539a 37a572d4490ff05e	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: *. It truly is."\n                   
+a5aed9e625fd76e4 c72da9ae9c937ca4 a5aed9e625fd76e4	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: o. It truly is."\n                   
+6d2acfff665e4c09 ebe73f467594c8e9 6d2acfff665e4c09	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: \\. It truly is."\n                   
+83960cb65b675ebe 05b80a90585e417a 83960cb65b675ebe	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: --. It truly is."\n                   
+a944e1ccb126b7ce 4ba25ab0aba9190a a944e1ccb126b7ce	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: ... It truly is."\n                   
+9a6631e0dcc25860 5fa408ed5e3bf194 9a6631e0dcc25860	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: -->. It truly is."\n                   
+20e03a981047dcde d270dbb58cecb93a 20e03a981047dcde	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: --|>. It truly is."\n                   
+de0ae1916c56c508 43323c26b7b40c70 de0ae1916c56c508	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: : label. It truly is."\n                   
+cdaf6824b03bee2e 839d5628f07e83a2 cdaf6824b03bee2e	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: :::. It truly is."\n                   
+1b499f933a93b9fc d8d7e7d0fd8d74ec 1b499f933a93b9fc	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: .. It truly is."\n                   
+955bf529d2002a30 a234fd14434adca8 955bf529d2002a30	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: +. It truly is."\n                   
+5262f254b4e91fed 2a768c0072bf77c5 5262f254b4e91fed	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: alphaNum. It truly is."\n                   
+605212b976168c84 d885205d3dbca888 605212b976168c84	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: !. It truly is."\n                   
+b7092b508199630b 83cc089414cb0c57 b7092b508199630b	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: 0123. It truly is."\n                   
+b29bb8eba221eb00 815d07a8da4a343c b29bb8eba221eb00	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: function(). It truly is."\n                   
+ff863eb7ba911933 d285362604ad3df5 ff863eb7ba911933	ok
+>>> classDiagram\n                   class Something {\n                     int id\n                     string name\n                   }\n                   note for Something "This is a keyword: function(arg1, arg2). It truly is."\n                   
+2b5b80f6cb39cd18 bb7aeecb08cd093c 2b5b80f6cb39cd18	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "direction"\n                    
+7636861245d585dc e5ab74d7df80d012 7636861245d585dc	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "classDiagram"\n                    
+db5c2ac51eb86fd2 774a2e9fdb3c4ad6 db5c2ac51eb86fd2	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "classDiagram-v2"\n                    
+f201168e412673d9 cb5b28e00f9c786f f201168e412673d9	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "namespace"\n                    
+5d9ada40bee8a442 7886dbf4b8eb0cf8 5d9ada40bee8a442	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "{}"\n                    
+e3084e0aa145e9a9 c08678fbc0bce7b5 e3084e0aa145e9a9	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "{"\n                    
+2179c2ae2115c674 1607de1866589ba6 2179c2ae2115c674	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "}"\n                    
+f058cac4e8d2f242 d60ba446e71a95fc f058cac4e8d2f242	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "()"\n                    
+476c837f3dda473c a8a30066bb09ca6c 476c837f3dda473c	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "("\n                    
+72c685d99ed7a33f 17e3568380906f45 72c685d99ed7a33f	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something ")"\n                    
+c6d54ac220433f26 69be90ec946ff7f8 c6d54ac220433f26	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "[]"\n                    
+6e933c690c445329 2683fc94f9893af5 6e933c690c445329	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "["\n                    
+b868df4507adb894 7c85260f27466486 b868df4507adb894	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "]"\n                    
+40b23672ae6a0162 d6609eb8b0c5745c 40b23672ae6a0162	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "class"\n                    
+84b91fa36506d2bf f55fba6a6558a74d 84b91fa36506d2bf	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "\n"\n                    
+bb29ac2f1b4981b9 5af9c76320fb652d bb29ac2f1b4981b9	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "cssClass"\n                    
+bd774273092e6c72 2e5b4cad2f7381e4 bd774273092e6c72	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "callback"\n                    
+8ad849cb3ace6e5c 5ba69613956eb0be 8ad849cb3ace6e5c	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "link"\n                    
+fb995e1fb1ac36bf 1d7f07162d277f9b fb995e1fb1ac36bf	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "click"\n                    
+c0b789980820160f 9b927633b634a8dd c0b789980820160f	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "note"\n                    
+3e953131895e16c3 86ea4c38237164ff 3e953131895e16c3	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "note for"\n                    
+867845cd6246908c 36d1673c949a2d9e 867845cd6246908c	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "<<"\n                    
+2f9910fa828df829 5ed3c5aaa8108171 2f9910fa828df829	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something ">>"\n                    
+047042ce510a4a15 7011444ae664f8e9 047042ce510a4a15	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "call "\n                    
+c37ffc2ced5dd28f 25c0110209282ccf c37ffc2ced5dd28f	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "~"\n                    
+4d9793dfc1b7f071 fc16c0afce27ced7 4d9793dfc1b7f071	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "~Generic~"\n                    
+746492d3c80383fa 5febb8d8c4a3b474 746492d3c80383fa	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "_self"\n                    
+cc3324c5b5cdd662 ab8c6c7422f68934 cc3324c5b5cdd662	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "_blank"\n                    
+bb9bbe447829ed26 1fdbe89ff9438a66 bb9bbe447829ed26	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "_parent"\n                    
+ae8c2b57acff0284 eead93463f54f66c ae8c2b57acff0284	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "_top"\n                    
+0b9305cf1118f75b 97d452593a03ed2b 0b9305cf1118f75b	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "<|"\n                    
+c6cc906abbbd8c69 a602deb321c39d31 c6cc906abbbd8c69	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "|>"\n                    
+603cb9bf379804e7 588a9576b9d0a67b 603cb9bf379804e7	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something ">"\n                    
+0f06d19da306fbb1 273444210f667b97 0f06d19da306fbb1	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "<"\n                    
+5890468a1be4555b 6091264251b89899 5890468a1be4555b	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "*"\n                    
+5dc1052f439bda05 1763255bcecf6703 5dc1052f439bda05	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "o"\n                    
+96fea60a8b7dd780 0afce9eaee13a51a 96fea60a8b7dd780	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "\\"\n                    
+e50b37329f12af3b a57cb0f35df2ea39 e50b37329f12af3b	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "--"\n                    
+0dbf88449e2ec9fb a5ccb29035679ebf 0dbf88449e2ec9fb	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something ".."\n                    
+96c664e9dc886775 b21e1b220922f529 96c664e9dc886775	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "-->"\n                    
+7b5e22f0eda36b99 d69529c80a8ff9f3 7b5e22f0eda36b99	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "--|>"\n                    
+ebff20ebdb5f40f7 b0a35609b052a8f3 ebff20ebdb5f40f7	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something ": label"\n                    
+67f7233e0f6fd6cd b39801344831775b 67f7233e0f6fd6cd	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something ":::"\n                    
+6411d64797c76467 26bf8a6f3cd04891 6411d64797c76467	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "."\n                    
+8cea32f224adcf01 9e149c37408af647 8cea32f224adcf01	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "+"\n                    
+78a3a86dd864f984 783645fa4a80cfd6 78a3a86dd864f984	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "alphaNum"\n                    
+05ee5a7c733fbe33 3d1d0449e53bce1b 05ee5a7c733fbe33	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "!"\n                    
+6e84b9678ad61c1e 411f063576c6a030 6e84b9678ad61c1e	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "0123"\n                    
+be662bf80fd1a02f e2d6c4b405a2073b be662bf80fd1a02f	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "function()"\n                    
+a2f028543f5e7ce0 342e8c8c0c839db4 a2f028543f5e7ce0	ok
+>>> classDiagram\n                    class Something {\n                      int id\n                      string name\n                    }\n                    note for Something "function(arg1, arg2)"\n                    
+7b9fdb70df141d75 cf596739d42a7a07 7b9fdb70df141d75	ok
+>>> classDiagram\n                   note direction
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note classDiagram
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note classDiagram-v2
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note namespace
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note {}
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note {
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note }
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note ()
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note (
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note )
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note []
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note [
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note ]
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note class
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note \n
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note cssClass
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note callback
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note link
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note click
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note note
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note note for
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note <<
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note >>
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note call 
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note ~
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note ~Generic~
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note _self
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note _blank
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note _parent
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note _top
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note <|
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note |>
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note >
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note <
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note *
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note o
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note \\
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note --
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note ..
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note -->
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note --|>
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note : label
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note :::
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note .
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note +
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note alphaNum
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note !
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note 0123
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note function()
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n                   note function(arg1, arg2)
+!SYNTAX !SYNTAX !SYNTAX	ok
+>>> classDiagram\n          direction TB\n          class Student {\n            -idCard : IdCard\n          }\n          class IdCard{\n            -id : int\n            -name : string\n          }\n          class Bike{\n            -id : int\n            -name : string\n          }\n          Student "1" --o "1" IdCard : carries\n          Student "1" --o "1" Bike : rides
+77165d41341de24b 0617a1d45c43fd32 77165d41341de24b	ok
+>>> classDiagram\n          direction RL\n          class A
+fdbe0bd42b32bd18 df15ac4c0296e934 fdbe0bd42b32bd18	ok
+>>> classDiagram\n          class B
+9d788756a9310e95 01cd9c753a4a7745 9d788756a9310e95	ok
+>>> classDiagram\nclass Car{\n+int wheels\n}
+24cb6ee16af256d7 f1c5131baccdca1f 24cb6ee16af256d7	ok
+>>> classDiagram\nclass Car{\n+size()\n}
+f71cfd0afda247be 9224cd21124da026 f71cfd0afda247be	ok
+>>> classDiagram\nclass Car{\n+int wheels\n}\nCar : +ArrayList size()\n
+d8ea5fdbe7c2c607 60008bb693065acb d8ea5fdbe7c2c607	ok
+>>> classDiagram\nclass Dummy_Class {\nString data\nvoid methods()\n}
+c80722e1990eccde 6df999d0887b32d8 c80722e1990eccde	ok
+>>> classDiagram\nclass Flight {\nint flightNumber\ndatetime departureTime\ngetDepartureTime() datetime\n}
+58c656c675bb5cca 5b5dd5cc9110301a 58c656c675bb5cca	ok
+>>> classDiagram\nclass Class1 {\nint testMember\ntest()\nstring fooMember\nfoo()\n}
+01b7321d4a5b4d02 8b06431bbeca7664 01b7321d4a5b4d02	ok
+>>> classDiagram\nclass C1["Class 1 with text label"] {\n+member1\n}
+877f6fcb145678db f0cb9829dabf68e3 877f6fcb145678db	ok
+>>> classDiagram\nclass C1["Class 1 with text label"] {\n<<interface>>\n+member1\n}
+23841c56d2182efc ce2c31d6ec06546c 23841c56d2182efc	ok
+>>> %% Comment\n        classDiagram\n        class Class1 {\n          int : test\n          string : foo\n          test()\n          foo()\n        }
+67c220dc4639862e d2844fe874fdf5d8 67c220dc4639862e	ok
+>>> classDiagram\nclass Class1 {\nint : test\nstring : foo\ntest()\nfoo()\n\n}\n%% Comment\n
+67c220dc4639862e d2844fe874fdf5d8 67c220dc4639862e	ok
+>>> classDiagram\nclass Class1 {\nint : test\nstring : foo\ntest()\nfoo()\n}\n%% Comment
+67c220dc4639862e d2844fe874fdf5d8 67c220dc4639862e	ok
+>>> classDiagram\n\n\n%% Comment\n\nclass Class1 {\nint : test\nstring : foo\ntest()\nfoo()\n}
+67c220dc4639862e d2844fe874fdf5d8 67c220dc4639862e	ok
+>>> classDiagram\n%% Comment Class1 <|-- Class02\nclass Class1 {\nint : test\nstring : foo\ntest()\nfoo()\n}
+67c220dc4639862e d2844fe874fdf5d8 67c220dc4639862e	ok
+>>> classDiagram\nclass Class1 {\n%% Comment Class1 <|-- Class02\nint : test\nstring : foo\ntest()\nfoo()\n}
+67c220dc4639862e d2844fe874fdf5d8 67c220dc4639862e	ok
+>>> classDiagram\nclass Class1 \nclick Class1 href "google.com" 
+1e8ad64139c1fb84 49cd222986261efa 1e8ad64139c1fb84	ok
+>>> classDiagram\nclass Class1 \nclick Class1 href "google.com" "A Tooltip" 
+1e8ad64139c1fb84 49cd222986261efa 1e8ad64139c1fb84	ok
+>>> classDiagram\nclass Class1\nClass1 : someMethod()\nclick Class1 href "google.com" "A tooltip" _self
+7c618dba582901e4 5c72ec889f26ad2e 7c618dba582901e4	ok
+>>> classDiagram\nclass Class1 \nclick Class1 call functionCall() 
+1e8ad64139c1fb84 49cd222986261efa 1e8ad64139c1fb84	ok
+>>> classDiagram\nclass Class1 \nclick Class1 call functionCall() "A Tooltip" 
+1e8ad64139c1fb84 49cd222986261efa 1e8ad64139c1fb84	ok
+>>> classDiagram\nclass Class1\nClass1 : someMethod()\nclick Class1 call functionCall(test, test1, test2)
+7c618dba582901e4 5c72ec889f26ad2e 7c618dba582901e4	ok
+>>> classDiagram\nclass Class1\nClass1 : someMethod()\nclick Class1 call functionCall("test0", test1, test2) "A Tooltip"
+7c618dba582901e4 5c72ec889f26ad2e 7c618dba582901e4	ok
+>>> classDiagram\nclass Class1\n<<interface>> Class1
+72fe277c042fe7cd 12923061da5e91c5 72fe277c042fe7cd	ok
+>>> classDiagram\nclass Class1\nClass1 : int test\nClass1 : test()\n<<interface>> Class1
+e4fa4dacef20d281 20cc91c6e90064d1 e4fa4dacef20d281	ok
+>>> classDiagram\nclass Class1 {\n<<interface>>\n}
+72fe277c042fe7cd 12923061da5e91c5 72fe277c042fe7cd	ok
+>>> classDiagram\nclass Class1 {\n<<interface>>\nint : test\ntest()\n}
+6d264f99308bffcf 90f258db6cb5c987 6d264f99308bffcf	ok
+>>> classDiagram\nclass Shape\n<<interface>> Shape\nShape : noOfVertices\nShape : draw()
+b458bf6c63c8bf6d 9aaded6343ec2cff b458bf6c63c8bf6d	ok
+>>> classDiagram\nclass Shape{\n    <<interface>>\n    noOfVertices\n    draw()\n}\nclass Color{\n    <<enumeration>>\n    RED\n    BLUE\n    GREEN\n    WHITE\n    BLACK\n}
+39777c9f9a4b66a7 d4be8b151b658637 39777c9f9a4b66a7	ok
+>>> classDiagram\nclass Shape <<interface>>
+4d43bf76f87c7983 d1cd0a2a4abdd9f3 4d43bf76f87c7983	ok
+>>> classDiagram\nclass Shape <<interface>> {\n    noOfVertices\n    draw()\n}
+b458bf6c63c8bf6d 9aaded6343ec2cff b458bf6c63c8bf6d	ok
+>>> classDiagram\nclass Shape <<interface>> {\n}
+4d43bf76f87c7983 d1cd0a2a4abdd9f3 4d43bf76f87c7983	ok
+>>> classDiagram\nclass Car\nCar : wheels
+95d01e169e61ee77 75cc6f7d79e1ed9f 95d01e169e61ee77	ok
+>>> classDiagram\nCar : wheels
+95d01e169e61ee77 75cc6f7d79e1ed9f 95d01e169e61ee77	ok
+>>> classDiagram\nCar : int wheels
+1c8dff0b2daa6da6 4b327d9dab8f5648 1c8dff0b2daa6da6	ok
+>>> classDiagram\nclass Car\nCar : int wheels
+1c8dff0b2daa6da6 4b327d9dab8f5648 1c8dff0b2daa6da6	ok
+>>> classDiagram\nclass actual\nactual : -int privateMember\nactual : +int publicMember\nactual : #int protectedMember\nactual : ~int privatePackage
+8a644db953c988dd fa91bc96defb0de5 8a644db953c988dd	ok
+>>> classDiagram\nclass Car\nCar : -List~Wheel~ wheels
+cb67d91de3b7daa3 1b28fade8bfb82af cb67d91de3b7daa3	ok
+>>> classDiagram\nclass Car\nCar : GetSize()
+d676e7085eb5f20b ec4c432f98b9ad87 d676e7085eb5f20b	ok
+>>> classDiagram\nclass Object\nObject : getObject() Object
+9f59d073afc78d35 aec549b3aee1ce35 9f59d073afc78d35	ok
+>>> classDiagram\nclass Object\nObject : getObjects() Object[]
+d48565e8240f8c82 a3bd852032224b22 d48565e8240f8c82	ok
+>>> classDiagram\nclass actual\nactual : -privateMethod()\nactual : +publicMethod()\nactual : #protectedMethod()\n
+0f954f54abf98e50 bb1219726aaa1476 0f954f54abf98e50	ok
+>>> classDiagram\nclass Class1\nClass1 : someMethod()*
+7c618dba582901e4 5c72ec889f26ad2e 7c618dba582901e4	ok
+>>> classDiagram\nclass Class1\nClass1 : someMethod()$
+7c618dba582901e4 5c72ec889f26ad2e 7c618dba582901e4	ok
+>>> classDiagram\nclass Car\nCar : +setWheels(List~Wheel~ wheels)
+2c5200bab20b6ae6 74a601b223bd46cc 2c5200bab20b6ae6	ok
+>>> classDiagram\nclass Car\nCar : +getWheels() List~Wheel~
+8189483d89fb2494 06661a2b0dfc32b6 8189483d89fb2494	ok
+>>> classDiagram\nclass Car {\nList~Wheel~ wheels\nsetWheels(List~Wheel~ wheels)\n+getWheels() List~Wheel~\n}
+f099664fef24f99b 14bc970344be6447 f099664fef24f99b	ok
+>>> classDiagram\nclass EmptyClass {}
+39e0053658cf76a8 46b722e9b48884f6 39e0053658cf76a8	ok
+>>> classDiagram\nclass Car~T~
+b02f5ad018d5abed 1a6ec1295837c551 b02f5ad018d5abed	ok
+>>> classDiagram\nclass Car~T~\nDriver -- Car : drives >\nCar *-- Wheel : have 4 >\nCar -- Person : < owns
+489bc3e10db0e0bf 357c0302a32c9390 489bc3e10db0e0bf	ok
+>>> classDiagram\nclass `Car`~T~\nDriver -- `Car` : drives >\n`Car` *-- Wheel : have 4 >\n`Car` -- Person : < owns
+489bc3e10db0e0bf 357c0302a32c9390 489bc3e10db0e0bf	ok
+>>> classDiagram\nclass Dummy_Class~T~ {\nString data\nvoid methods()\n}\n\nclass Flight {\nInteger flightNumber\nDate departureTime\n}
+1b99eaa4784e4338 4b59f20291799ee8 1b99eaa4784e4338	ok
+>>> classDiagram\nclass `Dummy_Class`~T~ {\nString data\n  void methods()\n}\n\nclass Flight {\n   flightNumber : Integer\n   departureTime : Date\n}
+344c8e96a842db2e 74e48214f311aab2 344c8e96a842db2e	ok
+>>> classDiagram\nnamespace Namespace1 { class Class1 }\nnamespace Namespace2 { class Class1\n}\nnamespace Namespace3 {\nclass Class1 {\nint : test\nstring : foo\ntest()\nfoo()\n}\n}\nnamespace Namespace4 {\nclass Class1 {\nint : test\nstring : foo\ntest()\nfoo()\n}\nclass Class2 {\nint : test\nstring : foo\ntest()\nfoo()\n}\n}\n
+8e92b575eceeeece ec8139cf26f3a086 d5a7c55ff1013a06	ok
+>>> classDiagram\n\nnamespace space {\n    class Square~Shape~{\n        int id\n        List~int~ position\n        setPoints(List~int~ points)\n        getPoints() List~int~\n    }\n}
+e3e97f09a0e24e88 53b1bd7f7cbf5d2c e3e97f09a0e24e88	ok
+>>> classDiagram\nClass1 <|-- Class02\nClass03 *-- Class04\nClass05 o-- Class06\nClass07 .. Class08\nClass09 -- Class1
+002f07ba6ce52f30 1daefdb32a798af9 002f07ba6ce52f30	ok
+>>> classDiagram\n`Class1` <|-- Class02\nClass03 *-- Class04\nClass05 o-- Class06\nClass07 .. Class08\nClass09 -- Class1
+002f07ba6ce52f30 1daefdb32a798af9 002f07ba6ce52f30	ok
+>>> classDiagram\nClass1~T~ <|-- Class02
+80050ec8c48e01e0 c9a03a2009247293 80050ec8c48e01e0	ok
+>>> classDiagram\nclass Car\nDriver -- Car : drives >\nCar *-- Wheel : have 4 >\nCar -- Person : < owns
+5f097a68cbe53135 86e91a8795c9084a 5f097a68cbe53135	ok
+>>> classDiagram\nClass1 <|-- Class02
+fc43311e8d3bec3c 8afbf9bb092a6121 fc43311e8d3bec3c	ok
+>>> classDiagram\nClass11 <|.. Class12\nClass13 --> Class14\nClass15 ..> Class16\nClass17 ..|> Class18\nClass19 <--* Class20
+94677bf8d7059fa0 41a3dddad95bd70d 15945ca9352b78ac	ok
+>>> classDiagram\nClass1 "1" *-- "many" Class02 : contains\nClass03 o-- Class04 : aggregation\nClass05 --> "1" Class06
+0f30b30bb5169bb7 727eedf10aa13bb4 0f30b30bb5169bb7	ok
+>>> classDiagram\nClass11 <|.. Class12\nClass13 <.. Class14\nClass15 ..|> Class16\nClass17 ..> Class18\nClass19 .. Class20
+60893cbd65e370a7 46bd23303561992a 7aa5ff65e41fe9b9	ok
+>>> classDiagram\nClass1 o.. Class02
+730b7a90b942f69a dfb7be43377df1c2 730b7a90b942f69a	ok
+>>> classDiagram\nClass1 *--* Class02
+1e6b2c5a106a7247 bbc9003464e0d467 1e6b2c5a106a7247	ok
+>>> classDiagram\nClass1 -- Class02
+867f61af2d2b3754 7267679a0b937158 867f61af2d2b3754	ok
+>>> classDiagram\nClass1 --|> Class02
+dff76cf543a6f678 5f40bc8c1c5a3571 dff76cf543a6f678	ok
+>>> classDiagram\nClass1 <|-- Class02\nClass03 *-- Class04\nClass05 o-- Class06\nClass07 .. Class08\nClass09 -- Class10
+47a2daf84986abb3 877a754bba889c2a fefc10bfce996f3b	ok
+>>> classDiagram\nClass01~T~ <|-- Class02
+308cde9afabc3690 83569ad52a51e19d 308cde9afabc3690	ok
+>>> classDiagram\nclass Class1 {\nint : test\nstring : foo\ntest()\nfoo()\n}
+67c220dc4639862e d2844fe874fdf5d8 67c220dc4639862e	ok
+>>> classDiagram\nclass Class1\nClass1 : someMethod()\nlink Class1 "google.com"
+7c618dba582901e4 5c72ec889f26ad2e 7c618dba582901e4	ok
+>>> classDiagram\nclass Class1\nClass1 : someMethod()\nclick Class1 href "google.com"
+7c618dba582901e4 5c72ec889f26ad2e 7c618dba582901e4	ok
+>>> classDiagram\nclass Class1\nClass1 : someMethod()\nlink Class1 "google.com" "A tooltip"
+7c618dba582901e4 5c72ec889f26ad2e 7c618dba582901e4	ok
+>>> classDiagram\nclass Class1\nClass1 : someMethod()\nclick Class1 href "google.com" "A tooltip"
+7c618dba582901e4 5c72ec889f26ad2e 7c618dba582901e4	ok
+>>> classDiagram\nclass Class1\nClass1 : someMethod()\nclick Class1 href "google.com" _self
+7c618dba582901e4 5c72ec889f26ad2e 7c618dba582901e4	ok
+>>> classDiagram\nclass Class1\nClass1 : someMethod()\nlink Class1 "google.com" "A tooltip" _self
+7c618dba582901e4 5c72ec889f26ad2e 7c618dba582901e4	ok
+>>> classDiagram\nclass Class1\nClass1 : someMethod()\ncallback Class1 "functionCall"
+7c618dba582901e4 5c72ec889f26ad2e 7c618dba582901e4	ok
+>>> classDiagram\nclass Class1\nClass1 : someMethod()\nclick Class1 call functionCall()
+7c618dba582901e4 5c72ec889f26ad2e 7c618dba582901e4	ok
+>>> classDiagram\nclass Class1\nClass1 : someMethod()\nclick Class1 call functionCall("test0", test1, test2)
+7c618dba582901e4 5c72ec889f26ad2e 7c618dba582901e4	ok
+>>> classDiagram\nclass Class1\nClass1 : someMethod()\nclick Class1 call functionCall() "A tooltip"
+7c618dba582901e4 5c72ec889f26ad2e 7c618dba582901e4	ok
+>>> classDiagram\nnamespace Namespace1 {\nclass Class1 {\nint : test\nstring : foo\ntest()\nfoo()\n}\nclass Class2\n}
+904974a8dcbe5d24 3e4b897e83bf72c4 904974a8dcbe5d24	ok
+>>> classDiagram\n      A1 --> B1\n      namespace A {\n        class A1 {\n          +foo : string\n        }\n        class A2 {\n          +bar : int\n        }\n      }\n      namespace B {\n        class B1 {\n          +foo : bool\n        }\n        class B2 {\n          +bar : float\n        }\n      }\n      A2 --> B2
+c4209b2e1ae0bedd 23755d743b95fa0c c4209b2e1ae0bedd	ok
+>>> classDiagram\n  class C1["Class 1 with text label"]\n  C1 -->  C2\n      
+2ea41e3f4f7c9945 17dde0950a51dafa 2ea41e3f4f7c9945	ok
+>>> classDiagram\n  class C1["Class 1 with text label"]\n  class C2["Class 2 with chars @?"]\n  C1 -->  C2\n      
+5d051ad67c504742 7bde2f17ae5b2803 5d051ad67c504742	ok
+>>> classDiagram\n  class C1["Class 1 with text label"] {\n    +member1\n  }\n  C1 -->  C2\n      
+3a28f6ab62434f6f d52373853d777c64 3a28f6ab62434f6f	ok
+>>> classDiagram\n  class C1["Class 1 with text label"] {\n    <<interface>>\n    +member1\n  }\n  C1 -->  C2\n      
+6611cee043062672 75d26ce8d9a10d8b 6611cee043062672	ok
+>>> classDiagram\nclass C1["Class 1 with text label"]:::styleClass {\n  +member1\n}\nC1 -->  C2\n  
+3a28f6ab62434f6f d52373853d777c64 3a28f6ab62434f6f	ok
+>>> classDiagram\nclass C1["Class 1 with text label"] {\n  +member1\n}\nC1 --> C2\ncssClass "C1" styleClass\n  
+3a28f6ab62434f6f d52373853d777c64 3a28f6ab62434f6f	ok
+>>> classDiagram\nclass C1["Class 1 with text label"] {\n  +member1\n}\nclass C2["Long long long long long long long long long long label"]\nC1 --> C2\ncssClass "C1,C2" styleClass\n  
+e6172c9c51d652bc 3884eb31d4ef0db9 e6172c9c51d652bc	ok
+>>> classDiagram\nclass C1["Class 1 with text label"]:::styleClass1 {\n  +member1\n}\nclass C2["Class 2 !@#$%^&*() label"]:::styleClass2\nC1 --> C2\n  
+26237dff39447ce0 c566d0467b464293 26237dff39447ce0	ok
+>>> classDiagram\nclass C1["Class with text label"]\nclass C2["Class with text label"]\nclass C3["Class with text label"]\nC1 --> C2\nC3 ..> C2\n  
+68e89a8a311fdf82 ef319ac759410e2e 68e89a8a311fdf82	ok
+>>> classDiagram\nnamespace `A::B` {\n\tclass `IPC::Sender`\n}
+0fd111d473108d17 d8bab2f31f30bb7f 0fd111d473108d17	ok
+>>> ---\ntitle: Animal example\n---\nclassDiagram\n    note "From Duck till Zebra"\n    Animal <|-- Duck\n    note for Duck "can fly<br>can swim<br>can dive<br>can help in debugging"\n    Animal <|-- Fish\n    Animal <|-- Zebra\n    Animal : +int age\n    Animal : +String gender\n    Animal: +isMammal()\n    Animal: +mate()\n    class Duck{\n        +String beakColor\n        +swim()\n        +quack()\n    }\n    class Fish{\n        -int sizeInFeet\n        -canEat()\n    }\n    class Zebra{\n        +bool is_wild\n        +run()\n    }\n
+9e03ff50204ea643 1ec92ddfdab40987 4a983d90e2a69b4d	ok
+>>> classDiagram\n  class Customer {\n    +String name\n    +String email\n  }\n  class Order {\n    +String id\n    +Date placedAt\n    +total() Money\n  }\n  class LineItem {\n    +int quantity\n  }\n  class Payment {\n    <<interface>>\n    +authorise() bool\n  }\n  Customer "1" --> "*" Order : places\n  Order "1" *-- "*" LineItem : contains\n  Order --> Payment : settled by\n
+68a9b11ba42d6d27 276ecf6d1342aea6 68a9b11ba42d6d27	ok
+>>> ---\nconfig:\n  theme: default\n  look: classic\n  layout: dagre\n---\nclassDiagram\n  class Customer {\n    +String name\n    +String email\n  }\n  class Order {\n    +String id\n    +Date placedAt\n    +total() Money\n  }\n  class LineItem {\n    +int quantity\n  }\n  class Payment {\n    <<interface>>\n    +authorise() bool\n  }\n  Customer "1" --> "*" Order : places\n  Order "1" *-- "*" LineItem : contains\n  Order --> Payment : settled by\n
+68a9b11ba42d6d27 276ecf6d1342aea6 68a9b11ba42d6d27	ok
+>>> ---\ntitle: Bank example\n---\nclassDiagram\n    class BankAccount\n    BankAccount : +String owner\n    BankAccount : +Bigdecimal balance\n    BankAccount : +deposit(amount)\n    BankAccount : +withdrawal(amount)\n\n
+1343a6b4d172f5f8 81cdc6a66b3bce98 1343a6b4d172f5f8	ok
+>>> classDiagram\n    class Animal\n    Vehicle <|-- Car\n
+908f539d01e0ff13 1211805c56f2fa24 908f539d01e0ff13	ok
+>>> classDiagram\n    class Animal["Animal with a label"]\n    class Car["Car with *! symbols"]\n    Animal --> Car\n
+4b15a40fdf973c2d 689efa8293d3e83a 4b15a40fdf973c2d	ok
+>>> classDiagram\n    class `Animal Class!`\n    class `Car Class`\n    `Animal Class!` --> `Car Class`\n
+e60ababd9a57b7bf a01f73ce28744db8 e60ababd9a57b7bf	ok
+>>> classDiagram\nclass BankAccount\nBankAccount : +String owner\nBankAccount : +BigDecimal balance\nBankAccount : +deposit(amount)\nBankAccount : +withdrawal(amount)\n
+3920c2c425461a92 0777dabfca79690a 3920c2c425461a92	ok
+>>> classDiagram\nclass BankAccount{\n    +String owner\n    +BigDecimal balance\n    +deposit(amount)\n    +withdrawal(amount)\n}\n
+3920c2c425461a92 0777dabfca79690a 3920c2c425461a92	ok
+>>> classDiagram\nclass BankAccount{\n    +String owner\n    +BigDecimal balance\n    +deposit(amount) bool\n    +withdrawal(amount) int\n}\n
+58fbac9cbf6a1d59 b74236fb9d9cd1fd 58fbac9cbf6a1d59	ok
+>>> classDiagram\nclass Square~Shape~{\n    int id\n    List~int~ position\n    setPoints(List~int~ points)\n    getPoints() List~int~\n}\n\nSquare : -List~string~ messages\nSquare : +setMessages(List~string~ messages)\nSquare : +getMessages() List~string~\nSquare : +getDistanceMatrix() List~List~int~~\n
+44c5a7c1ead70445 aacbe89ed1e8f6a1 44c5a7c1ead70445	ok
+>>> classDiagram\nclassA <|-- classB\nclassC *-- classD\nclassE o-- classF\nclassG <-- classH\nclassI -- classJ\nclassK <.. classL\nclassM <|.. classN\nclassO .. classP\n\n
+ce75702a663b6287 7ec6117f0d134e07 e5e3a751d4f108d9	ok
+>>> classDiagram\nclassA --|> classB : Inheritance\nclassC --* classD : Composition\nclassE --o classF : Aggregation\nclassG --> classH : Association\nclassI -- classJ : Link(Solid)\nclassK ..> classL : Dependency\nclassM ..|> classN : Realization\nclassO .. classP : Link(Dashed)\n\n
+73c5339d7e26607b 2d4e3ab39f351f19 73c5339d7e26607b	ok
+>>> classDiagram\nclassA <|-- classB : implements\nclassC *-- classD : composition\nclassE o-- classF : aggregation\n
+2a68ed5a9508a4ae eff5842b7be5bbeb 2a68ed5a9508a4ae	ok
+>>> classDiagram\n    Animal <|--|> Zebra\n
+68e79d04f7200b3e a1183036d3f59674 68e79d04f7200b3e	ok
+>>> classDiagram\n  bar ()-- foo\n
+328fba2a41645318 f5f7e7571fd26ff1 328fba2a41645318	ok
+>>> classDiagram\n  class Class01 {\n    int amount\n    draw()\n  }\n  Class01 --() bar\n  Class02 --() bar\n\n  foo ()-- Class01\n
+bb26c7f5973d660a 14c34b6801eb9795 bb26c7f5973d660a	ok
+>>> classDiagram\nnamespace BaseShapes {\n    class Triangle\n    class Rectangle {\n      double width\n      double height\n    }\n}\n
+8e79fa55d906524c 99af63b84d1c9760 8e79fa55d906524c	ok
+>>> classDiagram\n    namespace Auth["Authentication Service"] {\n        class UserService {\n            +login()\n            +logout()\n        }\n    }\n
+d85a3a6c7a301d41 aaf065e37592e2a1 d85a3a6c7a301d41	ok
+>>> classDiagram\n    namespace Company.Engineering.Backend {\n        class Developer {\n            +writeCode()\n        }\n    }\n    namespace Company.Engineering.Frontend {\n        class Designer {\n            +createMockup()\n        }\n    }\n    namespace Company.Engineering {\n        class TechLead {\n            +planSprint()\n        }\n    }\n    TechLead --> Developer : leads\n    TechLead --> Designer : leads\n
+98517df74d0f2f9d 57c61e1afac6d32b 2feaabfc4f8a10d5	ok
+>>> classDiagram\n    namespace Platform {\n        namespace Auth {\n            class UserService {\n                +login()\n                +logout()\n            }\n        }\n        namespace Data {\n            class Repository {\n                +find()\n                +save()\n            }\n        }\n        class Gateway {\n            +route()\n        }\n    }\n    Gateway --> UserService : delegates\n    Gateway --> Repository : delegates\n
+a0c83b12e112714d d0190e43d4b5a98c a0c83b12e112714d	ok
+>>> ---\nconfig:\n  class:\n    hierarchicalNamespaces: false\n---\nclassDiagram\n    namespace Company.Engineering.Backend {\n        class Developer {\n            +writeCode()\n        }\n    }\n    namespace Company.Engineering.Frontend {\n        class Designer {\n            +createMockup()\n        }\n    }\n    namespace Company {\n        class CEO {\n            +makeDecisions()\n        }\n    }\n    CEO --> Developer : oversees\n    CEO --> Designer : oversees\n
+8c422685a6770d59 0e91041c87b23bf0 fb266421d2b21995	ok
+>>> classDiagram\n    Customer "1" --> "*" Ticket\n    Student "1" --> "1..*" Course\n    Galaxy --> "many" Star : Contains\n
+6a61f7f5ae10a429 22d8f63bf278d952 6a61f7f5ae10a429	ok
+>>> classDiagram\n  class Shape <<interface>>\n
+4d43bf76f87c7983 d1cd0a2a4abdd9f3 4d43bf76f87c7983	ok
+>>> classDiagram\nclass Shape\n<<interface>> Shape\nShape : noOfVertices\nShape : draw()\n
+b458bf6c63c8bf6d 9aaded6343ec2cff b458bf6c63c8bf6d	ok
+>>> classDiagram\nclass Shape{\n    <<interface>>\n    noOfVertices\n    draw()\n}\nclass Color{\n    <<enumeration>>\n    RED\n    BLUE\n    GREEN\n    WHITE\n    BLACK\n}\n\n
+39777c9f9a4b66a7 d4be8b151b658637 39777c9f9a4b66a7	ok
+>>> classDiagram\n%% This whole line is a comment classDiagram class Shape <<interface>>\nclass Shape{\n    <<interface>>\n    noOfVertices\n    draw()\n}\n
+b458bf6c63c8bf6d 9aaded6343ec2cff b458bf6c63c8bf6d	ok
+>>> classDiagram\n  direction RL\n  class Student {\n    -idCard : IdCard\n  }\n  class IdCard{\n    -id : int\n    -name : string\n  }\n  class Bike{\n    -id : int\n    -name : string\n  }\n  Student "1" --o "1" IdCard : carries\n  Student "1" --o "1" Bike : rides\n
+dbbd8ad09df4f4f5 2121ed7036fdb2e9 dbbd8ad09df4f4f5	ok
+>>> classDiagram\n    note "This is a general note"\n    note for MyClass "This is a note for a class"\n    class MyClass{\n    }\n
+16fe472e1948c31d 12f43fe0f6623bab 16fe472e1948c31d	ok
+>>> classDiagram\nclass Shape\nlink Shape "https://www.github.com" "This is a tooltip for a link"\nclass Shape2\nclick Shape2 href "https://www.github.com" "This is a tooltip for a link"\n
+d986792222c3e9f3 b2ec6c5d924e683f d986792222c3e9f3	ok
+>>> classDiagram\nclass Shape\ncallback Shape "callbackFunction" "This is a tooltip for a callback"\nclass Shape2\nclick Shape2 call callbackFunction() "This is a tooltip for a callback"\n
+d986792222c3e9f3 b2ec6c5d924e683f d986792222c3e9f3	ok
+>>> classDiagram\n    class Class01\n    class Class02\n    callback Class01 "callbackFunction" "Callback tooltip"\n    link Class02 "https://www.github.com" "This is a link"\n    class Class03\n    class Class04\n    click Class03 call callbackFunction() "Callback tooltip"\n    click Class04 href "https://www.github.com" "This is a link"\n
+50132a189c1298cd 1f1fe85dc5233917 50132a189c1298cd	ok
+>>> classDiagram\n  class Animal\n  class Mineral\n  style Animal fill:#f9f,stroke:#333,stroke-width:4px\n  style Mineral fill:#bbf,stroke:#f66,stroke-width:2px,color:#fff,stroke-dasharray: 5 5\n
+10fa5c410b784d29 f48fe2e09955f10f 10fa5c410b784d29	ok
+>>> classDiagram\n    class Animal:::someclass\n    classDef someclass fill:#f96\n
+b852be726e0d7905 614231e182532129 b852be726e0d7905	ok
+>>> classDiagram\n    class Animal:::someclass {\n        -int sizeInFeet\n        -canEat()\n    }\n    classDef someclass fill:#f96\n
+4718ec661639c5a1 02ed7988da753f25 4718ec661639c5a1	ok
+>>> classDiagram\n  class Animal:::pink\n  class Mineral\n\n  classDef default fill:#f96,color:red\n  classDef pink color:#f9f\n
+10fa5c410b784d29 f48fe2e09955f10f 10fa5c410b784d29	ok
+>>> classDiagram\n    class Animal:::styleClass\n
+b852be726e0d7905 614231e182532129 b852be726e0d7905	ok
+>>> ---\n  config:\n    class:\n      hideEmptyMembersBox: true\n---\nclassDiagram\n  class Duck\n
+dde7ea1b0308c5f6 519c79c39dcfde10 dde7ea1b0308c5f6	ok
