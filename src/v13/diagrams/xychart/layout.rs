@@ -14,7 +14,7 @@ use crate::v13::core::config::value::Value;
 use crate::v13::core::config::{ConfigExt, Map};
 use crate::v13::core::svg::escape::{js_number, js_round};
 use crate::v13::core::text::{
-    label_source, layout_label, FontKey, LabelOptions, Markup, MeasuredLabel, Measurer,
+    label_source, layout_label, FontKey, InlineSpans, LabelOptions, Markup, MeasuredLabel, Measurer,
 };
 use crate::v13::diagrams::chart_kit::{config_range, js_max, js_min, js_number_of};
 use crate::v13::shared::layout::{Rect, RectUnion};
@@ -144,6 +144,7 @@ pub(crate) struct Measured {
 /// `textMeasure`.
 pub(crate) struct Texts<'a> {
     measurer: &'a Measurer,
+    inline: &'a InlineSpans,
     family: String,
     always: bool,
     marked: std::collections::HashSet<String>,
@@ -172,10 +173,12 @@ impl<'a> Texts<'a> {
         model: &XyChartModel,
         config: &Map,
         measurer: &'a Measurer,
+        inline: &'a InlineSpans,
         family: String,
     ) -> Texts<'a> {
         Texts {
             measurer,
+            inline,
             family,
             always: matches!(config.at("markdownAlwaysOn"), Some(Value::Bool(true))),
             marked: model.markdown_strings.iter().cloned().collect(),
@@ -211,6 +214,7 @@ impl<'a> Texts<'a> {
             self.measurer,
             LabelOptions {
                 markup,
+                inline: Some(self.inline),
                 ..LabelOptions::default()
             },
         );
@@ -1440,11 +1444,12 @@ pub(crate) fn layout(
     model: &XyChartModel,
     config: &Map,
     measurer: &Measurer,
+    inline: &InlineSpans,
     family: String,
     line_width: f64,
 ) -> Layout {
     let o = options_of(config);
-    let texts = Texts::new(model, config, measurer, family);
+    let texts = Texts::new(model, config, measurer, inline, family);
     let horizontal = model.horizontal.unwrap_or(o.horizontal);
     let (categories, x_domain) = match &model.x_axis.data {
         XData::Band(c) => (Some(c.as_slice()), (0.0, 0.0)),

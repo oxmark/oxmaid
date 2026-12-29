@@ -253,7 +253,7 @@ impl Env<'_, '_> {
                 markup: source.markup,
                 style: st,
                 keep_words: false,
-                inline: None,
+                inline: Some(&self.ctx.inline),
             },
         )
     }
@@ -263,24 +263,54 @@ impl Env<'_, '_> {
     }
 
     fn tick_label(&self, text: &str) -> MeasuredLabel {
+        let font = self.font(TICK_FONT_SIZE);
+        let inline = &self.ctx.inline;
         let mut lit = String::new();
-        let decoded = decode_entities(text);
-        let mut chars = decoded.chars().peekable();
-        while let Some(c) = chars.next() {
-            match c {
-                '&' => lit.push_str("&amp;"),
-                '<' => lit.push_str("&lt;"),
-                '\\' if chars.peek() == Some(&'n') => lit.push_str("&#92;"),
-                _ => lit.push(c),
+        let mut rest = text;
+        // A formula stays as it is.
+        while let Some((open, len)) = math_span(rest) {
+            let span = &rest[open..open + len];
+            escape_tick(&rest[..open], &mut lit);
+            let boxed = inline.extract(span, &font, &self.ctx.measurer);
+            if boxed.is_some_and(|b| b.boxes.len() == 1 && b.source.chars().count() == 1) {
+                lit.push_str(span);
+            } else {
+                escape_tick(span, &mut lit);
             }
+            rest = &rest[open + len..];
         }
+        escape_tick(rest, &mut lit);
         layout_label(
             &lit,
-            &self.font(TICK_FONT_SIZE),
+            &font,
             f64::INFINITY,
             &self.ctx.measurer,
-            LabelOptions::default(),
+            LabelOptions {
+                inline: Some(inline),
+                ..LabelOptions::default()
+            },
         )
+    }
+}
+
+/// The first `$$…$$` of `text`: where it starts and its length.
+fn math_span(text: &str) -> Option<(usize, usize)> {
+    let open = text.find("$$")?;
+    let len = text[open + 2..].find("$$")?;
+    Some((open, len + 4))
+}
+
+/// `escaped`: what core's label layout would read, written so that it is text.
+fn escape_tick(part: &str, out: &mut String) {
+    let decoded = decode_entities(part);
+    let mut chars = decoded.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '\\' if chars.peek() == Some(&'n') => out.push_str("&#92;"),
+            _ => out.push(c),
+        }
     }
 }
 

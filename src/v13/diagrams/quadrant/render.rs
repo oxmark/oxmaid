@@ -51,6 +51,7 @@ pub(crate) fn render(model: &QuadrantModel, ctx: &RenderContext<'_>) -> String {
             &ctx.measurer,
             LabelOptions {
                 markup: source.markup,
+                inline: Some(&ctx.inline),
                 ..LabelOptions::default()
             },
         );

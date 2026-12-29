@@ -560,6 +560,7 @@ fn draw_section(w: &mut SvgWriter, l: &GanttLayout, s: &SectionLabel, fill: &str
     let pitch = s.line_height;
     let mut b: MeasuredLabel = t.clone();
     b.line_height = pitch;
+    b.baselines = None;
     b.height = t.lines.len() as f64 * pitch;
     b.baseline = pitch / 2.0 + t.baseline - t.line_height / 2.0;
     b.left = true;

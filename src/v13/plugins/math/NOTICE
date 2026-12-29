@@ -1,0 +1,10 @@
+The code of this directory is a Rust port of parts of MathJax 4.1.3
+(https://github.com/mathjax/MathJax-src): its TeX input, its MathML tree and its
+SVG output. The commands, operators and glyph data of `tex/tables.rs`,
+`operators.rs`, `output/font_tables.rs` and `output/font.bin` are taken from it
+and from the MathJax TeX font 4.1.3 (https://github.com/mathjax/MathJax-fonts),
+converted to other formats by `tools/conformance/v13/gen-math.mjs`.
+
+Both are Copyright (c) 2017-2026 The MathJax Consortium, and are licensed under
+the Apache License, Version 2.0, the license of oxmaid (see `LICENSE` at the
+root of the repository).

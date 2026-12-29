@@ -73,7 +73,9 @@ fn svgs_match_mermaid13() {
     let (mut all_identical, mut all_total) = (0, 0);
     for path in files {
         let name = path.file_stem().unwrap().to_string_lossy().to_string();
-        if only.as_ref().is_some_and(|o| !o.contains(&name)) {
+        if only.as_ref().is_some_and(|o| !o.contains(&name))
+            || (name == "math" && !cfg!(feature = "math"))
+        {
             continue;
         }
         let text = std::fs::read_to_string(&path).unwrap();

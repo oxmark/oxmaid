@@ -18,7 +18,10 @@ exclude = ["/.agents", "/fuzz", "/.github"]
 js-sys = { version = "0.3", optional = true }
 
 [features]
-default = ["mermaid12"]
+default = ["math", "mermaid12"]
+# Formulas between `$$` in labels, with MathJax's fonts built in (about 440 kB).
+# Without it, labels keep the TeX as text.
+math = []
 # The Mermaid 12 renderer (`RenderOptions::mermaid12`) and typed models
 # (`parse`), next to the Mermaid 13 renderer. It adds several megabytes to a
 # binary: turn default features off where only `render` is needed and size

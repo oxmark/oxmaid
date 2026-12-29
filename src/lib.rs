@@ -9,6 +9,8 @@
 //!
 //! [`render_text`] draws it with characters instead, for a terminal or a log.
 //!
+//! The `math` Cargo feature, on by default, draws the formulas between `$$` in labels.
+//!
 //! The `mermaid12` Cargo feature, on by default, adds the Mermaid 12.4.1
 //! renderer (`RenderOptions::mermaid12`) and `parse`, which exposes Mermaid
 //! 12's typed models. [`detect`] recognizes diagram headers.

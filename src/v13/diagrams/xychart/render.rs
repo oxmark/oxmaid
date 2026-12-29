@@ -44,7 +44,14 @@ pub(crate) fn render(model: &XyChartModel, ctx: &RenderContext<'_>) -> String {
     let theme = &ctx.theme;
     let family = theme.value("fontFamily");
     let line_width = theme.number("xyChartLineWidth");
-    let l = layout(model, ctx.config, &ctx.measurer, family, line_width);
+    let l = layout(
+        model,
+        ctx.config,
+        &ctx.measurer,
+        &ctx.inline,
+        family,
+        line_width,
+    );
 
     // `paints`, in its read order.
     let palette = theme.palette("xyChartPlotColorPalette");

@@ -196,6 +196,7 @@ impl Env<'_, '_> {
             LabelOptions {
                 markup: source.markup,
                 keep_words: true,
+                inline: Some(&self.ctx.inline),
                 ..LabelOptions::default()
             },
         )

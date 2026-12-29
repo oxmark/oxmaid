@@ -9,7 +9,6 @@ use crate::v13::core::config::{ConfigExt, Map};
 use crate::v13::core::preprocess::Preprocessed;
 use crate::v13::core::svg::style::{is_js_space, js_trim};
 use crate::v13::core::text::entities::entity_at;
-use crate::v13::core::text::{layout_label, FontKey, LabelOptions, Measurer, Run};
 
 /// JavaScript's `Number(text)` for a string.
 pub(crate) fn js_number_of(text: &str) -> f64 {
@@ -98,78 +97,6 @@ pub(crate) fn config_range(config: &Map, path: &str, fallback: f64, min: f64, ma
     } else {
         fallback
     }
-}
-
-const ELLIPSIS: &str = "…";
-
-/// A run of `…` in style 0, as `truncateLineWithEllipsis` makes it.
-fn ellipsis_run(font: &FontKey, measurer: &Measurer) -> Run {
-    let label = layout_label(
-        ELLIPSIS,
-        font,
-        f64::INFINITY,
-        measurer,
-        LabelOptions::default(),
-    );
-    let mut run = label.lines[0][0].clone();
-    run.width = measurer.width(ELLIPSIS, font, 0);
-    run
-}
-
-/// `fitRunWithEllipsis`.
-fn fit_run(run: &Run, rest: f64, room: f64, font: &FontKey, measurer: &Measurer) -> Run {
-    let chars: Vec<char> = run.text.chars().collect();
-    let text_of = |n: usize| -> String {
-        let head: String = chars[..n].iter().collect();
-        let mut s = head
-            .trim_end_matches(crate::v13::core::svg::style::is_js_space)
-            .to_string();
-        s.push_str(ELLIPSIS);
-        s
-    };
-    let width_of = |n: usize| measurer.width(&text_of(n), font, run.style);
-    let (mut lo, mut hi) = (0usize, chars.len());
-    while lo < hi {
-        let mid = (lo + hi).div_ceil(2);
-        if rest + width_of(mid) <= room {
-            lo = mid;
-        } else {
-            hi = mid - 1;
-        }
-    }
-    let mut out = run.clone();
-    out.text = text_of(lo);
-    out.width = width_of(lo);
-    out
-}
-
-/// `truncateLineWithEllipsis`: cuts `runs` from the end until they and a trailing `…` fit in
-/// `room`. Returns the runs and their width.
-pub(crate) fn truncate_line_with_ellipsis(
-    runs: &[Run],
-    room: f64,
-    font: &FontKey,
-    measurer: &Measurer,
-    allow_empty: bool,
-) -> (Vec<Run>, f64) {
-    let mut out: Vec<Run> = runs.to_vec();
-    let mut width = out.iter().fold(0.0, |s, r| s + r.width);
-    while let Some(last) = out.pop() {
-        let rest = width - last.width;
-        let dots = measurer.width(ELLIPSIS, font, last.style);
-        if rest + dots <= room {
-            let run = fit_run(&last, rest, room, font, measurer);
-            let w = rest + run.width;
-            out.push(run);
-            return (out, w);
-        }
-        width = rest;
-    }
-    let dots = measurer.width(ELLIPSIS, font, 0);
-    if allow_empty && (dots > room || dots.is_nan() || room.is_nan()) {
-        return (Vec::new(), 0.0);
-    }
-    (vec![ellipsis_run(font, measurer)], dots)
 }
 
 /// `formatChecked('points', list)`: `x,y` pairs joined by spaces, each number through `num`.

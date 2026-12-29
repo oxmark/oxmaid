@@ -477,7 +477,10 @@ impl Env<'_, '_> {
             &f.key,
             f64::INFINITY,
             &self.ctx.measurer,
-            Self::options(f, source.markup),
+            LabelOptions {
+                inline: Some(&self.ctx.inline),
+                ..Self::options(f, source.markup)
+            },
         )
     }
 }

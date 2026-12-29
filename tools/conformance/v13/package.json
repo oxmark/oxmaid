@@ -4,6 +4,8 @@
   "type": "module",
   "description": "Mermaid 13 oracle for oxmaid's MermaidVersion::V13 renderer",
   "dependencies": {
+    "@mathjax/mathjax-tex-font": "4.1.3",
+    "@mathjax/src": "4.1.3",
     "@mermaid-js/mermaid-max": "13.0.0",
     "mermaid": "13.0.0"
   }

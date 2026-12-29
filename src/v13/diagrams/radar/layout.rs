@@ -261,6 +261,7 @@ pub(super) fn layout(model: &RadarModel, ctx: &RenderContext<'_>) -> RadarLayout
             &ctx.measurer,
             LabelOptions {
                 markup: source.markup,
+                inline: Some(&ctx.inline),
                 ..LabelOptions::default()
             },
         )

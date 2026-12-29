@@ -15,8 +15,8 @@ use crate::v13::core::svg::escape::js_round;
 use crate::v13::core::svg::style::{is_js_space, js_trim};
 use crate::v13::core::text::font_size::font_size_px;
 use crate::v13::core::text::{
-    decode_entities, label_source, layout_label, style, FontKey, LabelOptions, LabelSource, Markup,
-    MeasuredLabel, Measurer, Run,
+    decode_entities, label_source, layout_label, style, FontKey, InlineSpans, LabelOptions,
+    LabelSource, Markup, MeasuredLabel, Measurer, Run,
 };
 use crate::v13::diagrams::chart_kit::{config_range, js_max, js_min};
 use crate::v13::shared::layout::{Rect, RectUnion};
@@ -261,6 +261,7 @@ fn plain_special(s: &str) -> bool {
 /// The frame every text of one layout reads.
 struct Frame<'a> {
     m: &'a Measurer,
+    inline: &'a InlineSpans,
     always: bool,
     show_values: bool,
     format: ValueFormat,
@@ -293,7 +294,8 @@ impl Frame<'_> {
         if source.markup != Markup::Plain {
             return LabelText { line: None, source };
         }
-        if !plain_special(written) && js_trim(&source.text) == js_trim(written) {
+        let plain = !plain_special(written) && !written.contains("$$");
+        if plain && js_trim(&source.text) == js_trim(written) {
             return LabelText {
                 line: Some(written.to_string()),
                 source,
@@ -307,6 +309,7 @@ impl Frame<'_> {
         } else {
             block.lines.len() == 1
                 && block.lines[0].len() == 1
+                && !block.lines[0][0].is_box()
                 && block.lines[0][0].style == base_style(font)
                 && block.lines[0][0].text == js_trim(&decoded)
         };
@@ -330,6 +333,7 @@ impl Frame<'_> {
             LabelOptions {
                 markup: label.source.markup,
                 style: base_style(font),
+                inline: Some(self.inline),
                 ..LabelOptions::default()
             },
         )
@@ -428,49 +432,36 @@ fn truncate_with_width(
     })
 }
 
-/// A run of `text` in `font`'s base style.
-fn new_run(text: &str, font: &FontKey, m: &Measurer) -> Run {
-    let label = layout_label(
-        "x",
-        font,
-        f64::INFINITY,
-        m,
-        LabelOptions {
-            style: base_style(font),
-            ..LabelOptions::default()
-        },
-    );
-    let mut run = label.lines[0][0].clone();
-    run.text = text.to_string();
-    run.width = 0.0;
-    run
-}
-
-/// `buildCutLine`.
+/// `buildCutLine`. A unit is a character, or none for a box, and its run.
 fn build_cut_line(
     runs: &[Run],
-    units: &[(char, usize)],
+    units: &[(Option<char>, usize)],
     count: usize,
     font: &FontKey,
     m: &Measurer,
 ) -> Vec<Run> {
     let mut out: Vec<Run> = Vec::new();
+    let mut dots = false;
     for i in 0..count {
         let (c, r) = units[i];
-        let joins = i > 0 && units[i - 1].1 == r && !out.is_empty();
-        if joins {
-            out.last_mut().expect("a run").text.push(c);
-        } else {
-            let mut run = runs[r].clone();
-            run.text = c.to_string();
-            out.push(run);
+        let joins = i > 0 && units[i - 1].1 == r;
+        match (c, out.last_mut()) {
+            (Some(c), Some(last)) if joins => last.text.push(c),
+            (Some(c), _) => out.push(runs[r].with_text(c.to_string(), 0.0)),
+            (None, _) => out.push(runs[r].clone()),
         }
     }
-    match out.last_mut() {
+    match out.last_mut().filter(|end| !end.is_box()) {
         Some(end) => end.text.push_str(ELLIPSIS),
-        None => out.push(new_run(ELLIPSIS, font, m)),
+        None => {
+            // Not bold itself: the text around it is.
+            let width = m.width(ELLIPSIS, font, base_style(font));
+            out.push(Run::plain(ELLIPSIS.to_string(), 0, width));
+            dots = true;
+        }
     }
-    for run in &mut out {
+    let read = out.len() - usize::from(dots);
+    for run in out[..read].iter_mut().filter(|run| !run.is_box()) {
         run.width = m.width(&run.text, font, run.style);
     }
     out
@@ -491,11 +482,14 @@ fn cut_runs(
     if space <= 0.0 || space.is_nan() {
         return None;
     }
-    let units: Vec<(char, usize)> = runs
-        .iter()
-        .enumerate()
-        .flat_map(|(r, run)| run.text.chars().map(move |c| (c, r)))
-        .collect();
+    let mut units: Vec<(Option<char>, usize)> = Vec::new();
+    for (r, run) in runs.iter().enumerate() {
+        if run.is_box() {
+            units.push((None, r));
+        } else {
+            units.extend(run.text.chars().map(|c| (Some(c), r)));
+        }
+    }
     let mut lo = 0usize;
     let mut hi = if more {
         units.len()
@@ -547,18 +541,19 @@ fn truncate_block(
         }
     }
     let width = widths.iter().fold(0.0f64, |a, &b| js_max(a, b));
-    let n = lines.len();
-    Some(MeasuredLabel {
-        indents: vec![0.0; n],
+    let mut out = MeasuredLabel {
+        indents: vec![0.0; lines.len()],
         lines,
         widths,
         width,
-        height: n as f64 * label.line_height,
+        height: 0.0,
         line_height: label.line_height,
         baseline: label.baseline,
         left: false,
         baselines: None,
-    })
+    };
+    out.measure_lines();
+    Some(out)
 }
 
 /// `placedWithWidth`.
@@ -705,6 +700,7 @@ pub(super) fn layout(model: &TreemapModel, ctx: &RenderContext<'_>) -> Layout {
     }
     let mut frame = Frame {
         m: &ctx.measurer,
+        inline: &ctx.inline,
         always: matches!(c.at("markdownAlwaysOn"), Some(Value::Bool(true))),
         show_values,
         format,

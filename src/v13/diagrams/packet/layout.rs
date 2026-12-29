@@ -8,8 +8,8 @@ use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::text::{
     label_source, layout_label, FontKey, LabelOptions, LabelSource, MeasuredLabel, Measurer, Run,
 };
-use crate::v13::diagrams::chart_kit::truncate_line_with_ellipsis;
 use crate::v13::shared::layout::{Rect, RectUnion};
+use crate::v13::shared::text::truncate_line_with_ellipsis;
 
 /// `PACKET_METRICS`.
 const MARGIN: f64 = 1.0;
@@ -274,6 +274,7 @@ pub(super) fn layout(model: &PacketModel, ctx: &RenderContext<'_>) -> PacketLayo
             measurer,
             LabelOptions {
                 markup: source.markup,
+                inline: Some(&ctx.inline),
                 ..LabelOptions::default()
             },
         )

@@ -252,9 +252,21 @@ cells, `ctx.ascii` holds the resolved `ascii` options) and calls the type's
 - Check with `OXMAID_TEXT13_TYPES=<type> OXMAID_TEXT_RESTATUS=1 cargo test --release --test
   text13_conformance`, and hostile sources with `cargo test --test text13_hostile`.
 
+## Formulas
+
+- `plugins::math` (`packages/plugin-math`, the `math` Cargo feature) sets `$$…$$` as paths. The
+  package bundles MathJax 4.1.3, so this is a port of MathJax: `tex` reads TeX into the MathML
+  tree of `mml`, `output` lays the tree out and draws it. `typeset` is `engine.ts`.
+- `core::text::inline`'s `extract` takes the formulas out of a label before its markup is read,
+  and `label.rs` sets them as boxes in the line. A label that measures its text any other way
+  than with `layout_label` and `ctx.inline` draws the TeX instead.
+- MathJax sets few limits. A formula past the port's own (`MAX_DEPTH`, `MAX_WORK`, `MAX_NODES`…)
+  is refused, which leaves its TeX in the label, and so are those of a diagram past `MAX_COST`.
+- Check with `cargo test --lib math` and `OXMAID_SVG13_TYPES=math cargo test --test
+  svg13_conformance`. `gen-math.mjs` writes the tables and the font.
+
 ## Not ported yet (core)
 
-- The extension hooks beyond the outline drawer (inline-box
-  providers: Mermaid 13's math extension draws `$$…$$` with MathJax, oxmaid leaves it as text).
+- The extension hooks beyond the outline drawer and the math extension's inline boxes.
 - Warnings (`ctx.warn`): not reported.
 - The literal (non-CSS-variable) output mode.
