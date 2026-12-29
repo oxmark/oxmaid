@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.8.0](https://github.com/oxmark/oxmaid/compare/v0.7.1...v0.8.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* `render` and `RenderOptions::default()` render like Mermaid 13; use `RenderOptions::mermaid12()` for the previous output. The `mermaid13` Cargo feature is gone, and the Mermaid 12 renderer and `parse` need the `mermaid12` feature, on by default.
+
+### Features
+
+* render like Mermaid 13 by default ([#115](https://github.com/oxmark/oxmaid/issues/115)) ([9bcfe28](https://github.com/oxmark/oxmaid/commit/9bcfe282f7dc103c3ec3db285f97f7677ceff2f4))
+
 ## [0.7.1](https://github.com/oxmark/oxmaid/compare/v0.7.0...v0.7.1) (2026-12-25)
 
 
