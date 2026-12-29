@@ -13,7 +13,7 @@ use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::svg::{rotate, set_attr, Attr, Attrs, PathBuilder, SvgWriter};
 use crate::v13::core::text::Markup;
 use crate::v13::diagrams::charts_common::truthy;
-use crate::v13::shared::svg::document::{open_svg_root, RootOptions};
+use crate::v13::shared::svg::document::{bounds_view_box, open_svg_root, RootOptions};
 
 const UNUSED: &str = "currentColor";
 const WHITE: &str = "white";
@@ -190,7 +190,7 @@ pub(crate) fn render(model: &WardleyModel, ctx: &RenderContext<'_>) -> String {
         &RootOptions {
             name: "wardley",
             role_description: None,
-            view_box: [b.x, b.y, b.width, b.height],
+            view_box: bounds_view_box(b.x, b.y, b.width, b.height),
             max_width,
             title: &model.acc_title,
             desc: &model.acc_descr,

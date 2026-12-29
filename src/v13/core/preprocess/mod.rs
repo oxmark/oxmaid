@@ -9,6 +9,7 @@
 pub(crate) mod yaml;
 
 use crate::v13::core::config::value::{Map, Value};
+use std::borrow::Cow;
 use std::ops::Range;
 
 /// What preprocessing found.
@@ -671,6 +672,32 @@ pub fn diagram_start(src: &str, pre: &Preprocessed) -> usize {
         i = lead(src, after, pre);
     }
     i
+}
+
+/// `src` with the front matter that is not the first thing in it blanked out, for the parsers
+/// that have no hidden YAML token and expect their header there. Every byte keeps its offset.
+pub fn hide_front_matter<'a>(src: &'a str, pre: &Preprocessed) -> Cow<'a, str> {
+    // A block those parsers cut off themselves: its fence is on the first line.
+    let own = src.trim_start_matches(|c| is_space(c) && c != '\n');
+    let leading = if own.starts_with("---") {
+        0
+    } else {
+        pre.body_start
+    };
+    let from = lead(src, pre.body_start, pre);
+    let second = closed_front_matter_end(src, from).map_or(from..from, |end| from..end);
+    if leading == 0 && second.is_empty() {
+        return Cow::Borrowed(src);
+    }
+    let blank = |out: &mut String, part: &str| {
+        out.extend(part.bytes().map(|b| if b == b'\n' { '\n' } else { ' ' }));
+    };
+    let mut out = String::with_capacity(src.len());
+    blank(&mut out, &src[..leading]);
+    out.push_str(&src[leading..second.start]);
+    blank(&mut out, &src[second.start..second.end]);
+    out.push_str(&src[second.end..]);
+    Cow::Owned(out)
 }
 
 /// `detectText` with `keepLastLineComment`: the text from `start` with directives removed

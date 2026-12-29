@@ -7,13 +7,13 @@ use std::collections::{HashMap, HashSet};
 
 use super::lexer::{lex, Token, T};
 use super::model::{JsonModel, Node, Styled, Val};
-use crate::v13::core::config::value::Value;
 use crate::v13::core::layout::types::Dir;
 use crate::v13::core::pipeline::syntax_error;
 use crate::v13::core::preprocess::Preprocessed;
 use crate::v13::core::surrogates::{lone_surrogate, surrogate_char};
 use crate::v13::core::svg::style::js_trim;
 use crate::v13::shared::parser::common_values::{acc_descr_value, acc_title_value};
+use crate::v13::shared::parser::fold::fold_view;
 use crate::{Error, Result};
 
 /// `MAX_JSON_DEPTH`.
@@ -262,26 +262,6 @@ pub(crate) fn read_path(text: &str) -> Option<String> {
         end = i + 2 + n;
     }
     Some(path)
-}
-
-/// `foldView`: `collapsed` (true) or `expanded` (false), or `None`.
-fn fold_view(data: &str) -> Option<bool> {
-    if !data.starts_with("@{") || !data.ends_with('}') {
-        return None;
-    }
-    let text = &data[1..];
-    let value = crate::v13::core::preprocess::yaml::parse_yaml(text, 0, text.len(), "").ok()?;
-    let Value::Obj(map) = value else {
-        return None;
-    };
-    if map.len() != 1 {
-        return None;
-    }
-    match map.get("view") {
-        Some(Value::Str(s)) if s == "collapsed" => Some(true),
-        Some(Value::Str(s)) if s == "expanded" => Some(false),
-        _ => None,
-    }
 }
 
 /// `CLASS_NAME`: `^[A-Za-z_][\w-]*$`.

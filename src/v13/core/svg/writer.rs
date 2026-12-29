@@ -424,6 +424,12 @@ impl SvgWriter {
         self.out.push_str(markup);
     }
 
+    /// `embed()`: an embedded diagram's finished root `<svg>`, spliced in as one unit.
+    pub(crate) fn embed(&mut self, inner: &crate::v13::core::embed::Drawn) {
+        self.flush();
+        self.out.push_str(&inner.svg);
+    }
+
     /// `styleSheet()`: a `<style>` in the root.
     pub(crate) fn style_sheet(&mut self, css: &str) {
         self.flush();

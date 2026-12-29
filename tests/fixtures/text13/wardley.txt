@@ -8,6 +8,12 @@ eddd9bb59df3586a 3b3e80c3a90b2934 eddd9bb59df3586a	ok
 d2a7a41fe2114e5c 4f3eb065ae22d30c d2a7a41fe2114e5c	ok
 ab9e2e242414f037 d8d3cea9d61cff2f ab9e2e242414f037	ok
 928a2e231cc280fb 2c520a396288703b 928a2e231cc280fb	ok
+a90502efad3246f0 665a22e841201df5 a90502efad3246f0	ok
+a90502efad3246f0 665a22e841201df5 a90502efad3246f0	ok
+a90502efad3246f0 665a22e841201df5 a90502efad3246f0	ok
+a90502efad3246f0 665a22e841201df5 a90502efad3246f0	ok
+a90502efad3246f0 665a22e841201df5 a90502efad3246f0	ok
+a90502efad3246f0 665a22e841201df5 a90502efad3246f0	ok
 >>> wardley-beta
 ecc4d10425c87ebe b47b04e1f2cd2ff3 ecc4d10425c87ebe	ok
 >>> Wardley-Beta\ncomponent A [0.5, 0.5]
@@ -219,7 +225,7 @@ ecc4d10425c87ebe b47b04e1f2cd2ff3 ecc4d10425c87ebe	ok
 >>> wardley-beta\ntitle x\n
 4184f39de4038198 b9df2e8c3887f5ad 4184f39de4038198	ok
 >>> ﻿wardley-beta\ncomponent A [0.5, 0.5]
-ee8714e4a7f3955f a7930eccbb95bebe ee8714e4a7f3955f	gap
+ee8714e4a7f3955f a7930eccbb95bebe ee8714e4a7f3955f	ok
 >>> wardley-beta component A [0.5, 0.5]
 !SYNTAX !SYNTAX !SYNTAX	ok
 >>> wardley-beta\ncomponent A [0.5, 0.5] component B [0.1, 0.1]

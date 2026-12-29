@@ -13,6 +13,9 @@ use super::parser::{FlowEdge, FlowModel, FlowVertex};
 use super::shapes::{canonical_shape, shape_has_label, shape_size, shape_span};
 use super::step::{measure_step_badge_half_width, STEP_BADGE_FONT_SIZE};
 use crate::v13::core::config::{ConfigExt, Map, Value};
+use crate::v13::core::embed::folded::{folded_cells, Fold, FOLDED_TYPE_SIZE};
+use crate::v13::core::embed::framed::{embed_text_size, framed_size, title_strip};
+use crate::v13::core::embed::{Drawn, DrawnText};
 use crate::v13::core::layout::types::{
     Dir, EdgeCurve, EdgeRouting, Heads, LayoutEdge, LayoutGraph, LayoutGroup, Size,
 };
@@ -55,6 +58,16 @@ pub(crate) struct NodeView<'m> {
     pub depth: usize,
     /// A subgraph's place in source order, for its palette slot.
     pub order: Option<usize>,
+    /// The block the node holds, when it holds one.
+    pub block: Option<BlockView<'m>>,
+}
+
+/// An embedded diagram block (`view.block`): drawn in its frame, or folded.
+pub(crate) enum BlockView<'m> {
+    Open(&'m Drawn),
+    /// Its diagram in text output.
+    Text(&'m DrawnText),
+    Folded(Fold),
 }
 
 /// `EdgeView`.
@@ -287,7 +300,7 @@ type Views<'m> = (
 );
 
 /// `nodeViews`: one view per drawn subgraph and vertex, measured; clusters outermost first.
-fn node_views<'m>(model: &'m FlowModel, nest: &Nesting<'m>, m: &Measure<'_, 'm>) -> Views<'m> {
+fn node_views<'m>(model: &'m FlowModel, nest: &Nesting<'m>, m: &Measure<'m, 'm>) -> Views<'m> {
     let mut views: Vec<NodeView<'m>> =
         Vec::with_capacity(model.vertices.len() + model.subgraphs.len());
     let mut by_id: HashMap<&'m str, usize> = HashMap::with_capacity(views.capacity());
@@ -313,6 +326,7 @@ fn node_views<'m>(model: &'m FlowModel, nest: &Nesting<'m>, m: &Measure<'_, 'm>)
                 vertex: None,
                 depth: nest.depth_of(id),
                 order: None,
+                block: None,
             }
         };
     for sg in &model.subgraphs {
@@ -414,14 +428,66 @@ fn keeps_width(shape: &str) -> bool {
     matches!(shape, "circle" | "dbl-circ" | "collapsedGroup")
 }
 
-fn measure_node(
-    view: &mut NodeView<'_>,
+/// Whether `v` is drawn as the open block of its id: metadata may have given it another shape.
+fn is_block(v: &FlowVertex) -> bool {
+    v.ty.as_deref() == Some("embed")
+}
+
+fn measure_node<'m>(
+    view: &mut NodeView<'m>,
     text: &str,
     markdown: bool,
-    m: &Measure<'_, '_>,
+    m: &Measure<'m, '_>,
     v: Option<&FlowVertex>,
 ) {
     let (f, bits) = text_style(&view.style, &m.font);
+    if let Some(v) = v {
+        // A block's title stays on one line: the strip is as wide as the inner diagram allows.
+        if v.folded {
+            // Without a title it shows its id, as a collapsed subgraph does.
+            let title = if text.is_empty() { view.id } else { text };
+            view.label = m.label(title, markdown, &f, f64::INFINITY, bits);
+            let name = m.ctx.folded_type(view.id).unwrap_or("");
+            let f = FontKey {
+                size: FOLDED_TYPE_SIZE,
+                ..f
+            };
+            let units = m.ctx.units;
+            let fold = Fold::new(name, |t| {
+                // Text output writes the type as it is.
+                let t = if units.cells { name } else { t };
+                m.label(t, false, &f, f64::INFINITY, 0)
+            });
+            let size = if units.cells {
+                folded_cells(&view.label, &fold, units.builder.node_pad)
+            } else {
+                fold.size(&view.label)
+            };
+            (view.w, view.h) = (size.width, size.height);
+            view.block = Some(BlockView::Folded(fold));
+            return;
+        }
+        if let Some(inner) = m.ctx.embed(view.id).filter(|_| is_block(v)) {
+            view.label = m.label(text, markdown, &f, f64::INFINITY, bits);
+            let (width, height) = (view.label.width, view.label.height);
+            let size = framed_size(inner, Size { width, height });
+            (view.w, view.h) = (size.width, size.height);
+            // The title is centred in its strip.
+            if height > 0.0 {
+                view.dy = -view.h / 2.0 + title_strip(height) / 2.0;
+            }
+            view.block = Some(BlockView::Open(inner));
+            return;
+        }
+        if let Some(inner) = m.ctx.embed_text(view.id).filter(|_| is_block(v)) {
+            view.label = m.label(text, markdown, &f, f64::INFINITY, bits);
+            let pad = m.ctx.units.builder.node_pad;
+            let size = embed_text_size((inner.columns, inner.rows), &view.label, pad);
+            (view.w, view.h) = (size.width, size.height);
+            view.block = Some(BlockView::Text(inner));
+            return;
+        }
+    }
     let has = shape_has_label(view.shape);
     let asset =
         v.is_some_and(|v| v.img.is_some() || v.icon.as_deref().is_some_and(|i| !i.is_empty()));

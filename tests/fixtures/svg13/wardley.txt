@@ -18,3 +18,15 @@ e115efbe76ffacf6	5543	ok
 cb246425ff111eb6	5509	ok
 >>> ---\ndescription: >-\n  A 5-component Wardley map (User anchor -> App -> API -> Database/Cache) with a\n  custom canvas size and one evolve annotation, rendered under the "neutral"\n  theme.\nconfig:\n  theme: neutral\n---\nwardley-beta\ntitle Theme Test - neutral\nsize [1100, 800]\n\nanchor User [0.95, 0.85]\ncomponent App [0.75, 0.70]\ncomponent API [0.55, 0.55]\ncomponent Database [0.30, 0.60]\ncomponent Cache [0.50, 0.40]\n\nUser -> App\nApp -> API\nAPI -> Database\nAPI -> Cache\n\nevolve Database 0.80\n
 a93327e74b41b3bb	5510	ok
+>>> ---\nconfig:\n  wardley-beta:\n    width: 609.3\n    height: 409.5\n    padding: 20.4\n    labelFontSize: 9.3\n---\nwardley-beta\ntitle Tea shop with a rather long title\nanchor Business [0.95, 0.63]\ncomponent A component name that is long [0.99, 0.99]\ncomponent Cup [0.02, 0.01]\nBusiness -> Cup\n
+228d26f7d2496111	4103	ok
+>>> ---\nconfig:\n  wardley-beta:\n    width: 609.3\n    height: 409.5\n    padding: 48.6\n    labelFontSize: 9.3\n---\nwardley-beta\ntitle Tea shop with a rather long title\nanchor Business [0.95, 0.63]\ncomponent A component name that is long [0.99, 0.99]\ncomponent Cup [0.02, 0.01]\nBusiness -> Cup\n
+ea0ea1459c03d6e8	4097	ok
+>>> ---\nconfig:\n  wardley-beta:\n    width: 612.7\n    height: 412.9\n    padding: 20.4\n    labelFontSize: 12.7\n---\nwardley-beta\ntitle Tea shop with a rather long title\nanchor Business [0.95, 0.63]\ncomponent A component name that is long [0.99, 0.99]\ncomponent Cup [0.02, 0.01]\nBusiness -> Cup\n
+38673272c3fdbe25	4103	ok
+>>> ---\nconfig:\n  wardley-beta:\n    width: 612.7\n    height: 412.9\n    padding: 48.6\n    labelFontSize: 12.7\n---\nwardley-beta\ntitle Tea shop with a rather long title\nanchor Business [0.95, 0.63]\ncomponent A component name that is long [0.99, 0.99]\ncomponent Cup [0.02, 0.01]\nBusiness -> Cup\n
+0ae653ad548f579c	4102	ok
+>>> ---\nconfig:\n  wardley-beta:\n    width: 617.1\n    height: 417.3\n    padding: 20.4\n    labelFontSize: 17.1\n---\nwardley-beta\ntitle Tea shop with a rather long title\nanchor Business [0.95, 0.63]\ncomponent A component name that is long [0.99, 0.99]\ncomponent Cup [0.02, 0.01]\nBusiness -> Cup\n
+7a5e569c8fb24d8d	4106	ok
+>>> ---\nconfig:\n  wardley-beta:\n    width: 617.1\n    height: 417.3\n    padding: 48.6\n    labelFontSize: 17.1\n---\nwardley-beta\ntitle Tea shop with a rather long title\nanchor Business [0.95, 0.63]\ncomponent A component name that is long [0.99, 0.99]\ncomponent Cup [0.02, 0.01]\nBusiness -> Cup\n
+276ffd89447b1530	4093	ok

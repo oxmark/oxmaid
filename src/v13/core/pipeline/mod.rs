@@ -12,6 +12,7 @@
 
 use crate::v13::core::ascii::AsciiOptions;
 use crate::v13::core::config::{ConfigExt, Map, Value};
+use crate::v13::core::embed::{Drawn, DrawnText, Embed};
 use crate::v13::core::layout::units::{cell_profile, UnitProfile, PX_PROFILE};
 use crate::v13::core::text::Measurer;
 use crate::v13::core::theme::{DiagramTable, Theme};
@@ -114,8 +115,13 @@ pub(crate) struct RenderContext<'a> {
     pub(crate) theme: Theme,
     /// The text measurer (`ctx.measurer`).
     pub(crate) measurer: Measurer,
-    /// The id prefix (`ctx.idPrefix`), also the root `<svg>`'s id (`ctx.rootId`).
+    /// The id prefix (`ctx.idPrefix`).
     pub(crate) id_prefix: &'a str,
+    /// The root `<svg>`'s id (`ctx.rootId`): the prefix, or none for an embedded diagram.
+    pub(crate) root_id: Option<&'a str>,
+    /// The embedded diagrams, drawn before their host, by block id (`ctx.embed`,
+    /// `ctx.foldedType`).
+    pub(crate) embeds: std::collections::HashMap<&'a str, Embed>,
     /// `ctx.version`.
     pub(crate) version: &'static str,
     /// `ctx.limits`.
@@ -149,6 +155,8 @@ impl<'a> RenderContext<'a> {
             theme,
             measurer: Measurer::new(),
             id_prefix: &options.id_prefix,
+            root_id: Some(&options.id_prefix),
+            embeds: Default::default(),
             version: VERSION,
             limits: Limits::of(options),
             inline: crate::v13::core::text::InlineSpans::from_config(config),
@@ -215,6 +223,30 @@ fn ascii_options(config: &Map, text: &TextOptions) -> AsciiOptions {
 }
 
 impl RenderContext<'_> {
+    /// The inner diagram of the open block `id`.
+    pub(crate) fn embed(&self, id: &str) -> Option<&Drawn> {
+        match self.embeds.get(id)? {
+            Embed::Open(drawn) => Some(drawn),
+            Embed::Text(_) | Embed::Folded(_) => None,
+        }
+    }
+
+    /// The inner diagram of the open block `id`, in text output (`ctx.embedText`).
+    pub(crate) fn embed_text(&self, id: &str) -> Option<&DrawnText> {
+        match self.embeds.get(id)? {
+            Embed::Text(drawn) => Some(drawn),
+            Embed::Open(_) | Embed::Folded(_) => None,
+        }
+    }
+
+    /// The type of the folded block `id`.
+    pub(crate) fn folded_type(&self, id: &str) -> Option<&str> {
+        match self.embeds.get(id)? {
+            Embed::Folded(name) => Some(name),
+            Embed::Open(_) | Embed::Text(_) => None,
+        }
+    }
+
     /// The render's writer, as the draw step makes it (`drawDiagram`): with the theme's gradient,
     /// the active outline drawer (the hand-drawn plugin's, when `handDrawn` is true) and the
     /// line-hop step when the render draws hops (`lineHops`). Call

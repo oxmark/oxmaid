@@ -10,6 +10,14 @@ f54a0a098d92b6f8 3dfdbb1fcb68a5aa d62757dcd6c1ca4c	ok
 08f5eca25fd3a836 5fe49226faee7e98 eac7b06f15495a42	ok
 f4c8dc0ac5b9ae6b 33cc5d989b9312fc aef04729c79dffa5	ok
 adb1db9b4ec68747 6bb00c5a4068b451 f790278473b640e1	ok
+7adce1183d0a45aa b5a1ca85f9219892 6e03264979aaaa4e	ok
+7adce1183d0a45aa b5a1ca85f9219892 6e03264979aaaa4e	ok
+7adce1183d0a45aa b5a1ca85f9219892 6e03264979aaaa4e	ok
+7adce1183d0a45aa b5a1ca85f9219892 6e03264979aaaa4e	ok
+7adce1183d0a45aa b5a1ca85f9219892 6e03264979aaaa4e	ok
+7adce1183d0a45aa b5a1ca85f9219892 6e03264979aaaa4e	ok
+7adce1183d0a45aa b5a1ca85f9219892 6e03264979aaaa4e	ok
+7adce1183d0a45aa b5a1ca85f9219892 6e03264979aaaa4e	ok
 >>> cynefin-beta\ncomplexity\n"a"
 !SYNTAX !SYNTAX !SYNTAX	ok
 >>> cynefin-beta\nclearly

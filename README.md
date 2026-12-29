@@ -99,10 +99,10 @@ have the commands to rerun them.
 
 **Mermaid 13.** Mermaid 13.0.0 renders its own end-to-end test corpus in Node
 with `deterministic: true`, and oxmaid writes the same SVG, byte for byte, on
-all 4,763 cases (`tests/svg13_conformance.rs`). The [text output](#text-output)
+all 6,963 cases (`tests/svg13_conformance.rs`). The [text output](#text-output)
 is checked on more of Mermaid's sources, in both charsets, both paddings and a
-width to fit: 12,555 of 12,703 draw the same characters
-(`tests/text13_conformance.rs`). Of the 148 others, 146 are odd spellings that
+width to fit: 14,052 of 14,199 draw the same characters
+(`tests/text13_conformance.rs`). Of the 147 others, 145 are odd spellings that
 oxmaid's parsers read, or accept, otherwise than Mermaid 13's, so their SVG
 differs too, and 2 crash Mermaid 13.
 
@@ -275,6 +275,7 @@ cargo run --example render -- --text examples/diagrams/basic.mmd
 | Link text | `-->\|text\|`, `-- text -->`, `-. text .->`, `== text ==>` |
 | Chaining | `A --> B --> C`, `A & B --> C & D` |
 | Subgraphs | `subgraph id [title] ... end`, nesting, links to a subgraph |
+| Embedded diagrams (Mermaid 13 only) | `mermaid id["Title"] {` … `}` holds a diagram of any type, also in a state diagram; `id@{ view: collapsed }` folds it |
 | Styling | `classDef`, `class`, `:::class`, `style` (`fill`, `stroke`, `stroke-width`, `stroke-dasharray`, `color`) |
 | Other | `;` separators, `%%` comments, YAML front matter (skipped) |
 

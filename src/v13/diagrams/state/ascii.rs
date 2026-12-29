@@ -10,8 +10,9 @@ use crate::v13::core::ascii::{
 use crate::v13::core::layout::types::{IdMap, LayoutModel, Side};
 use crate::v13::core::pipeline::RenderContext;
 use crate::v13::shared::ascii::{
-    cell_rect, cells_of, clear_gaps, draw_edge_labels, draw_frames, draw_line_cells, draw_rule,
-    finish, list_writer, on_frame, tee, text_title, write_box_label, EdgeEnd, LabelWriter,
+    cell_rect, cells_of, clear_gaps, draw_block, draw_edge_labels, draw_folded, draw_frames,
+    draw_line_cells, draw_rule, finish, list_writer, on_frame, tee, text_title, write_box_label,
+    EdgeEnd, LabelWriter,
 };
 use crate::Result;
 
@@ -66,7 +67,18 @@ fn draw_node(
     n: &NodeView,
     r: &CellRect,
     write: LabelWriter<'_>,
+    ctx: &RenderContext<'_>,
 ) {
+    if let Some(fold) = &n.fold {
+        draw_folded(canvas, glyphs, &n.label, fold, r, write);
+        return;
+    }
+    if n.shape == Shape::Embed {
+        if let Some(inner) = ctx.embed_text(&n.id) {
+            draw_block(canvas, glyphs, &n.label, inner, r, write);
+            return;
+        }
+    }
     if n.shape == Shape::Note {
         draw_frame(canvas, &glyphs.dotted, r);
     } else {
@@ -161,7 +173,7 @@ pub(crate) fn ascii(model: &StateModel, ctx: &RenderContext<'_>) -> Result<Strin
     for n in &s.nodes {
         if let Some(b) = s.model.nodes.get(&n.id) {
             let r = cell_rect(b.x, b.y, b.width, b.height);
-            draw_node(&mut canvas, glyphs, n, &r, &write);
+            draw_node(&mut canvas, glyphs, n, &r, &write, ctx);
         }
     }
     for end in &ends {

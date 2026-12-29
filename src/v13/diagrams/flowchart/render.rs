@@ -3,7 +3,7 @@
 //! Structure follows v12's group classes (`clusters`, `edgePaths`, `edgeLabels`, `nodes`);
 //! every vertex, edge and subgraph is one element with `data-id`, `data-ast` and semantic
 //! classes. Under the `swimlane` layout the top-level groups are lanes ([`super::lanes`]).
-//! Embedded blocks and icon glyphs are not ported.
+//! Icon glyphs are not ported.
 
 use std::collections::HashMap;
 
@@ -14,19 +14,21 @@ use super::document::{
 };
 use super::lanes::{self, LanePaint, Lanes};
 use super::parser::FlowModel;
-use super::prepare::{prepare, section, EdgeView, NodeView, Prepared};
+use super::prepare::{prepare, section, BlockView, EdgeView, NodeView, Prepared};
 use super::shapes::{
     draw_shape, is_solid, is_symbol, shape_filled, shape_inset, shape_outline, shape_size,
     uses_plain,
 };
 use super::step;
 use crate::v13::core::config::{ConfigExt, Value};
-use crate::v13::core::layout::types::{LayoutModel, LayoutModelNode, RoutePoint};
+use crate::v13::core::embed::folded::{draw_folded, Fold, FoldedPaint};
+use crate::v13::core::embed::framed::draw_framed;
+use crate::v13::core::layout::types::{LayoutModel, LayoutModelNode, RoutePoint, Size};
 use crate::v13::core::layout::units::PX_BUILDER;
 use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::svg::declarations::CheckedStyle;
 use crate::v13::core::svg::url::{check_link_target, check_url, SecurityLevel};
-use crate::v13::core::svg::writer::{OutlineRole, OutlineTag};
+use crate::v13::core::svg::writer::{get_attr, OutlineRole, OutlineTag};
 use crate::v13::core::svg::{set_attr, translate, Attr, Attrs, SvgWriter};
 use crate::v13::shared::shapes::kit::{toward_centre, Frame};
 use crate::v13::shared::shapes::Pads;
@@ -58,6 +60,12 @@ pub(crate) struct Paints {
     collapsed_line: Option<String>,
     /// A lane's border (`laneStroke`): clusterBorder as a colour, only under the swimlane layout.
     lane_stroke: Option<String>,
+    /// Folded blocks: the icon's filled nodes and the type's muted grey.
+    folded: Option<(String, String)>,
+    /// Open blocks: the panel's fill (`embedBkg`).
+    embed_bkg: Option<String>,
+    /// An embedded diagram's frame fill where the theme sets one; else the node's fill.
+    embed_frame: Option<String>,
     slots: PaletteSlots,
     /// `(fill, text)` of an edge label.
     edge_label: Option<(String, String)>,
@@ -107,6 +115,18 @@ fn paints(ctx: &RenderContext<'_>, flow: &Prepared<'_>, lanes: bool) -> Paints {
         .any(|&k| flow.views[k].shape == "collapsedGroup")
         .then(|| theme.color("clusterBorder"));
     let lane_stroke = lanes.then(|| theme.color("clusterBorder"));
+    let blocks = || {
+        flow.nodes
+            .iter()
+            .filter_map(|&k| flow.views[k].block.as_ref())
+    };
+    let folded = blocks()
+        .any(|b| matches!(b, BlockView::Folded(_)))
+        .then(|| (theme.color("nodeBorder"), theme.color("mutedBorder")));
+    let embeds = blocks().any(|b| matches!(b, BlockView::Open(_)));
+    let embed_bkg = embeds.then(|| theme.color("embedBkg"));
+    let embed_frame = (embeds && theme.value("flowchartEmbedFrameBkg") != UNSET)
+        .then(|| theme.color("flowchartEmbedFrameBkg"));
     let slots = PaletteSlots::new(theme);
     let edge_label = flow.edges.iter().any(|e| e.label.width > 0.0).then(|| {
         (
@@ -124,6 +144,9 @@ fn paints(ctx: &RenderContext<'_>, flow: &Prepared<'_>, lanes: bool) -> Paints {
         cluster,
         collapsed_line,
         lane_stroke,
+        folded,
+        embed_bkg,
+        embed_frame,
         slots,
         edge_label,
     }
@@ -746,9 +769,12 @@ fn draw_edge_label(w: &mut SvgWriter, scene: &Scene<'_, '_>, e: &EdgeView<'_>) {
 
 fn node_class(view: &NodeView<'_>) -> &'static str {
     if view.shape == "collapsedGroup" {
-        "node cluster collapsed"
-    } else {
-        "node default"
+        return "node cluster collapsed";
+    }
+    match view.block {
+        Some(BlockView::Open(_) | BlockView::Text(_)) => "node embed",
+        Some(BlockView::Folded(_)) => "node embed folded",
+        None => "node default",
     }
 }
 
@@ -758,6 +784,11 @@ fn node_attrs<'a>(
     view: &'a NodeView<'_>,
     slot: Option<&'a PaletteTint>,
 ) -> (Attrs<'a>, Attrs<'a>) {
+    // `themeOwn`: the panel's colour fills an embedded diagram's frame, where the theme says so.
+    let own_fill = match &view.block {
+        Some(BlockView::Open(_)) => paint.embed_frame.as_deref(),
+        _ => None,
+    };
     let own_stroke = paint.symbol.as_deref().filter(|_| is_solid(view.shape));
     let plain = slot.is_none() && view.style.shape.is_empty();
     // `shapeAttrsOf`.
@@ -766,6 +797,9 @@ fn node_attrs<'a>(
         if let Some(s) = own_stroke {
             set_attr(&mut a, "stroke", Attr::Str(s));
         }
+        if let Some(f) = own_fill {
+            set_attr(&mut a, "fill", Attr::Str(f));
+        }
         a
     } else {
         let mut a: Attrs<'a> = vec![
@@ -773,6 +807,7 @@ fn node_attrs<'a>(
                 "fill",
                 Attr::Str(
                     slot.and_then(|s| s.fill.as_deref())
+                        .or(own_fill)
                         .unwrap_or(&paint.node.fill),
                 ),
             ),
@@ -835,6 +870,39 @@ fn ink_of(scene: &mut Scene<'_, '_>, fill: &str) -> Option<&'static str> {
     ink
 }
 
+/// `drawFoldedNode`: a folded block's frame, marks, title and type.
+fn draw_folded_node(w: &mut SvgWriter, paint: &Paints, view: &NodeView<'_>, fold: &Fold) {
+    let mut frame: Attrs<'_> = vec![
+        ("fill", "none".into()),
+        ("stroke", Attr::Str(&paint.node.stroke)),
+        ("stroke-width", Attr::Str(&paint.node.stroke_width)),
+    ];
+    style_attrs(&mut frame, &view.style.shape);
+    let mark = get_attr(&frame, "stroke").cloned().unwrap_or(Attr::None);
+    let mut title: Attrs<'_> = Vec::new();
+    style_attrs(&mut title, &view.style.text);
+    let (ink, muted) = paint
+        .folded
+        .as_ref()
+        .map_or(("", ""), |(a, b)| (a.as_str(), b.as_str()));
+    draw_folded(
+        w,
+        Size {
+            width: view.w,
+            height: view.h,
+        },
+        &view.label,
+        fold,
+        &FoldedPaint {
+            frame,
+            mark,
+            ink,
+            title,
+            muted,
+        },
+    );
+}
+
 fn draw_node(w: &mut SvgWriter, scene: &mut Scene<'_, '_>, view: &NodeView<'_>, tip: Option<&str>) {
     let Some(bx) = scene.layout.nodes.get(view.id) else {
         return;
@@ -843,6 +911,11 @@ fn draw_node(w: &mut SvgWriter, scene: &mut Scene<'_, '_>, view: &NodeView<'_>, 
     let pads = scene.flow.pads;
     let v = view.vertex;
     let slot = paint.slot_of(view);
+    // A block is one image to assistive technology, named by its title.
+    let block_name = view.block.as_ref().map(|_| match v {
+        Some(v) if !v.text.is_empty() => v.text.as_str(),
+        _ => view.id,
+    });
     w.open(
         "g",
         &[
@@ -854,6 +927,8 @@ fn draw_node(w: &mut SvgWriter, scene: &mut Scene<'_, '_>, view: &NodeView<'_>, 
             ("data-ast", Attr::Str(view.ast)),
             ("data-color-id", slot.as_ref().map(|s| s.id.as_str()).into()),
             ("transform", Attr::Owned(translate(bx.x, bx.y))),
+            ("role", view.block.as_ref().map(|_| "img").into()),
+            ("aria-label", block_name.into()),
             ("cursor", click_cursor(view.classes).into()),
         ],
     );
@@ -877,8 +952,35 @@ fn draw_node(w: &mut SvgWriter, scene: &mut Scene<'_, '_>, view: &NodeView<'_>, 
             ],
         );
     }
+    if let Some(BlockView::Folded(fold)) = &view.block {
+        draw_folded_node(w, paint, view, fold);
+        if href.is_some() {
+            w.close();
+        }
+        w.close();
+        return;
+    }
     let (shape_attrs, line_attrs) = node_attrs(paint, view, slot.as_ref());
     match v {
+        _ if view.block.is_some() => {
+            if let Some(BlockView::Open(inner)) = &view.block {
+                let rx = if pads.r > 0.0 {
+                    pads.r.into()
+                } else {
+                    Attr::None
+                };
+                let mut frame: Attrs<'_> = vec![("rx", rx)];
+                for (name, value) in &shape_attrs {
+                    set_attr(&mut frame, name, value.clone());
+                }
+                let size = Size {
+                    width: view.w,
+                    height: view.h,
+                };
+                let panel = paint.embed_bkg.as_deref().unwrap_or("");
+                draw_framed(w, size, view.label.height, inner, &frame, panel);
+            }
+        }
         Some(vx) if vx.img.is_some() => {
             draw_image(w, view, vx, vx.img.as_deref().unwrap_or(""), scene.level)
         }

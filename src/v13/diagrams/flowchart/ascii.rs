@@ -3,7 +3,7 @@
 //! node boxes, and tees where edges leave a box.
 
 use super::parser::FlowModel;
-use super::prepare::{prepare, NodeView};
+use super::prepare::{prepare, BlockView, NodeView};
 use crate::v13::core::ascii::{
     draw_box, into_side, repair_routes, BoxOptions, Canvas, Cell, CellRect, Dir4, GlyphSet,
 };
@@ -11,8 +11,9 @@ use crate::v13::core::pipeline::RenderContext;
 use crate::v13::core::text::MeasuredLabel;
 use crate::v13::layout::text_layout;
 use crate::v13::shared::ascii::{
-    box_form, cell_rect, cells_of, draw_edge_labels, draw_frames_with, draw_line_cells,
-    draw_markers, finish, list_writer, on_frame, tee, text_title, write_box_label, EdgeEnd,
+    box_form, cell_rect, cells_of, draw_block, draw_edge_labels, draw_folded, draw_frames_with,
+    draw_line_cells, draw_markers, finish, list_writer, on_frame, tee, text_title, write_box_label,
+    EdgeEnd,
 };
 use crate::Result;
 
@@ -116,8 +117,18 @@ pub(crate) fn ascii(model: &FlowModel, ctx: &RenderContext<'_>) -> Result<String
             continue;
         };
         let r = cell_rect(b.x, b.y, b.width, b.height);
-        draw_box(&mut canvas, glyphs, &r, &text_form(n, glyphs));
-        write_box_label(&mut canvas, &n.label, &r, &write);
+        match &n.block {
+            Some(BlockView::Folded(fold)) => {
+                draw_folded(&mut canvas, glyphs, &n.label, fold, &r, &write);
+            }
+            Some(BlockView::Text(inner)) => {
+                draw_block(&mut canvas, glyphs, &n.label, inner, &r, &write);
+            }
+            _ => {
+                draw_box(&mut canvas, glyphs, &r, &text_form(n, glyphs));
+                write_box_label(&mut canvas, &n.label, &r, &write);
+            }
+        }
     }
     for end in &ends {
         if marker_glyph(glyphs, end.marker, end.at.into).is_none() && !on_frame(&layout, &end.at) {
